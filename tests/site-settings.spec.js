@@ -330,6 +330,12 @@ test('Site Current Default fits its button in either look, on a phone too', asyn
       await expect(triggers).toHaveText(Array(3).fill(/^Site Current Default$/i));
       const cut = await triggers.evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth).length);
       expect(cut, `${look}, ${width}px: no font button cuts its words short`).toBe(0);
+      // On a phone the button goes under its name rather than squeezing it.
+      const stacked = await page.locator('.site-setting-font').evaluateAll(rows => rows.map(row => {
+        const name = row.querySelector('.site-setting-text').getBoundingClientRect();
+        return row.querySelector('.manga-select-wrapper').getBoundingClientRect().top >= name.bottom - 1;
+      }));
+      expect(stacked, `${look}, ${width}px`).toEqual(Array(3).fill(width < 600));
     }
   }
 });
