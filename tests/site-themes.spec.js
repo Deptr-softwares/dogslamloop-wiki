@@ -320,6 +320,43 @@ test('Character colors: ticked, a character page takes its dark tone on dark the
     expect(errors).toEqual([]);
 });
 
+// A dark character (lightness under 50%) has its headings and name drawn in its own
+// colour with a white outline. Some of those colours are still bright to the eye, so on
+// a light theme they take the darker shade, as text in a character's colour does there
+// (#323, the owner's pick "Darker shade for text").
+test('on a light theme, a dark character\'s headings and name take the darker shade of its colour', async ({ page }) => {
+    await page.route('**/rest/v1/**', r => r.abort());
+    const YELLOW = 'hsl(60, 100%, 45%)';
+    const heads = () => page.evaluate(() => {
+        const sec = document.createElement('div');
+        sec.className = 'wiki-section';
+        sec.innerHTML = '<h2 class="section-title">Moves</h2>';
+        document.querySelector('.main-content-area').appendChild(sec);
+        document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+        return {
+            heading: getComputedStyle(sec.firstChild).color,
+            name: getComputedStyle(document.querySelector('.character-title')).color,
+            dark: document.documentElement.classList.contains('page-character-dark'),
+        };
+    });
+    await boot(page, {}, TEMPLATE);
+    await giveColour(page, YELLOW);
+    const dark = await heads();
+    expect(dark.dark, 'a dark character, by its lightness').toBe(true);
+    expect(dark.heading, 'Dark: the colour itself').toBe('rgb(230, 230, 0)');
+    expect(dark.name, 'Dark: the colour itself').toBe('rgb(230, 230, 0)');
+    for (const theme of LIGHT) {
+        await boot(page, { theme }, TEMPLATE);
+        await giveColour(page, YELLOW);
+        const lit = await heads();
+        for (const what of ['heading', 'name']) {
+            const [l, , h] = (lit[what].match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/) || [0, 1, 0, 0]).slice(1).map(Number);
+            expect(l, `${theme}: the ${what} darker (${lit[what]})`).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(h - 110), `${theme}: the ${what} still yellow`).toBeLessThan(10);
+        }
+    }
+});
+
 // A name the site colours itself comes with its colour inline. An invented character
 // in a light yellow, so no real character's colour is relied on.
 test('on a light theme, a character\'s name in text takes a darker shade of its colour', async ({ page }) => {

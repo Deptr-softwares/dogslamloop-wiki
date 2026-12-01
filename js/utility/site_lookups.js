@@ -354,10 +354,11 @@ window.applyCharacterTheme = function() {
 
         titleEl.setAttribute('data-themed', '');
         const outline = c => `-1px -1px 0 ${c}, 1px -1px 0 ${c}, -1px 1px 0 ${c}, 1px 1px 0 ${c}`;
-        // A dark colour: headings and the title get a white outline.
+        // A dark colour: headings and the title in it, with a white outline. Its text shade,
+        // which a light theme darkens: dark by lightness can still be bright to the eye.
         rules = pageIsDark
-            ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: ${charColor} !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
-.character-title[data-themed] { color: ${charColor}; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
+            ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: var(--accent-text) !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
+.character-title[data-themed] { color: var(--accent-text); text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
             : `.character-title[data-themed] { color: var(--text-white); text-shadow: ${outline(charColor)}, 3px 3px 0px var(--manga-shadow); }`;
     }
 
