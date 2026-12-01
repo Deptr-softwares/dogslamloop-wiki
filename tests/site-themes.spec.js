@@ -320,6 +320,75 @@ test('Character colors: ticked, a character page takes its dark tone on dark the
     expect(errors).toEqual([]);
 });
 
+// C-4c: the light tone's text reads at WCAG AA, 4.5:1, whatever the character's hue,
+// not only for today's characters: the theme's text, the tone's muted text, the status
+// colours' text and text in the character's colour (its accent, a heading, its name),
+// each on the tone's ground and panels. Read as drawn, through a canvas: a darker shade
+// outside sRGB is clipped, not mapped, and clipping lightens it.
+for (const theme of LIGHT) {
+    test(`on ${theme}, every text on a character page's light tone reads at 4.5:1 or more, whatever the character's hue`, async ({ page }) => {
+        await page.route('**/rest/v1/**', r => r.abort());
+        await boot(page, { theme }, TEMPLATE);
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            const probe = document.createElement('i');
+            probe.style.transition = 'none';
+            document.body.appendChild(probe);
+            const role = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+            const sec = document.createElement('div');
+            sec.className = 'wiki-section';
+            sec.innerHTML = '<h2 class="section-title">Moves</h2><p class="wiki-text"><span class="char-text">Zelvaar</span> wins the trade.</p>';
+            document.querySelector('.main-content-area').appendChild(sec);
+            const mention = sec.querySelector('.char-text');
+            const title = document.querySelector('.character-title');
+            const name = title.textContent.trim();
+            // Every third hue, a dark colour (by lightness), a full one and a pale one, and greys.
+            const colours = [];
+            for (let h = 0; h < 360; h += 3) for (const l of [45, 50, 75]) colours.push(`hsl(${h}, 100%, ${l}%)`);
+            for (const l of [20, 49, 50, 80]) colours.push(`hsl(0, 0%, ${l}%)`);
+            const found = [];
+            for (const colour of colours) {
+                window.CHARACTER_COLORS[name] = colour;
+                window.applyCharacterTheme();
+                // Another character's name in the text, in the same colour, as the site writes it.
+                mention.style.cssText = `color: ${colour}; --char: ${colour}`;
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const texts = {
+                    text: role('--text-primary'), white: role('--text-white'), muted: role('--text-muted'),
+                    red: role('--red-text'), green: role('--green-text'), yellow: role('--yellow-text'), purple: role('--purple-text'),
+                    'accent yellow': role('--accent-yellow-text'), 'system blue': role('--theme-blue-text'),
+                    accent: role('--accent-text'), heading: getComputedStyle(sec.firstChild).color, name: getComputedStyle(title).color,
+                    mention: getComputedStyle(mention).color,
+                };
+                for (const ground of ['--bg-main', '--bg-secondary']) {
+                    const g = role(ground);
+                    for (const [what, c] of Object.entries(texts)) {
+                        const r = ratio(c, g);
+                        if (r < 4.5) found.push(`${colour}: ${what} ${c} on ${ground} ${g} is ${r.toFixed(2)}:1`);
+                    }
+                }
+            }
+            return found;
+        });
+        expect(failures.slice(0, 12), `${failures.length} below 4.5:1`).toEqual([]);
+    });
+}
+
 // A dark character (lightness under 50%) has its headings and name drawn in its own
 // colour with a white outline. Some of those colours are still bright to the eye, so on
 // a light theme they take the darker shade, as text in a character's colour does there
