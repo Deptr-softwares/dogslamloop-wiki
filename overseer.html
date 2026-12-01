@@ -6,25 +6,26 @@
     <title>Staff Overseer | Revision Queue</title>
     
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=53f17e41">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Buttons.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Modals.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Forms.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Badges.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Alerts.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Cards.css?v=53f17e41">
-    <link rel="stylesheet" href="style/FrameData.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Layout.css?v=53f17e41">
-    <link rel="stylesheet" href="style/Blocks.css?v=53f17e41">
-    <link rel="stylesheet" href="style/tierlist.css?v=53f17e41">
-    <link rel="stylesheet" href="style/editor.css?v=53f17e41">
-    <link rel="stylesheet" href="style/admin.css?v=53f17e41">
+    <link rel="stylesheet" href="style/Common.css?v=b58002df">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=b58002df">
+    <link rel="stylesheet" href="style/Buttons.css?v=b58002df">
+    <link rel="stylesheet" href="style/Modals.css?v=b58002df">
+    <link rel="stylesheet" href="style/Forms.css?v=b58002df">
+    <link rel="stylesheet" href="style/Badges.css?v=b58002df">
+    <link rel="stylesheet" href="style/Alerts.css?v=b58002df">
+    <link rel="stylesheet" href="style/Cards.css?v=b58002df">
+    <link rel="stylesheet" href="style/FrameData.css?v=b58002df">
+    <link rel="stylesheet" href="style/Layout.css?v=b58002df">
+    <link rel="stylesheet" href="style/Blocks.css?v=b58002df">
+    <link rel="stylesheet" href="style/tierlist.css?v=b58002df">
+    <link rel="stylesheet" href="style/editor.css?v=b58002df">
+    <link rel="stylesheet" href="style/admin.css?v=b58002df">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
         var html = document.documentElement;
         html.classList.toggle('look-classic', s.look === 'classic');
+        html.classList.toggle('character-colors-off', s.characterColors === false);
         html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
         ['Title', 'Label', 'Body'].forEach(function (role) {
             var face = s['font' + role], prop = '--font-' + role.toLowerCase();
@@ -372,33 +373,33 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=53f17e41"></script>
-    <script src="js/utility/input_slots.js?v=53f17e41"></script>
-    <script src="js/utility/site_utils.js?v=53f17e41"></script>
-    <script src="js/utility/site_data.js?v=53f17e41"></script>
-    <script src="js/utility/site_media.js?v=53f17e41"></script>
-    <script src="js/utility/site_account.js?v=53f17e41"></script>
-    <script src="js/utility/site_lookups.js?v=53f17e41"></script>
-    <script src="js/utility/submission_delta.js?v=53f17e41"></script>
-    <script src="js/pages/core/page_shell.js?v=53f17e41"></script>
-    <script src="js/utility/search.js?v=53f17e41"></script>
-    <script src="js/pages/core/skill_card.js?v=53f17e41"></script>
-    <script src="js/pages/core/page_render.js?v=53f17e41"></script>
-    <script src="js/pages/core/format_tags.js?v=53f17e41"></script>
-    <script src="js/pages/tier-lists/tierlist.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-core.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-queue.js?v=53f17e41"></script>
-    <script src="js/utility/diff-markers.js?v=53f17e41"></script>
-    <script src="js/utility/side-by-side.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-diff.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-modes.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-preview.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-tickets.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-actions.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-merge-compiler.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-history.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-media-queue.js?v=53f17e41"></script>
-    <script src="js/overseer/admin-reports.js?v=53f17e41"></script>
+    <script src="js/utility/character_tabs.js?v=b58002df"></script>
+    <script src="js/utility/input_slots.js?v=b58002df"></script>
+    <script src="js/utility/site_utils.js?v=b58002df"></script>
+    <script src="js/utility/site_data.js?v=b58002df"></script>
+    <script src="js/utility/site_media.js?v=b58002df"></script>
+    <script src="js/utility/site_account.js?v=b58002df"></script>
+    <script src="js/utility/site_lookups.js?v=b58002df"></script>
+    <script src="js/utility/submission_delta.js?v=b58002df"></script>
+    <script src="js/pages/core/page_shell.js?v=b58002df"></script>
+    <script src="js/utility/search.js?v=b58002df"></script>
+    <script src="js/pages/core/skill_card.js?v=b58002df"></script>
+    <script src="js/pages/core/page_render.js?v=b58002df"></script>
+    <script src="js/pages/core/format_tags.js?v=b58002df"></script>
+    <script src="js/pages/tier-lists/tierlist.js?v=b58002df"></script>
+    <script src="js/overseer/admin-core.js?v=b58002df"></script>
+    <script src="js/overseer/admin-queue.js?v=b58002df"></script>
+    <script src="js/utility/diff-markers.js?v=b58002df"></script>
+    <script src="js/utility/side-by-side.js?v=b58002df"></script>
+    <script src="js/overseer/admin-diff.js?v=b58002df"></script>
+    <script src="js/overseer/admin-modes.js?v=b58002df"></script>
+    <script src="js/overseer/admin-preview.js?v=b58002df"></script>
+    <script src="js/overseer/admin-tickets.js?v=b58002df"></script>
+    <script src="js/overseer/admin-actions.js?v=b58002df"></script>
+    <script src="js/overseer/admin-merge-compiler.js?v=b58002df"></script>
+    <script src="js/overseer/admin-history.js?v=b58002df"></script>
+    <script src="js/overseer/admin-media-queue.js?v=b58002df"></script>
+    <script src="js/overseer/admin-reports.js?v=b58002df"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

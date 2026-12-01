@@ -302,12 +302,15 @@ window.isDarkCharacterColor = function(color) {
 };
 
 /**
- * Paints a character page in its character's colour: the accent, the tint, the ink
- * and the title. The colours are the Dogslamloop look's, so they are written into the
- * dogslamloop layer under html:not(.look-classic): Classic never shows them, and
- * switching looks needs no repaint. The accent and the ink go into the theme layer too,
- * so they win over a Site settings theme's.
- * @touches #persona-dynamic-styles, html.page-character-dark, the title's data-themed
+ * Paints a character page in its character's colour: the accent, the tones, the ink
+ * and the title. The colours are the Dogslamloop look's, and the reader's Character
+ * colors setting turns them off, so they are written into the dogslamloop layer under
+ * html:not(.look-classic, .character-colors-off): Classic never shows them, and switching
+ * looks or the setting needs no repaint. Under a Site settings theme they go into the
+ * theme layer too, past the theme's own, and the theme picks the tone: the dark one, or
+ * on a light theme a light one of the same hue.
+ * @touches #persona-dynamic-styles, html.page-character-dark, the title's data-themed,
+ *   window.siteSettings.LIGHT_THEMES
  * @watch the colour goes into CSS text, so anything that is not one colour is refused
  */
 window.applyCharacterTheme = function() {
@@ -319,24 +322,31 @@ window.applyCharacterTheme = function() {
     if (!charColor || !CSS.supports('color', charColor)) return;
 
     const vars = [`--accent-blue: ${charColor};`];
+    let light = [];
     let rules = '';
     const parts = window.parseCharacterColor(charColor);
     if (parts) {
         const { h, s } = parts;
-        const themeSat = s > 0 ? 25 : 0;
-        const bgSat = s > 0 ? 15 : 0;
+        // A grey character's tones stay grey.
+        const sat = n => (s > 0 ? n : 0);
         const pageIsDark = window.isDarkCharacterColor(charColor);
         vars.push(
-            `--border-color: hsl(${h}, ${themeSat}%, 23%);`,
-            `--text-muted: hsl(${h}, ${themeSat}%, 65%);`,
-            `--bg-main: hsl(${h}, ${bgSat}%, 7%);`,
-            `--bg-secondary: hsl(${h}, ${bgSat}%, 11%);`,
+            `--border-color: hsl(${h}, ${sat(25)}%, 23%);`,
+            `--text-muted: hsl(${h}, ${sat(25)}%, 65%);`,
+            `--bg-main: hsl(${h}, ${sat(15)}%, 7%);`,
+            `--bg-secondary: hsl(${h}, ${sat(15)}%, 11%);`,
             // Box shadows stay black on every character's page.
             '--manga-shadow: #000000;',
             // Text drawn on a surface filled with the character colour (the combo
             // block's hover highlight).
             `--character-ink: ${pageIsDark ? '#ffffff' : '#000000'};`,
         );
+        light = [
+            `--border-color: hsl(${h}, ${sat(30)}%, 80%);`,
+            `--text-muted: hsl(${h}, ${sat(25)}%, 34%);`,
+            `--bg-main: hsl(${h}, ${sat(35)}%, 94%);`,
+            `--bg-secondary: hsl(${h}, ${sat(35)}%, 98%);`,
+        ];
 
         // Marks the page, not the name: one name is on many pages, and needs the outline
         // only on the dark ones.
@@ -357,11 +367,13 @@ window.applyCharacterTheme = function() {
         dynamicStyle.id = 'persona-dynamic-styles';
         document.head.appendChild(dynamicStyle);
     }
-    // Under a Site settings theme the character's colour and its ink still win (the
-    // theme layer, past the theme's own accent); its dark grounds give way to the theme's.
-    const winsOverTheme = vars.filter(v => /^--(accent-blue|character-ink):/.test(v));
-    dynamicStyle.textContent = `@layer dogslamloop {\nhtml:not(.look-classic) {\n${vars.join('\n')}\n${rules}\n}\n}\n`
-        + `@layer theme {\nhtml:not(.look-classic)[data-theme] {\n${winsOverTheme.join('\n')}\n}\n}\n`;
+    // Under a theme everything but the shadow, which a light theme draws in its text
+    // colour; then a light theme's light tone over the dark one.
+    const on = 'html:not(.look-classic, .character-colors-off)';
+    const overTheme = vars.filter(v => !v.startsWith('--manga-shadow:'));
+    const lightThemes = window.siteSettings.LIGHT_THEMES.map(key => `[data-theme="${key}"]`).join(', ');
+    dynamicStyle.textContent = `@layer dogslamloop {\n${on} {\n${vars.join('\n')}\n${rules}\n}\n}\n`
+        + `@layer theme {\n${on}[data-theme] {\n${overTheme.join('\n')}\n}\n${on}:is(${lightThemes}) {\n${light.join('\n')}\n}\n}\n`;
 };
 
 document.addEventListener('DOMContentLoaded', () => {

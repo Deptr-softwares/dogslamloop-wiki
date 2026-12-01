@@ -30,6 +30,7 @@ async function boot(page, settings, url = PAGE) {
         new MutationObserver((_, obs) => {
             if (!document.body) return;
             window.__themeAtBody = document.documentElement.getAttribute('data-theme');
+            window.__classAtBody = document.documentElement.className;
             obs.disconnect();
         }).observe(document, { childList: true, subtree: true });
     }, [settings, n]);
@@ -211,30 +212,112 @@ test('on the staff pages a theme reaches the editor\'s own colours in either loo
     }
 });
 
-test('a character page keeps its colour as the accent under a theme; Classic takes the theme\'s', async ({ page }) => {
-    await page.route('**/rest/v1/**', r => r.abort());
-    const accent = () => page.evaluate(() => {
-        const probe = v => {
-            const i = document.createElement('i');
-            i.style.cssText = `color: ${v}; transition: none`;
-            document.body.appendChild(i);
-            const c = getComputedStyle(i).color;
-            i.remove();
-            return c;
-        };
-        const name = document.querySelector('.character-title').textContent.trim();
-        return { accent: probe('var(--accent-blue)'), own: probe(window.CHARACTER_COLORS[name]), ground: getComputedStyle(document.body).backgroundColor };
-    });
-    const url = '/characters/Puppet_master/index.html';
-    await boot(page, { theme: 'light' }, url);
-    await page.waitForFunction(() => document.querySelector('.character-title[data-themed]'));
-    const def = await accent();
-    expect(def.accent, 'Default: the character\'s colour wins over the theme\'s accent').toBe(def.own);
-    expect(luminance(def.ground), 'its dark ground gives way to the theme\'s').toBeGreaterThan(0.6);
+// C-4c (owner, 2026-11-29): "toggle for character color coded themes override (And
+// character pages will get two tone, dark and light: dark would fit into: Dark, Shadow,
+// and light would fit into: Light, Brown Paper, Light Blue." Their picks: ticked, "Two
+// tones"; unticked, "No character colour", the page as any other in the theme; "Default
+// look only". The Template page is a character page with no colour of its own, so the
+// test gives it an invented one rather than relying on a real character's.
+const TEMPLATE = '/characters/Template/index.html';
+const HUE = 200;
+const COLOUR = `hsl(${HUE}, 100%, 80%)`;
 
-    await boot(page, { theme: 'light', look: 'classic' }, url);
-    const classic = await accent();
-    expect(classic.accent, 'Classic: the theme\'s accent').toBe('rgb(9, 105, 218)');
+const giveColour = (page, colour) => page.evaluate(c => {
+    window.CHARACTER_COLORS[document.querySelector('.character-title').textContent.trim()] = c;
+    window.applyCharacterTheme();
+}, colour);
+
+// A character page's colours as drawn: its ground, its lines, its muted text, its
+// accent and its name, and the character's own colour as the browser resolves it.
+const painted = page => page.evaluate(own => {
+    document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+    const probe = v => {
+        const i = document.createElement('i');
+        i.style.cssText = `color: ${v}; transition: none`;
+        document.body.appendChild(i);
+        const c = getComputedStyle(i).color;
+        i.remove();
+        return c;
+    };
+    return {
+        ground: getComputedStyle(document.body).backgroundColor,
+        panel: probe('var(--bg-secondary)'),
+        line: probe('var(--border-color)'),
+        muted: probe('var(--text-muted)'),
+        accent: probe('var(--accent-blue)'),
+        title: getComputedStyle(document.querySelector('.character-title')).color,
+        own: probe(own),
+    };
+}, COLOUR);
+
+// The hue of an rgb() colour, in degrees.
+function hueOf(rgb) {
+    const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return h * 60;
+}
+
+test('Character colors: ticked, a character page takes its dark tone on dark themes and a light one on light themes; unticked, it is like any other page; Classic keeps its own', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/rest/v1/**', r => r.abort());
+    await boot(page, {}, TEMPLATE);
+    await page.locator('#dock-btn-settings').click();
+    const keys = await page.locator('#site-settings-overlay [data-setting="theme"]').evaluateAll(els => els.map(e => e.value));
+    const lightKeys = await page.evaluate(() => window.siteSettings.LIGHT_THEMES);
+    const radio = key => page.locator(`#site-setting-theme-${key || 'dark'}`);
+
+    // Each theme on a page with no character colour: what every other page draws.
+    const plain = {};
+    for (const key of keys) {
+        await radio(key).check();
+        plain[key] = await painted(page);
+    }
+
+    await giveColour(page, COLOUR);
+    const toggle = page.locator('#site-setting-character-colors');
+    await expect(toggle, 'ticked by default').toBeChecked();
+    for (const key of keys) {
+        const name = key || 'Dark';
+        await radio(key).check();
+        const on = await painted(page);
+        expect(on.accent, `${name}: the character's colour is the accent`).toBe(on.own);
+        expect(on.ground, `${name}: the page has its own ground`).not.toBe(plain[key].ground);
+        expect(on.panel, `${name}: and its own panels`).not.toBe(plain[key].panel);
+        expect(Math.abs(hueOf(on.line) - HUE), `${name}: its lines lean to the character's hue (${on.line})`).toBeLessThan(6);
+        expect(Math.abs(hueOf(on.muted) - HUE), `${name}: so does its muted text (${on.muted})`).toBeLessThan(6);
+        if (lightKeys.includes(key)) expect(luminance(on.ground), `${name}: the light tone`).toBeGreaterThan(0.6);
+        else expect(luminance(on.ground), `${name}: the dark tone`).toBeLessThan(0.05);
+
+        await toggle.uncheck();
+        const off = await painted(page);
+        expect({ ...off, own: null }, `${name}, unticked: as on any other page`).toEqual({ ...plain[key], own: null });
+        await toggle.check();
+    }
+
+    // Unticked stays after a reload, on <html> before <body> arrives.
+    await toggle.uncheck();
+    await page.keyboard.press('Escape');
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => window.__classAtBody)).toContain('character-colors-off');
+    await giveColour(page, COLOUR);
+    const reloaded = await painted(page);
+    expect(reloaded.accent, 'still no character colour').not.toBe(reloaded.own);
+
+    // Classic never shows a character's colour, ticked or not.
+    await page.locator('#dock-btn-settings').click();
+    await page.locator('#site-setting-look-classic').check();
+    for (const key of ['', 'light']) {
+        await radio(key).check();
+        const off = await painted(page);
+        await toggle.check();
+        const on = await painted(page);
+        expect(on, `Classic, ${key || 'Dark'}: the box changes nothing`).toEqual(off);
+        expect(on.accent, `Classic, ${key || 'Dark'}: the theme's accent`).not.toBe(on.own);
+        await toggle.uncheck();
+    }
+    expect(errors).toEqual([]);
 });
 
 // A name the site colours itself comes with its colour inline. An invented character

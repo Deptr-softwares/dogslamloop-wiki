@@ -48,6 +48,13 @@ window.showSiteSettings = function () {
                             <fieldset class="site-setting-tray" id="site-setting-themes-dark"><legend class="site-setting-hint">Dark themes</legend></fieldset>
                             <fieldset class="site-setting-tray" id="site-setting-themes-light"><legend class="site-setting-hint">Light themes</legend></fieldset>
                         </div>
+                        <label class="site-setting" for="site-setting-character-colors">
+                            <input type="checkbox" id="site-setting-character-colors" data-setting="characterColors">
+                            <span class="site-setting-text">
+                                <span class="site-setting-name">Character colors</span>
+                                <span class="site-setting-hint">In the Default look, character pages take their character's color: a dark tone on dark themes, a light one on light themes.</span>
+                            </span>
+                        </label>
                     </fieldset>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Fonts</legend>

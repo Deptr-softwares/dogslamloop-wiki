@@ -26,7 +26,9 @@
     // fontTitle, fontLabel, fontBody: '' (the look's own) or a key of FACES.
     // countVisits: whether js/others/analytics.js loads Umami on this device.
     // theme: '' (Dark, each look's own colours) or a key of THEMES.
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '' });
+    // characterColors: whether a character page takes its character's colour in the
+    // Default look (applyCharacterTheme, site_lookups.js); html.character-colors-off when not.
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
