@@ -22,10 +22,11 @@ What each thing is called on screen, in the code and in the data, where those di
 | Admin, a role | `admin` | `user_roles.role` | `site_utils.js` (`window.ROLE_RANK`) |
 | A submission (the Overseer's Revision Queue) | a revision | a row of `pending_revisions`; its `scope` says which part of the page it changes (`system_tab`, `gallery_item`, `multi` and others) | `submissions.html` |
 | Workspace: the editor's main panel | `workspace` | | `edit.html` |
-| Title text, Sub-heading text, Regular text | `--font-title`, `--font-label`, `--font-body`; a face is `--face-<key>` | `fontTitle`, `fontLabel`, `fontBody` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
+| Title text, Sub-heading text, Regular text | `--font-title`, `--font-label`, `--font-body`; a face is `--face-<key>`; Site Current Default is `''`, the look's own face | `fontTitle`, `fontLabel`, `fontBody` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
 | Count my visits | `countVisits` | `countVisits` in `dsl_site_settings` (a reader setting) | `js/others/analytics.js` |
 | Default look, Classic look | the Dogslamloop parts (`@layer dogslamloop`), the plain parts (`@layer site`); `html.look-classic` switches the Dogslamloop parts off | a reader setting | every sheet in `style/` |
-| Theme: Dark, Light, Shadow, Brown Paper, Light Blue | `html[data-theme]`, drawn by `@layer theme`; Dark is no theme; keys `light`, `shadow`, `brown-paper`, `light-blue` (`THEMES`) | `theme` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
+| Theme: Dark, Light, Shadow, Brown Paper, Light Blue, in two trays, Dark themes and Light themes | `html[data-theme]`, drawn by `@layer theme`; Dark is no theme; keys `light`, `shadow`, `brown-paper`, `light-blue` (`THEMES`), the light ones in `LIGHT_THEMES` | `theme` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
+| Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme`; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `js/utility/site_utils.js` |
 
 ## Renamed
 
