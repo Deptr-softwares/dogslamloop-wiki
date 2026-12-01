@@ -43,8 +43,18 @@ window.showSiteSettings = function () {
                     </fieldset>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Theme</legend>
-                        <span class="site-setting-hint">The colours, over either look. Dark is each look's own.</span>
-                        <div class="site-setting-choices" id="site-setting-themes"></div>
+                        <span class="site-setting-hint">The colors, over either look. Dark is each look's own.</span>
+                        <div class="site-setting-trays">
+                            <fieldset class="site-setting-tray" id="site-setting-themes-dark"><legend class="site-setting-hint">Dark themes</legend></fieldset>
+                            <fieldset class="site-setting-tray" id="site-setting-themes-light"><legend class="site-setting-hint">Light themes</legend></fieldset>
+                        </div>
+                        <label class="site-setting" for="site-setting-character-colors">
+                            <input type="checkbox" id="site-setting-character-colors" data-setting="characterColors">
+                            <span class="site-setting-text">
+                                <span class="site-setting-name">Character colors</span>
+                                <span class="site-setting-hint">In the Default look, character pages take their character's color: a dark tone on dark themes, a light one on light themes.</span>
+                            </span>
+                        </label>
                     </fieldset>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Fonts</legend>
@@ -91,12 +101,12 @@ window.showSiteSettings = function () {
         // Each font takes the look's own or a face the store knows, filled before the
         // box joins the page, so the site dropdown it becomes has its rows.
         overlay.querySelectorAll('select[data-setting]').forEach(select => {
-            select.add(new Option("The look's own", ''));
+            select.add(new Option('Site Current Default', ''));
             Object.entries(window.siteSettings.FACES).forEach(([key, name]) => select.add(new Option(name, key)));
         });
-        // One radio a theme, in the store's order, Dark first.
-        const themes = overlay.querySelector('#site-setting-themes');
+        // One radio a theme, in the store's order, each in its tray, Dark first.
         Object.entries(window.siteSettings.THEMES).forEach(([key, name]) => {
+            const tray = window.siteSettings.LIGHT_THEMES.includes(key) ? 'light' : 'dark';
             const id = `site-setting-theme-${key || 'dark'}`;
             const label = document.createElement('label');
             label.className = 'site-setting';
@@ -108,7 +118,7 @@ window.showSiteSettings = function () {
             text.className = 'site-setting-name';
             text.textContent = name;
             label.append(input, text);
-            themes.appendChild(label);
+            overlay.querySelector(`#site-setting-themes-${tray}`).appendChild(label);
         });
         overlay.addEventListener('change', e => {
             const key = e.target.dataset.setting;

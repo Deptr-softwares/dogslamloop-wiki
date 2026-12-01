@@ -274,7 +274,7 @@ async function pickFont(page, role, name) {
 const fontsNow = (page) => page.evaluate(roles => Object.fromEntries(Object.entries(roles)
   .map(([role, sel]) => [role, getComputedStyle(document.querySelector(sel)).fontFamily.split(',')[0].trim().replace(/"/g, '')])), FONT_ROLES);
 
-test('each font takes the face picked over either look, stays after a reload, and the look\'s own takes it back', async ({ page }) => {
+test('each font takes the face picked over either look, stays after a reload, and Site Current Default takes it back', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => {
@@ -311,9 +311,33 @@ test('each font takes the face picked over either look, stays after a reload, an
   await page.locator('#dock-btn-settings').click();
   await expect(page.locator('#site-setting-font-body')).toHaveValue('serif');
 
-  for (const role of Object.keys(FONT_ROLES)) await pickFont(page, role, "The look's own");
+  for (const role of Object.keys(FONT_ROLES)) await pickFont(page, role, 'Site Current Default');
   expect(await fontsNow(page)).toEqual({ title: 'Georgia', label: 'Arial', body: '-apple-system' });
   expect(errors).toEqual([]);
+});
+
+// C-4c: the owner renamed the first face "Site Current Default" ("The Lool's Own" might
+// be a bit confusing). Default draws it in capitals, in the monospace face, which is
+// wider on Linux and macOS than on Windows.
+test('Site Current Default fits its button in either look, on a phone too', async ({ page }) => {
+  for (const look of ['default', 'classic']) {
+    await page.addInitScript(l => { try { localStorage.setItem('dsl_site_settings', JSON.stringify({ look: l, motionOff: true })); } catch (e) {} }, look);
+    for (const width of [1400, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/privacy-policy.html', { waitUntil: 'networkidle' });
+      await page.evaluate(() => window.openSiteSettings());
+      const triggers = page.locator('.site-setting-font .manga-select-trigger');
+      await expect(triggers).toHaveText(Array(3).fill(/^Site Current Default$/i));
+      const cut = await triggers.evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth).length);
+      expect(cut, `${look}, ${width}px: no font button cuts its words short`).toBe(0);
+      // On a phone the button goes under its name rather than squeezing it.
+      const stacked = await page.locator('.site-setting-font').evaluateAll(rows => rows.map(row => {
+        const name = row.querySelector('.site-setting-text').getBoundingClientRect();
+        return row.querySelector('.manga-select-wrapper').getBoundingClientRect().top >= name.bottom - 1;
+      }));
+      expect(stacked, `${look}, ${width}px`).toEqual(Array(3).fill(width < 600));
+    }
+  }
 });
 
 test('a stored face the site does not have reads as the look\'s own', async ({ page }) => {
