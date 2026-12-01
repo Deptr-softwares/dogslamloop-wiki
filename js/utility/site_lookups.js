@@ -303,14 +303,11 @@ window.isDarkCharacterColor = function(color) {
 
 /**
  * Paints a character page in its character's colour: the accent, the tones, the ink
- * and the title. The colours are the Dogslamloop look's, and the reader's Character
- * colors setting turns them off, so they are written into the dogslamloop layer under
- * html:not(.look-classic, .character-colors-off): Classic never shows them, and switching
- * looks or the setting needs no repaint. Under a Site settings theme they go into the
- * theme layer too, past the theme's own, and the theme picks the tone: the dark one, or
- * on a light theme a light one of the same hue.
+ * and the title, in the dogslamloop layer, off in Classic and with Character colors
+ * unticked, so neither needs a repaint. Under a theme they go into the theme layer too,
+ * in the dark tone, or a light one on a light theme.
  * @touches #persona-dynamic-styles, html.page-character-dark, the title's data-themed,
- *   window.siteSettings.LIGHT_THEMES
+ *   siteSettings.LIGHT_THEMES
  * @watch the colour goes into CSS text, so anything that is not one colour is refused
  */
 window.applyCharacterTheme = function() {
@@ -354,8 +351,7 @@ window.applyCharacterTheme = function() {
 
         titleEl.setAttribute('data-themed', '');
         const outline = c => `-1px -1px 0 ${c}, 1px -1px 0 ${c}, -1px 1px 0 ${c}, 1px 1px 0 ${c}`;
-        // A dark colour: headings and the title in it, with a white outline. Its text shade,
-        // which a light theme darkens: dark by lightness can still be bright to the eye.
+        // A dark colour: headings and the title in its text shade, with a white outline.
         rules = pageIsDark
             ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: var(--accent-text) !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
 .character-title[data-themed] { color: var(--accent-text); text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
@@ -368,8 +364,7 @@ window.applyCharacterTheme = function() {
         dynamicStyle.id = 'persona-dynamic-styles';
         document.head.appendChild(dynamicStyle);
     }
-    // Under a theme everything but the shadow, which a light theme draws in its text
-    // colour; then a light theme's light tone over the dark one.
+    // Under a theme all but the shadow, a light theme's own; then the light tone.
     const on = 'html:not(.look-classic, .character-colors-off)';
     const overTheme = vars.filter(v => !v.startsWith('--manga-shadow:'));
     const lightThemes = window.siteSettings.LIGHT_THEMES.map(key => `[data-theme="${key}"]`).join(', ');

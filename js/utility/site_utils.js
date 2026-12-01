@@ -26,15 +26,13 @@
     // fontTitle, fontLabel, fontBody: '' (the look's own) or a key of FACES.
     // countVisits: whether js/others/analytics.js loads Umami on this device.
     // theme: '' (Dark, each look's own colours) or a key of THEMES.
-    // characterColors: whether a character page takes its character's colour in the
-    // Default look (applyCharacterTheme, site_lookups.js); html.character-colors-off when not.
+    // characterColors: a character page in its character's colour (applyCharacterTheme).
     const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
     // The themes, by key, in the box's order: the page draws a theme from its
-    // html[data-theme] rules (style/Common.css), which name the same keys. The light
-    // ones sit in the box's second tray; Common.css lists them too, for what they darken.
+    // html[data-theme] rules (style/Common.css), which name the same keys and the light ones.
     const THEMES = Object.freeze({ '': 'Dark', shadow: 'Shadow', light: 'Light', 'brown-paper': 'Brown Paper', 'light-blue': 'Light Blue' });
     const LIGHT_THEMES = Object.freeze(['light', 'brown-paper', 'light-blue']);
     // The values a setting may hold, where it is a choice.
