@@ -31,8 +31,10 @@
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
     // The themes, by key, in the box's order: the page draws a theme from its
-    // html[data-theme] rules (style/Common.css), which name the same keys.
-    const THEMES = Object.freeze({ '': 'Dark', light: 'Light', shadow: 'Shadow', 'brown-paper': 'Brown Paper', 'light-blue': 'Light Blue' });
+    // html[data-theme] rules (style/Common.css), which name the same keys. The light
+    // ones sit in the box's second tray; Common.css lists them too, for what they darken.
+    const THEMES = Object.freeze({ '': 'Dark', shadow: 'Shadow', light: 'Light', 'brown-paper': 'Brown Paper', 'light-blue': 'Light Blue' });
+    const LIGHT_THEMES = Object.freeze(['light', 'brown-paper', 'light-blue']);
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];
     const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: Object.keys(THEMES) });
@@ -85,7 +87,7 @@
     if (deviceReduce && typeof deviceReduce.addEventListener === 'function') deviceReduce.addEventListener('change', apply);
     apply();
 
-    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES };
+    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES, LIGHT_THEMES };
 
     // For a scroll a script starts. CSS's scroll-behavior does not reach
     // scrollTo or scrollIntoView, so until this a device asking for less

@@ -118,6 +118,34 @@ test('a theme picked in Site settings repaints the page at once in either look, 
     expect(errors).toEqual([]);
 });
 
+// C-4c (owner, 2026-11-29): "seperate the themes into two trays/boxes saying "Dark
+// themes" and "Light themes"", side by side (their pick). A theme's tray and its
+// ground are stated apart, in the store and in Common.css, so each is checked here.
+test('the themes sit in two trays side by side, Dark themes and Light themes, and each tray\'s themes draw a ground of its kind', async ({ page }) => {
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    const trays = page.locator('#site-settings-overlay .site-setting-tray');
+    await expect(trays.locator(':scope > legend')).toHaveText(['Dark themes', 'Light themes']);
+    await expect(trays.nth(0).locator('.site-setting-name')).toHaveText(['Dark', 'Shadow']);
+    await expect(trays.nth(1).locator('.site-setting-name')).toHaveText(['Light', 'Brown Paper', 'Light Blue']);
+    for (const width of [1400, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [dark, light] = [await trays.nth(0).boundingBox(), await trays.nth(1).boundingBox()];
+        expect(Math.abs(dark.y - light.y), `${width}px: one row`).toBeLessThan(2);
+        expect(light.x, `${width}px: Light themes to the right`).toBeGreaterThanOrEqual(dark.x + dark.width);
+        expect(await page.locator('.site-settings-body').evaluate(b => b.scrollWidth <= b.clientWidth), `${width}px: nothing cut off`).toBe(true);
+    }
+    for (const [i, kind] of [[0, 'dark'], [1, 'light']]) {
+        const radios = trays.nth(i).locator('input[type="radio"]');
+        for (let r = 0; r < await radios.count(); r++) {
+            await radios.nth(r).check();
+            const { theme, ground } = await read(page);
+            if (kind === 'light') expect(luminance(ground), `${theme}: a light ground`).toBeGreaterThan(0.6);
+            else expect(luminance(ground), `${theme || 'Dark'}: a dark ground`).toBeLessThan(0.05);
+        }
+    }
+});
+
 test('a stored theme is on <html> before <body> arrives, on reader and staff pages', async ({ page }) => {
     await page.route('**/rest/v1/**', r => r.abort());
     for (const url of ['/index.html', PAGE, '/characters/Template/index.html', '/edit.html', '/overseer.html', '/owner.html', '/post-editor.html', '/tier-editor.html', '/submissions.html']) {
