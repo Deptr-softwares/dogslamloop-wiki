@@ -137,12 +137,6 @@
     "h": 976,
     "etag": "\"62dec2695cd813723ba0f47adb2a9e67\""
   },
-  "53damagetojicombo.webm": {
-    "still": "medias/stills/04796e9697b0c2c2.webp",
-    "w": 1280,
-    "h": 720,
-    "etag": "\"ab7157263ea6fe57fa977f5256286c92\""
-  },
   "Adapatation-converted.webm": {
     "still": "medias/stills/2af3eb429ec832a6.webp",
     "w": 652,
@@ -154,6 +148,42 @@
     "w": 338,
     "h": 294,
     "etag": "\"0930e5b362f0304cb4e20f010557c929\""
+  },
+  "Advance1A-Yuki.webm": {
+    "still": "medias/stills/601057e510d21496.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"c497575efcf8bc7dcc57a9bc5743200a\""
+  },
+  "Advance2-Yuki.webm": {
+    "still": "medias/stills/ba067692583cd3f7.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"9dddf8bfdcc3bc3414996a67ecbdfa41\""
+  },
+  "Advance3-Yuki.webm": {
+    "still": "medias/stills/438d8f11a1adde2f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"677c84ec6f73b527213a8383aa033dd8\""
+  },
+  "Advance4-Yuki.webm": {
+    "still": "medias/stills/8fccd3ab657c6da9.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"b269cfa4a8f4ea68d3438e977d5b6954\""
+  },
+  "Advance5-Yuki.webm": {
+    "still": "medias/stills/c1dabebb5d3089cc.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"d4482d2ecf52d1745b623e44cdf70d60\""
+  },
+  "Advance6-Yuki.webm": {
+    "still": "medias/stills/d03b4b7b29c0f0f4.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6f985556f2f11d8c9beb95317d38f3a4\""
   },
   "AerialAmbush-converted.webm": {
     "still": "medias/stills/c49532f5a32948c2.webp",
@@ -203,12 +233,6 @@
     "h": 1080,
     "etag": "\"a045f1de75189c557be39836eae0ce89\""
   },
-  "AirCombo-converted.webm": {
-    "still": "medias/stills/c9620b8862ca0761.webp",
-    "w": 600,
-    "h": 534,
-    "etag": "\"51f2ae01956ae17d4898b7f336bc7906\""
-  },
   "Ambush-converted.webm": {
     "still": "medias/stills/9b193901c1af191c.webp",
     "w": 586,
@@ -244,6 +268,24 @@
     "w": 574,
     "h": 518,
     "etag": "\"529924bb35fb68a94ebb25dfb07bedff\""
+  },
+  "Basic1A-Yuki.webm": {
+    "still": "medias/stills/f92eb57fe88151b2.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7ed7af01f64b6f00dc592deb07158c4c\""
+  },
+  "Basic2-Yuki.webm": {
+    "still": "medias/stills/ffc525625b1c7781.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"4e77000bcf055f1cea5fc8092ecf6558\""
+  },
+  "Basic3-Yuki.webm": {
+    "still": "medias/stills/5ca752e061435c70.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7f2774b44167ff4afdc15ca5913eaec6\""
   },
   "BirdStrike-converted.webm": {
     "still": "medias/stills/a85ce4c81661e6f0.webp",
@@ -317,23 +359,17 @@
     "h": 522,
     "etag": "\"a69bc43ca0f68816dd0c5fec763f7bf2\""
   },
-  "Blunt_Cut_1.webm": {
-    "still": "medias/stills/949ca62a95ba2d33.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"a06268159ad8202a93556094dcd2fd98\""
-  },
-  "Blunt_Cut_Ratio_1_1.webm": {
-    "still": "medias/stills/649f02745633dfc0.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"2dac67eae195466c92ac3200fd9ae7d5\""
-  },
   "BodyRepel-converted.webm": {
     "still": "medias/stills/588f89e5f8589e02.webp",
     "w": 760,
     "h": 526,
     "etag": "\"de438070a1c63fafbef60d76411a78f4\""
+  },
+  "Boogie hops.webm": {
+    "still": "medias/stills/4bc3cbd78ff6cc5e.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"dc0df4cdafbc95ed8959535229fcdf86\""
   },
   "BoogieWoogie-converted.webm": {
     "still": "medias/stills/5ca18d98b490eae7.webp",
@@ -527,12 +563,6 @@
     "h": 520,
     "etag": "\"8a08e1f1486fa5c66996df68018f152a\""
   },
-  "Clever-converted.webm": {
-    "still": "medias/stills/61fcf773715bc74f.webp",
-    "w": 632,
-    "h": 504,
-    "etag": "\"0d6ca1b809796d61759e53b25230b9ef\""
-  },
   "CleverMIXUP!!!.webm": {
     "still": "medias/stills/05321d10400e6833.webp",
     "w": 1920,
@@ -569,29 +599,11 @@
     "h": 528,
     "etag": "\"26ae4aaf2bf610565c16c1fb0006a036\""
   },
-  "Cross_Cut_1.webm": {
-    "still": "medias/stills/1d24f29ec1ff328e.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"62db531df517a0b5f8be679cce42cef9\""
-  },
-  "Cross_Cut_Ratio_1_1.webm": {
-    "still": "medias/stills/bd07fc4d4b64d908.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"1d7f642f8f93ac539fd759958feeb31b\""
-  },
   "CrushingBlow-converted.webm": {
     "still": "medias/stills/492e92a7087e40b1.webp",
     "w": 698,
     "h": 528,
     "etag": "\"636d42d9e0b542365b75a8131626ddb5\""
-  },
-  "CrushingJaws-converted.webm": {
-    "still": "medias/stills/6caadd61088aee6c.webp",
-    "w": 650,
-    "h": 528,
-    "etag": "\"7efa51936c4d3dde8a75cec3e7c4cb51\""
   },
   "CrushingRushdown-converted.webm": {
     "still": "medias/stills/aaeacba7ba6ea093.webp",
@@ -749,6 +761,12 @@
     "h": 1080,
     "etag": "\"1b5b9cd3551e7f81ae8f5d4e88b7414c\""
   },
+  "DownslamConfirmTech-Yuki.webm": {
+    "still": "medias/stills/2e7f692f8f70b31d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2462bb44e4a2032d5be5c5ceef8b507a\""
+  },
   "DrillSplitter-converted.webm": {
     "still": "medias/stills/d8b63edfefabd73d.webp",
     "w": 562,
@@ -886,12 +904,6 @@
     "w": 824,
     "h": 518,
     "etag": "\"c23a7074188812626ed42b1e1b4a7db5\""
-  },
-  "FlutteringPounce-converted.webm": {
-    "still": "medias/stills/1dc2a369e3e841ba.webp",
-    "w": 564,
-    "h": 530,
-    "etag": "\"57f06aec6fd315cfda05d3ee4067dc7e\""
   },
   "FocusStrike-converted.webm": {
     "still": "medias/stills/dffe980fbacb2bb1.webp",
@@ -1151,17 +1163,185 @@
     "h": 520,
     "etag": "\"de0f3b4ca5d6cbf522412ef3405242b8\""
   },
+  "Locust Guy Back Dash.webm": {
+    "still": "medias/stills/99a416d3d7764ee6.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"647c38ea7098c8cff88f457a07eee684\""
+  },
+  "Locust Guy Black Mucus On Hit.webm": {
+    "still": "medias/stills/83961f13e7edc22b.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"1742815adae6e8af9212ab69687959fd\""
+  },
+  "Locust Guy Clever On Block.webm": {
+    "still": "medias/stills/5642ef82ad19c749.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"75d3d230ccb008ee1d3e288d7118a6fa\""
+  },
+  "Locust Guy Clever On Hit.webm": {
+    "still": "medias/stills/2319a436b6840f76.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"1799090e04a574aedc3363beaa8850c3\""
+  },
+  "Locust Guy Clever On Whiff.webm": {
+    "still": "medias/stills/de888068d15caf97.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"c8306db560170e16e036a821b8db9035\""
+  },
+  "Locust Guy Crushing Jaws On Block.webm": {
+    "still": "medias/stills/1ad0bd25e85dfac7.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"bf235f259ec7bc49923bab48a92c083c\""
+  },
+  "Locust Guy Crushing Jaws On Hit.webm": {
+    "still": "medias/stills/bc5bae66551bed99.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"9e777af81472e4ee2025c8d4674a3c7b\""
+  },
+  "Locust Guy Crushing Jaws On Whiff.webm": {
+    "still": "medias/stills/a5a6427098d91bef.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"306aa0ef39f3a164eab0cebdddd979a8\""
+  },
+  "Locust Guy Downslam On Hit.webm": {
+    "still": "medias/stills/aadaafbe9579acbb.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"99f600f8de46f59f73167fab68538488\""
+  },
+  "Locust Guy Downslam On Whiff.webm": {
+    "still": "medias/stills/4e9d90aba574e119.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"c87ca08730a38f3f79860ec6014c9032\""
+  },
+  "Locust Guy First M1 On Block.webm": {
+    "still": "medias/stills/0138c9ae6d4c32dd.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"3d4dcbf7e0d13ea595c0960a9b52d3dc\""
+  },
+  "Locust Guy First M1 On Hit.webm": {
+    "still": "medias/stills/83c408df0ebbbcca.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"388f81f8dc5cc988d27788627c605769\""
+  },
+  "Locust Guy Fluttering Pounce Air Combo.webm": {
+    "still": "medias/stills/541328e14de0deb6.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"860d225489d217efcc715fff1412fa72\""
+  },
+  "Locust Guy Fluttering Pounce.webm": {
+    "still": "medias/stills/f6bf97ceea481232.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"f2ec1b86e962adba8a17c67c7554432b\""
+  },
+  "Locust Guy Front Dash On Block.webm": {
+    "still": "medias/stills/af75be3efbede741.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"462a849cb999c2bfe1fdd8833f8c7625\""
+  },
+  "Locust Guy Front Dash On Whiff.webm": {
+    "still": "medias/stills/9625687f58353565.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"dd031a56aab533b95f9dfd6a666112b2\""
+  },
+  "Locust Guy Front Dash.webm": {
+    "still": "medias/stills/4d5431cc68191037.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"9ba124d50a463627ccc611f4c8837cbd\""
+  },
+  "Locust Guy Neutral M1 On Block.webm": {
+    "still": "medias/stills/1d871fdd7a20b052.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"2e11c1050340d5e4e76fcb49496b9d3e\""
+  },
+  "Locust Guy Neutral M1 On Hit.webm": {
+    "still": "medias/stills/961c69597a7c74db.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"7aa2df415634a9144e9507b0f2bb3059\""
+  },
+  "Locust Guy Second M1 On Block.webm": {
+    "still": "medias/stills/d59e0ed074bf118d.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"9bd712c4566a02d527df040f763e17dd\""
+  },
+  "Locust Guy Second M1 On Hit.webm": {
+    "still": "medias/stills/6b0bb0255944fbfe.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"ad7899daed36e2ac8749b24014ac2998\""
+  },
+  "Locust Guy Side Dashes.webm": {
+    "still": "medias/stills/ed6ce29369d258f1.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"92411699c408b10546e3246244bc24bd\""
+  },
+  "Locust Guy Third M1 On Block.webm": {
+    "still": "medias/stills/7a6b20cc003c27c3.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"2bc51758433538046d62c822eb1896ac\""
+  },
+  "Locust Guy Third M1 On Hit.webm": {
+    "still": "medias/stills/e7f63e5d112fc747.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"263c4aea0b91ca83fffed1d62ac9d700\""
+  },
+  "Locust Guy Uppercut On Block.webm": {
+    "still": "medias/stills/74c431b3304b63c1.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"14166f90567967efedca27145d29fa8b\""
+  },
+  "Locust Guy Uppercut On Hit.webm": {
+    "still": "medias/stills/8cb1108a3df30aa0.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"e61c77bdf36f64e37358de249b9387f1\""
+  },
+  "Locust Guy Wing Throw On Block.webm": {
+    "still": "medias/stills/c88bd5abe853c64c.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"a0534250374e35b2fac71fc9725e3680\""
+  },
+  "Locust Guy Wing Throw On Hit.webm": {
+    "still": "medias/stills/08754061282c26b5.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"7bf489b45e8b0d6005a9cc178bbb7d3d\""
+  },
+  "Locust Guy Wing Throw On Whiff.webm": {
+    "still": "medias/stills/3ff4d3bcdf02999e.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"401779f5f6590e98e864819ad177dfbb\""
+  },
   "LocustGuyAerialJawsTech.webm": {
     "still": "medias/stills/25f35daac59d774f.webp",
     "w": 1920,
     "h": 1080,
     "etag": "\"02646e21c2bcad3b5c7d7c78192b3982\""
-  },
-  "LocustGuyBackDash.webm": {
-    "still": "medias/stills/4778966999515c31.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"2ca52d8224c466202558fade0ec4eae4\""
   },
   "LocustGuyBlackMucusIntoCrushingJaws.webm": {
     "still": "medias/stills/1726dc53401ab699.webp",
@@ -1174,12 +1354,6 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"4744def5ccb79ce1365898f8fff9d72a\""
-  },
-  "LocustGuyDownslam.webm": {
-    "still": "medias/stills/25084537a8183f44.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"c48d9bc9642d0076d00552ec5db2194f\""
   },
   "LocustGuyExtraM1CJ.webm": {
     "still": "medias/stills/612b0cb0784b8f4a.webp",
@@ -1199,24 +1373,6 @@
     "h": 1080,
     "etag": "\"e576e9ea7d6e4708d6b550a636304bc5\""
   },
-  "LocustGuyFirstM1.webm": {
-    "still": "medias/stills/72daab002277078e.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"68bd10ad9d39fcc6676cc34ca25200c5\""
-  },
-  "LocustGuyFrontDash.webm": {
-    "still": "medias/stills/3ea26c767dcdad23.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"7d1880d4809fb562aa6079ae861499d4\""
-  },
-  "LocustGuyNeutralM1.webm": {
-    "still": "medias/stills/606ee039a0c8e3d8.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"1d4440515787e3319e35bc01a30f3e24\""
-  },
   "LocustGuyNeutralM1IntoCJ.webm": {
     "still": "medias/stills/db0b31e9d9d4f399.webp",
     "w": 1920,
@@ -1229,18 +1385,6 @@
     "h": 1080,
     "etag": "\"d64dc8468f484838b4530f3266369c35\""
   },
-  "LocustGuySideDashes.webm": {
-    "still": "medias/stills/481123d97bf738c4.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"492df63abbc433c3ef177a7889d05329\""
-  },
-  "LocustGuyThirdM1.webm": {
-    "still": "medias/stills/c9a0b4e799d70c8c.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"1e0baa3213b708e268c1514cc30a2637\""
-  },
   "LocustGuyThirdM1Umbillical.webm": {
     "still": "medias/stills/c452f6d622589f45.webp",
     "w": 1920,
@@ -1252,12 +1396,6 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"e1b98ed1f4ed678f519f677daea3b925\""
-  },
-  "LocustGuyUppercut.webm": {
-    "still": "medias/stills/c4abc50877729c85.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"3011a253fe7f3298b75f98b5947db4f0\""
   },
   "LocustGuyWingThrowRSA.webm": {
     "still": "medias/stills/763a4e239c3da0d0.webp",
@@ -1439,6 +1577,54 @@
     "h": 1000,
     "etag": "\"d33be4c359700500af95c7900913d47c\""
   },
+  "Namai_Cleaving_Whirlwind_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/6812143a4fa4e283.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"580786119ecca5eda77ef61989d3a31c\""
+  },
+  "NanamI_M1_1_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/4a119bb98afa0900.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"d0cf14b81b8316db01d312ecfaab5e8d\""
+  },
+  "Nanami_Blunt_Cut_ONBLOCK_CHARGED_ntskellys.webm": {
+    "still": "medias/stills/397b474df7f0b933.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"ed481f43552b3ae33786d6fb38bee762\""
+  },
+  "Nanami_Blunt_Cut_ONBLOCK_UNCHARGED_ntskellys.webm": {
+    "still": "medias/stills/ee899c55e2a815a0.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"8bd074160214e389f883432a94705881\""
+  },
+  "Nanami_Blunt_Cut_ONHIT_CHARGED_ntskellys.webm": {
+    "still": "medias/stills/2e3031287ce4d84e.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"4824fd08acd0b08ed85f0052f2d32b77\""
+  },
+  "Nanami_Blunt_Cut_ONHIT_UNCHARGED_ntskellys.webm": {
+    "still": "medias/stills/b1177136ba48276c.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"ac500b6c9e57f0fdd20761d9449d7809\""
+  },
+  "Nanami_Blunt_Cut_Ratio_Point_FINISHER_ntskellys.webm": {
+    "still": "medias/stills/e45a579e2f7c63ef.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"1ac6d03eb00e8ffa05bc03f95233b1ad\""
+  },
+  "Nanami_Blunt_Cut_Ratio_Point_ntskellys.webm": {
+    "still": "medias/stills/1fa2043235448293.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"e49613875b4ae4673c0639215d435281\""
+  },
   "Nanami_Cleaving_Whirlwind_Example_1_ntskellys_1.webm": {
     "still": "medias/stills/4c47366e3c9e4a36.webp",
     "w": 1920,
@@ -1450,6 +1636,234 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"ed824a962a6d7fc26efed487d33d46ee\""
+  },
+  "Nanami_Cleaving_Whirlwind_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/29888fc58f9520b6.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7552ef97f58623237d1a069a8130aa39\""
+  },
+  "Nanami_Cleaving_Whirlwind_ONWHIFF_ntskellys.webm": {
+    "still": "medias/stills/0171eaf246aaa91f.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"42f1a79172f6b4cf9e7aab0849accda7\""
+  },
+  "Nanami_Cleaving_Whirlwind_Ratio_Point_FINISHER_ntskellys.webm": {
+    "still": "medias/stills/ed88061535681957.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"f6617320a71d857827fdf42305262d3d\""
+  },
+  "Nanami_Cleaving_Whirlwind_Ratio_Point_ntskellys.webm": {
+    "still": "medias/stills/4224890f8141c494.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7567c0cf5197093723796272ec88fdd3\""
+  },
+  "Nanami_Cross_Cut_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/4430ee315d6aaabf.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"bcad6db72a929c7598d6714a4c5f09e0\""
+  },
+  "Nanami_Cross_Cut_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/788906291fd8c7cc.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"68d3b0339ee429549cae24ce4c9e933e\""
+  },
+  "Nanami_Cross_Cut_ONWHIFF_ntskellys.webm": {
+    "still": "medias/stills/656889f01fc55494.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"3883e97aa2d990c8a1e9e7f07235f745\""
+  },
+  "Nanami_Cross_Cut_Ratio_Point_1_ntskellys.webm": {
+    "still": "medias/stills/9765ff8d2f7e74f9.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"a07bfaabe8373423bede2e5e3067745a\""
+  },
+  "Nanami_Cross_Cut_Ratio_Point_2_ntskellys.webm": {
+    "still": "medias/stills/b141f656a93e236f.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"be12bc2253e29b62d504a0a6845355ad\""
+  },
+  "Nanami_Cross_Cut_Ratio_Point_FINISHER_ntskellys.webm": {
+    "still": "medias/stills/3102318d1adf6778.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"0bf89750625c8253446a319122e4bad9\""
+  },
+  "Nanami_Downslam_ntskellys.webm": {
+    "still": "medias/stills/daea373880baed83.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"f334a9b3785bc35e31fc92488c93ba8a\""
+  },
+  "Nanami_M1_1_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/fa1119b802b15b83.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"e81a17c01499dabd8e6800d0e493626e\""
+  },
+  "Nanami_M1_2_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/676b52309c1c0aa8.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"60d1873eaffeae3121d6bb1a0f1229eb\""
+  },
+  "Nanami_M1_2_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/263eab4399c21c4f.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"eeb4d23df8c1b3c8bad1036c5dd71c50\""
+  },
+  "Nanami_M1_3_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/2439c0aa6056b989.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7decb3dd3e7370aa6a1949cdbf5ba853\""
+  },
+  "Nanami_M1_3_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/f18308c1ebbe693a.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"3b6ca333598a8550927a96664065050e\""
+  },
+  "Nanami_M1_4_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/1f884b4df44dffd4.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"96877c7b85a67d7146815bd318d24120\""
+  },
+  "Nanami_M1_4_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/05ca82e6cdacf1b9.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"95616a37be16679daca1330ed8d39f57\""
+  },
+  "Nanami_M1_4_Ratio_Point_ntskellys.webm": {
+    "still": "medias/stills/ac506b4afabd4d93.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"2a1e05956b5f839de01d76cf6f7a41f3\""
+  },
+  "Nanami_Reverse_Kick_FINISHER_ntskellys.webm": {
+    "still": "medias/stills/250fd15a08271c02.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"a5d9ed4ae78333cba0d2905c8ad901b2\""
+  },
+  "Nanami_Reverse_Kick_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/55087a2545379c80.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"048c4433258f71d731a0504d4924c8ce\""
+  },
+  "Nanami_Reverse_Kick_ONINTERRUPT_ntskellys.webm": {
+    "still": "medias/stills/52af56cdf5236d32.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"1bdbbc6c04d20e075814c5db421a8226\""
+  },
+  "Nanami_Reverse_Kick_ONWHIFF_ntskellys.webm": {
+    "still": "medias/stills/2f65a45274bd513f.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"363b072ca25bfa580579b4a1e1bf1b5c\""
+  },
+  "Nanami_Severance_Kick_Example_1_ntskellys.webm": {
+    "still": "medias/stills/098dcbfa775da4c8.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"3c3e9f976a3cc031b521384fd76f9b14\""
+  },
+  "Nanami_Severance_Kick_Example_2_ntskellys.webm": {
+    "still": "medias/stills/7e2a301c9cbbe0f7.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"b83540ee8e8955c432d066c589ea6245\""
+  },
+  "Nanami_Severance_Kick_FINISHER_ntskellys.webm": {
+    "still": "medias/stills/a8222270536f4c36.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"0cb48c65e5064a5e298e364ca6bba502\""
+  },
+  "Nanami_Severance_Kick_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/ca37892b08ae93cc.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"6720f28597c4eb95c515ef94d5d03f60\""
+  },
+  "Nanami_Severance_Kick_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/0a140efd5ca52ca7.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"aff73693c6d2682584e68e0a1b4eb6e8\""
+  },
+  "Nanami_Stabilize_Entering_Overtime_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/eaa81ceec2ec9287.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"fc3ef0e5c42fa2abbb6a826e4a614774\""
+  },
+  "Nanami_Stabilize_Example_1.webm": {
+    "still": "medias/stills/d5d4d33a72004d7d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"edd8c0cd35b1948137d5441146f46cac\""
+  },
+  "Nanami_Stabilize_Example_2.webm": {
+    "still": "medias/stills/6b6a8ab36613ccbf.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"d4f6e5527671005a8eccc7a03f544d4e\""
+  },
+  "Nanami_Stabilize_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/64fd4bcdc350a535.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"4db1f86fcbb5144529a200d69c246abe\""
+  },
+  "Nanami_Stabilize_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/7783001acf2ad987.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"b2c269743d946064572afada1ab42321\""
+  },
+  "Nanami_Stabilize_ONINTERRUPT_ntskellys.webm": {
+    "still": "medias/stills/8f26f9a7d58a60af.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"d32589ce41a862ed6c17f5d70410dd28\""
+  },
+  "Nanami_Stabilize_Ratio_Point_ntskellys.webm": {
+    "still": "medias/stills/4765c9a65fffa96b.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"40e0505dd691e336c0b1f6fdbfc30768\""
+  },
+  "Nanami_Uppercut_ONBLOCK_ntskellys.webm": {
+    "still": "medias/stills/b1ac0ae2901a92f3.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"5372728307c2efdbc358138acf3c9187\""
+  },
+  "Nanami_Uppercut_ONHIT_ntskellys.webm": {
+    "still": "medias/stills/3fd5dbadf2e5bce4.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"f6a6bb9a6cab07645cdece436c191756\""
+  },
+  "Nanami_Uppercut_Ratio_Point_ntskellys.webm": {
+    "still": "medias/stills/15448555c14e48bb.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"b65c6c8e6f1a31a758fdbbcf3b147c88\""
   },
   "No Stunning.webm": {
     "still": "medias/stills/ca1646dae1b96af2.webp",
@@ -1673,12 +2087,6 @@
     "h": 528,
     "etag": "\"393f8a60b38be2dcf2d5e357fed9d3a8\""
   },
-  "Reverse_Kick_1.webm": {
-    "still": "medias/stills/b779abad897cd9df.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"a25d5289e4ba86393e64b975b1a5bc14\""
-  },
   "Rhytm-converted.webm": {
     "still": "medias/stills/2140149ce57ea9b4.webp",
     "w": 560,
@@ -1756,12 +2164,6 @@
     "w": 902,
     "h": 518,
     "etag": "\"cccb5653daff6fae6a982603613c8548\""
-  },
-  "Severance_Kick_1.webm": {
-    "still": "medias/stills/dadd8c978f3cc6de.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"1072369743074c4b7b5077776141cf9e\""
   },
   "Severance_Kick_Downslam.webm": {
     "still": "medias/stills/2f698b5ad25397c0.webp",
@@ -1853,18 +2255,6 @@
     "h": 534,
     "etag": "\"32f5fdac4ce9a08a37ec2117df8a161d\""
   },
-  "Stabilize_1.webm": {
-    "still": "medias/stills/5bc9f378b8a2a597.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"609c7c1c381615dcf32d89ac0a2974bb\""
-  },
-  "Stabilize_Ratio_1.webm": {
-    "still": "medias/stills/e53b9f709f7ab4f3.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"02a15fa3ba23bfd38de0a2f3ac955f62\""
-  },
   "SteamEmission-converted.webm": {
     "still": "medias/stills/953fe55f02a3e0b2.webp",
     "w": 684,
@@ -1948,12 +2338,6 @@
     "w": 1000,
     "h": 1000,
     "etag": "\"98fbffb687d26c0a8e2c7a358a8255a5\""
-  },
-  "Tiptoe_JJSEMOTE.webm": {
-    "still": "medias/stills/10dfb463d49a04ad.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"31bd72bb274aa709f85851e0d98bdc6e\""
   },
   "Toad.webm": {
     "still": "medias/stills/93f91287fb1b1f08.webp",
@@ -2045,6 +2429,12 @@
     "h": 536,
     "etag": "\"9738f8b90519ac0e7a017e9cd570734f\""
   },
+  "UppercutConfirmTech-Yuki.webm": {
+    "still": "medias/stills/f31df5a471eb9127.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"d9c5999a05787e4506934d2a290b0c4b\""
+  },
   "Velocity Cancel - Copy.webm": {
     "still": "medias/stills/c762d7bc268ce524.webp",
     "w": 1280,
@@ -2081,12 +2471,6 @@
     "h": 534,
     "etag": "\"f2a7c96be96742ea51d3cc5a89b4276e\""
   },
-  "WingThrow-converted.webm": {
-    "still": "medias/stills/879a63c68a50f254.webp",
-    "w": 568,
-    "h": 526,
-    "etag": "\"0c0d857aa00b57ceef1e68e511a754e4\""
-  },
   "WorldCuttingSlash-converted.webm": {
     "still": "medias/stills/4fedddebd41091c2.webp",
     "w": 1002,
@@ -2099,11 +2483,53 @@
     "h": 482,
     "etag": "\"5d87428343f6ab6218739597ef5298f1\""
   },
+  "Yuki_Downslam.webm": {
+    "still": "medias/stills/10610f47933d8a23.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"2013dfae1a47599890ca82de8ebc2e6f\""
+  },
+  "Yuki_M1_1.webm": {
+    "still": "medias/stills/6b04c67589ab2eef.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"184925b85f535aeb6fa8e4e56630c943\""
+  },
+  "Yuki_M1_2.webm": {
+    "still": "medias/stills/02d30fc713a0e644.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"d5d17bacd9963fadf1d732a4929e57b0\""
+  },
+  "Yuki_M1_3.webm": {
+    "still": "medias/stills/ee8dd290136592f4.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"28ab632ed62343511dfd58f9940b0b85\""
+  },
+  "Yuki_M1_4.webm": {
+    "still": "medias/stills/4b5d556ab820320a.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"5042bd9fff255234fd72504b6f0e730f\""
+  },
+  "Yuki_Uppercut.webm": {
+    "still": "medias/stills/3e15a65c07e84c0e.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"8356774dac961d15a3fae21e55765c94\""
+  },
   "air def res 60.webm": {
     "still": "medias/stills/af6615cde16761eb.webp",
     "w": 1280,
     "h": 708,
     "etag": "\"1d60997993ec5b4893943ba2c78608d6\""
+  },
+  "arrogancedeflecttoji.webm": {
+    "still": "medias/stills/db646f098bada527.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a984247af45180cc4a73cb6061b60e43\""
   },
   "barrage stack 1.webm": {
     "still": "medias/stills/44c13c7d14f82a85.webp",
@@ -2117,11 +2543,11 @@
     "h": 1080,
     "etag": "\"90eda34a40ff218f93bd0faa0b6eb321\""
   },
-  "broke the 60 damage barrier.webm": {
-    "still": "medias/stills/4b83dc1bc7106928.webp",
-    "w": 1360,
-    "h": 736,
-    "etag": "\"1b635b831efdb0c7243e4dd33164f3c9\""
+  "blindsidetoji.webm": {
+    "still": "medias/stills/115ef7837545f932.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"26cae0862a9ee206629b3f1a59591264\""
   },
   "brute surf slide kick.webm": {
     "still": "medias/stills/9ebdaa3b536686b5.webp",
@@ -2129,17 +2555,11 @@
     "h": 1080,
     "etag": "\"1a7caea836cfa950bdb6ca023e7b2f17\""
   },
-  "chain-downspam-compressed.webm": {
-    "still": "medias/stills/a72faf48b40a41bd.webp",
-    "w": 1280,
-    "h": 720,
-    "etag": "\"777b794cfafcc5101e8047f8495ed627\""
-  },
-  "cotmonlycombotoji.webm": {
-    "still": "medias/stills/5cd77932cb5cb7fb.webp",
-    "w": 1280,
-    "h": 720,
-    "etag": "\"dc0a3ecc342be16ec91056da5143f6ba\""
+  "crosscuttoji.webm": {
+    "still": "medias/stills/6a887bcc349739f6.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"ae668ab514a27c67b636ec5779f412c1\""
   },
   "cursoryframednaoya.webm": {
     "still": "medias/stills/a078ef723a611e5c.webp",
@@ -2170,6 +2590,12 @@
     "w": 360,
     "h": 360,
     "etag": "\"a03235214ba28b9607686eb1da0b47aa\""
+  },
+  "downslam-blood-manipulator.webm": {
+    "still": "medias/stills/e920ccc0145e4b12.webp",
+    "w": 1920,
+    "h": 1920,
+    "etag": "\"f5115b43a55826972d7441505fd8e874\""
   },
   "edge-scale-tech.webm": {
     "still": "medias/stills/04c10d9fa2eda8fe.webp",
@@ -2207,6 +2633,12 @@
     "h": 360,
     "etag": "\"b1df3568ebd8286efc46721f824f7360\""
   },
+  "first-m1-blood-manipulator-fixed.webm": {
+    "still": "medias/stills/bb892cd6a8a86d96.webp",
+    "w": 1920,
+    "h": 1920,
+    "etag": "\"590255a1f25b640a22276dd93c93bb4b\""
+  },
   "fourth m1 (gojo).webm": {
     "still": "medias/stills/e514f805c71a1a32.webp",
     "w": 360,
@@ -2218,6 +2650,12 @@
     "w": 360,
     "h": 360,
     "etag": "\"01b56051f3f718108377ca95e5a9414f\""
+  },
+  "fourth-m1-blood-manipulator.webm": {
+    "still": "medias/stills/1a1dac6bf36f5ed1.webp",
+    "w": 1920,
+    "h": 1920,
+    "etag": "\"a0edacf180ec9b1288435bc5b322d655\""
   },
   "free-m1-frs-blood-manipulator.webm": {
     "still": "medias/stills/75fb66c801e2209a.webp",
@@ -2243,23 +2681,17 @@
     "h": 1080,
     "etag": "\"374079fdb429a9153722c0faa53774b6\""
   },
+  "heavenssplittoji.webm": {
+    "still": "medias/stills/30d4ef701b2e3f08.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8a721d73c145de0b825cee66e4e9b3e7\""
+  },
   "hemorrhagenaoya-compressed.webm": {
     "still": "medias/stills/943c5c265a8695e0.webp",
     "w": 1280,
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
-  },
-  "hussfakeouttoji.webm": {
-    "still": "medias/stills/c2e47571ac3b8a7a.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"78afb88e296271ac0c686e02fabb14a6\""
-  },
-  "isohonlycombotoji.webm": {
-    "still": "medias/stills/85f6178a3c3b5c7f.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"dcee970ac7f1096fd6f5ae972ac9d9f5\""
   },
   "isohsskdoubledownslamtoji.webm": {
     "still": "medias/stills/b6cb16c64c819580.webp",
@@ -2387,17 +2819,11 @@
     "h": 360,
     "etag": "\"31cf81fb079265a6e1b7b820fd5f1f01\""
   },
-  "shortsskcombotoji.webm": {
-    "still": "medias/stills/488726f0c35e7d43.webp",
+  "second-m1-blood-manipulator.webm": {
+    "still": "medias/stills/a354d44b93db5cff.webp",
     "w": 1920,
-    "h": 1080,
-    "etag": "\"cdb6074d552df5ee59fed0aee28d36c7\""
-  },
-  "sskonlycombotoji.webm": {
-    "still": "medias/stills/1fdac55bc13862f1.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"be054e4cce81f1c02d7fb8f021b72f59\""
+    "h": 1920,
+    "etag": "\"657f4de69c890be3eb9b1dc9afe7ae54\""
   },
   "supernova-downslam-blood-manipulator.webm": {
     "still": "medias/stills/516d9d3ee87c06c9.webp",
@@ -2423,23 +2849,17 @@
     "h": 360,
     "etag": "\"1066c75cdf299578fc7361bbecaca49e\""
   },
-  "toji47sskcombo-compressed.webm": {
-    "still": "medias/stills/0d9f63158dbfba86.webp",
-    "w": 1280,
-    "h": 720,
-    "etag": "\"093bb17b3b3e16f2888c95b9b8cb6f69\""
+  "third-m1-blood-manipulator.webm": {
+    "still": "medias/stills/5dfae308072b4f73.webp",
+    "w": 1920,
+    "h": 1920,
+    "etag": "\"4ee3dda24474621da8d59989d0bf364c\""
   },
-  "toji_ssk_chain_compressed.webm": {
-    "still": "medias/stills/a7d0637fc1513ee3.webp",
-    "w": 1280,
-    "h": 720,
-    "etag": "\"fa5cb51731ccd184b75c497732621edc\""
-  },
-  "tojiisohchaincombo.webm": {
-    "still": "medias/stills/e8ec3cc7a188370e.webp",
+  "tojiarrogance.webm": {
+    "still": "medias/stills/10f49264255cf3fd.webp",
     "w": 1920,
     "h": 1080,
-    "etag": "\"e68e7dee31e4562bdaf187d5ed382323\""
+    "etag": "\"f613d344727555f49251c82a2599d0d3\""
   },
   "tom holland.webm": {
     "still": "medias/stills/ae2b5a35d11a29ab.webp",
@@ -2465,6 +2885,12 @@
     "h": 360,
     "etag": "\"ca535c56b2bbd79c2dd7d717ef2281d4\""
   },
+  "uppercut-blood-manipulator.webm": {
+    "still": "medias/stills/0c848f6a7b875808.webp",
+    "w": 1920,
+    "h": 1920,
+    "etag": "\"ed8aa5ea7af1490fd19298e02bdc4998\""
+  },
   "uppercut-catch-blood-manipulator-tech.webm": {
     "still": "medias/stills/6debab4f8f683c7f.webp",
     "w": 1142,
@@ -2476,11 +2902,5 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"911a2c9da7c93b085b22baa222c25e59\""
-  },
-  "zeezycombotoji.webm": {
-    "still": "medias/stills/6d1f8ac52c59a9f0.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"2649f534e1a152f88b321eca6b26e469\""
   }
 }

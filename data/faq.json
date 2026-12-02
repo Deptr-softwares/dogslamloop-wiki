@@ -11,8 +11,11 @@
       "id": 2,
       "question": "How do you measure this frame data?",
       "paragraphs": [
-        "We record the game at a locked 60 FPS and count the video frames one by one in editing software to determine the numbers.",
-        "There is a set standard for analyzing these. @Mrt1 please expand on this section."
+        "Awesome frame gathering standards:\nBefore starting, make sure you can run Roblox at a stable 60FPS and your network ping is stable and below ~35ms. Roblox itself should also have its TPS set to 60. You also should be using a PC if possible for the best results.",
+        "For recording, I (@.mrt1) would highly recommend OBS (and maybe Roblox's internal recorder). To actually count the frames, any video editor should work and I personally use Shotcut.",
+        "Avoid Skill Builder whenever possible, mostly because nobody has bothered to do enough testing to ensure it generates consistently correct results and many skills from newer characters are bugged in Skill Builder.",
+        "Do multiple recordings. Your results will never be 100% accurate, so do enough tests until you believe that you have gathered correct numbers. Never trust the first few numbers you find, and be prepared to do an unreasonable amount of tests if neccessary.",
+        "Don't be too afraid of slightly innacurate results. While you should strive to be as accurate as possible, people will survive if they don't know the startup of their skills down to 0.016s of precision in their casual lego arena fighter. If you think your findings are potentially wrong, you have full reign to mass ping @.mrT1 in the Discord server."
       ]
     },
     {

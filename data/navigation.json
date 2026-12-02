@@ -453,7 +453,6 @@
       "id": "writing_guide",
       "name": "Writing Guide",
       "url": "systems/writing_guide/index.html",
-      "isWip": true,
       "cms_config": {
         "pageType": "system",
         "pageId": "writing_guide",
@@ -644,6 +643,17 @@
       "cms_config": {
         "pageType": "system",
         "pageId": "creator_clash",
+        "editRole": "open"
+      }
+    },
+    {
+      "id": "VR-Shenanigans",
+      "name": "VR Shenanigans",
+      "url": "others/vr-shenanigans/index.html",
+      "isWip": true,
+      "cms_config": {
+        "pageType": "system",
+        "pageId": "vr_shenanigans",
         "editRole": "open"
       }
     }
