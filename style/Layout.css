@@ -219,6 +219,26 @@
     padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue);
     align-items: center;
 }
+/* In the phone layout, one row that scrolls sideways. Touches: followTabStrip
+   (page_shell.js), which reads scroll-padding-inline-start to keep the open tab
+   clear of the fade, and sets .is-more-left and .is-more-right while more tabs are
+   past that edge. Watch: the padding is room for the tabs' slant, lift and shadow,
+   which the scroller would clip; the second mask layer keeps the border unfaded. */
+@media (max-width: 1023px) {
+    .character-header .character-nav {
+        flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+        margin-top: calc(1.5rem - 4px); padding: 4px 8px 1.5rem;
+        scroll-padding-inline: 2rem;
+    }
+    .character-header .character-nav > * { flex-shrink: 0; }
+    .character-header .character-nav:is(.is-more-left, .is-more-right) {
+        mask:
+            linear-gradient(to right, transparent, var(--black) var(--fade-left, 0px), var(--black) calc(100% - var(--fade-right, 0px)), transparent) 0 0 / 100% 100% no-repeat,
+            linear-gradient(var(--black), var(--black)) 0 100% / 100% 2px no-repeat;
+    }
+    .character-header .character-nav.is-more-left { --fade-left: 2rem; }
+    .character-header .character-nav.is-more-right { --fade-right: 2rem; }
+}
 
 /* The character mode toggle (character_modes.js): flatter, smaller and yellow, so
    it never reads as a second row of page tabs. Hidden for a character with no

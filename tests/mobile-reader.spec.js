@@ -380,3 +380,106 @@ test('the editor has no bottom bar and keeps its own text size', async ({ browse
   expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('16px');
   await context.close();
 });
+
+// --- A character page's tabs: one row that scrolls (followTabStrip) -----------
+
+const STRIP = '.character-header .character-nav';
+
+// How many rows, how far it scrolls, which edges fade (read off the computed mask:
+// an edge fades when its stop is not at the edge), and whether the open tab is
+// inside the strip's visible part.
+const readStrip = (page) => page.evaluate((sel) => {
+  const s = document.querySelector(sel);
+  const tabs = [...s.querySelectorAll('button')].filter(b => b.getClientRects().length);
+  const box = s.getBoundingClientRect();
+  const open = s.querySelector('.active').getBoundingClientRect();
+  const mask = getComputedStyle(s).maskImage;
+  const first = mask === 'none' ? '' : mask.split('linear-gradient(')[1];
+  return {
+    rows: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size,
+    scrolls: s.scrollWidth > s.clientWidth,
+    left: s.scrollLeft,
+    end: s.scrollWidth - s.clientWidth,
+    ids: tabs.map(t => t.id.replace(/^nav-/, '')),
+    fadeLeft: !!first && !/\) 0px,/.test(first),
+    fadeRight: /calc\(100% - [1-9]/.test(first),
+    openInView: open.left >= box.left && open.right <= box.right,
+    pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+}, STRIP);
+const scrollStrip = (page, to) => page.evaluate(({ sel, to }) => {
+  const s = document.querySelector(sel);
+  s.scrollLeft = to === 'end' ? s.scrollWidth : to === 'middle' ? (s.scrollWidth - s.clientWidth) / 2 : to;
+}, { sel: STRIP, to });
+
+test('on a phone the tabs sit in one row that scrolls, fading only where more tabs are past the edge', async ({ browser }) => {
+  const { context, page } = await openBoomcat(browser, PHONE);
+  await expect.poll(async () => (await readStrip(page)).scrolls, { timeout: 15000 }).toBe(true);
+
+  const start = await readStrip(page);
+  expect(start.rows).toBe(1);
+  expect(start.pageOverflow, 'the page itself does not scroll sideways').toBeLessThanOrEqual(0);
+  expect([start.fadeLeft, start.fadeRight]).toEqual([false, true]);
+
+  await scrollStrip(page, 'middle');
+  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft, s.fadeRight]; }).toEqual([true, true]);
+  await scrollStrip(page, 'end');
+  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft, s.fadeRight]; }).toEqual([true, false]);
+
+  // The arrow keys still move along it: Left from the first tab wraps to the last.
+  await scrollStrip(page, 0);
+  await page.locator(`${STRIP} .active`).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator(`${STRIP} #nav-${start.ids[start.ids.length - 1]}`)).toHaveClass(/\bactive\b/);
+  await expect.poll(async () => (await readStrip(page)).openInView).toBe(true);
+  await context.close();
+});
+
+test('on a phone the tab a page opens on is in view, stays there when a tab appears before it, and a swipe away holds', async ({ browser }) => {
+  const first = await openBoomcat(browser, PHONE);
+  await expect.poll(async () => (await readStrip(first.page)).scrolls, { timeout: 15000 }).toBe(true);
+  const { ids } = await readStrip(first.page);
+  await first.context.close();
+
+  const last = ids[ids.length - 1];
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await page.goto(`/characters/Boomcat/index.html?tab=${last}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator(`${STRIP} #nav-${last}`)).toHaveClass(/\bactive\b/, { timeout: 20000 });
+  await expect.poll(async () => { const s = await readStrip(page); return s.openInView && s.left > 0; }).toBe(true);
+
+  // A tab shown late (Techs, the Ultimate tab) pushes the open one along.
+  const middle = `${STRIP} #nav-${ids[2]}`;
+  await page.locator(middle).evaluate(b => b.classList.add('hidden'));
+  await scrollStrip(page, 0);
+  await page.locator(middle).evaluate(b => b.classList.remove('hidden'));
+  await expect.poll(async () => (await readStrip(page)).openInView).toBe(true);
+
+  // The reader swipes back to the start (a real wheel over the strip), and then a
+  // tab appears late: it must not pull the strip back to the open tab.
+  const box = await page.locator(STRIP).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(-5000, 0);
+  await expect.poll(async () => (await readStrip(page)).left).toBe(0);
+  await page.locator(middle).evaluate(b => b.classList.add('hidden'));
+  await page.locator(middle).evaluate(b => b.classList.remove('hidden'));
+  await page.waitForTimeout(300);
+  const after = await readStrip(page);
+  expect(after.left, 'the swipe holds').toBe(0);
+  expect(after.fadeLeft).toBe(false);
+
+  // Their next tab brings the strip to it again. Clicked in the page: Playwright's
+  // own click would scroll the tab into view first.
+  await page.locator(`${STRIP} #nav-${ids[ids.length - 2]}`).evaluate(b => b.click());
+  await expect.poll(async () => (await readStrip(page)).openInView).toBe(true);
+  await context.close();
+});
+
+test('a desktop keeps the tabs in rows, with no fade', async ({ browser }) => {
+  const { context, page } = await openBoomcat(browser, DESKTOP);
+  await expect(page.locator(`${STRIP} .active`)).toBeVisible({ timeout: 15000 });
+  const seen = await readStrip(page);
+  expect(seen.scrolls).toBe(false);
+  expect([seen.fadeLeft, seen.fadeRight]).toEqual([false, false]);
+  await context.close();
+});
