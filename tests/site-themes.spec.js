@@ -389,6 +389,74 @@ for (const theme of LIGHT) {
     });
 }
 
+// C-5a: the same on the dark themes. Text in the character's colour takes a lighter
+// shade of it where the colour is too dark to read (the owner's pick, "Lighter shade for
+// text"), so it reads at 4.5:1 on the dark tone whatever the hue, and a focus ring drawn
+// in it at 3:1 (WCAG 1.4.11). A dark character's name and headings keep the colour
+// itself, with their white outline (the test after this one).
+for (const theme of ['', 'shadow']) {
+    test(`on ${theme || 'Dark'}, text and focus rings in a character's colour read on its page's dark tone, whatever the character's hue`, async ({ page }) => {
+        await page.route('**/rest/v1/**', r => r.abort());
+        await boot(page, { theme }, TEMPLATE);
+        // A keyboard focus, so the focus ring is the one a keyboard reader sees.
+        await page.locator('a[href]').first().focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            const probe = document.createElement('i');
+            probe.style.transition = 'none';
+            document.body.appendChild(probe);
+            const role = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+            const focused = document.activeElement;
+            if (!focused || focused === document.body || !focused.matches(':focus-visible')) return ['no keyboard focus to read a ring from'];
+            const link = document.createElement('a');
+            link.href = '#';
+            link.className = 'wiki-link';
+            link.textContent = 'a link';
+            document.querySelector('.main-content-area').appendChild(link);
+            const name = document.querySelector('.character-title').textContent.trim();
+            const colours = [];
+            for (let h = 0; h < 360; h += 3) for (const l of [20, 35, 45, 50, 60]) colours.push(`hsl(${h}, 100%, ${l}%)`);
+            for (const l of [10, 20, 35, 49, 50, 60]) colours.push(`hsl(0, 0%, ${l}%)`);
+            const found = [];
+            for (const colour of colours) {
+                window.CHARACTER_COLORS[name] = colour;
+                window.applyCharacterTheme();
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const ring = getComputedStyle(focused);
+                const texts = { accent: role('--accent-text'), link: getComputedStyle(link).color };
+                for (const ground of ['--bg-main', '--bg-secondary']) {
+                    const g = role(ground);
+                    for (const [what, c] of Object.entries(texts)) {
+                        const r = ratio(c, g);
+                        if (r < 4.5) found.push(`${colour}: ${what} ${c} on ${ground} ${g} is ${r.toFixed(2)}:1`);
+                    }
+                    const r = ratio(ring.outlineColor, g);
+                    if (ring.outlineStyle === 'none' || r < 3) found.push(`${colour}: focus ring ${ring.outlineStyle} ${ring.outlineColor} on ${ground} ${g} is ${r.toFixed(2)}:1`);
+                }
+            }
+            return found;
+        });
+        expect(failures.slice(0, 12), `${failures.length} below the line`).toEqual([]);
+    });
+}
+
 // A dark character (lightness under 50%) has its headings and name drawn in its own
 // colour with a white outline. Some of those colours are still bright to the eye, so on
 // a light theme they take the darker shade, as text in a character's colour does there

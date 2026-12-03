@@ -458,7 +458,7 @@
 }
 
 .gif-cell:hover,
-.gif-cell:focus-visible { border-color: var(--accent-blue); outline: none; }
+.gif-cell:focus-visible { border-color: var(--accent-text); outline: none; }
 
 .gif-cell img {
     width: 100%;
@@ -530,7 +530,7 @@
 }
 
 .emoji-tab:hover,
-.emoji-tab:focus-visible { border-color: var(--accent-blue); outline: none; }
+.emoji-tab:focus-visible { border-color: var(--accent-text); outline: none; }
 
 .emoji-tab .emoji { width: 20px; height: 20px; display: block; object-fit: contain; }
 
@@ -572,7 +572,7 @@
 }
 
 .emoji-cell:hover,
-.emoji-cell:focus-visible { background: var(--bg-main); border-color: var(--accent-blue); outline: none; }
+.emoji-cell:focus-visible { background: var(--bg-main); border-color: var(--accent-text); outline: none; }
 
 .emoji-cell .emoji { width: 1.6rem; height: 1.6rem; object-fit: contain; }
 

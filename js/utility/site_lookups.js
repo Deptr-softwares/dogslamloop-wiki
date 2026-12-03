@@ -340,10 +340,10 @@ window.applyCharacterTheme = function() {
 
         titleEl.setAttribute('data-themed', '');
         const outline = c => `-1px -1px 0 ${c}, 1px -1px 0 ${c}, -1px 1px 0 ${c}, 1px 1px 0 ${c}`;
-        // A dark colour: headings and the title in its text shade, with a white outline.
+        // A dark colour: headings and the title in the colour itself, with a white outline.
         rules += pageIsDark
-            ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: var(--accent-text) !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
-.character-title[data-themed] { color: var(--accent-text); text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
+            ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: var(--accent-outline-text) !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
+.character-title[data-themed] { color: var(--accent-outline-text); text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
             : `.character-title[data-themed] { color: var(--text-white); text-shadow: ${outline(charColor)}, 3px 3px 0px var(--manga-shadow); }`;
     }
 

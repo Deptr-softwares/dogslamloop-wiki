@@ -125,7 +125,7 @@
 .sub-tabs.owner-nav { margin-bottom: 1.5rem; }
 .sub-tab.owner-nav-btn { font-size: 0.75rem; padding: 0.6rem 1.1rem; min-height: 44px; }
 /* A destructive tool does not look like an editing tool, even in the nav. */
-.sub-tab.owner-nav-btn-danger { --sub-tab-accent: var(--red); }
+.sub-tab.owner-nav-btn-danger { --sub-tab-accent: var(--red-text); }
 
 .owner-group {
     display: grid;

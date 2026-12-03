@@ -257,7 +257,7 @@
 }
 
 .character-mode-chip:focus-visible {
-    outline: 2px solid var(--accent-blue);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
 }
 @media (max-width: 600px) {
@@ -283,7 +283,7 @@
 /* Kept here, not in Blocks.css: they lose their ties to .wiki-block-list's margin
    and the focus ring further down. */
 .profile-trivia { margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.5; }
-.profile-trivia-term:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.profile-trivia-term:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 /* The tab footers stay here, not in Blocks.css: the .space-y-* spacing further
    down wins a footer's top margin. */
 /* border-box, so the full-width tab footer below stays inside its column; the site
@@ -380,7 +380,7 @@ a:focus-visible,
 button:focus-visible,
 [tabindex]:focus-visible,
 summary:focus-visible {
-    outline: 3px solid var(--accent-blue);
+    outline: 3px solid var(--accent-text);
     outline-offset: 2px;
 }
 

@@ -281,7 +281,7 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .matchup-grid-link:hover { outline: 2px solid var(--text-white); outline-offset: -2px; }
 /* Keyboard users get the same affordance the mouse gets - these cells are
    links with no text, so the focus ring is the only thing announcing them. */
-.matchup-grid-link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.matchup-grid-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 
 .matchup-legend {
     display: flex; flex-wrap: wrap; gap: 0.75rem;

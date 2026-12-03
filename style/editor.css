@@ -705,7 +705,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     outline-offset: -1px;
 }
 .color-preset-btn:hover { outline-color: var(--text-white, var(--white)); transform: translateY(-1px); }
-.color-preset-btn:focus-visible { outline-color: var(--accent-blue); }
+.color-preset-btn:focus-visible { outline-color: var(--accent-text); }
 .format-color-custom-row { border-top: 1px solid var(--grey-33); padding-top: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
 
 /* The visual colour picker, drawn with CSS gradients: one hue-coloured
@@ -736,7 +736,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
         #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
 }
 
-.cp-hue:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.cp-hue:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* One thumb for both surfaces, centred on its own point, so the point under the
    cursor is the colour picked. */
@@ -788,7 +788,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     border: 1px solid var(--grey-55); outline: 2px solid transparent; outline-offset: 1px;
 }
 .cp-gradient-stop.is-active { outline-color: var(--text-white, var(--white)); }
-.cp-gradient-stop:focus-visible { outline-color: var(--accent-blue); }
+.cp-gradient-stop:focus-visible { outline-color: var(--accent-text); }
 .cp-gradient-stop-remove {
     position: absolute; top: -6px; right: -6px;
     width: 13px; height: 13px; padding: 0;
@@ -903,7 +903,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 }
 .portrait-focus-dot:hover { border-color: var(--accent-blue); }
 .portrait-focus-dot.active { background: var(--accent-yellow); border-color: var(--accent-yellow); }
-.portrait-focus-dot:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.portrait-focus-dot:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
 
 /* The preview has .profile-portrait's aspect ratio and object-fit, so it shows
    what the page will. */
@@ -1041,7 +1041,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     color: var(--text-muted); background: var(--bg-secondary); border: 2px solid var(--border-color);
     border-radius: 0; padding: 0.15rem 0.45rem; cursor: pointer;
 }
-.accolade-chip:hover, .accolade-chip:focus-visible { border-color: var(--accent-blue); outline: none; }
+.accolade-chip:hover, .accolade-chip:focus-visible { border-color: var(--accent-text); outline: none; }
 .accolade-chip[aria-pressed="true"] {
     color: var(--accolade-color, var(--text-primary)); background: var(--bg-main);
     border-color: var(--accolade-color, var(--text-primary));
@@ -1158,7 +1158,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 }
 .block-folder-color.is-none { border-style: dashed; background: transparent; }
 .block-folder-color:hover, .block-folder-color[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
-.block-folder-color:focus-visible { outline-color: var(--accent-blue); }
+.block-folder-color:focus-visible { outline-color: var(--accent-text); }
 /* Only while open, so an open folder still reads as a container. */
 .block-folder:not(.is-collapsed) > .block-folder-body {
     border-left: 1px dotted var(--theme-border-color, #2a2a2a);
@@ -1403,7 +1403,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     text-align: left;
     cursor: pointer;
 }
-.media-row:hover, .media-row:focus-visible { border-color: var(--accent-blue); }
+.media-row:hover, .media-row:focus-visible { border-color: var(--accent-text); }
 .media-row.is-selected { border-color: var(--accent-blue); background: rgba(96, 165, 250, 0.12); }
 .media-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-row-type { flex: none; color: var(--accent-text); font-size: 0.6rem; }
@@ -1927,7 +1927,7 @@ del.diff-del {
 /* The system page editor (renderSystemEditor), on the tab strip's established
    classes. */
 /* A system page's sections, under its tabs: purple, like their + ADD SECTION. */
-.sub-tabs.system-section-tabs-row { --sub-tab-accent: var(--purple); background: rgba(0, 0, 0, 0.2); }
+.sub-tabs.system-section-tabs-row { --sub-tab-accent: var(--purple-text); background: rgba(0, 0, 0, 0.2); }
 .editor-row-divider { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); }
 .system-checkbox-row { display: flex; align-items: center; }
 .system-checkbox-label { color: var(--text-muted); font-size: 0.85rem; margin: 0; cursor: pointer; }
@@ -2261,7 +2261,7 @@ del.diff-del {
     outline-offset: -1px;
 }
 .gradient-preset-btn:hover { outline-color: var(--text-white, var(--white)); transform: translateY(-1px); }
-.gradient-preset-btn:focus-visible { outline-color: var(--accent-blue); }
+.gradient-preset-btn:focus-visible { outline-color: var(--accent-text); }
 
 /* The Section Box editor */
 .sbox-editor-sections { margin-top: 0.6rem; border-top: 1px dashed var(--grey-33); padding-top: 0.6rem; }
@@ -2304,7 +2304,7 @@ del.diff-del {
     font: inherit; color: var(--text-primary); background: var(--bg-secondary);
     border: 1px solid var(--grey-33); border-radius: 0; padding: 0.1rem 0.4rem; cursor: pointer;
 }
-.nstyle-name-chip:hover, .nstyle-name-chip:focus-visible { border-color: var(--accent-blue); outline: none; }
+.nstyle-name-chip:hover, .nstyle-name-chip:focus-visible { border-color: var(--accent-text); outline: none; }
 .nstyle-name-count { color: var(--text-muted); margin-left: 0.35rem; }
 .nstyle-names-note { flex-basis: 100%; color: var(--accent-yellow-text); }
 .nstyle-names-note:empty { display: none; }
@@ -2363,7 +2363,7 @@ del.diff-del {
     border: 1px solid var(--grey-55); outline: 1px solid transparent; outline-offset: 1px;
 }
 .config-word-swatch:hover, .config-word-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
-.config-word-swatch:focus-visible { outline-color: var(--accent-blue); }
+.config-word-swatch:focus-visible { outline-color: var(--accent-text); }
 .config-word-remove { flex-shrink: 0; }
 .config-word-note:empty { display: none; }
 .config-word-popup {
@@ -2383,7 +2383,7 @@ del.diff-del {
     font-family: var(--text-mono); font-size: 0.7rem; border-style: dashed;
 }
 .heading-bar-swatch:hover, .heading-bar-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
-.heading-bar-swatch:focus-visible { outline-color: var(--accent-blue); }
+.heading-bar-swatch:focus-visible { outline-color: var(--accent-text); }
 /* Behind a colour swatch: a heading's side bar, a folder's colour. */
 .swatch-popup {
     flex-basis: 100%;

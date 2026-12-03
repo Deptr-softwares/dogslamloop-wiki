@@ -79,6 +79,8 @@
     /* Text in a colour: darker on a light theme. A border or a fill reads the colour. */
     --red-text: var(--red); --green-text: var(--green); --yellow-text: var(--yellow); --purple-text: var(--purple);
     --accent-text: var(--accent-blue); --accent-hover-text: var(--accent-blue-hover); --accent-yellow-text: var(--accent-yellow);
+    /* Text with a white outline (a dark character's name and headings) keeps the colour. */
+    --accent-outline-text: var(--accent-blue);
 
     --text-mono: Arial, Helvetica, sans-serif;
     --manga-shadow: transparent;
@@ -429,6 +431,12 @@ html:is(.character-tone:not(.look-classic, .character-colors-off), [data-backgro
     --border-color: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 23%);
     --text-muted: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 65%);
 }
+/* A character's colour as text and focus rings on a dark theme: never darker than
+   this, so a dark colour reads on the dark tone. A theme's or a swatch's own accent
+   is chosen to read, and keeps its colour. */
+html.character-tone:not(.look-classic, .character-colors-off):not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
+    --accent-text: oklch(from var(--accent-blue) max(l, 0.68) c h);
+}
 :is(html, .site-setting-dot)[data-background="crimson"] { --tone-h: 350; --tone-s: 1; }
 :is(html, .site-setting-dot)[data-background="amber"] { --tone-h: 30; --tone-s: 1; }
 :is(html, .site-setting-dot)[data-background="moss"] { --tone-h: 95; --tone-s: 1; }
@@ -469,6 +477,7 @@ html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blu
     --yellow-text: oklch(from var(--yellow) min(l, 0.46) c h);
     --purple-text: oklch(from var(--purple) min(l, 0.46) c h);
     --accent-text: oklch(from var(--accent-blue) min(l, 0.46) c h);
+    --accent-outline-text: var(--accent-text);
     --accent-hover-text: oklch(from var(--accent-blue-hover) min(l, 0.42) c h);
     --accent-yellow-text: oklch(from var(--accent-yellow) min(l, 0.46) c h);
     --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.46) c h);

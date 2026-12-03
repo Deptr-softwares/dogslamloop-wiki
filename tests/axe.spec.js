@@ -161,21 +161,13 @@ const BASELINE = {
     },
     '/characters/Crow_charmer/index.html': {
         'default dark': [
-            'color-contrast .author-badge',
-            'color-contrast .site-footer-link',
             'color-contrast .site-footer-note',
-            'color-contrast a',
-            'color-contrast th',
             'target-size a',
             'target-size li > .toc-group-row > .toc-toggle-btn',
             'target-size li > .toc-link-minor.btn-nav',
         ],
         'default shadow': [
-            'color-contrast .author-badge',
-            'color-contrast .site-footer-link',
             'color-contrast .site-footer-note',
-            'color-contrast a',
-            'color-contrast th',
             'target-size a',
             'target-size li > .toc-group-row > .toc-toggle-btn',
             'target-size li > .toc-link-minor.btn-nav',
@@ -208,11 +200,7 @@ const BASELINE = {
             'target-size li > .toc-link-minor.btn-nav',
         ],
         'default dark phone': [
-            'color-contrast .author-badge',
-            'color-contrast .site-footer-link',
             'color-contrast .site-footer-note',
-            'color-contrast a',
-            'color-contrast th',
             'label-content-name-mismatch #mobile-nav-toggle',
             'scrollable-region-focusable .wiki-table-wrapper',
         ],
@@ -497,16 +485,10 @@ const BASELINE = {
     },
     '/edit.html?page=crow_charmer': {
         'default dark': [
-            'color-contrast #editor-subtitle',
-            'color-contrast #overview-nav-overview',
-            'color-contrast .editor-section-banner-text',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
         'default shadow': [
-            'color-contrast #editor-subtitle',
-            'color-contrast #overview-nav-overview',
-            'color-contrast .editor-section-banner-text',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
@@ -524,11 +506,6 @@ const BASELINE = {
             'color-contrast .profile-pager-prev > .profile-pager-who > .profile-pager-name',
             'target-size .daw-tab-insert-btn',
             'target-size button',
-        ],
-        'default dark phone': [
-            'color-contrast #editor-subtitle',
-            'color-contrast #overview-nav-overview',
-            'color-contrast .editor-section-banner-text',
         ],
         'classic dark': [
             'color-contrast #btn-clear-all',
