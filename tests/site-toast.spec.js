@@ -154,13 +154,13 @@ test('signing in with a password says so in a toast, not a box', async ({ page }
   await page.locator('#auth-password-login').fill('hunter22');
   await page.locator('#btn-auth-action-login').click();
 
-  await expect(toasts(page).locator('.site-toast-msg')).toHaveText('Authentication successful! You are now securely connected.');
+  await expect(toasts(page).locator('.site-toast-msg')).toHaveText('You are signed in.');
   await expect(page.locator('#auth-modal-overlay')).toBeHidden();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('BADGE EARNED is a toast in the same corner, and its LOGIN opens the Sign In box', async ({ page }) => {
+test('BADGE EARNED is a toast in the same corner, and its SIGN IN opens the Sign In box', async ({ page }) => {
   const errors = await load(page);
   // Signed out, so the badge waits on the device and the toast says how to keep it.
   await page.evaluate(() => window.earnBadge('halloween-2026-gold'));
@@ -172,7 +172,7 @@ test('BADGE EARNED is a toast in the same corner, and its LOGIN opens the Sign I
   const box = await toast.boundingBox();
   expect(box.y, 'the top right, with every toast').toBeLessThanOrEqual(24);
 
-  await toast.getByRole('button', { name: 'LOGIN' }).click();
+  await toast.getByRole('button', { name: 'SIGN IN' }).click();
   await expect(page.locator('#auth-modal-overlay')).toBeVisible();
   await expect(toast).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -192,7 +192,7 @@ test('the success messages are toasts, never boxes', () => {
   walk(root);
   const source = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
   const SUCCESSES = [
-    'Authentication successful!', 'Replaced ${count} occurrence(s).', 'Your submission is updated.',
+    'You are signed in.', 'Replaced ${count} occurrence(s).', 'Your submission is updated.',
     'Revision approved and merged', 'Revision declined and author notified.',
     'Version restored - the page is now live', 'Successfully merged ${selectedTicketIds.size} tickets!',
   ];

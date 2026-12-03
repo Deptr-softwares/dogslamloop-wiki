@@ -10,6 +10,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { seeThroughGrey } = require('./helpers/colours');
 
 const STYLE = path.join(__dirname, '..', 'style');
 const read = f => fs.readFileSync(path.join(STYLE, f), 'utf8');
@@ -164,14 +165,6 @@ const KEPT_FILLS = {
 };
 const ART = /\.cp-hue|\.cp-surface|\.format-color-swatch-icon|\.user-badge|\.discussion-discord/;
 const ANY_COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]+[^)]*\)|hsla?\(\s*[\d.]+[^)]*\)|(?<![-\w#.])(?:red|green|blue|yellow|orange|purple|lime|magenta|cyan|gold|pink|grey|gray)(?![-\w])/g;
-
-function seeThroughGrey(lit) {
-    const v = lit.toLowerCase().replace(/\s+/g, '');
-    let m = v.match(/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/);
-    if (m) return +m[4] < 1 && m[1] === m[2] && m[2] === m[3];
-    m = v.match(/^hsla\([\d.]+,0%,[\d.]+%,([\d.]+)\)$/);
-    return !!m && +m[1] < 1;
-}
 
 test('every other colour a stylesheet writes is mixed from the palette, or kept with a reason', () => {
     const found = [];

@@ -66,6 +66,11 @@ const PAGES = [
     { url: '/characters/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/systems/tierlist/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/privacy-policy.html', ready: ['#global-sidebar-nav a'] },
+    // The Sign In box over the home page, on each of its two tabs, opened the way the
+    // dock and the phone's bottom bar both open it.
+    { url: '/index.html', title: 'the Sign In box', ready: ['#global-sidebar-nav a'],
+      open: page => page.evaluate(() => window.openAuthModal()), openReady: '#auth-view-login',
+      steps: [['Create account', page => page.locator('#auth-tab-register').click(), '#auth-view-register']] },
     { url: '/history.html?page=crow_charmer', ready: ['#global-sidebar-nav a', '#history-meta-card .wiki-section', '#history-content-area .wiki-section'] },
     { url: '/edit.html?page=crow_charmer', ready: ['#editor-splitter'] },
 ];
@@ -165,10 +170,10 @@ async function findings(page) {
     return nodes.filter(n => !readable.has(n)).map(n => key(n.rule, n.target));
 }
 
-for (const { url, ready, tabs = [] } of PAGES) {
+for (const { url, title, ready, tabs = [], open, openReady, steps = [] } of PAGES) {
     for (const state of STATES) {
         const name = stateName(state);
-        test(`axe finds nothing on ${url} (${name})`, async ({ page }) => {
+        test(`axe finds nothing on ${title || url} (${name})`, async ({ page }) => {
             await page.setViewportSize(state.phone ? PHONE : DESKTOP);
             await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s),
                 JSON.stringify({ look: state.look, theme: state.theme }));
@@ -177,6 +182,10 @@ for (const { url, ready, tabs = [] } of PAGES) {
             for (const selector of ready) await expect(page.locator(selector).first()).toBeAttached();
             await page.evaluate(() => document.fonts.ready);
 
+            if (open) {
+                await open(page);
+                await expect(page.locator(openReady)).toBeVisible();
+            }
             const found = await findings(page);
             // Each tab in turn, through its own button; one the page does not draw is skipped.
             const visited = [];
@@ -189,6 +198,11 @@ for (const { url, ready, tabs = [] } of PAGES) {
                 visited.push(tab);
             }
             if (tabs.length) expect(visited.length, `tabs visited: ${visited.join(', ')}`).toBeGreaterThan(tabs.length / 2);
+            for (const [step, run, shown] of steps) {
+                await run(page);
+                await expect(page.locator(shown)).toBeVisible();
+                found.push(...(await findings(page)).map(f => `${step}: ${f}`));
+            }
 
             expect(unfrozen, 'a page read a data file the fixture does not freeze').toEqual([]);
             expect([...new Set(found)].sort()).toEqual([]);

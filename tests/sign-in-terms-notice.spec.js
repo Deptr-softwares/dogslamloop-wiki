@@ -51,7 +51,7 @@ test('the notice sits above every sign-in button, in both tabs', async ({ page }
     const notice = page.locator('#auth-terms-notice');
     const noticeBottom = async () => (await notice.boundingBox()).y + (await notice.boundingBox()).height;
 
-    const firstProvider = page.locator('#auth-modal-overlay button', { hasText: 'LOGIN WITH DISCORD' });
+    const firstProvider = page.locator('#auth-modal-overlay button', { hasText: 'SIGN IN WITH DISCORD' });
     expect(await noticeBottom()).toBeLessThanOrEqual((await firstProvider.boundingBox()).y);
 
     await page.locator('#auth-tab-register').click();

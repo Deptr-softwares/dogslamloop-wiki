@@ -129,8 +129,17 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
    fact) takes the pointer so it can be read. */
 #wiki-frame-tooltip.is-text { white-space: pre-line; pointer-events: none; }
 
-/* Auth modal inline feedback (error/success message) */
-#auth-feedback-message { display: block; }
+/* The sign-in box: Edit Profile's fields (.profile-field) closer together, a muted
+   line over the email form, and the message under it. */
+.auth-view .profile-field { margin-bottom: 0.75rem; }
+.auth-or {
+    margin: 0 0 0.6rem;
+    font-family: var(--text-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: left;
+}
+.auth-feedback { margin-top: 0.75rem; text-align: left; }
 
 /* The agreement line above the sign-in buttons. */
 .auth-terms-notice {
