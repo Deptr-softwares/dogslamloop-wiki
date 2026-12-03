@@ -430,6 +430,11 @@ for (const theme of ['', 'shadow']) {
             link.className = 'wiki-link';
             link.textContent = 'a link';
             document.querySelector('.main-content-area').appendChild(link);
+            const sec = document.createElement('div');
+            sec.className = 'wiki-section';
+            sec.innerHTML = '<h2 class="section-title">Moves</h2>';
+            document.querySelector('.main-content-area').appendChild(sec);
+            const title = document.querySelector('.character-title');
             const name = document.querySelector('.character-title').textContent.trim();
             const colours = [];
             for (let h = 0; h < 360; h += 3) for (const l of [20, 35, 45, 50, 60]) colours.push(`hsl(${h}, 100%, ${l}%)`);
@@ -440,6 +445,14 @@ for (const theme of ['', 'shadow']) {
                 window.applyCharacterTheme();
                 document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
                 const ring = getComputedStyle(focused);
+                // A dark character's heading and name: the colour itself, with their outline.
+                if (document.documentElement.classList.contains('page-character-dark')) {
+                    probe.style.color = colour;
+                    const own = getComputedStyle(probe).color;
+                    for (const [what, el] of [['heading', sec.firstChild], ['name', title]]) {
+                        if (getComputedStyle(el).color !== own) found.push(`${colour}: the ${what} is ${getComputedStyle(el).color}, not the colour itself ${own}`);
+                    }
+                }
                 const texts = { accent: role('--accent-text'), link: getComputedStyle(link).color };
                 for (const ground of ['--bg-main', '--bg-secondary']) {
                     const g = role(ground);
@@ -570,6 +583,7 @@ for (const theme of LIGHT) {
             const host = document.querySelector('.main-content-area');
             const found = [];
             const check = (what, el) => {
+                if (getComputedStyle(el).color === getComputedStyle(el.closest('p, nav, .site-banner')).color) found.push(`${what}: drawn in the text colour around it`);
                 const r = ratio(getComputedStyle(el).color, ground(el));
                 if (r < 4.5) found.push(`${what}: ${getComputedStyle(el).color} on ${ground(el)} is ${r.toFixed(2)}:1`);
             };
