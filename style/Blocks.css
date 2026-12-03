@@ -11,7 +11,7 @@
 
 @layer site {
 
-.update-table { width: 100%; font-size: 0.875rem; text-align: left; color: var(--text-primary); border-collapse: collapse; }
+.update-table { width: 100%; font-size: 0.875rem; text-align: left; color: var(--text-regular, var(--text-primary)); border-collapse: collapse; }
 .update-table th { font-size: 0.75rem; }
 
 /* Profile / Biography Layouts */
@@ -26,7 +26,7 @@
    Navigation under the stats. */
 .profile-desc[hidden], .profile-pager[hidden] { display: none; }
 .profile-quote { margin: 1rem 0 0.25rem; }
-.profile-quote blockquote { margin: 0; font-size: 0.9rem; font-style: italic; line-height: 1.55; color: var(--text-white); }
+.profile-quote blockquote { margin: 0; font-size: 0.9rem; font-style: italic; line-height: 1.55; color: var(--text-regular, var(--text-white)); }
 .profile-quote blockquote p { margin: 0; }
 .profile-quote blockquote p::before { content: '\201C'; }
 .profile-quote blockquote p::after { content: '\201D'; }
@@ -364,7 +364,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 .wiki-table-wrapper { overflow-x: auto; margin: 1.5rem 0; background: var(--bg-secondary, var(--grey-0a)); }
 .update-table.wiki-content-table { font-size: 0.85rem; }
 .update-table.wiki-content-table thead tr { background: var(--bg-main, var(--grey-05)); border-bottom: 2px solid var(--border-color, var(--grey-33)); }
-.update-table.wiki-content-table td { color: var(--text-primary); }
+.update-table.wiki-content-table td { color: var(--text-regular, var(--text-primary)); }
 .update-table.wiki-content-table tbody tr { border-bottom: 1px dashed var(--border-color, var(--grey-22)); transition: background 0.1s; }
 .wiki-table-empty-cell { padding: 1rem; text-align: center; color: var(--grey-88); font-style: italic; }
 
@@ -582,7 +582,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 
 .combo-row { border-bottom: 1px solid var(--border-color); }
 .combo-row:last-child { border-bottom: 0; }
-.combo-cell { padding: 0.5rem 0.6rem; vertical-align: top; color: var(--text-white); }
+.combo-cell { padding: 0.5rem 0.6rem; vertical-align: top; color: var(--text-regular, var(--text-white)); }
 .combo-cell-empty { color: var(--text-muted); opacity: 0.5; }
 
 /* The route cell is the one that must stay readable, so it gets the room. */

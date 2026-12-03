@@ -100,7 +100,7 @@
 
 body {
     background-color: var(--bg-main);
-    color: var(--text-primary);
+    color: var(--text-regular, var(--text-primary));
     font-family: var(--font-body);
     margin: 0;
     padding: 0;
@@ -436,6 +436,17 @@ html:is(.character-tone:not(.look-classic, .character-colors-off), [data-backgro
 :is(html, .site-setting-dot)[data-background="navy"] { --tone-h: 222; --tone-s: 1; }
 :is(html, .site-setting-dot)[data-background="violet"] { --tone-h: 268; --tone-s: 1; }
 :is(html, .site-setting-dot)[data-background="rose"] { --tone-h: 320; --tone-s: 1; }
+/* The Text color swatches: reading text (--text-regular, which body, tables and posts
+   read before their own colour), light here and dark on a light theme. A key the site
+   no longer has gives a grey. */
+:is(html, .site-setting-dot)[data-text-color="warm"] { --text-hs: 35 35%; }
+:is(html, .site-setting-dot)[data-text-color="cool"] { --text-hs: 210 35%; }
+:is(html, .site-setting-dot)[data-text-color="mint"] { --text-hs: 150 30%; }
+:is(html, .site-setting-dot)[data-text-color="lavender"] { --text-hs: 270 35%; }
+:is(html, .site-setting-dot)[data-text-color="rose"] { --text-hs: 345 35%; }
+:is(html, .site-setting-dot)[data-text-color="sand"] { --text-hs: 45 60%; }
+:is(html, .site-setting-dot)[data-text-color="soft-grey"] { --text-hs: 0 0%; }
+html[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 86%); }
 /* The Color tone swatches (Site Settings, html[data-accent], and each swatch's dot in
    the box): the accent, with black ink on it, past the theme's own. A key the site no
    longer has matches nothing and leaves the theme's. */
@@ -463,6 +474,7 @@ html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blu
     --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.48) c h);
     &:not(.look-classic) { --manga-shadow: var(--text-primary); }
     & .char-text { color: oklch(from var(--char) min(l, 0.48) c h) !important; }
+    &[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 20%); }
     &:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
         --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 94%);
         --bg-secondary: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 98%);

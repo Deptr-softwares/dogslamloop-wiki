@@ -28,7 +28,7 @@
     // theme: '' (Dark, each look's own colours) or a key of THEMES.
     // characterColors: a character page in its character's colour (applyCharacterTheme).
     // accent: '' (the theme's own) or a key of SWATCHES.accent, and so on for each.
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true, accent: '', background: '' });
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true, accent: '', background: '', textColor: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
@@ -41,6 +41,7 @@
     const SWATCHES = Object.freeze({
         accent: Object.freeze({ red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', purple: 'Purple', pink: 'Pink' }),
         background: Object.freeze({ crimson: 'Crimson', amber: 'Amber', moss: 'Moss', teal: 'Teal', navy: 'Navy', violet: 'Violet', rose: 'Rose' }),
+        textColor: Object.freeze({ warm: 'Warm', cool: 'Cool', mint: 'Mint', lavender: 'Lavender', rose: 'Rose', sand: 'Sand', 'soft-grey': 'Soft grey' }),
     });
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];

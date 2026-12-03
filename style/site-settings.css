@@ -30,6 +30,7 @@
 .site-setting-dot { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--border-color); }
 .site-setting-dot[data-accent] { background: var(--accent-blue); }
 .site-setting-dot[data-background] { background: hsl(var(--tone-h) 45% 45%); }
+.site-setting-dot[data-text-color] { background: hsl(var(--text-hs) 75%); }
 .site-setting-dot-default { background: linear-gradient(135deg, transparent 45%, var(--text-muted) 45% 55%, transparent 55%), var(--bg-main); }
 .site-setting-swatch input:checked + .site-setting-dot { outline: 2px solid var(--text-white); outline-offset: 2px; }
 .site-setting-swatch input:focus-visible + .site-setting-dot { outline: 2px solid var(--accent-blue); outline-offset: 4px; }

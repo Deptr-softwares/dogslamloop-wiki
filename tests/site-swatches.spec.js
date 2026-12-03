@@ -173,6 +173,72 @@ test('Background: each swatch tints the page in its hue under every theme, dark 
     expect(errors).toEqual([]);
 });
 
+// "Reading text" (the owner's pick): paragraphs, lists, tables and Block text, and the
+// bodies of discussion posts. Not headings, names, buttons, labels or muted text.
+const READING = `<div id="t-reading">
+    <p class="wiki-text">A paragraph.</p>
+    <ul class="wiki-block-list"><li>A list item.</li></ul>
+    <table class="update-table wiki-content-table"><tbody><tr><td>A table cell.</td></tr></tbody></table>
+    <table class="update-table"><tbody><tr><td>An Update Log line.</td></tr></tbody></table>
+    <div class="discussion-body">A post.</div>
+    <div class="profile-quote"><blockquote><p>A quote.</p></blockquote></div>
+    <table><tbody><tr><td class="combo-cell">A combo note.</td></tr></tbody></table>
+</div>`;
+const textColours = page => page.evaluate(html => {
+    if (!document.getElementById('t-reading')) document.querySelector('.main-content-area').insertAdjacentHTML('beforeend', html);
+    document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+    const colour = el => getComputedStyle(el).color;
+    const i = document.createElement('i');
+    i.style.cssText = 'color: var(--text-regular, transparent); transition: none';
+    document.body.appendChild(i);
+    const regular = colour(i);
+    i.remove();
+    return {
+        reading: ['p', 'li', '.wiki-content-table td', '.update-table:not(.wiki-content-table) td', '.discussion-body', 'blockquote', '.combo-cell']
+            .map(sel => colour(document.querySelector(`#t-reading ${sel}`))),
+        regular,
+        kept: ['.section-title', '.sidebar-master-title', '.site-footer-note', '#dock-btn-settings'].map(sel => colour(document.querySelector(sel))),
+    };
+}, READING);
+
+test('Text color: each swatch colours reading text under every theme, light on dark themes and dark on light ones, in either look; headings, names, buttons and muted text keep theirs', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    const dots = page.locator('#site-setting-swatches-textColor input');
+    const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+    expect(names).toEqual(['Site Current Default', 'Warm', 'Cool', 'Mint', 'Lavender', 'Rose', 'Sand', 'Soft grey']);
+    const dotColours = await dots.evaluateAll(els => els.slice(1).map(el => getComputedStyle(el.nextElementSibling).backgroundColor));
+    const grey = rgb => { const [r, g, b] = rgb.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) <= 2; };
+
+    for (const look of ['default', 'classic']) {
+        await page.locator(`#site-setting-look-${look}`).check();
+        for (const theme of THEMES) {
+            const where = `${look}, ${theme || 'Dark'}`;
+            await page.locator(`#site-setting-theme-${theme || 'dark'}`).check();
+            await dots.nth(0).check();
+            const own = await textColours(page);
+            expect(own.regular, `${where}: no reading colour of its own until one is picked`).toBe('rgba(0, 0, 0, 0)');
+            for (let i = 1; i < names.length; i++) {
+                await dots.nth(i).check();
+                const now = await textColours(page);
+                const at = `${where}, ${names[i]}`;
+                expect(now.reading, `${at}: every reading text in the swatch's colour`).toEqual(Array(now.reading.length).fill(now.regular));
+                expect(now.reading[0], `${at}: not the theme's own`).not.toBe(own.reading[0]);
+                if (grey(dotColours[i - 1])) expect(grey(now.regular), `${at}: a grey`).toBe(true);
+                else expect(hueGap(hueOf(now.regular), hueOf(dotColours[i - 1])), `${at}: in the dot's hue (${now.regular})`).toBeLessThan(6);
+                if (LIGHT.includes(theme)) expect(luminance(now.regular), `${at}: dark text`).toBeLessThan(0.1);
+                else expect(luminance(now.regular), `${at}: light text`).toBeGreaterThan(0.5);
+                expect(now.kept, `${at}: headings, names, buttons and muted text keep theirs`).toEqual(own.kept);
+            }
+            await dots.nth(0).check();
+            expect(await textColours(page), `${where}: Site Current Default is the theme's own again`).toEqual(own);
+        }
+    }
+    expect(errors).toEqual([]);
+});
+
 test('on the staff pages a Background swatch reaches the editor\'s own colours in either look, and black and white stay true', async ({ page }) => {
     await page.route('**/rest/v1/**', r => r.abort());
     const editor = () => page.evaluate(() => {

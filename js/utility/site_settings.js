@@ -74,6 +74,12 @@ window.showSiteSettings = function () {
                         <span class="site-setting-swatch-name" aria-hidden="true"></span>
                     </fieldset>
                     <fieldset class="site-setting-group">
+                        <legend class="site-setting-name">Text color</legend>
+                        <span class="site-setting-hint">Reading text only: paragraphs, lists, tables and posts.</span>
+                        <div class="site-setting-swatches" id="site-setting-swatches-textColor"></div>
+                        <span class="site-setting-swatch-name" aria-hidden="true"></span>
+                    </fieldset>
+                    <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Fonts</legend>
                         <div class="site-setting-font">
                             <label class="site-setting-text" for="site-setting-font-title">
