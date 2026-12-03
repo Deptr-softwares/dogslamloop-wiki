@@ -98,7 +98,7 @@
 #preview-nav-sidebar .toc-btn:hover {
     border-left-color: var(--accent-blue);
     color: var(--text-white);
-    background: hsla(217, 91%, 60%, 0.05);
+    background: rgb(from var(--accent-blue) r g b / 0.05);
 }
 
 
@@ -325,7 +325,7 @@
 .admin-tool-card { position: relative; margin-bottom: 1rem; }
 .admin-tool-card.permissions { border-left-color: var(--yellow); }
 .admin-tool-card.pages { border-left-color: var(--green); }
-.admin-tool-card.faq { border-left-color: #3b82f6; }
+.admin-tool-card.faq { border-left-color: var(--accent-blue); }
 .admin-tool-title { font-size: 0.8rem; margin: 0; text-transform: uppercase; }
 .admin-tool-title.personnel { color: var(--purple-text); }
 .admin-tool-title.gc { color: var(--red-text); }
@@ -333,9 +333,9 @@
 .admin-tool-title.pages { color: var(--green-text); }
 .admin-tool-title.faq { color: var(--accent-text); }
 .page-row-path { font-family: var(--text-mono); font-size: 0.62rem; color: var(--text-muted); overflow-wrap: anywhere; }
-.badge-status-live { background: rgba(34,197,94,0.15); color: var(--green-text); border: 1px solid var(--green); }
-.badge-status-draft { background: rgba(136,136,136,0.15); color: var(--grey-88); border: 1px solid var(--grey-88); }
-.badge-status-archived { background: rgba(234,179,8,0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
+.badge-status-live { background: rgb(from var(--green) r g b / 0.15); color: var(--green-text); border: 1px solid var(--green); }
+.badge-status-draft { background: rgb(from var(--grey-88) r g b / 0.15); color: var(--grey-88); border: 1px solid var(--grey-88); }
+.badge-status-archived { background: rgb(from var(--yellow) r g b / 0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
 .admin-tool-hint { font-family: var(--text-mono); font-size: 0.68rem; color: var(--text-muted); line-height: 1.5; margin: 0.5rem 0 0 0; }
 
 /* The one control on a tool card that destroys data, set apart from SAVE so
@@ -390,11 +390,11 @@
     line-height: 1.5;
 }
 /* The same role colours as the rest of the staff tooling. */
-.badge-role-admin { background: rgba(168,85,247,0.15); color: var(--purple-text); border: 1px solid var(--purple); }
-.badge-role-reviewer { background: rgba(59,130,246,0.15); color: var(--accent-text); border: 1px solid var(--accent-blue); }
-.badge-role-trusted_editor { background: rgba(234,179,8,0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
-.badge-role-contributor { background: rgba(34,197,94,0.15); color: var(--green-text); border: 1px solid var(--green); }
-.badge-role-viewer { background: rgba(136,136,136,0.15); color: var(--grey-88); border: 1px solid var(--grey-88); }
+.badge-role-admin { background: rgb(from var(--purple) r g b / 0.15); color: var(--purple-text); border: 1px solid var(--purple); }
+.badge-role-reviewer { background: rgb(from var(--accent-blue) r g b / 0.15); color: var(--accent-text); border: 1px solid var(--accent-blue); }
+.badge-role-trusted_editor { background: rgb(from var(--yellow) r g b / 0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
+.badge-role-contributor { background: rgb(from var(--green) r g b / 0.15); color: var(--green-text); border: 1px solid var(--green); }
+.badge-role-viewer { background: rgb(from var(--grey-88) r g b / 0.15); color: var(--grey-88); border: 1px solid var(--grey-88); }
 
 .admin-input-full { width: 100%; margin: 0.75rem 0; font-size: 0.75rem; padding: 0.5rem; box-sizing: border-box; }
 .admin-input-full.select { margin-bottom: 0.75rem; margin-top: 0; }
@@ -420,15 +420,15 @@
 
 .media-queue-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
 .media-queue-name { font-family: var(--text-mono); font-size: 0.72rem; color: var(--theme-text-white, var(--white)); word-break: break-all; }
-.media-queue-status-unchecked { background: rgba(234,179,8,0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
-.media-queue-status-approved { background: rgba(34,197,94,0.15); color: var(--green-text); border: 1px solid var(--green); }
-.media-queue-status-flagged { background: rgba(239,68,68,0.15); color: var(--red-text); border: 1px solid var(--red); }
+.media-queue-status-unchecked { background: rgb(from var(--yellow) r g b / 0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
+.media-queue-status-approved { background: rgb(from var(--green) r g b / 0.15); color: var(--green-text); border: 1px solid var(--green); }
+.media-queue-status-flagged { background: rgb(from var(--red) r g b / 0.15); color: var(--red-text); border: 1px solid var(--red); }
 
 .media-queue-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; font-family: var(--text-mono); font-size: 0.65rem; color: var(--grey-88); }
 /* Where a file is used is the most useful sort, so it is coloured. */
 .media-queue-usage-live { color: var(--green-text); }
 .media-queue-usage-history { color: var(--yellow-text); }
-.media-queue-usage-unused { color: #f97316; }
+.media-queue-usage-unused { color: var(--yellow-text); }
 .media-queue-pages { display: block; margin-top: 0.25rem; font-family: var(--text-mono); font-size: 0.62rem; color: var(--grey-66); word-break: break-word; }
 .media-queue-note { margin: 0.4rem 0 0 0; font-family: var(--text-mono); font-size: 0.65rem; color: var(--red-text); }
 
@@ -516,7 +516,7 @@ body.media-preview-open .admin-main-pane > .site-body { display: none !important
 .ticket-workspace { 
     background: var(--theme-bg-main, hsl(0, 0%, 2%)); 
     border: 1px solid var(--theme-border-color, hsl(0, 0%, 20%)); 
-    border-top: 2px solid hsl(45, 93%, 47%); 
+    border-top: 2px solid var(--yellow); 
     padding: 1.5rem; 
     margin-bottom: 2rem; 
     display: flex; 
@@ -531,13 +531,13 @@ body.media-preview-open .admin-main-pane > .site-body { display: none !important
 .ticket-header-title { margin: 0 0 0.75rem 0; font-size: 0.85rem; font-family: var(--font-label), sans-serif; }
 .ticket-header-title.status { color: var(--yellow-text); }
 .ticket-header-title.log { color: var(--accent-text); }
-.ticket-header-title.qa { color: #3b82f6; }
+.ticket-header-title.qa { color: var(--accent-text); }
 
 /* The QA report, above the ticket, on every submission */
 .qa-report-panel {
     background: var(--theme-bg-main, hsl(0, 0%, 2%));
     border: 1px solid var(--theme-border-color, hsl(0, 0%, 20%));
-    border-top: 2px solid #3b82f6;
+    border-top: 2px solid var(--accent-blue);
     padding: 1rem 1.5rem;
     margin-bottom: 2rem;
     flex-shrink: 0;
@@ -584,27 +584,27 @@ body.sbs-active #preview-content-area { max-width: none; }
    runs long, so it breaks anywhere. `anywhere`, not `break-word`: only it also
    shrinks the min-content size, so the badge yields as a flex item. */
 .badge-patch-delta {
-    background: rgba(168,85,247,0.1); color: var(--purple-text); border: 1px solid var(--purple);
+    background: rgb(from var(--purple) r g b / 0.1); color: var(--purple-text); border: 1px solid var(--purple);
     font-size: 0.55rem; padding: 0.1rem 0.4rem;
     white-space: normal;
     overflow-wrap: anywhere;
     max-width: 100%;
     box-sizing: border-box;
 }
-.badge-legacy-overwrite { background: rgba(239,68,68,0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-legacy-overwrite { background: rgb(from var(--red) r g b / 0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
 .badge-page-id { font-size: 0.5rem; background: var(--grey-33); color: var(--theme-text-white, var(--white)); border: 1px solid var(--grey-55); padding: 0.15rem 0.4rem; }
 
 /* A rough size hint, from the changed content's length at load. */
-.badge-size-s { background: rgba(34,197,94,0.1); color: var(--green-text); border: 1px solid var(--green); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
-.badge-size-m { background: rgba(234,179,8,0.1); color: var(--yellow-text); border: 1px solid var(--yellow); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
-.badge-size-l { background: rgba(239,68,68,0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-size-s { background: rgb(from var(--green) r g b / 0.1); color: var(--green-text); border: 1px solid var(--green); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-size-m { background: rgb(from var(--yellow) r g b / 0.1); color: var(--yellow-text); border: 1px solid var(--yellow); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-size-l { background: rgb(from var(--red) r g b / 0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
 
 /* The contributor's confidence, in the size badges' three colours, since both
    answer "what to open next". N/A is muted: typo fixes are no risk, not a level. */
-.badge-confidence-high { background: rgba(34,197,94,0.1); color: var(--green-text); border: 1px solid var(--green); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
-.badge-confidence-medium { background: rgba(234,179,8,0.1); color: var(--yellow-text); border: 1px solid var(--yellow); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
-.badge-confidence-low { background: rgba(239,68,68,0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
-.badge-confidence-na { background: rgba(136,136,136,0.1); color: var(--grey-88); border: 1px solid var(--grey-55); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-confidence-high { background: rgb(from var(--green) r g b / 0.1); color: var(--green-text); border: 1px solid var(--green); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-confidence-medium { background: rgb(from var(--yellow) r g b / 0.1); color: var(--yellow-text); border: 1px solid var(--yellow); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-confidence-low { background: rgb(from var(--red) r g b / 0.1); color: var(--red-text); border: 1px solid var(--red); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
+.badge-confidence-na { background: rgb(from var(--grey-88) r g b / 0.1); color: var(--grey-88); border: 1px solid var(--grey-55); font-size: 0.55rem; padding: 0.1rem 0.4rem; }
 
 /* Clamped to three lines and visual only: the full note stays selectable and
    findable. */
@@ -659,7 +659,7 @@ body.sbs-active #preview-content-area { max-width: none; }
     font-size: 0.8rem;
     color: var(--accent-yellow-text);
     border-left: 3px solid var(--accent-yellow);
-    background: rgba(234, 179, 8, 0.08);
+    background: rgb(from var(--yellow) r g b / 0.08);
     padding: 0.6rem 0.75rem;
     margin-bottom: 0.75rem;
 }
@@ -667,8 +667,8 @@ body.sbs-active #preview-content-area { max-width: none; }
 .diff-no-changes { color: var(--text-muted); font-style: italic; }
 .diff-inline-target { width: 100%; }
 .diff-stacked-pre { font-family: var(--text-mono); font-size: 0.65rem; margin: 0; }
-.diff-stacked-pre.old { color: #fca5a5; }
-.diff-stacked-pre.new { color: #86efac; }
+.diff-stacked-pre.old { color: var(--red-text); }
+.diff-stacked-pre.new { color: var(--green-text); }
 
 /* The tier list preview */
 .admin-changelog-container { margin-top: 2rem; }
@@ -687,7 +687,7 @@ body.sbs-active #preview-content-area { max-width: none; }
 .ticket-chat-author { color: var(--accent-text); }
 
 /* A REQUEST CHANGES message stands out from ordinary chat. */
-.ticket-chat-changes-requested { background: rgba(234,179,8,0.08); border-left: 3px solid var(--yellow); padding: 0.5rem 0.75rem; margin: 0.35rem 0; }
+.ticket-chat-changes-requested { background: rgb(from var(--yellow) r g b / 0.08); border-left: 3px solid var(--yellow); padding: 0.5rem 0.75rem; margin: 0.35rem 0; }
 .ticket-chat-changes-requested-label { color: var(--yellow-text); font-size: 0.7rem; font-weight: bold; text-transform: uppercase; margin-bottom: 0.25rem; }
 .ticket-chat-changes-requested-text { color: var(--text-white); }
 
@@ -704,7 +704,7 @@ body.sbs-active #preview-content-area { max-width: none; }
 .compiler-status-text { color: var(--text-muted); font-style: italic; text-align: center; padding: 2rem; }
 .compiler-empty-text { color: var(--text-muted); padding: 2rem; border: 1px dashed var(--grey-33); text-align: center; }
 .compiler-instructions { font-family: var(--text-mono); font-size: 0.75rem; color: var(--grey-88); margin-bottom: 1.5rem; line-height: 1.5; }
-.compiler-select { margin-bottom: 0; border-color: var(--purple); background: rgba(168,85,247,0.1); color: var(--theme-text-white, var(--white)); font-weight: bold; }
+.compiler-select { margin-bottom: 0; border-color: var(--purple); background: rgb(from var(--purple) r g b / 0.1); color: var(--theme-text-white, var(--white)); font-weight: bold; }
 .compiler-discard-option { color: var(--grey-88); font-weight: normal; }
 .compiler-conflict-card { background: var(--tint-2); border: 1px solid var(--grey-33); padding: 0.75rem; margin-bottom: 0.75rem; border-left: 3px solid var(--purple); }
 .compiler-conflict-title { font-family: var(--font-label), sans-serif; font-size: 0.8rem; color: var(--theme-text-white, var(--white)); margin-bottom: 0.5rem; text-transform: uppercase; }
@@ -917,7 +917,7 @@ body.sbs-active #preview-content-area { max-width: none; }
 .media-report-where { color: var(--text-muted); }
 .media-report-file { font-family: var(--text-mono); color: var(--accent-text); overflow-wrap: anywhere; }
 .media-report-state { font-family: var(--text-mono); font-size: 0.65rem; text-transform: uppercase; color: var(--red-text); }
-.media-report-state.is-unknown { color: #facc15; }
+.media-report-state.is-unknown { color: var(--yellow-text); }
 
 /* A reported post's images, small, each opening the full file. */
 .report-images { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.5rem 0; }
@@ -957,7 +957,7 @@ body.admin-moderator-only .admin-mobile-preview-btn { display: none; }
     margin-top: 0.6rem;
     padding: 0.7rem;
     border: 2px solid var(--red);
-    background: rgba(239, 68, 68, 0.06);
+    background: rgb(from var(--red) r g b / 0.06);
 }
 
 .media-queue-confirm.hidden { display: none; }
@@ -979,7 +979,7 @@ body.admin-moderator-only .admin-mobile-preview-btn { display: none; }
 }
 
 /* Used on a live page: deleting breaks something that exists now. */
-.media-queue-confirm-danger { color: #fca5a5; font-weight: bold; }
+.media-queue-confirm-danger { color: var(--red-text); font-weight: bold; }
 
 .media-queue-confirm-final {
     margin: 0 0 0.5rem 0;
@@ -1014,7 +1014,7 @@ body.admin-moderator-only .admin-mobile-preview-btn { display: none; }
     border-left: 3px solid var(--accent-blue);
     padding: 0.15rem 0.5rem;
     margin: 0.15rem 0;
-    background: rgba(96, 165, 250, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 .ticket-chat-author-badge { color: var(--accent-text); }
 

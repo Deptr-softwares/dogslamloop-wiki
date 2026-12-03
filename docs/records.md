@@ -25,6 +25,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #327.** The full-text index holds each Block's text as a reader sees it, without format tags: it held 758 `[b]`, 178 `[icon=]`, 274 `[color=]` and 130 `[url=]`, so results quoted the tags and a search for "color" matched them. `blockText` in `character_tabs.js` strips them with the stripper anchors use.
 - **2026-11-21, silent release, #298.** My Submissions and Recent Changes take a page's kind from the page list, never the submission's `page_type`, which is only the submitter's word.
 - **2026-09-16, v0.19, #193.** Full-text search has a page of its own, the split the owner asked for: the sidebar box takes a reader to a page or a section, and this page answers where the wiki says something about a word. It shows the box's matches first, since a page or section is the better answer whenever one matches, then the prose. The full-text index is a second file fetched only here, so no other page pays for it. Matches are ordered by position and whole words, an order a reader can predict.
 - **2026-09-06, v0.18, #171.** A Recent Changes card links to the page's real path: a change to a tool, a gallery or a page under others/ linked to a 404.

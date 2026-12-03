@@ -289,7 +289,7 @@ window.renderFilteredRoster = function() {
         }
 
         if (char.isBaseOnly) {
-            textColor = '#a1a1aa';
+            textColor = 'var(--text-muted)';
         }
 
         // Names, addresses and image paths come from site_pages: escaped at every

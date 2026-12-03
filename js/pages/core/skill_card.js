@@ -333,7 +333,7 @@ async function loadMoveSection(pageId, sectionType, targetMoveId = null, pageTyp
             let statsHTML = '';
             if (move.stats && move.stats.length > 0) {
                 move.stats.forEach(stat => {
-                    const highlightStyle = stat.isHighlighted ? 'color: #ef4444;' : '';
+                    const highlightStyle = stat.isHighlighted ? 'color: var(--red-text);' : '';
                     // Contributor text, written into innerHTML: escaped, with
                     // the <br> editors use for a second line kept.
                     statsHTML += `
@@ -583,7 +583,7 @@ async function loadMoveSection(pageId, sectionType, targetMoveId = null, pageTyp
                             if (item.isWindow) {
                                 legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: transparent; border: 2px solid ${color}; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4); flex-shrink: 0; margin-top: 0.15rem;"></span><span>${text}</span>`;
                             } else {
-                                legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: ${color}; border: 1px solid #000; flex-shrink: 0; margin-top: 0.15rem;"></span><span>${text}</span>`;
+                                legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: ${color}; border: 1px solid var(--black); flex-shrink: 0; margin-top: 0.15rem;"></span><span>${text}</span>`;
                             }
                             legendGrid.appendChild(legendItem);
                         });

@@ -165,7 +165,7 @@
 .tier-dropzone { background: rgba(0,0,0,0.2); border: 1px dashed var(--grey-33); border-radius: 4px; padding: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-content: flex-start; min-height: 80px; }
 .tier-dropzone.tier-row-dropzone { min-height: 90px; }
 /* While a drag hovers the zone (the Pointer Events engine toggles it). */
-.tier-dropzone.drag-over { background-color: rgba(168, 85, 247, 0.1); }
+.tier-dropzone.drag-over { background-color: rgb(from var(--purple) r g b / 0.1); }
 
 .tier-changelog-card { margin-bottom: 0.75rem; padding: 0.75rem; background: rgba(0,0,0,0.2); border-left: 4px solid var(--accent-blue); }
 .tier-changelog-header-row { display: flex; gap: 0.5rem; align-items: flex-start; margin-bottom: 0.5rem; }

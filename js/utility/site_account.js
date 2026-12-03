@@ -13,19 +13,45 @@
  * @see docs/shared-code.md
  */
 
+// What Supabase Auth says, in the site's words, for the cases a person can fix. Anything
+// else keeps the server's own words, so nothing is hidden.
+const AUTH_ERRORS = [
+    [/invalid login credentials/i, () => "That email and password don't match an account."],
+    [/email not confirmed/i, () => 'Confirm your email first: the link is in your inbox.'],
+    [/already (been )?registered/i, () => 'An account with that email already exists. Sign in instead.'],
+    [/password should be at least (\d+)/i, m => `The password needs at least ${m[1]} characters.`],
+    [/unable to validate email|invalid format|email address .*invalid/i, () => "That email address doesn't look right."],
+    [/rate limit|too many requests|for security purposes/i, () => 'Too many tries. Wait a minute, then try again.'],
+];
+
+/**
+ * A sign-in or sign-up error as the reader is told it.
+ * @since v1.3
+ * @watch matched on Supabase Auth's English messages: a new wording there falls
+ *   through to "Something went wrong" with the server's words
+ */
+window.authErrorText = function (error) {
+    const message = (error && error.message) || '';
+    for (const [pattern, words] of AUTH_ERRORS) {
+        const m = message.match(pattern);
+        if (m) return words(m);
+    }
+    return `Something went wrong: ${message || 'no reason given'}.`;
+};
+
 window.injectAuthModal = function() {
     if (document.getElementById('auth-modal-overlay')) return;
 
     const authModalHTML = `
     <dialog id="auth-modal-overlay" class="site-dialog" aria-labelledby="auth-modal-title">
             <div class="dialog-header">
-                <h3 id="auth-modal-title">SYSTEM ACCESS</h3>
+                <h3 id="auth-modal-title">SIGN IN</h3>
                 <span id="auth-status-indicator" class="status-dot offline"></span>
             </div>
 
-            <div class="sub-tabs auth-tabs" role="tablist" aria-label="Sign in or register" style="margin-bottom: 1.5rem; padding: 1rem 1.5rem 0;">
-                <button type="button" id="auth-tab-login" class="sub-tab is-active">LOGIN</button>
-                <button type="button" id="auth-tab-register" class="sub-tab">REGISTER</button>
+            <div class="sub-tabs auth-tabs" role="tablist" aria-label="Sign in or create an account" style="margin-bottom: 1.5rem; padding: 1rem 1.5rem 0;">
+                <button type="button" id="auth-tab-login" class="sub-tab is-active">SIGN IN</button>
+                <button type="button" id="auth-tab-register" class="sub-tab">CREATE ACCOUNT</button>
             </div>
 
             <div class="dialog-body" style="padding-top: 0;">
@@ -35,7 +61,7 @@ window.injectAuthModal = function() {
                      covers both tabs and all three providers. New tab, so the
                      modal is still open when they come back. -->
                 <p class="auth-terms-notice" id="auth-terms-notice">
-                    By logging in or registering, you agree to the
+                    By signing in or creating an account, you agree to the
                     <a href="${getRootPath()}terms.html" target="_blank" rel="noopener">Terms of Service</a>
                     and the
                     <a href="${getRootPath()}privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>,
@@ -43,34 +69,51 @@ window.injectAuthModal = function() {
                 </p>
                 <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 2px dashed var(--border-color); padding-bottom: 1.5rem;">
                     <button class="btn-sys btn-sys-regular" style="width: 100%; display: flex; gap: 0.75rem;" onclick="window.triggerOAuth('discord')">
-                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 127.14 96.36" fill="currentColor"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1,105.25,105.25,0,0,0,32.19-16.14c2.64-27.38-4.51-51.11-19.32-72.15ZM42.68,65.33C38,65.33,34.2,61.13,34.2,56s3.76-9.33,8.48-9.33,8.55,4.19,8.48,9.33c0,5.14-3.79,9.33-8.48,9.33Zm41.72,0c-4.73,0-8.52-4.2-8.52-9.33s3.75-9.33,8.52-9.33,8.55,4.19,8.48,9.33c0,5.14-3.79,9.33-8.48,9.33Z"/></svg></span> LOGIN WITH DISCORD
+                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 127.14 96.36" fill="currentColor"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1,105.25,105.25,0,0,0,32.19-16.14c2.64-27.38-4.51-51.11-19.32-72.15ZM42.68,65.33C38,65.33,34.2,61.13,34.2,56s3.76-9.33,8.48-9.33,8.55,4.19,8.48,9.33c0,5.14-3.79,9.33-8.48,9.33Zm41.72,0c-4.73,0-8.52-4.2-8.52-9.33s3.75-9.33,8.52-9.33,8.55,4.19,8.48,9.33c0,5.14-3.79,9.33-8.48,9.33Z"/></svg></span> SIGN IN WITH DISCORD
                     </button>
                     <button class="btn-sys btn-sys-regular" style="width: 100%; display: flex; gap: 0.75rem;" onclick="window.triggerOAuth('github')">
-                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></span> LOGIN WITH GITHUB
+                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></span> SIGN IN WITH GITHUB
                     </button>
                     <button class="btn-sys btn-sys-regular" style="width: 100%; display: flex; gap: 0.75rem;" onclick="window.triggerOAuth('google')">
-                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg></span> LOGIN WITH GOOGLE
+                        <span style="display: flex; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg></span> SIGN IN WITH GOOGLE
                     </button>
                 </div>
 
-                <!-- LOGIN VIEW -->
-                <div id="auth-view-login" class="editor-row" style="flex-direction: column; gap: 0.5rem;">
-                    <label style="font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); text-align: left;">MANUAL LOGIN</label>
-                    <input type="email" id="auth-email-login" class="editor-input" autocomplete="email" placeholder="Email Address" style="margin-bottom: 0.25rem;">
-                    <input type="password" id="auth-password-login" class="editor-input" autocomplete="current-password" placeholder="Password">
-                    <button id="btn-auth-action-login" class="btn-sys btn-sys-blue" style="margin-top: 0.5rem; width: 100%;">AUTHENTICATE</button>
+                <!-- SIGN IN: each field with a label that stays while you type. -->
+                <div id="auth-view-login" class="auth-view">
+                    <p class="auth-or">Or with your email</p>
+                    <div class="profile-field">
+                        <label for="auth-email-login">Email</label>
+                        <input type="email" id="auth-email-login" class="editor-input" autocomplete="email">
+                    </div>
+                    <div class="profile-field">
+                        <label for="auth-password-login">Password</label>
+                        <input type="password" id="auth-password-login" class="editor-input" autocomplete="current-password">
+                    </div>
+                    <button id="btn-auth-action-login" class="btn-sys btn-sys-blue" style="width: 100%;">SIGN IN</button>
                 </div>
 
-                <!-- REGISTER VIEW -->
-                <div id="auth-view-register" class="editor-row hidden" style="flex-direction: column; gap: 0.5rem;">
-                    <label style="font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); text-align: left;">CREATE ACCOUNT</label>
-                    <input type="text" id="auth-name-register" class="editor-input" maxlength="32" autocomplete="nickname" placeholder="Display Name (Public)" style="margin-bottom: 0.25rem;">
-                    <input type="email" id="auth-email-register" class="editor-input" autocomplete="email" placeholder="Email Address" style="margin-bottom: 0.25rem;">
-                    <input type="password" id="auth-password-register" class="editor-input" autocomplete="new-password" placeholder="Password (Min 6 Characters)">
-                    <button id="btn-auth-action-register" class="btn-sys btn-sys-green" style="margin-top: 0.5rem; width: 100%;">REGISTER ACCOUNT</button>
+                <!-- CREATE ACCOUNT -->
+                <div id="auth-view-register" class="auth-view hidden">
+                    <p class="auth-or">Or with your email</p>
+                    <div class="profile-field">
+                        <label for="auth-name-register">Display name</label>
+                        <input type="text" id="auth-name-register" class="editor-input" maxlength="32" autocomplete="nickname" aria-describedby="auth-name-hint">
+                        <p class="profile-hint" id="auth-name-hint">Shown to everyone, beside what you post.</p>
+                    </div>
+                    <div class="profile-field">
+                        <label for="auth-email-register">Email</label>
+                        <input type="email" id="auth-email-register" class="editor-input" autocomplete="email">
+                    </div>
+                    <div class="profile-field">
+                        <label for="auth-password-register">Password</label>
+                        <input type="password" id="auth-password-register" class="editor-input" autocomplete="new-password" aria-describedby="auth-password-hint">
+                        <p class="profile-hint" id="auth-password-hint">At least 6 characters.</p>
+                    </div>
+                    <button id="btn-auth-action-register" class="btn-sys btn-sys-green" style="width: 100%;">CREATE ACCOUNT</button>
                 </div>
 
-                <div id="auth-feedback-message" class="hidden" style="font-size: 0.75rem; font-family: var(--text-mono); text-align: left; margin-top: 0.75rem; padding: 0.5rem; border-radius: 4px;"></div>
+                <p id="auth-feedback-message" class="profile-feedback auth-feedback hidden" role="status"></p>
             </div>
             <div class="dialog-footer">
                 <button type="button" class="btn-sys btn-sys-regular" style="width: 100%;" data-dialog-close>CANCEL</button>
@@ -100,6 +143,13 @@ window.injectAuthModal = function() {
     const viewLogin = document.getElementById('auth-view-login');
     const viewRegister = document.getElementById('auth-view-register');
     const feedbackMsg = document.getElementById('auth-feedback-message');
+    // One line under the form, in Edit Profile's look: red for a problem, green when done.
+    const say = (message, ok = false) => {
+        feedbackMsg.textContent = message;
+        feedbackMsg.classList.remove('hidden');
+        feedbackMsg.classList.toggle('profile-feedback-bad', !ok);
+        feedbackMsg.classList.toggle('profile-feedback-ok', ok);
+    };
 
     tabLogin.onclick = () => {
         tabLogin.classList.add('is-active');
@@ -121,22 +171,20 @@ window.injectAuthModal = function() {
         const btn = e.target;
         
         if (!email || !password) {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#ef4444'; feedbackMsg.style.background = 'rgba(239,68,68,0.1)';
-            feedbackMsg.textContent = "Please enter both email and password."; return; 
+            say('Enter your email and your password.'); return;
         }
         
-        btn.textContent = "VERIFYING..."; btn.disabled = true;
+        btn.textContent = "SIGNING IN..."; btn.disabled = true;
         const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
-        btn.disabled = false; btn.textContent = "AUTHENTICATE";
+        btn.disabled = false; btn.textContent = "SIGN IN";
 
         if (error) {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#ef4444'; feedbackMsg.style.background = 'rgba(239,68,68,0.1)';
-            feedbackMsg.textContent = "Error: " + error.message;
+            say(window.authErrorText(error));
         } else {
             document.getElementById('auth-modal-overlay').close();
             document.getElementById('auth-password-login').value = ''; 
             window.checkActiveSession(); 
-            window.showToast("Authentication successful! You are now securely connected.");
+            window.showToast("You are signed in.");
         }
     });
 
@@ -147,29 +195,27 @@ window.injectAuthModal = function() {
         const btn = e.target;
         
         if (!name || !email || !password) {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#ef4444'; feedbackMsg.style.background = 'rgba(239,68,68,0.1)';
-            feedbackMsg.textContent = "All fields are required to register."; return; 
+            say('Fill in all three: a display name, your email and a password.'); return;
         }
 
         // maxlength stops typing past the cap; this catches a paste, and says
         // so rather than silently truncating somebody's name.
         if (name.length > window.DISPLAY_NAME_MAX) {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#ef4444'; feedbackMsg.style.background = 'rgba(239,68,68,0.1)';
-            feedbackMsg.textContent = `Display names are limited to ${window.DISPLAY_NAME_MAX} characters.`; return;
+            say(`Display names are limited to ${window.DISPLAY_NAME_MAX} characters.`); return;
         }
         
         btn.textContent = "CREATING..."; btn.disabled = true;
         const { data, error } = await window.supabaseClient.auth.signUp({
             email, password, options: { data: { display_name: name, full_name: name } }
         });
-        btn.disabled = false; btn.textContent = "REGISTER ACCOUNT";
+        btn.disabled = false; btn.textContent = "CREATE ACCOUNT";
 
         if (error) {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#ef4444'; feedbackMsg.style.background = 'rgba(239,68,68,0.1)';
-            feedbackMsg.textContent = "Error: " + error.message;
+            say(window.authErrorText(error));
         } else {
-            feedbackMsg.classList.remove('hidden'); feedbackMsg.style.color = '#22c55e'; feedbackMsg.style.background = 'rgba(34,197,94,0.1)';
-            feedbackMsg.textContent = "Success! Your account has been created. If email verification is enabled on your server, please check your inbox.";
+            say(data.session
+                ? 'Your account is created, and you are signed in.'
+                : 'Your account is created. Open the link in your email to confirm it, then sign in.', true);
             document.getElementById('auth-password-register').value = '';
             
             // Signed straight in when the project does not require email verification.
@@ -340,7 +386,7 @@ function showBadgeToast(id, kept) {
         tone: def.tier === 'gold' ? 'gold' : 'badge',
         lead: window.badgeSlot(id, { size: 'medium' }),
         note: kept ? 'On your profile now.' : `Sign in by ${def.keepBy} to keep it.`,
-        action: kept ? null : { label: 'LOGIN', onClick: () => window.openAuthModal() },
+        action: kept ? null : { label: 'SIGN IN', onClick: () => window.openAuthModal() },
         // Longer when there is something to do about it.
         duration: kept ? 8000 : 20000,
         className: 'badge-toast',

@@ -10,6 +10,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { seeThroughGrey } = require('./helpers/colours');
 
 const STYLE = path.join(__dirname, '..', 'style');
 const read = f => fs.readFileSync(path.join(STYLE, f), 'utf8');
@@ -146,6 +147,51 @@ test('every grey a stylesheet writes outside the palette is a var() fallback, so
         }
     }
     expect(found, 'write it as var(--theme-<role>, <the grey>), or use a palette grey').toEqual([]);
+});
+
+// C-5b: every other colour a sheet writes is mixed from the palette (rgb(from var(--green)
+// r g b / 0.15), a theme then reaches it) or is one of these, kept as written:
+// - a see-through black, white or grey: a shadow, a backdrop or a glow, the same on every theme;
+// - a badge's own fill, with white words on it;
+// - art: pictures of colours (the colour picker's wheel and swatch icon, the user badges)
+//   and a brand's own colour.
+const KEPT_FILLS = {
+    'hsl(132,59%,33%)': 'site, approved and green-dot badges',
+    'hsl(28,99%,53%)': 'the Early Access badge',
+    'hsl(261,73%,62%)': 'the general badge',
+    'hsl(128,49%,49%)': 'the lime status dot',
+    'hsl(330,81%,60%)': 'the pink status dot',
+    'hsl(0,74%,47%)': 'the rejected badge',
+};
+const ART = /\.cp-hue|\.cp-surface|\.format-color-swatch-icon|\.user-badge|\.discussion-discord/;
+const ANY_COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]+[^)]*\)|hsla?\(\s*[\d.]+[^)]*\)|(?<![-\w#.])(?:red|green|blue|yellow|orange|purple|lime|magenta|cyan|gold|pink|grey|gray)(?![-\w])/g;
+
+test('every other colour a stylesheet writes is mixed from the palette, or kept with a reason', () => {
+    const found = [];
+    for (const f of fs.readdirSync(STYLE).filter(f => f.endsWith('.css'))) {
+        const text = read(f);
+        const m = mask(text);
+        const skip = [...m.matchAll(/@property[^{]*\{[^}]*\}/g)].map(x => [x.index, x.index + x[0].length]);
+        if (f === 'Common.css') {
+            const at = text.indexOf('/* The palette:');
+            skip.push([at, text.indexOf('}', at)]);
+        }
+        for (const x of m.matchAll(ANY_COLOUR)) {
+            if (skip.some(([a, b]) => x.index >= a && x.index < b)) continue;
+            const open = m.lastIndexOf('{', x.index);
+            const decl = m.slice(Math.max(m.lastIndexOf(';', x.index), open) + 1, x.index);
+            if (m.lastIndexOf('}', x.index) > open && !decl.includes(':')) continue; // a selector
+            if (/^\s*--[\w-]+\s*:/.test(decl)) continue; // a variable's own value
+            const at = decl.lastIndexOf('var(');
+            if (at >= 0 && (decl.slice(at).match(/\(/g) || []).length > (decl.slice(at).match(/\)/g) || []).length) continue; // a fallback
+            const lit = x[0].toLowerCase().replace(/\s+/g, '');
+            if (seeThroughGrey(lit) || KEPT_FILLS[lit]) continue;
+            const selector = m.slice(m.lastIndexOf('}', open) + 1, open);
+            if (ART.test(selector)) continue;
+            found.push(`style/${f}:${text.slice(0, x.index).split('\n').length} ${x[0]}`);
+        }
+    }
+    expect(found, 'mix it from the palette (rgb(from var(--red) r g b / 0.1), var(--red-text)), or keep it here with its reason').toEqual([]);
 });
 
 test('no stylesheet writes a palette colour as a literal', () => {

@@ -244,17 +244,18 @@ body {
 .sc-color, .sc-auto, .sc-mc { font-weight: bold; }
 .sc-timing { font-family: var(--text-mono); font-weight: bold; }
 
-/* A dark character's name on a dark character page gets a hard white outline behind
-   the fill: .page-character-dark is the page, .sc-char-dark the name. */
+/* A dark character's name gets a hard white outline behind the fill under a dark
+   theme, on any page: every ground is dark there. A light theme's ground reads it as
+   it is. .sc-char-dark is the name. */
 /* The [outline] tag shares the rule, so an outline a contributor asks for matches
    the one the site adds. */
-.page-character-dark .sc-char.sc-char-dark,
+html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
 .sc-outline {
     text-shadow: -1px 0 0 var(--white), 1px 0 0 var(--white), 0 -1px 0 var(--white), 0 1px 0 var(--white);
 }
 
 @supports (paint-order: stroke) {
-    .page-character-dark .sc-char.sc-char-dark,
+    html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
     .sc-outline {
         text-shadow: none;
         paint-order: stroke fill;
@@ -380,7 +381,7 @@ body {
 .site-title { text-shadow: 2px 2px 0px var(--manga-shadow); }
 .site-title:hover {
     color: var(--accent-text);
-    text-shadow: 2px 2px 0px var(--manga-shadow), 0 0 15px hsla(213, 94%, 68%, 0.4);
+    text-shadow: 2px 2px 0px var(--manga-shadow), 0 0 15px rgb(from var(--accent-blue) r g b / 0.4);
 }
 .character-title {
     text-shadow: 3px 3px 0px var(--manga-shadow), -1px -1px 0 var(--border-color), 1px -1px 0 var(--border-color), -1px 1px 0 var(--border-color), 1px 1px 0 var(--border-color);
@@ -476,8 +477,9 @@ html[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 86%); }
 :is(html, .site-setting-dot)[data-accent="pink"] { --accent-blue: hsl(325, 85%, 72%); --character-ink: var(--black); }
 html[data-accent] { --accent-blue-hover: color-mix(in oklab, var(--accent-blue), var(--white) 30%); }
 /* The light themes: dark tints, and text in a colour darkened to read. A colour that
-   comes inline (a character's name, a [color=] tag) comes as a variable too, and its
-   shade is important to win over the inline one. */
+   comes inline (a character's name, a [color=] tag, a tier, a callout) comes as a
+   variable too; where the inline style sets the colour itself, the shade is important
+   to win over it. */
 html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
     color-scheme: light;
     --tint-2: rgba(0,0,0,0.02); --tint-3: rgba(0,0,0,0.03); --tint-5: rgba(0,0,0,0.05); --tint-6: rgba(0,0,0,0.06);
@@ -494,6 +496,9 @@ html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blu
     &:not(.look-classic) { --manga-shadow: var(--text-primary); }
     & .char-text { color: oklch(from var(--char) min(l, var(--text-shade-cap)) c h) !important; }
     & .sc-color { color: oklch(from var(--tag-color) min(l, var(--text-shade-cap)) c h) !important; }
+    & :is(.card-tier-label, .combo-difficulty) { color: oklch(from var(--scale-color) min(l, var(--text-shade-cap)) c h); }
+    &:not(.look-classic) .inline-callout-btn:hover { color: oklch(from var(--callout-color, var(--accent-blue)) min(l, var(--text-shade-cap)) c h); }
+    & .callout-tooltip-title { color: oklch(from var(--tooltip-accent) min(l, var(--text-shade-cap)) c h); }
     & .site-banner-title { color: oklch(from var(--banner-color) min(l, var(--text-shade-cap)) c h); }
     & .profile-pager-name { color: oklch(from var(--pager-color, var(--text-white)) min(l, var(--text-shade-cap)) c h); }
     &[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 20%); }

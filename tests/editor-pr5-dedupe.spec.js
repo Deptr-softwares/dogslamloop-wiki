@@ -19,6 +19,20 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/edit.html?page=boomcat&type=character&tab=overview', { waitUntil: 'networkidle' });
 });
 
+// What a palette variable resolves to on this page, read from a probe element, so
+// the check follows the palette rather than a copy of its values.
+function resolved(page, property, value) {
+  return page.evaluate(([property, value]) => {
+    const probe = document.createElement('div');
+    probe.style.setProperty('border-top-style', 'solid');
+    probe.style.setProperty(property, value);
+    document.body.appendChild(probe);
+    const out = getComputedStyle(probe).getPropertyValue(property);
+    probe.remove();
+    return out;
+  }, [property, value]);
+}
+
 test('media library: status/error messages and a file row render with no inline styles', async ({ page }) => {
   await page.evaluate(() => {
     document.getElementById('media-modal-overlay').showModal();
@@ -58,7 +72,7 @@ test('media library: upload zone toggles a CSS class on drag instead of mutating
   // ADD to it, rather than asserting no style attribute at all.
   expect(await dropZone.evaluate(el => el.getAttribute('style'))).toBe('margin-right: 0;');
   const dragCs = await dropZone.evaluate(el => ({ border: getComputedStyle(el).borderTopColor, bg: getComputedStyle(el).backgroundColor }));
-  expect(dragCs.border).toBe('rgb(52, 211, 153)'); // #34d399
+  expect(dragCs.border).toBe(await resolved(page, 'border-top-color', 'var(--green)'));
 
   await dropZone.dispatchEvent('dragleave');
   expect(await dropZone.evaluate(el => el.classList.contains('media-upload-zone-dragover'))).toBe(false);
@@ -105,10 +119,10 @@ test('diff viewer: raw/JSON branch wins its compound border/box-shadow override,
   const oldPre = page.locator('.diff-stacked-pre.old').first();
   await expect(oldPre).toBeVisible();
   expect(await oldPre.evaluate(el => el.hasAttribute('style'))).toBe(false);
-  expect(await oldPre.evaluate(el => getComputedStyle(el).color)).toBe('rgb(252, 165, 165)'); // #fca5a5
+  expect(await oldPre.evaluate(el => getComputedStyle(el).color)).toBe(await resolved(page, 'color', 'var(--red-text)'));
 
   const newPre = page.locator('.diff-stacked-pre.new').first();
-  expect(await newPre.evaluate(el => getComputedStyle(el).color)).toBe('rgb(134, 239, 172)'); // #86efac
+  expect(await newPre.evaluate(el => getComputedStyle(el).color)).toBe(await resolved(page, 'color', 'var(--green-text)'));
 });
 
 test('draft manager: renders drafts with no inline styles; real bug check that .draft-resume-btn suppresses the shared hover glow', async ({ page }) => {

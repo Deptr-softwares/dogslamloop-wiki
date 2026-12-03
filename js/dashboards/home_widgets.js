@@ -114,7 +114,7 @@ async function loadUpdateLogs(containerId, limit = null, filterType = null) {
         });
     } catch (error) {
         console.error("Failed loading live update log streams:", error);
-        container.innerHTML = `<p class="loading-msg" style="color: #ef4444;">Error rendering site update metrics.</p>`;
+        container.innerHTML = `<p class="loading-msg" style="color: var(--red-text);">Error rendering site update metrics.</p>`;
     }
 }
 
@@ -159,7 +159,7 @@ async function loadFAQ(containerId) {
         });
     } catch (error) {
         console.error("Failed managing live FAQ sync sequences:", error);
-        container.innerHTML = `<p class="loading-msg" style="color:#ef4444;">Error rendering FAQ records.</p>`;
+        container.innerHTML = `<p class="loading-msg" style="color: var(--red-text);">Error rendering FAQ records.</p>`;
     }
 }
 

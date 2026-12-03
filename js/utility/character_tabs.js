@@ -451,11 +451,11 @@
         'content', 'items', 'title', 'caption', 'alt', 'note', 'oneliner', 'headers', 'rows', 'sequence',
     ]);
 
-    /** Every readable string on ONE block, without descending into child blocks. */
+    /** Every readable string on ONE block, as a reader sees it (no format tags), without descending into child blocks. */
     function blockText(block) {
         const out = [];
         const take = (v) => {
-            if (typeof v === 'string') { const s = v.trim(); if (s) out.push(s); return; }
+            if (typeof v === 'string') { const s = window.stripStyleShortcodes(v).trim(); if (s) out.push(s); return; }
             // Arrays of strings are taken; objects are child Blocks, and belong to
             // collectHeadings' recursion.
             if (Array.isArray(v)) v.forEach(take);

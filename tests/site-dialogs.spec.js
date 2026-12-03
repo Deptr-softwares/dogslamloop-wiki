@@ -266,7 +266,7 @@ test('a sign-in that cannot reach its provider says so in the site message box',
     const errors = await load(page, READER);
     await page.locator('#dock-btn-auth').click();
     await expect(page.locator('#auth-modal-overlay')).toBeVisible();
-    await page.getByRole('button', { name: /LOGIN WITH DISCORD/ }).click();
+    await page.getByRole('button', { name: /SIGN IN WITH DISCORD/ }).click();
     await expect(page.locator('#alert-modal-msg')).toHaveText('Failed to connect to discord');
     await expect(page.locator('#alert-modal-overlay')).toBeVisible();
     expect(errors, 'no browser alert box').toEqual([]);

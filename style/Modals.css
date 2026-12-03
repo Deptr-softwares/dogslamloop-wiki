@@ -129,8 +129,17 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
    fact) takes the pointer so it can be read. */
 #wiki-frame-tooltip.is-text { white-space: pre-line; pointer-events: none; }
 
-/* Auth modal inline feedback (error/success message) */
-#auth-feedback-message { display: block; }
+/* The sign-in box: Edit Profile's fields (.profile-field) closer together, a muted
+   line over the email form, and the message under it. */
+.auth-view .profile-field { margin-bottom: 0.75rem; }
+.auth-or {
+    margin: 0 0 0.6rem;
+    font-family: var(--text-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: left;
+}
+.auth-feedback { margin-top: 0.75rem; text-align: left; }
 
 /* The agreement line above the sign-in buttons. */
 .auth-terms-notice {
@@ -281,8 +290,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     border: 2px solid var(--border-color);
 }
 
-.profile-feedback-bad { color: var(--red-text); background: rgba(239, 68, 68, 0.1); border-color: var(--red); }
-.profile-feedback-ok  { color: var(--green-text); background: rgba(34, 197, 94, 0.1); border-color: var(--green); }
+.profile-feedback-bad { color: var(--red-text); background: rgb(from var(--red) r g b / 0.1); border-color: var(--red); }
+.profile-feedback-ok  { color: var(--green-text); background: rgb(from var(--green) r g b / 0.1); border-color: var(--green); }
 
 /* Somebody else's profile: read-only, reusing .profile-identity, so a person looks
    the same either way. */
@@ -333,7 +342,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     margin: 0 0 1rem 0;
     padding: 0.4rem 0.6rem;
     border-left: 3px solid var(--accent-blue);
-    background: rgba(96, 165, 250, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 
 .pubprofile-expertise-label {

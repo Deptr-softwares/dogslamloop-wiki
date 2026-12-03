@@ -264,7 +264,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg
        taller and shoved the page as it scrolled. */
     box-sizing: border-box;
 }
-.block-card:hover { border-left-color: rgba(59, 130, 246, 0.5); }
+.block-card:hover { border-left-color: rgb(from var(--accent-blue) r g b / 0.5); }
 .block-card:focus-within { border-left-color: var(--accent-blue); background: var(--theme-bg-secondary, #0f1218); }
 
 .block-header {
@@ -460,8 +460,8 @@ input[type="checkbox"]:checked {
 }
 
 @keyframes block-moved-flash {
-    0%   { box-shadow: 0 0 0 2px var(--accent-blue); background: hsla(217, 91%, 60%, 0.18); }
-    70%  { box-shadow: 0 0 0 2px var(--accent-blue); background: hsla(217, 91%, 60%, 0.08); }
+    0%   { box-shadow: 0 0 0 2px var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.18); }
+    70%  { box-shadow: 0 0 0 2px var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.08); }
     100% { box-shadow: 0 0 0 0 transparent; background: transparent; }
 }
 
@@ -1109,7 +1109,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
    UNDO, REDO and CLEAR across. A modifier: the Profile form's toolbar still
    uses .strategy-toolbar-row with two children. */
 .strategy-toolbar-row-end { justify-content: flex-end; }
-.accordion-back-banner { background: rgba(168, 85, 247, 0.1); border: 1px dashed var(--purple); padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.accordion-back-banner { background: rgb(from var(--purple) r g b / 0.1); border: 1px dashed var(--purple); padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
 .accordion-back-label { color: var(--purple-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
 .accordion-back-title { color: var(--theme-text-white, var(--white)); font-family: var(--font-label), sans-serif; font-size: 0.9rem; }
 /* Two dropdowns share this row, and Forms.css's .manga-select-wrapper is
@@ -1197,7 +1197,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .block-folder-name-input:focus {
     outline: none;
     border-bottom-color: var(--accent-blue);
-    background: rgba(59, 130, 246, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 .block-folder-count {
     flex: 0 0 auto;
@@ -1248,7 +1248,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 /* Dropping onto a folder's header: the whole header lights, since the Block lands
    inside, not beside. The way into a shut folder. */
 .block-folder-head.drag-over-folder {
-    background: rgba(59, 130, 246, 0.18);
+    background: rgb(from var(--accent-blue) r g b / 0.18);
     outline: 1px dashed var(--accent-blue);
     outline-offset: -2px;
 }
@@ -1331,7 +1331,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 /* Nesting a Block inside an accordion or Combo Card: green, not the reorder blue,
    since the Block leaves this level. */
 .accordion-inner-block-wrapper.drag-over-nest {
-    background: rgba(34, 197, 94, 0.18);
+    background: rgb(from var(--green) r g b / 0.18);
     outline: 1px dashed var(--green);
     outline-offset: -2px;
 }
@@ -1375,8 +1375,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 }
 
 #media-upload-zone:hover, #media-upload-zone.media-upload-zone-dragover {
-    border-color: #34d399;
-    background: rgba(52, 211, 153, 0.05) !important;
+    border-color: var(--green);
+    background: rgb(from var(--green) r g b / 0.05) !important;
 }
 
 #btn-media-prev:disabled, #btn-media-next:disabled { opacity: 0.3; }
@@ -1404,7 +1404,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     cursor: pointer;
 }
 .media-row:hover, .media-row:focus-visible { border-color: var(--accent-text); }
-.media-row.is-selected { border-color: var(--accent-blue); background: rgba(96, 165, 250, 0.12); }
+.media-row.is-selected { border-color: var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.12); }
 .media-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-row-type { flex: none; color: var(--accent-text); font-size: 0.6rem; }
 /* A credit, not a label: muted, a size down, cut before the name is. */
@@ -1450,19 +1450,19 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 .media-upload-row-failed .media-upload-row-name { color: var(--red-text); }
 /* A heavy clip waiting on the question above: yellow, the site's "look at this",
    not red, since nothing failed. */
-.media-upload-row-heavy .media-upload-row-detail { color: #f4cc43; }
+.media-upload-row-heavy .media-upload-row-detail { color: var(--yellow-text); }
 .media-upload-row-skipped .media-upload-row-name,
 .media-upload-row-skipped .media-upload-row-detail { color: var(--grey-66); }
 .media-upload-ask {
     margin: 0.5rem 0 0;
     padding: 0.6rem 0.75rem;
-    border: 1px solid #f4cc43;
-    background: rgba(244, 204, 67, 0.06);
+    border: 1px solid var(--yellow);
+    background: rgb(from var(--yellow) r g b / 0.06);
     font-family: var(--text-mono);
     font-size: 0.72rem;
 }
 .media-upload-ask[hidden] { display: none; }
-.media-upload-ask-text { margin: 0 0 0.6rem; color: #f4cc43; line-height: 1.5; }
+.media-upload-ask-text { margin: 0 0 0.6rem; color: var(--yellow-text); line-height: 1.5; }
 .media-upload-ask-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
 
 /* The writing checks' line above their list. */
@@ -1696,7 +1696,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     right: 2rem; /* Anchors it to the top right of the preview pane */
     z-index: 50;
     pointer-events: none;
-    background: rgba(59, 130, 246, 0.15);
+    background: rgb(from var(--accent-blue) r g b / 0.15);
     color: var(--accent-text);
     border: 1px solid var(--accent-blue);
     padding: 0.25rem 0.75rem;
@@ -1735,8 +1735,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 
 /* Inline changes */
 ins.diff-add {
-    background-color: rgba(34, 197, 94, 0.25);
-    color: #4ade80;
+    background-color: rgb(from var(--green) r g b / 0.25);
+    color: var(--green-text);
     text-decoration: none;
     padding: 0 4px;
     border-radius: 2px;
@@ -1745,8 +1745,8 @@ ins.diff-add {
 }
 
 del.diff-del {
-    background-color: rgba(239, 68, 68, 0.25);
-    color: #fca5a5;
+    background-color: rgb(from var(--red) r g b / 0.25);
+    color: var(--red-text);
     text-decoration: line-through;
     padding: 0 4px;
     border-radius: 2px;
@@ -1781,8 +1781,8 @@ del.diff-del {
     color: var(--text-muted);
     margin-left: 0.5rem;
 }
-.sbs-head-left { color: #fca5a5; }
-.sbs-head-right { color: #4ade80; }
+.sbs-head-left { color: var(--red-text); }
+.sbs-head-right { color: var(--green-text); }
 .sbs-heads .sbs-head-left { border-right: 2px solid var(--border-color); }
 .sbs-col { min-width: 0; padding: 1rem 0.75rem; box-sizing: border-box; }
 .sbs-col-left { border-right: 2px solid var(--border-color); }
@@ -1831,9 +1831,9 @@ del.diff-del {
 
 /* Outlines, not borders: an outline takes no room, so it cannot move its row. */
 .sbs-col-left .sbs-gone, .sbs-col-left .sbs-changed { outline: 2px solid var(--red); outline-offset: 2px; }
-.sbs-col-left .sbs-gone { background-color: rgba(239, 68, 68, 0.12); }
+.sbs-col-left .sbs-gone { background-color: rgb(from var(--red) r g b / 0.12); }
 .sbs-col-right .sbs-new, .sbs-col-right .sbs-changed { outline: 2px solid var(--green); outline-offset: 2px; }
-.sbs-col-right .sbs-new { background-color: rgba(34, 197, 94, 0.12); }
+.sbs-col-right .sbs-new { background-color: rgb(from var(--green) r g b / 0.12); }
 
 /* A Micro Variant or Section Box tab whose hidden content changed: the blue dot
    the Overseer's tab strip uses. */
@@ -1864,7 +1864,7 @@ del.diff-del {
    no whitespace would run past the edge. */
 .diff-stacked-old {
     border: 1px solid var(--red);
-    background: rgba(239, 68, 68, 0.05);
+    background: rgb(from var(--red) r g b / 0.05);
     padding: 1rem;
     margin-bottom: 0.5rem;
     overflow-x: auto;
@@ -1874,7 +1874,7 @@ del.diff-del {
 
 .diff-stacked-new {
     border: 1px solid var(--green);
-    background: rgba(34, 197, 94, 0.05);
+    background: rgb(from var(--green) r g b / 0.05);
     padding: 1rem;
     overflow-x: auto;
     max-width: 100%;
@@ -1907,8 +1907,8 @@ del.diff-del {
     white-space: pre-wrap;
     overflow-wrap: break-word;
 }
-.diff-stacked-pre.old { color: #fca5a5; }
-.diff-stacked-pre.new { color: #86efac; }
+.diff-stacked-pre.old { color: var(--red-text); }
+.diff-stacked-pre.new { color: var(--green-text); }
 
 /* The Draft Manager (openDraftManager) */
 .draft-empty-msg { color: var(--grey-66); font-family: var(--text-mono); font-size: 0.8rem; text-align: center; padding: 2rem 0; border: 1px dashed var(--grey-33); }
@@ -1917,7 +1917,7 @@ del.diff-del {
 .draft-row-title { color: var(--theme-text-white, var(--white)); font-family: var(--text-mono); font-size: 0.8rem; margin-bottom: 0.25rem; font-weight: bold; }
 .draft-row-context { color: var(--grey-88); font-weight: normal; }
 .draft-row-timestamp { color: var(--grey-66); font-family: var(--text-mono); font-size: 0.65rem; }
-.draft-row-submitted { color: #f59e0b; font-family: var(--text-mono); font-size: 0.65rem; margin-top: 0.15rem; }
+.draft-row-submitted { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.65rem; margin-top: 0.15rem; }
 .draft-row-actions { display: flex; gap: 0.5rem; align-items: center; }
 /* Compound: .btn-sys sets padding and font at the same specificity. */
 .btn-sys.draft-resume-btn { padding: 0.4rem 0.8rem; font-size: 0.65rem; }
@@ -2076,7 +2076,7 @@ del.diff-del {
 }
 /* The hit, in the change list's addition green: the text about to change. */
 .find-replace-hit {
-    background: rgba(34, 197, 94, 0.25); color: var(--text-white);
+    background: rgb(from var(--green) r g b / 0.25); color: var(--text-white);
     padding: 0 0.15rem; font-weight: bold;
 }
 .find-replace-one { flex-shrink: 0; padding: 0.15rem 0.5rem; font-size: 0.65rem; }
@@ -2106,7 +2106,7 @@ del.diff-del {
    moves. */
 .daw-tab-move-btn:disabled { opacity: 0.25; cursor: default; }
 .daw-tab-insert-btn { color: var(--green-text); font-weight: bold; }
-.daw-tab-insert-btn:hover { background: rgba(34, 197, 94, 0.15); }
+.daw-tab-insert-btn:hover { background: rgb(from var(--green) r g b / 0.15); }
 
 /* The 44px phone minimum the rest of the site's buttons have. */
 @media (max-width: 767px) {

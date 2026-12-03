@@ -278,7 +278,7 @@ test('a phone has a bottom bar with Search, Ko-fi, Settings and the account', as
   const { context, page } = await openBoomcat(browser, PHONE);
 
   await expect(bar(page)).toBeVisible();
-  await expect(bar(page).locator('.mobile-bottom-btn')).toHaveText(['Search', 'Ko-fi', 'Settings', 'Login']);
+  await expect(bar(page).locator('.mobile-bottom-btn')).toHaveText(['Search', 'Ko-fi', 'Settings', 'Sign in']);
 
   // Fixed to the bottom edge, full width, and the page ends above it.
   const place = await page.evaluate(() => {

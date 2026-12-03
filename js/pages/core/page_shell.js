@@ -202,7 +202,7 @@ window.syncMobileBottomAccount = function(state) {
     const icon = mobileBottomAccount.icon
         || (typeof window.roleIconHTML === 'function' ? window.roleIconHTML('guest') : '');
     btn.querySelector('.mobile-bottom-icon').innerHTML = icon;
-    btn.querySelector('.mobile-bottom-label').textContent = mobileBottomAccount.signedIn ? 'Account' : 'Login';
+    btn.querySelector('.mobile-bottom-label').textContent = mobileBottomAccount.signedIn ? 'Account' : 'Sign in';
 };
 
 /**
@@ -488,7 +488,7 @@ window.initAuthDock = async function() {
         <div class="dock-auth-row">
             <button id="dock-btn-auth" class="btn-sys ${dynamicColorClass} dock-action-btn">
                 <span class="btn-manga-icon dock-action-icon">${loginIcon}</span>
-                <span class="btn-manga-text dock-action-text">${username === 'LOGIN' ? 'Login' : window.escapeHtml(username)}</span>
+                <span class="btn-manga-text dock-action-text">${username === 'LOGIN' ? 'Sign in' : window.escapeHtml(username)}</span>
             </button>
             <button type="button" id="dock-btn-settings" class="btn-sys btn-sys-regular dock-settings-btn" data-tip="Site settings" aria-label="Site settings">
                 <span class="btn-manga-icon dock-action-icon">${svgSliders}</span>

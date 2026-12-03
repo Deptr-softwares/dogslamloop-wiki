@@ -286,7 +286,7 @@ html:not(.look-classic) {
     color: var(--text-white);
 }
 .btn-nav.active {
-    background: rgba(59, 130, 246, 0.1);
+    background: rgb(from var(--accent-blue) r g b / 0.1);
     color: var(--text-white);
 }
 .sub-tabs { border-bottom-width: 2px; }

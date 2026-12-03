@@ -193,8 +193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!session) {
         listEl.innerHTML = `
             <div class="wiki-section login-required-card">
-                <p style="margin-bottom: 1rem;">You need to be logged in to see your submissions.</p>
-                <button class="btn-sys btn-sys-blue" id="submissions-login-btn">LOG IN</button>
+                <p style="margin-bottom: 1rem;">Sign in to see your submissions.</p>
+                <button class="btn-sys btn-sys-blue" id="submissions-login-btn">SIGN IN</button>
             </div>
         `;
         const loginBtn = document.getElementById('submissions-login-btn');

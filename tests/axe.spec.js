@@ -1,16 +1,17 @@
 // Accessibility on one page of each kind, checked with axe (WCAG 2.0 to 2.2,
 // levels A and AA): in both looks and every theme at desktop size, and in both
-// looks on Dark at phone size.
+// looks on Dark at phone size. The character page is checked on every tab.
 //
 // Everything these pages read is frozen, so only a code change can change
 // what axe finds: Supabase answers from here (Crow Charmer's page data from
-// tests/fixtures, empty lists for the rest, no media), every local .json a
+// tests/fixtures, one revision of it for History, empty lists for the rest, no
+// media), every local .json a
 // page reads comes from tests/fixtures/axe-site.json, and site_lookups.js arrives with
 // its character colours swapped for the copy in that file.
 //
 // Two kinds of finding are not axe's to judge:
-// - text in a character's own colour in content (.sc-auto): those colours are
-//   the owner's content;
+// - text in a character's own colour in content (.sc-auto), or in the colour a
+//   [color=] tag asks for (.sc-color): those colours are the owner's content;
 // - stroked text (-webkit-text-stroke): axe scores it by its outline colour,
 //   so it is measured again here by its fill against the ground axe found,
 //   and kept as a finding only if the fill fails too.
@@ -28,12 +29,49 @@ const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'ax
 const CROW = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'crow-charmer-page-data.json'), 'utf8'));
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+// What Crow Charmer's page does not carry, so every colour the site's scales draw as
+// text is checked: a Counterplay card per importance, a Combo Card per difficulty, and
+// the matchups spread over the tiers.
+const IMPORTANCE = ['Crucial', 'High', 'Moderate', 'Low', 'Situational'];
+const DIFFICULTY = ['Very Easy', 'Easy', 'Medium', 'Slightly Hard', 'Hard', 'Very Hard', 'Extremely Hard', 'Demon Time'];
+const TIERS = ['Hopeless', 'Extreme Disadvantage', 'Disadvantage', 'Slight Disadvantage', 'Equal',
+    'Slight Advantage', 'Advantage', 'Extreme Advantage', 'Dominating'];
+const words = text => [{ type: 'paragraph', content: [text], align: 'left' }];
+CROW.desc_data.counterplay = IMPORTANCE.map(importance => ({ topic: `${importance} topic`, importance, content: words('A topic.') }));
+CROW.desc_data.comboGroups = [{
+    title: 'Beginner',
+    content: DIFFICULTY.map(difficulty => ({
+        type: 'theorybox', title: difficulty, oneliner: '', difficulty, practicality: '', sequence: ['M1', 'M1'],
+        damage: '20', video: '', content: [], anchor: '', align: 'left', author: '', multiSections: false, sections: [],
+    })),
+}];
+CROW.desc_data.matchups.forEach((m, i) => { m.tier = TIERS[i % TIERS.length]; });
+// History's one revision: the whole page, so it draws without the database's snapshots.
+const REVISION = {
+    id: '8a159b25-0000-4000-8000-000000000000', page_id: 'crow_charmer', page_type: 'character',
+    created_at: '2026-11-01T10:00:00Z', author_name: 'An editor', is_delta: false, target_scope: 'full', target_key: null,
+    qa_metadata: { reviewed_by: 'A reviewer', changelog: 'Frame data for every move.' },
+    desc_data: CROW.desc_data, frame_data: CROW.frame_data,
+};
+
+// A character page's tabs past the first, from the one list of them.
+const VOCAB = {};
+new Function('window', fs.readFileSync(path.join(ROOT, 'js', 'utility', 'character_tabs.js'), 'utf8'))(VOCAB);
+const CHARACTER_TABS = VOCAB.CHARACTER_TABS.filter(t => !t.isDefault).map(t => t.id);
+
 const PAGES = [
     { url: '/index.html', ready: ['#global-sidebar-nav a'] },
-    { url: '/characters/Crow_charmer/index.html', ready: ['#global-sidebar-nav a', '.wiki-section', '.toc-toggle-btn'] },
+    { url: '/characters/Crow_charmer/index.html', ready: ['#global-sidebar-nav a', '.wiki-section', '.toc-toggle-btn'],
+      tabs: CHARACTER_TABS },
     { url: '/characters/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/systems/tierlist/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/privacy-policy.html', ready: ['#global-sidebar-nav a'] },
+    // The Sign In box over the home page, on each of its two tabs, opened the way the
+    // dock and the phone's bottom bar both open it.
+    { url: '/index.html', title: 'the Sign In box', ready: ['#global-sidebar-nav a'],
+      open: page => page.evaluate(() => window.openAuthModal()), openReady: '#auth-view-login',
+      steps: [['Create account', page => page.locator('#auth-tab-register').click(), '#auth-view-register']] },
+    { url: '/history.html?page=crow_charmer', ready: ['#global-sidebar-nav a', '#history-meta-card .wiki-section', '#history-content-area .wiki-section'] },
     { url: '/edit.html?page=crow_charmer', ready: ['#editor-splitter'] },
 ];
 
@@ -62,6 +100,9 @@ async function freeze(page) {
                 status: 200, contentType: 'application/json', body: '[]',
                 headers: { 'content-range': '*/3', 'access-control-expose-headers': 'content-range' },
             });
+        }
+        if (/\/rest\/v1\/approved_revisions/.test(request.url())) {
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(one ? REVISION : [REVISION]) });
         }
         if (/\/rest\/v1\/page_data/.test(request.url()) && request.url().includes('page_id=eq.crow_charmer')) {
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(one ? CROW : [CROW]) });
@@ -118,10 +159,21 @@ function strokedButReadable(page, nodes) {
 // attribute parts, so one more row of the same kind is the same finding.
 const key = (rule, target) => `${rule} ${target.join(' ').replace(/:nth-child\(\d+\)/g, '').replace(/\[[^\]]*\]/g, '')}`;
 
-for (const { url, ready } of PAGES) {
+// What axe finds on the page as it stands, by kind.
+async function findings(page) {
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.sc-auto').exclude('.sc-color').analyze();
+    const nodes = violations.flatMap(v => v.nodes.map(n => ({ rule: v.id, target: n.target, data: (n.any[0] && n.any[0].data) || {} })));
+    const contrast = nodes.filter(n => n.rule === 'color-contrast');
+    const readable = new Set((await strokedButReadable(page, contrast.map(n => ({
+        target: n.target, bg: n.data.bgColor, need: n.data.expectedContrastRatio,
+    })))).map(i => contrast[i]));
+    return nodes.filter(n => !readable.has(n)).map(n => key(n.rule, n.target));
+}
+
+for (const { url, title, ready, tabs = [], open, openReady, steps = [] } of PAGES) {
     for (const state of STATES) {
         const name = stateName(state);
-        test(`axe finds nothing on ${url} (${name})`, async ({ page }) => {
+        test(`axe finds nothing on ${title || url} (${name})`, async ({ page }) => {
             await page.setViewportSize(state.phone ? PHONE : DESKTOP);
             await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s),
                 JSON.stringify({ look: state.look, theme: state.theme }));
@@ -130,16 +182,30 @@ for (const { url, ready } of PAGES) {
             for (const selector of ready) await expect(page.locator(selector).first()).toBeAttached();
             await page.evaluate(() => document.fonts.ready);
 
-            const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.sc-auto').analyze();
-            const nodes = violations.flatMap(v => v.nodes.map(n => ({ rule: v.id, target: n.target, data: (n.any[0] && n.any[0].data) || {} })));
-            const contrast = nodes.filter(n => n.rule === 'color-contrast');
-            const readable = new Set((await strokedButReadable(page, contrast.map(n => ({
-                target: n.target, bg: n.data.bgColor, need: n.data.expectedContrastRatio,
-            })))).map(i => contrast[i]));
-            const found = [...new Set(nodes.filter(n => !readable.has(n)).map(n => key(n.rule, n.target)))].sort();
+            if (open) {
+                await open(page);
+                await expect(page.locator(openReady)).toBeVisible();
+            }
+            const found = await findings(page);
+            // Each tab in turn, through its own button; one the page does not draw is skipped.
+            const visited = [];
+            for (const tab of tabs) {
+                const button = page.locator(`#nav-${tab}`);
+                if (!(await button.isVisible())) continue;
+                await button.click();
+                await expect(page.locator(`#tab-${tab}`)).toBeVisible();
+                found.push(...(await findings(page)).map(f => `${tab}: ${f}`));
+                visited.push(tab);
+            }
+            if (tabs.length) expect(visited.length, `tabs visited: ${visited.join(', ')}`).toBeGreaterThan(tabs.length / 2);
+            for (const [step, run, shown] of steps) {
+                await run(page);
+                await expect(page.locator(shown)).toBeVisible();
+                found.push(...(await findings(page)).map(f => `${step}: ${f}`));
+            }
 
             expect(unfrozen, 'a page read a data file the fixture does not freeze').toEqual([]);
-            expect(found).toEqual([]);
+            expect([...new Set(found)].sort()).toEqual([]);
         });
     }
 }

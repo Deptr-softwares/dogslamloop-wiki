@@ -26,6 +26,7 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #327.** History's revision card reads the theme's colours: the author and "Public Changelog:" in `--text-white`, the reviewer in `--green-text`, the revision and its scope in `--purple-text` on a faint wash, the date in the accent's text shade. Its fixed colours drew the author white on white under a light theme.
 - **2026-11-23, silent release, #310.** The delta engine is its own file, `submission_delta.js` (the owner's name), loaded only by the editor, the Overseer and History, the three pages that apply a submission. Every other page loads 4.5 KB gzipped less.
 - **2026-11-19, v1.2, #286.** A certified tier list may hold a character more than once, each copy told apart by a badge (owner, 2026-11-19). Each copy has its own key, so it is moved, noted and logged on its own.
 - **2026-10-29, v1.2, #262.** History shows the whole page as it was right after a revision, from the snapshots the database keeps of every live change, drawn by the live page's own code (owner, 2026-10-29). A revision from before approvals were timestamped shows what it changed, says so, and leaves out the sections it did not touch.

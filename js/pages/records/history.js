@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (!revs || revs.length === 0) {
-        document.getElementById('history-meta-card').innerHTML = `<div class="empty-tab-msg" style="border: 1px dashed #333; padding: 3rem;">No history recorded for this page yet.</div>`;
+        document.getElementById('history-meta-card').innerHTML = `<div class="empty-tab-msg" style="border: 1px dashed var(--grey-33); padding: 3rem;">No history recorded for this page yet.</div>`;
         return;
     }
 
@@ -118,18 +118,18 @@ window.renderRevision = async function(index) {
         <div class="wiki-section" style="border-left: 4px solid var(--accent-blue); padding: 1.5rem; background: var(--bg-secondary); border-radius: 4px; box-shadow: 4px 4px 0px var(--manga-shadow);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--border-color); flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <h3 style="margin: 0; color: var(--text-white); font-family: var(--font-label), sans-serif; font-size: 1.2rem;">REVISION <span style="color:#a855f7;">#${rev.id.substring(0,8).toUpperCase()}</span></h3>
-                    <div style="font-size: 0.75rem; color: var(--accent-blue); font-family: var(--text-mono); margin-top: 0.25rem;">${dateStr}</div>
+                    <h3 style="margin: 0; color: var(--text-white); font-family: var(--font-label), sans-serif; font-size: 1.2rem;">REVISION <span style="color: var(--purple-text);">#${rev.id.substring(0,8).toUpperCase()}</span></h3>
+                    <div style="font-size: 0.75rem; color: var(--accent-text); font-family: var(--text-mono); margin-top: 0.25rem;">${dateStr}</div>
                 </div>
                 <div style="text-align: right; font-size: 0.75rem; font-family: var(--text-mono); color: var(--text-muted);">
-                    <div style="margin-bottom: 0.25rem;">Author: <strong style="color: #fff; font-size: 0.85rem;">${window.escapeHtml(rev.author_name)}</strong></div>
-                    <div>Approved By: <strong style="color: #34d399; font-size: 0.85rem;">${window.escapeHtml(reviewer)}</strong></div>
+                    <div style="margin-bottom: 0.25rem;">Author: <strong style="color: var(--text-white); font-size: 0.85rem;">${window.escapeHtml(rev.author_name)}</strong></div>
+                    <div>Approved By: <strong style="color: var(--green-text); font-size: 0.85rem;">${window.escapeHtml(reviewer)}</strong></div>
                 </div>
             </div>
 
-            <div style="font-size: 0.85rem; color: #d1d5db; line-height: 1.6; font-family: var(--text-mono);">
-                <div style="margin-bottom: 0.75rem; display: inline-block; background: #222; padding: 0.25rem 0.5rem; border-radius: 2px; color: #a855f7;">${scopeText}</div><br>
-                <strong style="color: #fff; text-transform: uppercase;">Public Changelog:</strong><br>
+            <div style="font-size: 0.85rem; color: var(--grey-d1); line-height: 1.6; font-family: var(--text-mono);">
+                <div style="margin-bottom: 0.75rem; display: inline-block; background: var(--tint-5); padding: 0.25rem 0.5rem; border-radius: 2px; color: var(--purple-text);">${scopeText}</div><br>
+                <strong style="color: var(--text-white); text-transform: uppercase;">Public Changelog:</strong><br>
                 ${window.escapeHtml(qa.changelog || 'No notes provided.').replace(/\n/g, '<br>')}
             </div>
         </div>

@@ -93,7 +93,7 @@
     font-size: 1.5rem; 
     margin: 0; 
 }
-.card-tier-label { font-size: 0.85rem; font-weight: bold; text-transform: uppercase; }
+.card-tier-label { font-size: 0.85rem; font-weight: bold; text-transform: uppercase; color: oklch(from var(--scale-color) max(l, var(--text-shade-floor)) c h); }
 
 /* Wiki Divider Blocks (js/pages/core/page_render.js generateHTMLForBlocks 'divider' type) */
 .wiki-divider { clear: both; display: flex; align-items: center; justify-content: center; opacity: 0.8; width: 100%; }
@@ -169,7 +169,7 @@
     justify-content: center;
     transition: transform 0.1s ease, background 0.1s ease;
 }
-.wiki-player-btn:hover { background: rgba(59, 130, 246, 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
+.wiki-player-btn:hover { background: rgb(from var(--accent-blue) r g b / 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
 .wiki-player-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--manga-shadow); }
 .wiki-player-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
@@ -481,7 +481,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 /* Right after the route, so it reads as the end of the combo, sized to sit with the
    chips. */
 .combo-damage {
-    color: hsl(3, 93%, 63%); font-family: var(--text-mono); font-weight: bold;
+    color: var(--red-text); font-family: var(--text-mono); font-weight: bold;
     font-size: 0.9rem; text-shadow: 1px 1px 0px var(--black); margin-left: 0.3rem;
 }
 
@@ -596,16 +596,17 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 .combo-note-text { white-space: normal; }
 
 /* Difficulty is ordinal, so a green-to-red ramp, by slot index, so a label can be
-   renamed without touching the palette. */
-.combo-difficulty { font-weight: bold; white-space: nowrap; }
-.combo-difficulty-0 { color: hsl(140, 65%, 60%); }
-.combo-difficulty-1 { color: hsl(110, 60%, 58%); }
-.combo-difficulty-2 { color: hsl(75,  65%, 58%); }
-.combo-difficulty-3 { color: hsl(50,  85%, 58%); }
-.combo-difficulty-4 { color: hsl(35,  90%, 58%); }
-.combo-difficulty-5 { color: hsl(20,  90%, 60%); }
-.combo-difficulty-6 { color: hsl(5,   85%, 62%); }
-.combo-difficulty-7 { color: hsl(320, 80%, 65%); }
+   renamed without touching the palette. Drawn through --scale-color, which a light
+   theme darkens for reading (Common.css). */
+.combo-difficulty { font-weight: bold; white-space: nowrap; color: var(--scale-color); }
+.combo-difficulty-0 { --scale-color: hsl(140, 65%, 60%); }
+.combo-difficulty-1 { --scale-color: hsl(110, 60%, 58%); }
+.combo-difficulty-2 { --scale-color: hsl(75,  65%, 58%); }
+.combo-difficulty-3 { --scale-color: hsl(50,  85%, 58%); }
+.combo-difficulty-4 { --scale-color: hsl(35,  90%, 58%); }
+.combo-difficulty-5 { --scale-color: hsl(20,  90%, 60%); }
+.combo-difficulty-6 { --scale-color: hsl(5,   85%, 62%); }
+.combo-difficulty-7 { --scale-color: hsl(320, 80%, 65%); }
 /* Below the breakpoint every row becomes a card, as matchup cards do; each cell
    carries its label from data-label. */
 @media (max-width: 900px) {
@@ -777,11 +778,11 @@ html:not(.look-classic) {
     background: none;
 }
 .playstyle-col.likes {
-    background: rgba(34, 197, 94, 0.05);
+    background: rgb(from var(--green) r g b / 0.05);
     border: 1px solid var(--green);
 }
 .playstyle-col.dislikes {
-    background: rgba(239, 68, 68, 0.05);
+    background: rgb(from var(--red) r g b / 0.05);
     border: 1px solid var(--red);
 }
 .playstyle-header {
@@ -848,7 +849,7 @@ html:not(.look-classic) {
 .wiki-accordion-summary {
     font-family: var(--font-label), sans-serif;
     font-size: 0.8rem;
-    color: var(--accent-blue, #3b82f6);
+    color: var(--accent-text);
     text-transform: uppercase;
     background: none;
 }

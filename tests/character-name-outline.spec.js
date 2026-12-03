@@ -17,6 +17,13 @@
 // So there are three cases below, not one: dark-on-dark outlines, light-on-dark
 // does not, and dark-on-light does not.
 //
+// C-5b (2026-12-03, the owner approved it on the C-5b page): with themes, the PAGE
+// half became the theme. Under a dark theme every page has a dark ground, so a dark
+// name needs its outline wherever it shows (Crow Charmer's name read 1.3:1 on any
+// page but a dark character's). Under a light theme a dark name reads as it is, and
+// is left alone. The cases are now: dark name on any page under a dark theme
+// outlines, a light name does not, and a dark name under a light theme does not.
+//
 // Measured off the browser rather than asserted as a class. This project has
 // shipped nine passing tests against a colour that never painted, because
 // .combo-node set `color` in a stylesheet that loaded later at equal
@@ -45,8 +52,9 @@ const NAMES = { 'Outline Probe Dark': 'hsl(352, 49%, 27%)', 'Outline Probe Light
 const DARK_NAME = 'Outline Probe Dark';
 const LIGHT_NAME = 'Outline Probe Light';
 
-// The roster's first character, wearing `pageColour`.
-async function open(page, pageColour, waitUntil) {
+// The roster's first character, wearing `pageColour`, under the theme in `settings`.
+async function open(page, pageColour, waitUntil, settings = {}) {
+  await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s), JSON.stringify(settings));
   await page.addInitScript(([subject, pageColour, names]) => {
     let colours;
     Object.defineProperty(window, 'CHARACTER_COLORS', {
@@ -58,13 +66,13 @@ async function open(page, pageColour, waitUntil) {
   await page.goto(`/${SUBJECT.url}`, { waitUntil });
 }
 
-async function outlineOf(page, pageColour, name) {
+async function outlineOf(page, pageColour, name, settings) {
   // Waits for what it reads and nothing else: the page's theme applied (the
   // title is in, and the page is marked dark or not), the highlighter loaded,
   // and somewhere to put the probe. It used to wait for the network to go
   // quiet and then 1.2s more, which on a page with clips is most of a test's
   // 30 seconds, and this file is in the content gate since v1.2.
-  await open(page, pageColour, 'domcontentloaded');
+  await open(page, pageColour, 'domcontentloaded', settings);
   await page.waitForFunction(() => typeof window.applyInternalStyling === 'function'
     && !!document.querySelector('main')
     && !!document.getElementById('persona-dynamic-styles'), null, { timeout: 15000 });
@@ -123,14 +131,22 @@ test('a LIGHT name on a dark page is left alone', async ({ page }) => {
   expect(isOutlinedWhite(r), 'a light name was already readable').toBe(false);
 });
 
-test('a dark name on a LIGHT page is left alone', async ({ page }) => {
+test('a dark name on a light character\'s page is outlined too, under a dark theme', async ({ page }) => {
   const r = await outlineOf(page, LIGHT_PAGE, DARK_NAME);
   expect(r.found).toBe(true);
-  // The name half matches here, so this is what proves the page half is doing
-  // work. Between this and the test above, neither half can be deleted with
+  expect(r.pageDark, 'the page is a light character\'s').toBe(false);
+  expect(r.classes).toContain('sc-char-dark');
+  expect(isOutlinedWhite(r), `the ground is dark here too: stroke=${r.stroke} shadow=${r.shadow}`).toBe(true);
+});
+
+test('under a LIGHT theme a dark name is left alone', async ({ page }) => {
+  const r = await outlineOf(page, DARK_PAGE, DARK_NAME, { theme: 'light' });
+  expect(r.found).toBe(true);
+  // The name half matches here, so this is what proves the theme half is doing
+  // work. Between this and the light-name test, neither half can be deleted with
   // the suite still green.
   expect(r.classes).toContain('sc-char-dark');
-  expect(isOutlinedWhite(r), 'only dark-coded pages outline their names').toBe(false);
+  expect(isOutlinedWhite(r), 'a dark name reads on a light ground').toBe(false);
 });
 
 test('the darkness test is stated once, not re-derived', async ({ page }) => {

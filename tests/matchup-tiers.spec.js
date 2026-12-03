@@ -22,9 +22,9 @@ const { test, expect } = require('@playwright/test');
 
 // Declared once here and asserted in both the live-page and editor-preview
 // tests. If those two renderers ever drift apart, one of them fails.
-const HOPELESS_COLOR = 'rgb(220, 38, 38)';
-const DOMINATING_COLOR = 'rgb(34, 211, 238)';
-const UNKNOWN_COLOR = 'rgb(255, 255, 255)';
+const HOPELESS_COLOR = '#dc2626';
+const DOMINATING_COLOR = '#22d3ee';
+const UNKNOWN_COLOR = '#ffffff';
 
 const DESC = {
     overview: [], strategy: [], extras: [], counterplay: [], moveStrategies: {},
@@ -55,6 +55,18 @@ async function renderLive(page, desc) {
 
 const labels = (page) => page.locator('#tab-matchups .card-tier-label');
 const colorOf = (locator) => locator.evaluate(el => getComputedStyle(el).color);
+// What a label in this colour draws, read from a copy of it beside it: a label draws
+// its colour through --scale-color, which the theme shades for reading.
+const drawnAs = (locator, colour) => locator.evaluate((el, colour) => {
+    const probe = el.cloneNode(false);
+    probe.removeAttribute('style');
+    probe.style.setProperty('--scale-color', colour);
+    el.after(probe);
+    const out = getComputedStyle(probe).color;
+    probe.remove();
+    return out;
+}, colour);
+
 
 test('the vocabulary is one list, in order, with the new tiers in place', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -83,8 +95,9 @@ test('a matchup stored under an old name renders under the new one', async ({ pa
 
     await expect(labels(page).nth(0)).toHaveText('Hopeless');
     await expect(labels(page).nth(1)).toHaveText('Dominating');
-    expect(await colorOf(labels(page).nth(0))).toBe(HOPELESS_COLOR);
-    expect(await colorOf(labels(page).nth(1))).toBe(DOMINATING_COLOR);
+    expect(await colorOf(labels(page).nth(0))).toBe(await drawnAs(labels(page).nth(0), HOPELESS_COLOR));
+    expect(await colorOf(labels(page).nth(1))).toBe(await drawnAs(labels(page).nth(1), DOMINATING_COLOR));
+    expect(await colorOf(labels(page).nth(0)), 'each tier draws its own colour').not.toBe(await colorOf(labels(page).nth(1)));
 });
 
 test('the two new tiers render with their own colours, not the fallback', async ({ page }) => {
@@ -95,8 +108,8 @@ test('the two new tiers render with their own colours, not the fallback', async 
 
     // A tier the renderer does not know falls back to white. A new tier that
     // still rendered white would look fine on the page and be broken.
-    expect(await colorOf(labels(page).nth(2))).not.toBe(UNKNOWN_COLOR);
-    expect(await colorOf(labels(page).nth(3))).not.toBe(UNKNOWN_COLOR);
+    expect(await colorOf(labels(page).nth(2))).not.toBe(await drawnAs(labels(page).nth(2), UNKNOWN_COLOR));
+    expect(await colorOf(labels(page).nth(3))).not.toBe(await drawnAs(labels(page).nth(3), UNKNOWN_COLOR));
     expect(await colorOf(labels(page).nth(2))).not.toBe(await colorOf(labels(page).nth(3)));
 });
 
@@ -104,7 +117,7 @@ test('an unrecognised tier keeps its own wording rather than being rebadged', as
     await renderLive(page, DESC);
 
     await expect(labels(page).nth(4)).toHaveText('Aerial Circling tier');
-    expect(await colorOf(labels(page).nth(4))).toBe(UNKNOWN_COLOR);
+    expect(await colorOf(labels(page).nth(4))).toBe(await drawnAs(labels(page).nth(4), UNKNOWN_COLOR));
 });
 
 test('an opponent name is escaped, not parsed as markup', async ({ page }) => {
@@ -131,7 +144,7 @@ test('the colour never comes from the stored string', async ({ page }) => {
 
     const label = labels(page).first();
     expect(await label.evaluate(el => getComputedStyle(el).position)).toBe('static');
-    expect(await colorOf(label)).toBe(UNKNOWN_COLOR);
+    expect(await colorOf(label)).toBe(await drawnAs(label, UNKNOWN_COLOR));
 });
 
 // --- EDITOR SIDE ---
@@ -221,7 +234,8 @@ test('the editor preview agrees with the live page', async ({ page }) => {
 
     await expect(labels(page).nth(0)).toHaveText('Hopeless');
     await expect(labels(page).nth(1)).toHaveText('Dominating');
-    expect(await colorOf(labels(page).nth(0))).toBe(HOPELESS_COLOR);
-    expect(await colorOf(labels(page).nth(1))).toBe(DOMINATING_COLOR);
+    expect(await colorOf(labels(page).nth(0))).toBe(await drawnAs(labels(page).nth(0), HOPELESS_COLOR));
+    expect(await colorOf(labels(page).nth(1))).toBe(await drawnAs(labels(page).nth(1), DOMINATING_COLOR));
+    expect(await colorOf(labels(page).nth(0)), 'each tier draws its own colour').not.toBe(await colorOf(labels(page).nth(1)));
     await expect(labels(page).nth(4)).toHaveText('Aerial Circling tier');
 });
