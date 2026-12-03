@@ -165,7 +165,14 @@
    7 columns once the legend is 840px wide. In the narrower room beside a sidebar,
    or in VIEW DIFF, 7 columns cut "Explosion" short. */
 .legend-section { margin-bottom: 2rem; container-type: inline-size; }
-.legend-title { font-family: var(--font-label), sans-serif; font-size: 0.875rem; color: var(--accent-text); margin-bottom: 0.75rem; margin-top: 0; text-shadow: 1px 1px 0 var(--black); }
+.legend-title { font-family: var(--font-label), sans-serif; font-size: 0.875rem; color: var(--accent-text); margin: 0; text-shadow: 1px 1px 0 var(--black); }
+/* The title row folds the legend (frameDataLegendHTML), its arrow drawn like the
+   FAQ's. */
+.legend-summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; cursor: pointer; list-style: none; }
+.legend-summary::-webkit-details-marker { display: none; }
+.legend-section[open] > .legend-summary { margin-bottom: 0.75rem; }
+.legend-arrow { font-size: 0.75rem; color: var(--text-muted); transition: transform 0.2s ease; }
+.legend-section[open] .legend-arrow { transform: rotate(180deg); }
 .legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; font-size: 0.75rem; font-family: var(--text-mono); }
 @container (min-width: 520px) { .legend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (min-width: 640px) { .legend-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

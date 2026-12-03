@@ -49,6 +49,46 @@ for (const [width, sevenColumns] of [[1100, false], [1440, true]]) {
     });
 }
 
+// The legend drawn over one frozen move, on a phone or a desktop.
+async function drawnLegend(browser, phone) {
+    const context = await browser.newContext(phone
+        ? { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } }
+        : { viewport: { width: 1400, height: 900 } });
+    const page = await context.newPage();
+    await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+        window.cachedMasterFrameData = window.cachedMasterFrameData || {};
+        window.cachedMasterFrameData['boomcat'] = { m1s: [{ id: 'jab', name: 'Jab', stats: [], variants: { standard: {
+            label: 'Standard', totalScale: 20, bars: [{ type: 'single', phases: [{ duration: 10, styleClass: 'bg-tick-start', label: 'Startup: 10f' }] }],
+        } } }] };
+        await window.loadMoveSection('boomcat', 'm1s');
+    });
+    await page.locator('#nav-m1s').evaluate(b => b.click());
+    await expect(page.locator('#tab-m1s .legend-title')).toBeVisible();
+    return { context, page, grid: page.locator('#tab-m1s .legend-grid'), title: page.locator('#tab-m1s .legend-summary') };
+}
+
+test('on a phone the legend starts folded to its title, and a tap opens it', async ({ browser }) => {
+    const { context, page, grid, title } = await drawnLegend(browser, true);
+    await expect(grid).toBeHidden();
+    await expect(page.locator('#tab-m1s .legend-estimate-note')).toBeHidden();
+    // Folded, it is about one line: the first move is in sight.
+    expect((await page.locator('#tab-m1s .legend-section').boundingBox()).height).toBeLessThan(80);
+
+    await title.tap();
+    await expect(grid).toBeVisible();
+    await context.close();
+});
+
+test('on a desktop the legend starts open, and its title folds it', async ({ browser }) => {
+    const { context, grid, title } = await drawnLegend(browser, false);
+    await expect(grid).toBeVisible();
+
+    await title.click();
+    await expect(grid).toBeHidden();
+    await context.close();
+});
+
 test('the legend under a Frame Track no longer offers Reverse Hitcancel', async ({ page }) => {
     // Retired 2026-11-12: no Frame Track on any page ever used it.
     const names = (await legendItems(page)).map(i => i.name);
