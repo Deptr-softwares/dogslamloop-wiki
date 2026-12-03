@@ -81,6 +81,17 @@ test('the card renders its route, numbers and nested write-up', async ({ page })
       // The ramp class, so difficulty reads the same here as in the table.
       difficultyClass: [...(box.querySelector('.theorybox-difficulty')?.classList || [])]
         .find(c => /^combo-difficulty-\d+$/.test(c)),
+      // And its colour, drawn: the one its slot names (--scale-color), read through a probe.
+      ...(() => {
+        const diff = box.querySelector('.theorybox-difficulty');
+        const slot = getComputedStyle(diff).getPropertyValue('--scale-color').trim();
+        const probe = document.createElement('span');
+        probe.style.color = slot;
+        host.appendChild(probe);
+        const out = { slot, slotColour: getComputedStyle(probe).color, difficultyColour: getComputedStyle(diff).color };
+        probe.remove();
+        return out;
+      })(),
       chips: [...box.querySelectorAll('.theorybox-route .combo-node')].map(n => n.textContent),
       seps: [...box.querySelectorAll('.theorybox-route .combo-sep')].map(s => s.textContent.trim()),
       damage: box.querySelector('.combo-damage')?.textContent,
@@ -99,6 +110,8 @@ test('the card renders its route, numbers and nested write-up', async ({ page })
   expect(card.oneliner).toBe('The one you land 90% of the time.');
   expect(card.difficulty).toBe('Medium');
   expect(card.difficultyClass, 'difficulty uses the same ordinal ramp as the table').toBe('combo-difficulty-2');
+  expect(card.slot, 'the slot names a colour').not.toBe('');
+  expect(card.difficultyColour, 'difficulty draws its slot\'s colour').toBe(card.slotColour);
   expect(card.chips).toEqual(['M1', 'M1', 'MURMURATE', 'R↑']);
   expect(card.seps).toEqual(['>', '>', '>']);
   expect(card.damage).toBe('38-46');
