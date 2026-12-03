@@ -77,6 +77,22 @@ function hueOf(rgb) {
 }
 const hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
+// The owner's picked swatches ("As in the mockup"), by hue: a dot and the page read the
+// same rule, so the rule's own value is held here. null is a grey.
+const HUES = {
+    accent: [0, 28, 48, 140, 178, 265, 325],
+    background: [350, 30, 95, 180, 222, 268, 320],
+    textColor: [35, 210, 150, 270, 345, 45, null],
+};
+const dotHuesOf = (page, setting) => page.locator(`#site-setting-swatches-${setting} input`).evaluateAll(els => els.slice(1).map(el => getComputedStyle(el.nextElementSibling).backgroundColor));
+function expectHues(colours, setting) {
+    colours.forEach((c, i) => {
+        const [r, g, b] = c.match(/\d+/g).map(Number);
+        if (HUES[setting][i] === null) expect(Math.max(r, g, b) - Math.min(r, g, b), `${setting} ${i + 1}: a grey`).toBeLessThanOrEqual(2);
+        else expect(hueGap(hueOf(c), HUES[setting][i]), `${setting} ${i + 1}: ${c}`).toBeLessThan(8);
+    });
+}
+
 // The page's surfaces as drawn, and a palette grey (the settings button's edge),
 // which a theme's or a swatch's grey map points at the lines.
 const surfaces = page => page.evaluate(() => {
@@ -106,6 +122,7 @@ test('Color tone: each swatch repaints the accent at once under every theme, in 
     const dots = page.locator('#site-setting-swatches-accent input');
     const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
     expect(names).toEqual(['Site Current Default', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Purple', 'Pink']);
+    expectHues(await dotHuesOf(page, 'accent'), 'accent');
     await expect(dots.nth(0), 'Site Current Default by default').toBeChecked();
     const named = page.locator('#site-setting-swatches-accent + .site-setting-swatch-name');
     await expect(named).toHaveText('Site Current Default');
@@ -145,7 +162,8 @@ test('Background: each swatch tints the page in its hue under every theme, dark 
     const dots = page.locator('#site-setting-swatches-background input');
     const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
     expect(names).toEqual(['Site Current Default', 'Crimson', 'Amber', 'Moss', 'Teal', 'Navy', 'Violet', 'Rose']);
-    const dotHues = await dots.evaluateAll(els => els.slice(1).map(el => getComputedStyle(el.nextElementSibling).backgroundColor));
+    const dotHues = await dotHuesOf(page, 'background');
+    expectHues(dotHues, 'background');
 
     for (const look of ['default', 'classic']) {
         await page.locator(`#site-setting-look-${look}`).check();
@@ -209,7 +227,8 @@ test('Text color: each swatch colours reading text under every theme, light on d
     const dots = page.locator('#site-setting-swatches-textColor input');
     const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
     expect(names).toEqual(['Site Current Default', 'Warm', 'Cool', 'Mint', 'Lavender', 'Rose', 'Sand', 'Soft grey']);
-    const dotColours = await dots.evaluateAll(els => els.slice(1).map(el => getComputedStyle(el.nextElementSibling).backgroundColor));
+    const dotColours = await dotHuesOf(page, 'textColor');
+    expectHues(dotColours, 'textColor');
     const grey = rgb => { const [r, g, b] = rgb.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) <= 2; };
 
     for (const look of ['default', 'classic']) {
