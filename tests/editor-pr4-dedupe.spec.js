@@ -60,8 +60,17 @@ test('real bug fix check: .block-type-badge-positive/-negative win their color t
   const badges = page.locator('#playstyle-test .block-type-badge');
   await expect(badges).toHaveCount(2);
   expect(await badges.nth(0).evaluate(el => el.hasAttribute('style'))).toBe(false);
-  expect(await badges.nth(0).evaluate(el => getComputedStyle(el).color)).toBe('rgb(34, 197, 94)'); // #22c55e, not .block-type-badge's own #000
-  expect(await badges.nth(1).evaluate(el => getComputedStyle(el).color)).toBe('rgb(239, 68, 68)'); // #ef4444
+  // The status colours' text shades, resolved by the browser, not .block-type-badge's own #000.
+  const shade = (role) => page.evaluate((r) => {
+    const i = document.createElement('i');
+    i.style.color = `var(${r})`;
+    document.body.appendChild(i);
+    const c = getComputedStyle(i).color;
+    i.remove();
+    return c;
+  }, role);
+  expect(await badges.nth(0).evaluate(el => getComputedStyle(el).color)).toBe(await shade('--green-text'));
+  expect(await badges.nth(1).evaluate(el => getComputedStyle(el).color)).toBe(await shade('--red-text'));
 
   const cards = page.locator('#playstyle-test .block-card');
   expect(await cards.nth(0).evaluate(el => el.hasAttribute('style'))).toBe(false);
