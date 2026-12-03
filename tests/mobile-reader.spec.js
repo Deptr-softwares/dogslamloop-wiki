@@ -385,9 +385,9 @@ test('the editor has no bottom bar and keeps its own text size', async ({ browse
 
 const STRIP = '.character-header .character-nav';
 
-// How many rows, how far it scrolls, which edges fade (read off the computed mask:
-// an edge fades when its stop is not at the edge), and whether the open tab is
-// inside the strip's visible part.
+// How many rows, how far it scrolls, how wide each edge's fade is (read off the
+// computed mask: its first stop past the left edge, its last short of the right),
+// and whether the open tab is clear of both.
 const readStrip = (page) => page.evaluate((sel) => {
   const s = document.querySelector(sel);
   const tabs = [...s.querySelectorAll('button')].filter(b => b.getClientRects().length);
@@ -395,15 +395,15 @@ const readStrip = (page) => page.evaluate((sel) => {
   const open = s.querySelector('.active').getBoundingClientRect();
   const mask = getComputedStyle(s).maskImage;
   const first = mask === 'none' ? '' : mask.split('linear-gradient(')[1];
+  const fadeLeft = Number((first.match(/\) (\d+)px,/) || [0, 0])[1]);
+  const fadeRight = Number((first.match(/calc\(100% - (\d+)px\)/) || [0, 0])[1]);
   return {
     rows: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size,
     scrolls: s.scrollWidth > s.clientWidth,
     left: s.scrollLeft,
-    end: s.scrollWidth - s.clientWidth,
     ids: tabs.map(t => t.id.replace(/^nav-/, '')),
-    fadeLeft: !!first && !/\) 0px,/.test(first),
-    fadeRight: /calc\(100% - [1-9]/.test(first),
-    openInView: open.left >= box.left && open.right <= box.right,
+    fadeLeft, fadeRight,
+    openInView: open.left >= box.left + fadeLeft - 1 && open.right <= box.right - fadeRight + 1,
     pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }, STRIP);
@@ -419,12 +419,12 @@ test('on a phone the tabs sit in one row that scrolls, fading only where more ta
   const start = await readStrip(page);
   expect(start.rows).toBe(1);
   expect(start.pageOverflow, 'the page itself does not scroll sideways').toBeLessThanOrEqual(0);
-  expect([start.fadeLeft, start.fadeRight]).toEqual([false, true]);
+  expect([start.fadeLeft > 0, start.fadeRight > 0]).toEqual([false, true]);
 
   await scrollStrip(page, 'middle');
-  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft, s.fadeRight]; }).toEqual([true, true]);
+  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft > 0, s.fadeRight > 0]; }).toEqual([true, true]);
   await scrollStrip(page, 'end');
-  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft, s.fadeRight]; }).toEqual([true, false]);
+  await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft > 0, s.fadeRight > 0]; }).toEqual([true, false]);
 
   // The arrow keys still move along it: Left from the first tab wraps to the last.
   await scrollStrip(page, 0);
@@ -466,7 +466,7 @@ test('on a phone the tab a page opens on is in view, stays there when a tab appe
   await page.waitForTimeout(300);
   const after = await readStrip(page);
   expect(after.left, 'the swipe holds').toBe(0);
-  expect(after.fadeLeft).toBe(false);
+  expect(after.fadeLeft).toBe(0);
 
   // Their next tab brings the strip to it again. Clicked in the page: Playwright's
   // own click would scroll the tab into view first.
@@ -480,6 +480,6 @@ test('a desktop keeps the tabs in rows, with no fade', async ({ browser }) => {
   await expect(page.locator(`${STRIP} .active`)).toBeVisible({ timeout: 15000 });
   const seen = await readStrip(page);
   expect(seen.scrolls).toBe(false);
-  expect([seen.fadeLeft, seen.fadeRight]).toEqual([false, false]);
+  expect([seen.fadeLeft, seen.fadeRight]).toEqual([0, 0]);
   await context.close();
 });
