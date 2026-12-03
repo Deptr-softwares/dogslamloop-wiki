@@ -215,14 +215,17 @@ const textColours = page => page.evaluate(html => {
         reading: ['p', 'li', '.wiki-content-table td', '.update-table:not(.wiki-content-table) td', '.discussion-body', 'blockquote', '.combo-cell']
             .map(sel => colour(document.querySelector(`#t-reading ${sel}`))),
         regular,
-        kept: ['.section-title', '.sidebar-master-title', '.site-footer-note', '#dock-btn-settings'].map(sel => colour(document.querySelector(sel))),
+        kept: ['.character-title', '.sidebar-master-title', '.site-footer-note', '#dock-btn-settings'].map(sel => colour(document.querySelector(sel))),
     };
 }, READING);
 
 test('Text color: each swatch colours reading text under every theme, light on dark themes and dark on light ones, in either look; headings, names, buttons and muted text keep theirs', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await boot(page, {});
+    // A character page, which loads the sheets for Blocks and posts (the Template page has
+    // no colour of its own, and needs none of the database to draw).
+    await page.route('**/rest/v1/**', r => r.abort());
+    await boot(page, {}, '/characters/Template/index.html');
     await page.locator('#dock-btn-settings').click();
     const dots = page.locator('#site-setting-swatches-textColor input');
     const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
@@ -239,6 +242,9 @@ test('Text color: each swatch colours reading text under every theme, light on d
             await dots.nth(0).check();
             const own = await textColours(page);
             expect(own.regular, `${where}: no reading colour of its own until one is picked`).toBe('rgba(0, 0, 0, 0)');
+            // The rules under test are on this page: a post, the quote and a combo note are
+            // in their own colour, not the paragraph's.
+            expect([own.reading[4], own.reading[5], own.reading[6]], `${where}: posts, quotes and combo notes in their own colour`).not.toContain(own.reading[0]);
             for (let i = 1; i < names.length; i++) {
                 await dots.nth(i).check();
                 const now = await textColours(page);
