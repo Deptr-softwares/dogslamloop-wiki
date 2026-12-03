@@ -188,7 +188,7 @@
 /* Its word under its icon, like the phone's bottom bar; the collapsed sidebar hides
    the word with every .btn-manga-text. */
 .dock-settings-btn { flex: 0 0 auto; flex-direction: column; gap: 0.2rem; padding-left: 0.6rem; padding-right: 0.6rem; }
-.dock-settings-text { font-size: 0.55rem; line-height: 1; text-transform: uppercase; }
+.dock-settings-text { font-size: 0.55rem; line-height: 1; }
 .global-sidebar-left.collapsed .dock-auth-row { flex-direction: column; }
 
 .dock-btn-inbox { position: relative; }
