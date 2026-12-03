@@ -34,6 +34,7 @@ What every generated page is built from before its content arrives: the skeleton
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #327.** The dock's account button and the phone's bottom bar say "Sign in" when signed out, as the rest of the site does.
 - **2026-12-03, v1.3, #326.** The phone menu button's name starts with the words it shows, "dogslamloop wiki: open navigation menu" and "close" once open (WCAG 2.5.3, label in name); it was "Open navigation menu". The header is written out in `page_router.js` and in 14 hand-written pages, and each copy says it. Claude's call.
 - **2026-11-24, silent release, #311.** Each kind of page has one stylesheet list too, beside its script list, and each hand-written page a second marked block (the owner's pick, "One list per page kind"). Each kind keeps the order its pages had, so every page loads the same sheets in the same order; one order for every page waits for C-3's cascade layers. The archived and moved pages' notice has a list of its own.
 - **2026-11-23, silent release, #310.** The page builder is split by who uses it: the roster, the home page's category columns and the Systems directory are `js/dashboards/hub_roster.js`, which only the three hubs load, and the rest is `page_shell.js` (the owner's names). Every other page loads 6.6 KB gzipped less.

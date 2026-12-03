@@ -32,6 +32,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #327.** A tier or importance label sets `--scale-color`, which `.card-tier-label` draws, in place of an inline `color`: the theme can then shade it (`docs/looks.md`).
 - **2026-12-03, v1.3, #326.** A table Block's wrapper is a region named "Table" with a tab stop, so a table wider than the screen scrolls from the keyboard (WCAG 2.1.1). Every table gets the stop, whether it scrolls or not, rather than measuring each one after it is drawn. Claude's call.
 - **2026-11-20, v1.2, #287.** Clips start downloading one screen ahead, not two. Cached egress stood at 155 of the plan's 250 GB 16 days into the month (2026-11-19), and a clip two screens down is often one the reader never reaches.
 - **2026-11-19, v1.2, #283.** The Color Codes page's swatches are a Color Swatches Block, drawn from the site's own colours: a character's from `site_pages.color` (`CHARACTER_COLORS`), the frame and overlay colours from the legend `site_lookups.js` reads out of `ColorCoding.css`. No editor types them, so the page cannot fall behind them.
