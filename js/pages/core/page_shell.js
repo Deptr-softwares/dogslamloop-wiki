@@ -662,11 +662,10 @@ window.followTabStrip = function (strip) {
     ['pointerdown', 'touchstart', 'wheel'].forEach(type =>
         strip.addEventListener(type, () => { moved = true; }, { passive: true }));
     strip.addEventListener('scroll', edges, { passive: true });
-    // After the tab's own click handler (setupTabs), which moves .active.
-    strip.addEventListener('click', () => { moved = false; bring(); });
+    strip.addEventListener('click', () => { moved = false; });
     new ResizeObserver(edges).observe(strip);
-    // A tab shown, hidden or added (Techs, the Ultimate tab) moves the others along.
-    // The strip's own edge classes are not one.
+    // A tab opening moves .active, and a tab shown, hidden or added (Techs, the
+    // Ultimate tab) moves the others along. The strip's own edge classes are neither.
     new MutationObserver(records => {
         edges();
         if (!moved && records.some(r => r.type === 'childList' || r.target !== strip)) bring();
