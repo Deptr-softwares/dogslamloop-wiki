@@ -50,6 +50,7 @@ const read = page => page.evaluate(() => {
     const box = document.getElementById('site-settings-overlay');
     return {
         accent: role('--accent-blue'),
+        hover: role('--accent-blue-hover'),
         accentText: role('--accent-text'),
         ink: role('--character-ink'),
         boxEdge: box ? getComputedStyle(box).borderTopColor : null,
@@ -83,6 +84,7 @@ test('Color tone: each swatch repaints the accent at once under every theme, in 
                 const dot = await dots.nth(i).evaluate(el => getComputedStyle(el.nextElementSibling).backgroundColor);
                 expect(now.accent, `${where}, ${names[i]}: the accent is its dot's colour`).toBe(dot);
                 expect(now.accent, `${where}, ${names[i]}: not the theme's own`).not.toBe(own.accent);
+                expect(now.hover, `${where}, ${names[i]}: its own hover`).not.toBe(own.hover);
                 expect(now.boxEdge, `${where}, ${names[i]}: the box's own edge follows`).toBe(now.accent);
                 expect(now.ink, `${where}, ${names[i]}: black ink on it`).toBe('rgb(0, 0, 0)');
                 if (LIGHT.includes(theme)) expect(oklchL(now.accentText), `${where}, ${names[i]}: its text darker`).toBeLessThanOrEqual(0.48);
@@ -109,6 +111,7 @@ test('a picked swatch stays after a reload and is on <html> before <body> arrive
 
     await boot(page, { accent: 'neon' });
     expect(await read(page)).toEqual(plain);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-accent')), 'the store takes it off').toBe(false);
 });
 
 // "Character colour wins" (C-4): a coloured character page keeps its own accent over a
