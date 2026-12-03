@@ -36,6 +36,7 @@ paths:
 
 - 2026-12-03 (#327): axe had checked a character page's first tab only. On every tab, with a card of each importance and difficulty, the light themes drew matchup tiers, Counterplay labels and combo difficulty at 1.4 to 3.4:1, and Hopeless read 3.6:1 on Dark, live since v0.13: each colour came inline as `color`, which no theme rule can reach. The same pass found 99 colours the sheets wrote outside the palette, and colours the scripts wrote by hand, History's author white on white among them.
 
+- 2026-12-04 (#328): the snapshot stopped comparing a page at the first element that was a different thing in the two trees. The dock's new SETTINGS word comes before `<main>`, so the first run against the last merge read three differences a page and never reached the tabs, the legend or History. It now lists an element added, taken out or given other classes, pairs up what it can, and carries on from where the two trees agree again.
 - 2026-12-04 (#328): `.loading-msg-error` (red) sat above `.loading-msg` (grey) in `Layout.css`. The two tie and are always used together, so every failed load's line had been grey since 2026-07-31. Found when the home page's error lines took the class; it now comes after the base (`tests/load-errors.spec.js`).
 
 ## How it is checked
@@ -48,7 +49,7 @@ paths:
 - `tests/asset-stamping.spec.js`: every script and stylesheet tag carries the shared stamp.
 - `tests/axe.spec.js`: axe on one page of each kind (every tab of a character page, History with a revision, the open Sign In box), in both looks and every theme, with everything they read frozen. Any finding fails, apart from colours that are content (`.sc-auto`, `.sc-color`).
 - `visual.spec.js` (local only): screenshots before and after a CSS change.
-- `npm run snapshot -- [--base=<commit>] [page ...]` (`scripts/style-snapshot.js`, local only): every element's computed style on one page of each kind, in both looks, at 1400px and 390px, and with the pointer held over what reacts to it, against a base commit (HEAD by default). It compares colours as drawn (through a canvas, 8-bit), so one colour written two ways reads the same, and lists each difference with the rules that set it in each tree, and the specimen's differences apart from the page's own. A border colour on a side with no border style is left out, and every video is held with no file, still or ratio, since those come from the network and the page's script.
+- `npm run snapshot -- [--base=<commit>] [page ...]` (`scripts/style-snapshot.js`, local only): every element's computed style on one page of each kind, in both looks, at 1400px and 390px, and with the pointer held over what reacts to it, against a base commit (HEAD by default). It compares colours as drawn (through a canvas, 8-bit), so one colour written two ways reads the same, and lists each difference with the rules that set it in each tree, and the specimen's differences apart from the page's own. A border colour on a side with no border style is left out, and every video is held with no file, still or ratio, since those come from the network and the page's script. An element added, taken out or given other classes is listed ("only now", "only in the base", "drawn with other classes"), and the comparison carries on from where three elements in a row agree again.
 
 ## Read more
 
