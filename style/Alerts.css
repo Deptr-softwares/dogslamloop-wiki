@@ -101,7 +101,7 @@ html:not(.look-classic) {
     border-color: var(--callout-color, var(--accent-blue));
     transform: translate(-2px, -2px);
     box-shadow: 4px 4px 0px var(--callout-color, var(--accent-blue));
-    color: var(--callout-color, var(--accent-blue));
+    color: oklch(from var(--callout-color, var(--accent-blue)) max(l, var(--text-shade-floor)) c h);
 }
 }
 }

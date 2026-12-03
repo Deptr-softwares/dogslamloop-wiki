@@ -281,8 +281,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     border: 2px solid var(--border-color);
 }
 
-.profile-feedback-bad { color: var(--red-text); background: rgba(239, 68, 68, 0.1); border-color: var(--red); }
-.profile-feedback-ok  { color: var(--green-text); background: rgba(34, 197, 94, 0.1); border-color: var(--green); }
+.profile-feedback-bad { color: var(--red-text); background: rgb(from var(--red) r g b / 0.1); border-color: var(--red); }
+.profile-feedback-ok  { color: var(--green-text); background: rgb(from var(--green) r g b / 0.1); border-color: var(--green); }
 
 /* Somebody else's profile: read-only, reusing .profile-identity, so a person looks
    the same either way. */
@@ -333,7 +333,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     margin: 0 0 1rem 0;
     padding: 0.4rem 0.6rem;
     border-left: 3px solid var(--accent-blue);
-    background: rgba(96, 165, 250, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 
 .pubprofile-expertise-label {

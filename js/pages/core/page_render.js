@@ -1983,7 +1983,7 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                         let muHTML = `
                             <div class="card-header-flex">
                                 <h3 class="card-header-title">vs. ${window.escapeHtml(mu.opponent || 'Unknown')}</h3>
-                                <span class="card-tier-label" style="color: ${tier.color};">${window.escapeHtml(tier.id)}</span>
+                                <span class="card-tier-label" style="--scale-color: ${tier.color};">${window.escapeHtml(tier.id)}</span>
                             </div>
                         `;
 
@@ -2063,7 +2063,7 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                         if (section.metaField) {
                             const value = entry[section.metaField];
                             const colour = (section.metaColors || {})[value] || '#9ca3af';
-                            metaHTML = `<span class="card-tier-label" style="color: ${colour};">${window.escapeHtml(value || '')}</span>`;
+                            metaHTML = `<span class="card-tier-label" style="--scale-color: ${colour};">${window.escapeHtml(value || '')}</span>`;
                         }
 
                         entrySection.innerHTML = `

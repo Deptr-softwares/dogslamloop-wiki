@@ -30,7 +30,7 @@
 
 /* A move not saved yet: yellow, like the pending moves list, so it reads as
    "about to be this". */
-.ctl-change-pending { border-left: 2px solid var(--yellow); background: rgba(234, 179, 8, 0.05); padding-left: 0.6rem; }
+.ctl-change-pending { border-left: 2px solid var(--yellow); background: rgb(from var(--yellow) r g b / 0.05); padding-left: 0.6rem; }
 
 /* Taller than the reader's row: an empty tier must still be easy to drop on. */
 .tier-editor-row .ctl-chars { min-height: 96px; }
@@ -38,7 +38,7 @@
 .tier-dropzone-hot {
     outline: 2px dashed var(--accent-blue);
     outline-offset: -4px;
-    background: rgba(59, 130, 246, 0.08);
+    background: rgb(from var(--accent-blue) r g b / 0.08);
 }
 
 .tier-tray-header { margin-bottom: 0.5rem; }
@@ -54,7 +54,7 @@
 
 .tier-move {
     border: 2px solid var(--yellow);
-    background: rgba(234, 179, 8, 0.05);
+    background: rgb(from var(--yellow) r g b / 0.05);
     padding: 0.6rem 0.7rem;
 }
 

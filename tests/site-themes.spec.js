@@ -654,6 +654,51 @@ test('on Dark and Shadow, in both looks, every banner colour\'s title reads at 4
     expect(failures).toEqual([]);
 });
 
+// C-5b: a callout's hover text and its tooltip's title are drawn in the callout's colour,
+// and axe sees neither: one is a hover state, the other opens on hover. Like the tier
+// labels, each takes the text floor on a dark theme and the darker shade on a light one.
+test('a callout\'s hover text and its tooltip\'s title read at 4.5:1 under every theme', async ({ page }) => {
+    const failures = [];
+    for (const theme of ['', 'shadow', ...LIGHT]) {
+        await boot(page, { look: 'default', theme }, TEMPLATE);
+        for (const intent of ['tip', 'warning', 'danger', 'info']) {
+            await page.evaluate(intent => {
+                document.querySelector('.test-callout')?.remove();
+                const wrap = Object.assign(document.createElement('div'), { className: 'test-callout' });
+                wrap.innerHTML = window.generateHTMLForBlocks([{ type: 'callout', intent, title: 'A title', content: 'Some words.' }]);
+                document.querySelector('.main-content-area').prepend(wrap);
+            }, intent);
+            const callout = page.locator('.test-callout .inline-callout-btn');
+            await callout.hover();
+            const found = await callout.evaluate(el => {
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+                const lum = colour => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    ctx.fillStyle = colour;
+                    ctx.fillRect(0, 0, 1, 1);
+                    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255;
+                        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                    }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+                };
+                const ratio = (fg, bg) => { const [x, y] = [lum(fg), lum(bg)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+                window.showTooltipFor(el, decodeURIComponent(el.dataset.tooltip));
+                const tip = document.getElementById(el.getAttribute('aria-describedby'));
+                const title = tip.querySelector('.callout-tooltip-title');
+                const pairs = {
+                    hover: [getComputedStyle(el).color, getComputedStyle(el).backgroundColor],
+                    tooltip: [getComputedStyle(title).color, getComputedStyle(tip).backgroundColor],
+                };
+                window.hideTooltip();
+                return Object.entries(pairs).map(([what, [fg, bg]]) => [what, fg, bg, ratio(fg, bg)]).filter(([, , , r]) => r < 4.5);
+            });
+            failures.push(...found.map(([what, fg, bg, r]) => `${theme || 'Dark'}, ${intent} ${what}: ${fg} on ${bg} is ${r.toFixed(2)}:1`));
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
 // C-5a: a link with no colour of its own drew the browser's blue, made for a white
 // page (2:1 on Dark). It takes the accent's text shade, in both looks and every theme.
 test('a plain link in a page\'s text reads at 4.5:1 in both looks under every theme, in the accent and not the browser\'s blue', async ({ page }) => {
