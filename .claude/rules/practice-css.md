@@ -36,6 +36,8 @@ paths:
 
 - 2026-12-03 (#327): axe had checked a character page's first tab only. On every tab, with a card of each importance and difficulty, the light themes drew matchup tiers, Counterplay labels and combo difficulty at 1.4 to 3.4:1, and Hopeless read 3.6:1 on Dark, live since v0.13: each colour came inline as `color`, which no theme rule can reach. The same pass found 99 colours the sheets wrote outside the palette, and colours the scripts wrote by hand, History's author white on white among them.
 
+- 2026-12-04 (#328): `.loading-msg-error` (red) sat above `.loading-msg` (grey) in `Layout.css`. The two tie and are always used together, so every failed load's line had been grey since 2026-07-31. Found when the home page's error lines took the class; it now comes after the base (`tests/load-errors.spec.js`).
+
 ## How it is checked
 
 - `tests/css-variables.spec.js`: every `var()` without a fallback reads a defined variable, taken from the browser's own parse of every stylesheet, so a variable lost to a broken comment is missing there too.

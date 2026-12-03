@@ -32,6 +32,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 Newest first. One entry per decision.
 
+- **2026-12-04, v1.3, #328.** The Frame Data Color Legend is a fold-out: folded to its title in the phone layout, where open it stood about 530px tall above the first move at 390px wide, and open everywhere else, with the small arrow the FAQ uses. The owner's pick, "Folded on phones", over moving it after the moves. Whether it starts open is decided as it is drawn, so turning a tablet leaves it as the reader left it; the legend is a `<details>` everywhere, so a desktop reader can fold it too (Claude's call).
 - **2026-12-03, v1.3, #327.** A tier or importance label sets `--scale-color`, which `.card-tier-label` draws, in place of an inline `color`: the theme can then shade it (`docs/looks.md`).
 - **2026-12-03, v1.3, #326.** A table Block's wrapper is a region named "Table" with a tab stop, so a table wider than the screen scrolls from the keyboard (WCAG 2.1.1). Every table gets the stop, whether it scrolls or not, rather than measuring each one after it is drawn. Claude's call.
 - **2026-11-20, v1.2, #287.** Clips start downloading one screen ahead, not two. Cached egress stood at 155 of the plan's 250 GB 16 days into the month (2026-11-19), and a clip two screens down is often one the reader never reaches.
