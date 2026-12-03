@@ -428,6 +428,17 @@ html.character-tone:not(.look-classic, .character-colors-off) {
     --border-color: hsl(var(--tone-h) calc(var(--tone-s) * 25%) 23%);
     --text-muted: hsl(var(--tone-h) calc(var(--tone-s) * 25%) 65%);
 }
+/* The Color tone swatches (Site Settings, html[data-accent], and each swatch's dot in
+   the box): the accent, with black ink on it, past the theme's own. A key the site no
+   longer has matches nothing and leaves the theme's. */
+:is(html, .site-setting-dot)[data-accent="red"] { --accent-blue: hsl(0, 85%, 68%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="orange"] { --accent-blue: hsl(28, 90%, 62%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="yellow"] { --accent-blue: hsl(48, 95%, 58%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="green"] { --accent-blue: hsl(140, 55%, 55%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="teal"] { --accent-blue: hsl(178, 60%, 50%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="purple"] { --accent-blue: hsl(265, 85%, 76%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="pink"] { --accent-blue: hsl(325, 85%, 72%); --character-ink: var(--black); }
+html[data-accent] { --accent-blue-hover: color-mix(in oklab, var(--accent-blue), var(--white) 30%); }
 /* The light themes: dark tints, and text in a colour darkened to read. A character's
    name comes with its colour inline, so its shade (.char-text) is important. */
 html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {

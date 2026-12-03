@@ -15,6 +15,11 @@
  * Every value in it is the site's own, so nothing is escaped.
  */
 window.showSiteSettings = function () {
+    // Each row of swatches names its picked one underneath.
+    const nameSwatches = box => box.querySelectorAll('.site-setting-swatches').forEach(row => {
+        const picked = row.querySelector('input:checked');
+        row.parentElement.querySelector('.site-setting-swatch-name').textContent = picked ? picked.getAttribute('aria-label') : '';
+    });
     let overlay = document.getElementById('site-settings-overlay');
     if (!overlay) {
         overlay = document.createElement('dialog');
@@ -55,6 +60,12 @@ window.showSiteSettings = function () {
                                 <span class="site-setting-hint">In the Default look, character pages take their character's color: a dark tone on dark themes, a light one on light themes.</span>
                             </span>
                         </label>
+                    </fieldset>
+                    <fieldset class="site-setting-group">
+                        <legend class="site-setting-name">Color tone</legend>
+                        <span class="site-setting-hint">The accent: links, headings, tabs and lines.</span>
+                        <div class="site-setting-swatches" id="site-setting-swatches-accent"></div>
+                        <span class="site-setting-swatch-name" aria-hidden="true"></span>
                     </fieldset>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Fonts</legend>
@@ -120,11 +131,31 @@ window.showSiteSettings = function () {
             label.append(input, text);
             overlay.querySelector(`#site-setting-themes-${tray}`).appendChild(label);
         });
+        // One dot a swatch, Site Current Default first. A dot takes its colour from the
+        // page's own rule for that swatch (style/Common.css), so the two cannot differ.
+        Object.entries(window.siteSettings.SWATCHES).forEach(([setting, swatches]) => {
+            const attr = `data-${setting.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
+            Object.entries({ '': 'Site Current Default', ...swatches }).forEach(([key, name]) => {
+                const label = document.createElement('label');
+                label.className = 'site-setting-swatch';
+                label.title = name;
+                const input = document.createElement('input');
+                Object.assign(input, { type: 'radio', name: `site-setting-${setting}`, value: key });
+                input.dataset.setting = setting;
+                input.setAttribute('aria-label', name);
+                const dot = document.createElement('span');
+                dot.className = key ? 'site-setting-dot' : 'site-setting-dot site-setting-dot-default';
+                if (key) dot.setAttribute(attr, key);
+                label.append(input, dot);
+                overlay.querySelector(`#site-setting-swatches-${setting}`).appendChild(label);
+            });
+        });
         overlay.addEventListener('change', e => {
             const key = e.target.dataset.setting;
             if (!key) return;
             const saved = window.siteSettings.set(key, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
             overlay.querySelector('.site-settings-error').hidden = saved;
+            nameSwatches(overlay);
         });
         document.body.appendChild(overlay);
     }
@@ -134,6 +165,7 @@ window.showSiteSettings = function () {
         else if (control.type === 'radio') control.checked = control.value === value;
         else control.value = value;
     });
+    nameSwatches(overlay);
     // Nothing typed in it: a click outside closes it.
     window.openDialog(overlay, { light: true });
     overlay.querySelector('[data-setting="look"]:checked').focus();
