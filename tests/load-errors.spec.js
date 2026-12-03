@@ -21,3 +21,22 @@ test('the sidebar says its menu is unavailable, in red, when the page list fails
   const { drawn, red } = await drawnRed(line);
   expect(drawn).toBe(red);
 });
+
+// The home page's three lists, in the site's words for a failed load.
+const HOME_LISTS = [
+  ['**/data/updates.json**', '#site-updates-dashboard', 'Could not load the site updates. Try refreshing.'],
+  ['**/data/faq.json**', '#faq-dynamic-container', 'Could not load the FAQ. Try refreshing.'],
+  ['**/collaborators_data.json**', '#credits-dynamic-list', 'Could not load the credits. Try refreshing.'],
+];
+
+test('each home page list whose file fails to load says so, and to try refreshing, in red', async ({ page }) => {
+  for (const [file] of HOME_LISTS) await page.route(file, route => route.abort());
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+
+  for (const [, box, words] of HOME_LISTS) {
+    const line = page.locator(`${box} .loading-msg`);
+    await expect(line).toHaveText(words, { timeout: 15000 });
+    const { drawn, red } = await drawnRed(line);
+    expect(drawn, `${box} is drawn in the error red`).toBe(red);
+  }
+});
