@@ -316,8 +316,14 @@ test('the popup stays while the pointer moves onto it, and goes once the pointer
   await card(withBanner).hover();
   await expect(popup(page)).toBeVisible();
   const box = await popup(page).boundingBox();
-  // Across the gap between the card and the popup, at a pointer's pace.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  const c = await card(withBanner).boundingBox();
+  // Into the gap between the card and the popup, a moment there, then onto the popup.
+  const gapY = box.y + box.height <= c.y ? (box.y + box.height + c.y) / 2 : (c.y + c.height + box.y) / 2;
+  await page.mouse.move(c.x + c.width / 2, gapY, { steps: 10 });
+  expect(await page.evaluate(({ x, y }) => !document.elementFromPoint(x, y)?.closest('.roster-card, #roster-banner'), { x: c.x + c.width / 2, y: gapY }),
+    'the pointer is between the two, or this test proves nothing').toBe(true);
+  await page.waitForTimeout(100);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
   await page.waitForTimeout(600);
   await expect(popup(page), 'still there with the pointer on it').toBeVisible();
   await page.mouse.move(5, 5, { steps: 4 });
@@ -326,13 +332,15 @@ test('the popup stays while the pointer moves onto it, and goes once the pointer
 
 test('Escape puts the popup away, and it stays away until the pointer leaves the card', async ({ page }) => {
   const { withBanner, card } = await openRoster(page);
-  await card(withBanner).hover();
+  // In the card's corner, off its name, so the move onto the name below is a pointer
+  // event on the card.
+  await card(withBanner).hover({ position: { x: 3, y: 3 } });
   await expect(popup(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(popup(page)).toBeHidden();
-  // A small move on the same card brings nothing back.
-  const c = await card(withBanner).boundingBox();
-  await page.mouse.move(c.x + c.width / 2 + 4, c.y + c.height / 2 + 4, { steps: 3 });
+  // A move on the same card, onto its name, brings nothing back.
+  const name = await card(withBanner).locator('.roster-card-text').boundingBox();
+  await page.mouse.move(name.x + name.width / 2, name.y + name.height / 2, { steps: 5 });
   await page.waitForTimeout(500);
   await expect(popup(page)).toBeHidden();
   // Off the card and back: the popup comes as it always does.
