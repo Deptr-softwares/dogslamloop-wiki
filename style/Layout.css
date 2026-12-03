@@ -769,7 +769,6 @@ html:not(.look-classic) {
 .btn-nav.toc-link-minor {
     padding-left: 1.5rem;
     font-size: 0.7rem;
-    opacity: 0.7;
 }
 .btn-nav.toc-link-major {
     color: var(--text-white);

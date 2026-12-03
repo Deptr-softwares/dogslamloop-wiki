@@ -27,6 +27,7 @@ async function measure(page, url) {
       <ul class="toc-list">
         <li><div class="toc-group-row"><a href="#" class="btn-nav toc-link-major-toggle" id="zzq-toggle"><span class="toc-link-text">Zzq Group</span></a></div></li>
         <li><a href="#" class="btn-nav toc-link-minor" id="zzq-minor">Zzq Sub</a></li>
+        <li><a href="#" class="btn-nav toc-link-minor active" id="zzq-minor-active">Zzq Current</a></li>
         <li><a href="#" class="btn-nav toc-link-major" id="zzq-major">Zzq Heading</a></li>
       </ul>`);
     // What the theme resolves to, so the test follows the palette.
@@ -46,6 +47,9 @@ async function measure(page, url) {
       toggle: css('zzq-toggle').color,
       togglePadRight: css('zzq-toggle').paddingRight,
       minor: css('zzq-minor').color,
+      minorOpacity: css('zzq-minor').opacity,
+      current: css('zzq-minor-active').color,
+      currentOpacity: css('zzq-minor-active').opacity,
       minorPadLeft: css('zzq-minor').paddingLeft,
       minorSize: css('zzq-minor').fontSize,
       majorPadLeft: css('zzq-major').paddingLeft,
@@ -74,5 +78,17 @@ for (const url of PAGES) {
     expect(parseFloat(m.minorPadLeft)).toBeGreaterThan(parseFloat(m.majorPadLeft));
     expect(parseFloat(m.minorSize)).toBeLessThan(parseFloat(m.majorSize));
     expect(parseFloat(m.togglePadRight)).toBeGreaterThan(parseFloat(m.majorPadLeft));
+  });
+}
+
+// C-5b: in Default the sub-headings were drawn at 70% strength, so the one for the
+// section being read was faded too. They are drawn in the muted grey, and the current
+// one at full strength, like a heading.
+for (const url of PAGES) {
+  test(`a sub-heading is not faded, and the current one is drawn at full strength: ${url}`, async ({ page }) => {
+    const m = await measure(page, url);
+    expect(m.minorOpacity, 'a sub-heading').toBe('1');
+    expect(m.currentOpacity, 'the current sub-heading').toBe('1');
+    expect(m.current, 'the current sub-heading').toBe(m.white);
   });
 }
