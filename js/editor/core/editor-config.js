@@ -685,6 +685,18 @@
             list.querySelectorAll('[data-word-swatch]').forEach(s => s.setAttribute('aria-expanded', 'false'));
         }
 
+        // Escape puts the colours away and leaves Config open: stopped here, so the box
+        // never hears it.
+        panel.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || popup.classList.contains('hidden')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const row = list.querySelector(`[data-word-index="${popupIndex}"]`);
+            closePopup();
+            const swatch = row && row.querySelector('[data-word-swatch]');
+            if (swatch) swatch.focus();
+        });
+
         function renderRows() {
             closePopup();
             popup.remove();

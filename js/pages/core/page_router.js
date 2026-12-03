@@ -67,7 +67,7 @@ window.buildPageSkeleton = function (route, rootPath) {
 
              Left control opens the LEFT drawer, right control opens the RIGHT
              one, which is the only mapping a thumb can guess. -->
-        <button type="button" class="mobile-logo-link" id="mobile-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="master-sidebar">
+        <button type="button" class="mobile-logo-link" id="mobile-nav-toggle" aria-label="dogslamloop wiki: open navigation menu" aria-expanded="false" aria-controls="master-sidebar">
             <img src="${ROOT}medias/images/DogslamloopIcon.webp" class="mobile-logo-img" alt="">
             <span class="mobile-site-title">dogslamloop wiki</span>
         </button>

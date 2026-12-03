@@ -15,9 +15,9 @@
 //   so it is measured again here by its fill against the ground axe found,
 //   and kept as a finding only if the fill fails too.
 //
-// BASELINE is what axe found when the UI/UX pass (C-5) started. A new finding
-// fails, and so does a listed one that is gone, so the list stays true.
-// tests/accessibility.spec.js guards the v0.11 fixes.
+// Any other finding fails. The UI/UX pass (C-5) started from 400 findings of 105
+// kinds over these states and took them all out. tests/accessibility.spec.js guards
+// the v0.11 fixes.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const fs = require('fs');
@@ -48,54 +48,6 @@ const stateName = s => `${s.look} ${s.theme || 'dark'}${s.phone ? ' phone' : ''}
 // Block list is below the fold, where axe cannot see what is behind its text.
 const DESKTOP = { width: 1400, height: 900 };
 const PHONE = { width: 390, height: 844 };
-
-const BASELINE = {
-    '/index.html': {
-        'default dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-        'classic dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-    },
-    '/characters/Crow_charmer/index.html': {
-        'default dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-            'scrollable-region-focusable .wiki-table-wrapper',
-        ],
-        'classic dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-            'scrollable-region-focusable .wiki-table-wrapper',
-        ],
-    },
-    '/characters/index.html': {
-        'default dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-        'classic dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-    },
-    '/systems/tierlist/index.html': {
-        'default dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-        'classic dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-    },
-    '/privacy-policy.html': {
-        'default dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-        'classic dark phone': [
-            'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-    },
-};
-
-// Listed findings that hang on how fonts render, so they may be gone, by page.
-const MAY_BE_GONE = {};
 
 async function freeze(page) {
     const unfrozen = [];
@@ -169,7 +121,7 @@ const key = (rule, target) => `${rule} ${target.join(' ').replace(/:nth-child\(\
 for (const { url, ready } of PAGES) {
     for (const state of STATES) {
         const name = stateName(state);
-        test(`axe finds nothing new on ${url} (${name})`, async ({ page }) => {
+        test(`axe finds nothing on ${url} (${name})`, async ({ page }) => {
             await page.setViewportSize(state.phone ? PHONE : DESKTOP);
             await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s),
                 JSON.stringify({ look: state.look, theme: state.theme }));
@@ -187,10 +139,7 @@ for (const { url, ready } of PAGES) {
             const found = [...new Set(nodes.filter(n => !readable.has(n)).map(n => key(n.rule, n.target)))].sort();
 
             expect(unfrozen, 'a page read a data file the fixture does not freeze').toEqual([]);
-            const listed = [...((BASELINE[url] || {})[name] || [])].sort();
-            const mayBeGone = MAY_BE_GONE[url] || [];
-            expect({ new: found.filter(f => !listed.includes(f)), gone: listed.filter(f => !found.includes(f) && !mayBeGone.includes(f)) })
-                .toEqual({ new: [], gone: [] });
+            expect(found).toEqual([]);
         });
     }
 }

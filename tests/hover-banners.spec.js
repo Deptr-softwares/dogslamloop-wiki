@@ -309,6 +309,50 @@ test('a scroll never cancels a popup on its way, and one that is showing follows
   }).toEqual({ moved: 20, gap: Math.round(before.box.top - before.card.top) });
 });
 
+// WCAG 1.4.13, content on hover or focus (C-5a): the popup stays while the pointer is
+// on it, and Escape puts it away without the pointer or the focus moving.
+test('the popup stays while the pointer moves onto it, and goes once the pointer leaves both', async ({ page }) => {
+  const { withBanner, card } = await openRoster(page);
+  await card(withBanner).hover();
+  await expect(popup(page)).toBeVisible();
+  const box = await popup(page).boundingBox();
+  // Across the gap between the card and the popup, at a pointer's pace.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  await page.waitForTimeout(600);
+  await expect(popup(page), 'still there with the pointer on it').toBeVisible();
+  await page.mouse.move(5, 5, { steps: 4 });
+  await expect(popup(page)).toBeHidden();
+});
+
+test('Escape puts the popup away, and it stays away until the pointer leaves the card', async ({ page }) => {
+  const { withBanner, card } = await openRoster(page);
+  await card(withBanner).hover();
+  await expect(popup(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup(page)).toBeHidden();
+  // A small move on the same card brings nothing back.
+  const c = await card(withBanner).boundingBox();
+  await page.mouse.move(c.x + c.width / 2 + 4, c.y + c.height / 2 + 4, { steps: 3 });
+  await page.waitForTimeout(500);
+  await expect(popup(page)).toBeHidden();
+  // Off the card and back: the popup comes as it always does.
+  await page.mouse.move(5, 5, { steps: 4 });
+  await card(withBanner).hover();
+  await expect(popup(page)).toBeVisible();
+});
+
+test('Escape puts away the popup a keyboard focus opened, and the focus stays on its card', async ({ page }) => {
+  const { withBanner, lineOnly, card } = await openRoster(page);
+  await card(lineOnly).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(card(withBanner)).toBeFocused();
+  await expect(popup(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup(page)).toBeHidden();
+  await expect(card(withBanner)).toBeFocused();
+  await expect(card(withBanner)).not.toHaveAttribute('aria-describedby', 'roster-banner');
+});
+
 test('a filter pressed from the keyboard under a popup puts it away', async ({ page }) => {
   // Tall enough that nothing scrolls: the roster stays where the pointer is.
   const { card } = await openRoster(page, { height: 1400 });

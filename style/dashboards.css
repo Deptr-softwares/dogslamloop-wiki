@@ -116,7 +116,7 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .system-directory-btn .btn-manga-text { font-size: 0.85rem; letter-spacing: 1px; }
 
 .filter-bar-inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-.filter-group { display: flex; align-items: center; gap: 0.5rem; }
+.filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .filter-group-right { margin-left: auto; }
 .filter-label { font-family: var(--font-label), sans-serif; font-size: 0.75rem; color: var(--accent-text); text-transform: uppercase; }
 

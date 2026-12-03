@@ -90,7 +90,8 @@ window.initMobileNav = function() {
     }
 
     const panels = [
-        { el: left, btn: navBtn, open: 'Open navigation menu', close: 'Close navigation menu' },
+        // The button shows the site's name, so its label starts with those words.
+        { el: left, btn: navBtn, open: 'dogslamloop wiki: open navigation menu', close: 'dogslamloop wiki: close navigation menu' },
         { el: right, btn: tocBtn, open: `Open ${drawerName}`, close: `Close ${drawerName}` },
     ].filter(p => p.el && p.btn);
 
