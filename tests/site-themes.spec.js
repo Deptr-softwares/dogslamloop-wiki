@@ -618,6 +618,41 @@ for (const theme of LIGHT) {
     });
 }
 
+// C-5a: a link with no colour of its own drew the browser's blue, made for a white
+// page (2:1 on Dark). It takes the accent's text shade, in both looks and every theme.
+test('a plain link in a page\'s text reads at 4.5:1 in both looks under every theme, in the accent and not the browser\'s blue', async ({ page }) => {
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow', ...LIGHT]) {
+            await boot(page, { look, theme });
+            const seen = await page.evaluate(() => {
+                const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const lum = colour => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    ctx.fillStyle = colour;
+                    ctx.fillRect(0, 0, 1, 1);
+                    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255;
+                        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                    });
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const link = document.querySelector('.strategy-paragraph a[href="terms.html"]');
+                const probe = document.createElement('i');
+                probe.style.cssText = 'color: var(--accent-text); transition: none';
+                link.parentElement.appendChild(probe);
+                const colour = getComputedStyle(link).color;
+                const ground = getComputedStyle(document.body).backgroundColor;
+                const [x, y] = [lum(colour), lum(ground)].sort((p, q) => q - p);
+                return { colour, accent: getComputedStyle(probe).color, ratio: (x + 0.05) / (y + 0.05) };
+            });
+            const where = `${look}, ${theme || 'Dark'}`;
+            expect(seen.colour, `${where}: the accent's text shade`).toBe(seen.accent);
+            expect(seen.ratio, `${where}: ${seen.colour} reads`).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+});
+
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {
     const kofi = () => page.evaluate(() => {
         document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });

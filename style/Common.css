@@ -259,6 +259,11 @@ body {
     }
 }
 
+/* A link with no colour of its own, visited or not, in the accent's text shade: the
+   browser's blue and purple are made for a white page. Weighs nothing, so any rule
+   that colours a link wins. */
+:where(a:any-link) { color: var(--accent-text); }
+
 .wiki-link {
     color: var(--accent-text);
     text-decoration: underline;

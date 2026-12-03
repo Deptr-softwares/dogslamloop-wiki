@@ -399,16 +399,12 @@ const BASELINE = {
         'classic dark': [
             'color-contrast .site-footer-note',
             'color-contrast .site-subtitle',
-            'color-contrast .strategy-paragraph > a',
-            'color-contrast a',
             'target-size #mobile-toc-drawer > .btn-nav',
             'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
             'target-size a',
         ],
         'classic shadow': [
             'color-contrast .site-footer-note',
-            'color-contrast .strategy-paragraph > a',
-            'color-contrast a',
             'target-size #mobile-toc-drawer > .btn-nav',
             'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
             'target-size a',
@@ -437,8 +433,6 @@ const BASELINE = {
         ],
         'classic dark phone': [
             'color-contrast .site-footer-note',
-            'color-contrast .strategy-paragraph > a',
-            'color-contrast a',
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
     },
