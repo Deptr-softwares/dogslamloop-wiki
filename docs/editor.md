@@ -48,6 +48,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #326.** In Config, Escape closes a word's colour picker and leaves Config open: the picker stops the key, and a second Escape is Config's own. Claude's call.
 - **2026-11-19, v1.2, #283.** A base-only character can have states too (other forms, like an install), and + STATE asks whether to start empty or as a copy of the base kit: an ultimate replaces the whole kit, so it starts empty, and an install is mostly the kit buffed.
 - **2026-11-18, v1.2, #280.** VIEW DIFF compares side by side, from the owner's Overseer card ("There is no way to compare historical page versions from the current version in the editor") and their pick from the mockups (2026-11-18): a "Compare with" picker, the live page or a past approved version on the left, the page in the editor on the right. The old list is CHANGE LIST. The Workspace folds away meanwhile, since the halves were "way too compressed" (owner, 2026-11-18), and a WORKSPACE button brings it back.
 - **2026-11-02, v1.2, #268.** The Workspace footer is moved only when it needs to move, and one sent back and forth three times in two seconds stays unpinned for that section: it jittered many times a second (reported from macOS).
