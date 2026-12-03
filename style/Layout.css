@@ -185,7 +185,10 @@
    settings button goes under it. */
 .dock-auth-row { display: flex; gap: 0.5rem; align-items: stretch; }
 .dock-auth-row .dock-action-btn { flex: 1 1 0; width: auto; min-width: 0; }
-.dock-settings-btn { flex: 0 0 auto; padding-left: 0.6rem; padding-right: 0.6rem; }
+/* Its word under its icon, like the phone's bottom bar; the collapsed sidebar hides
+   the word with every .btn-manga-text. */
+.dock-settings-btn { flex: 0 0 auto; flex-direction: column; gap: 0.2rem; padding-left: 0.6rem; padding-right: 0.6rem; }
+.dock-settings-text { font-size: 0.55rem; line-height: 1; text-transform: uppercase; }
 .global-sidebar-left.collapsed .dock-auth-row { flex-direction: column; }
 
 .dock-btn-inbox { position: relative; }

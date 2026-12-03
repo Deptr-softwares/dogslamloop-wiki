@@ -49,6 +49,28 @@ test('the settings button shares the account button\'s row, so the account butto
   expect(dock.bottom).toBeGreaterThanOrEqual(auth.bottom);
 });
 
+test('the settings button says SETTINGS under its icon, which is its name, with no hint to hover for', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  const btn = page.locator('#dock-btn-settings');
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveId('dock-btn-settings');
+  const word = btn.locator('.dock-settings-text');
+  await expect(word).toBeVisible();
+  await expect(word).toHaveCSS('text-transform', 'uppercase');
+  const [icon, text] = await Promise.all([btn.locator('.dock-action-icon').boundingBox(), word.boundingBox()]);
+  expect(text.y, 'the word sits under the icon').toBeGreaterThanOrEqual(icon.y + icon.height - 1);
+
+  // The word says what the hover hint said, so the hint is gone: focus shows none.
+  await btn.focus();
+  await page.waitForTimeout(700);
+  await expect(page.locator('#wiki-frame-tooltip')).toBeHidden();
+
+  // The collapsed sidebar keeps the icon and drops the word, as it does every label.
+  await page.locator('.sidebar-toggle-btn').first().click();
+  await expect(word).toBeHidden();
+  await expect(btn.locator('.dock-action-icon')).toBeVisible();
+});
+
 test('Turn off animations stops the hover lift and the transition, and stays off after a reload', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
