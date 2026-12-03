@@ -26,6 +26,10 @@
  * A border colour on a side whose border style is none in both trees is left out: no
  * border is drawn there to show it.
  *
+ * Colours are compared as drawn: each is read back from a canvas as 8-bit sRGB, since a
+ * relative colour keeps its own syntax when computed, and so does a colour that does
+ * not change through one.
+ *
  * @since v1.3
  * @touches git (the base commit's files), the working tree, every request off localhost
  *   (fetched once, replayed)
@@ -190,13 +194,29 @@ const SNAPSHOT = (roots) => {
         v.removeAttribute('poster'); v.removeAttribute('data-lazy-src'); v.style.removeProperty('aspect-ratio');
         if (had) { v.removeAttribute('src'); v.querySelectorAll('source').forEach(s => s.remove()); v.load(); }
     });
+    // A colour as it is drawn, read back from a canvas: one colour written two ways
+    // (rgba() and a relative colour, which keeps its own syntax) reads the same.
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    const drawnColours = new Map();
+    const drawn = colour => {
+        if (!drawnColours.has(colour)) {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = '#000';
+            ctx.fillStyle = colour;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+            drawnColours.set(colour, a ? `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})` : 'transparent');
+        }
+        return drawnColours.get(colour);
+    };
+    const COLOUR = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\((?:[^()]|\([^()]*\))*\)/g;
     const read = (el, pseudo) => {
         const cs = getComputedStyle(el, pseudo);
         if (pseudo && (cs.content === 'none' || cs.content === 'normal')) return '';
         const names = [];
         for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) names.push(cs[i]);
         names.sort();
-        return names.map(n => `${n}:${cs.getPropertyValue(n).replace(/http:\/\/localhost:\d+/g, '')}`).join(';');
+        return names.map(n => `${n}:${cs.getPropertyValue(n).replace(/http:\/\/localhost:\d+/g, '').replace(COLOUR, drawn)}`).join(';');
     };
     const els = roots || [document.documentElement, document.body, ...document.body.querySelectorAll('*')];
     return els.map(el => ({
