@@ -11,7 +11,7 @@ paths:
 - A shared class (`.btn-sys`, `.btn-manga`, `.filter-toggle` and the like) is used on pages that do not reference each other. Before changing one, grep for every element that uses it and look at each.
 - Every `var(--x)` without a fallback reads a variable some stylesheet defines.
 - A colour the palette names (the top of `Common.css`) is read as its variable, never written out again.
-- A grey that is not a palette colour is written `var(--theme-<role>, <the grey>)`, so a Site Settings theme reaches it. Text in a status colour or the accent reads its text shade (`--red-text`, `--accent-text`), never the colour, so a light theme can darken it; a border or a fill reads the colour.
+- A grey that is not a palette colour is written `var(--theme-<role>, <the grey>)`, so a Site Settings theme reaches it. Text in a status colour or the accent reads its text shade (`--red-text`, `--accent-text`), never the colour, so a light theme can darken it and a dark ground can lighten a dark character's colour; a border or a fill reads the colour. A focus ring reads the text shade too: it has to stand out from the ground (WCAG 1.4.11, 3:1).
 - A state the snapshot cannot draw signed out (a signed-in dock, a pressed button) is in its specimen, or it goes unchecked.
 - A comment closes exactly once. After an early `*/` the rest of the note reads as one broken declaration, and the browser drops the next real declaration with it, without a warning.
 - A stylesheet's tag carries the same `?v=` stamp as the scripts (`scripts/asset-version.js`).

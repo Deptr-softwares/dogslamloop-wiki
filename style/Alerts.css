@@ -32,7 +32,9 @@
     margin: 0 0 0.25rem;
     font-family: var(--font-label), sans-serif;
     font-size: 0.9rem;
-    color: var(--banner-color);
+    /* The bar's colour as text: never darker than the floor (Common.css), and darker
+       on a light theme. */
+    color: oklch(from var(--banner-color) max(l, var(--text-shade-floor)) c h);
 }
 .site-banner-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--text-primary); }
 /* The editor's and the Overseer's narrow columns. */
@@ -45,7 +47,7 @@
 .banner-red { --banner-color: hsl(3, 93%, 63%); }
 .banner-magenta { --banner-color: hsl(295, 89.76%, 50.2%); }
 .banner-cyan { --banner-color: hsl(180, 100%, 40%); }
-.banner-grey { --banner-color: hsl(215, 8%, 47%); }
+.banner-grey { --banner-color: var(--grey-88); }
 .banner-green { --banner-color: var(--green); }
 
 /* Inline callouts */

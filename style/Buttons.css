@@ -111,9 +111,12 @@ html.reduce-motion .btn-sys { transition: none; }
     display: flex; justify-content: center; align-items: center; 
     flex-shrink: 0; width: 1.2rem; height: 1.2rem; 
 }
-/* Navigation buttons */
+/* Navigation buttons: at least 24px tall, the size WCAG 2.2 asks of a target, with
+   the words in the middle. */
 .btn-nav {
     display: flex;
+    align-items: center;
+    min-height: 24px;
     width: 100%;
     text-align: left;
     justify-content: flex-start;
@@ -146,12 +149,14 @@ html.reduce-motion .btn-sys { transition: none; }
 
 /* The tab strip inside a page: folder tabs, the picked one in the strip's accent.
    Not the page tabs (.btn-manga-slanted) or the mode chips (.character-mode-chip).
-   Since v1.3. Touches: --sub-tab-accent. Watch: the picked tab is .is-active; a
-   remove button sits in .sub-tab-item, and a button that is not a tab is
+   Since v1.3. Touches: --sub-tab-accent (the picked tab's edge) and --sub-tab-text
+   (its words: the same colour's text shade). Watch: the picked tab is .is-active;
+   a remove button sits in .sub-tab-item, and a button that is not a tab is
    .sub-tabs-action beside a .sub-tabs-list, since a [role="tablist"] holds tabs
    only. */
 .sub-tabs {
     --sub-tab-accent: var(--accent-blue);
+    --sub-tab-text: var(--accent-text);
     display: flex; flex-wrap: wrap; gap: 0.35rem;
     margin-bottom: 0.75rem;
 }
@@ -292,7 +297,7 @@ html:not(.look-classic) {
     letter-spacing: 0.06em;
 }
 .sub-tab.is-active {
-    color: var(--sub-tab-accent);
+    color: var(--sub-tab-text);
     border-color: var(--sub-tab-accent);
 }
 }

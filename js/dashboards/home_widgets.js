@@ -142,7 +142,7 @@ async function loadFAQ(containerId) {
             // Escaped before the @mention pass: site_faq is database text, and
             // the only markup an answer gets is the mention's own span.
             item.paragraphs.forEach(text => {
-                const formattedText = window.escapeHtml(text).replace(/(@[a-zA-Z0-9_\.]+)/g, '<span style="color: #a855f7; font-family: var(--text-mono); font-weight: bold;">$1</span>');
+                const formattedText = window.escapeHtml(text).replace(/(@[a-zA-Z0-9_\.]+)/g, '<span style="color: var(--purple-text); font-family: var(--text-mono); font-weight: bold;">$1</span>');
                 paragraphsHTML += `<p class="strategy-paragraph" style="margin-bottom: 0.5rem;">${formattedText}</p>`;
             });
 

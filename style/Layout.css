@@ -139,7 +139,7 @@
    .sidebar-nav-title is a <div> elsewhere. */
 .sidebar-nav-title.sidebar-group-header {
     cursor: pointer; display: flex; justify-content: space-between;
-    align-items: center;
+    align-items: center; min-height: 24px;
     width: 100%;
     background: none;
     text-align: left;
@@ -157,7 +157,8 @@
 .toc-link-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .toc-group-row { display: flex; position: relative; }
 .toc-toggle-btn {
-    position: absolute; right: 0; top: 0; bottom: 1px; background: none; border: none;
+    position: absolute; right: 0; top: 0; bottom: 1px; min-width: 24px; min-height: 24px;
+    background: none; border: none;
     color: var(--text-muted); padding: 0 0.5rem; cursor: pointer; font-size: 0.5rem;
     z-index: 2; transition: color 0.2s;
 }
@@ -257,7 +258,7 @@
 }
 
 .character-mode-chip:focus-visible {
-    outline: 2px solid var(--accent-blue);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
 }
 @media (max-width: 600px) {
@@ -283,7 +284,7 @@
 /* Kept here, not in Blocks.css: they lose their ties to .wiki-block-list's margin
    and the focus ring further down. */
 .profile-trivia { margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.5; }
-.profile-trivia-term:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.profile-trivia-term:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 /* The tab footers stay here, not in Blocks.css: the .space-y-* spacing further
    down wins a footer's top margin. */
 /* border-box, so the full-width tab footer below stays inside its column; the site
@@ -308,9 +309,6 @@
 .site-footer-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; max-width: 1000px; margin: 0 auto; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
 .site-footer-link { color: var(--accent-text); text-decoration: underline; }
 .site-footer-link:hover { color: var(--text-white); }
-/* Wraps to its own line on narrow screens rather than hiding: the disclaimer stays
-   visible everywhere. */
-.site-footer-note { opacity: 0.7; }
 
 /* General Typography & Utility */
 .loading-msg { color: var(--text-muted); font-style: italic; margin: 0; }
@@ -380,7 +378,7 @@ a:focus-visible,
 button:focus-visible,
 [tabindex]:focus-visible,
 summary:focus-visible {
-    outline: 3px solid var(--accent-blue);
+    outline: 3px solid var(--accent-text);
     outline-offset: 2px;
 }
 

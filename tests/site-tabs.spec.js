@@ -62,7 +62,7 @@ function lookOf(strip) {
       picked: picked && look(picked), other: other && look(other),
       line: `${s.borderBottomWidth} ${s.borderBottomStyle} ${s.borderBottomColor}`,
       want: {
-        accent: resolve('var(--sub-tab-accent)'), muted: resolve('var(--text-muted)'),
+        accent: resolve('var(--sub-tab-accent)'), text: resolve('var(--sub-tab-text)'), muted: resolve('var(--text-muted)'),
         edge: resolve('var(--border-color)'),
         line: `2px solid ${resolve('var(--border-color)')}`, groundColour: resolve('var(--bg-main)'),
       },
@@ -74,7 +74,7 @@ function expectFolderTabs(look, name) {
   expect(look.picked, `${name}: a picked tab`).toBeTruthy();
   expect(look.other, `${name}: another tab`).toBeTruthy();
   expect(look.line, `${name}: the strip's line`).toBe(look.want.line);
-  expect(look.picked.color, `${name}: the picked tab in the accent`).toBe(look.want.accent);
+  expect(look.picked.color, `${name}: the picked tab's words in the accent's text shade`).toBe(look.want.text);
   expect(look.picked.edge, `${name}: and edged in it`).toBe(look.want.accent);
   expect(look.picked.under, `${name}: open to its panel`).toBe('none');
   expect(look.picked.background, `${name}: on the page's ground`).toBe(look.want.groundColour);
@@ -99,7 +99,7 @@ test('the Sign In box\'s LOGIN and REGISTER are the site\'s tab strip, and a cli
   await page.locator('#auth-tab-register').click();
   await expect(page.locator('#auth-view-register')).toBeVisible();
   const after = await lookOf(strip);
-  expect(await page.locator('#auth-tab-register').evaluate(el => getComputedStyle(el).color)).toBe(after.want.accent);
+  expect(await page.locator('#auth-tab-register').evaluate(el => getComputedStyle(el).color)).toBe(after.want.text);
   expect(await page.locator('#auth-tab-login').evaluate(el => getComputedStyle(el).color)).toBe(after.want.muted);
   expect(errors).toEqual([]);
 });
@@ -128,7 +128,7 @@ test('the Overseer\'s queues are the site\'s tab strip, and a click moves the lo
   const reports = page.locator('[data-queue-tab="reports"]');
   await reports.click();
   const after = await lookOf(strip);
-  expect(await reports.evaluate(el => getComputedStyle(el).color)).toBe(after.want.accent);
+  expect(await reports.evaluate(el => getComputedStyle(el).color)).toBe(after.want.text);
   expect(await page.locator('[data-queue-tab="revisions"]').evaluate(el => getComputedStyle(el).color)).toBe(after.want.muted);
 });
 
@@ -145,7 +145,7 @@ test('the editor\'s sub-tabs are the site\'s tab strip, and a click moves the lo
 
   await page.locator('#overview-nav-playstyle').click();
   const after = await lookOf(strip);
-  expect(await page.locator('#overview-nav-playstyle').evaluate(el => getComputedStyle(el).color)).toBe(after.want.accent);
+  expect(await page.locator('#overview-nav-playstyle').evaluate(el => getComputedStyle(el).color)).toBe(after.want.text);
   expect(await page.locator('#overview-nav-overview').evaluate(el => getComputedStyle(el).color)).toBe(after.want.muted);
   expect(errors).toEqual([]);
 });

@@ -70,8 +70,10 @@ test('the open section\'s tab is purple, like its + ADD SECTION, and keeps the r
   await expect(sectionBtn).toBeVisible();
   expect(await sectionBtn.evaluate(el => el.hasAttribute('style'))).toBe(false);
   await expect(sectionBtn).toHaveClass(/\bis-active\b/);
-  expect(await sectionBtn.evaluate(el => getComputedStyle(el).color)).toBe('rgb(168, 85, 247)'); // #a855f7
-  expect(await sectionBtn.evaluate(el => getComputedStyle(el).borderTopColor)).toBe('rgb(168, 85, 247)');
+  // Its words in purple's text shade, resolved by the browser; its edge in the purple itself.
+  const purpleText = await sectionBtn.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--purple-text)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+  expect(await sectionBtn.evaluate(el => getComputedStyle(el).color)).toBe(purpleText);
+  expect(await sectionBtn.evaluate(el => getComputedStyle(el).borderTopColor)).toBe('rgb(168, 85, 247)'); // #a855f7
   expect(await sectionBtn.evaluate(el => getComputedStyle(el).paddingRight)).toBe('25.6px'); // .sub-tab-removable's room
 });
 

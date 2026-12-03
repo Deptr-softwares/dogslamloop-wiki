@@ -211,12 +211,12 @@
 .update-changes-heading + .update-changes-list { margin-top: 0.4rem !important; }
 
 /* Hover banners over a roster card: the character's banner, name and Overview line,
-   edged in their colour. Fixed and placed by the script; pointer-events off, so the
-   card keeps the hover. */
+   edged in their colour. Fixed and placed by the script, which keeps one open while
+   the pointer is on it. */
 .roster-banner {
     position: fixed; z-index: 60; width: min(360px, calc(100vw - 32px));
     background: var(--bg-secondary); border: 2px solid var(--banner-color, var(--border-color));
-    box-shadow: 4px 4px 0 var(--manga-shadow); pointer-events: none;
+    box-shadow: 4px 4px 0 var(--manga-shadow);
 }
 .roster-banner-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .roster-banner-band { height: 6px; background: var(--banner-color, var(--border-color)); }

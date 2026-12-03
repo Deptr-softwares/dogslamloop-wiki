@@ -389,6 +389,87 @@ for (const theme of LIGHT) {
     });
 }
 
+// C-5a: the same on the dark themes. Text in the character's colour takes a lighter
+// shade of it where the colour is too dark to read (the owner's pick, "Lighter shade for
+// text"), so it reads at 4.5:1 on the dark tone whatever the hue, and a focus ring drawn
+// in it at 3:1 (WCAG 1.4.11). A dark character's name and headings keep the colour
+// itself, with their white outline (the test after this one).
+for (const theme of ['', 'shadow']) {
+    test(`on ${theme || 'Dark'}, text and focus rings in a character's colour read on its page's dark tone, whatever the character's hue`, async ({ page }) => {
+        await page.route('**/rest/v1/**', r => r.abort());
+        await boot(page, { theme }, TEMPLATE);
+        // A keyboard focus, so the focus ring is the one a keyboard reader sees.
+        await page.locator('a[href]').first().focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            const probe = document.createElement('i');
+            probe.style.transition = 'none';
+            document.body.appendChild(probe);
+            const role = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+            const focused = document.activeElement;
+            if (!focused || focused === document.body || !focused.matches(':focus-visible')) return ['no keyboard focus to read a ring from'];
+            const link = document.createElement('a');
+            link.href = '#';
+            link.className = 'wiki-link';
+            link.textContent = 'a link';
+            document.querySelector('.main-content-area').appendChild(link);
+            const sec = document.createElement('div');
+            sec.className = 'wiki-section';
+            sec.innerHTML = '<h2 class="section-title">Moves</h2>';
+            document.querySelector('.main-content-area').appendChild(sec);
+            const title = document.querySelector('.character-title');
+            const name = document.querySelector('.character-title').textContent.trim();
+            const colours = [];
+            for (let h = 0; h < 360; h += 3) for (const l of [20, 35, 45, 50, 60]) colours.push(`hsl(${h}, 100%, ${l}%)`);
+            for (const l of [10, 20, 35, 49, 50, 60]) colours.push(`hsl(0, 0%, ${l}%)`);
+            const found = [];
+            for (const colour of colours) {
+                window.CHARACTER_COLORS[name] = colour;
+                window.applyCharacterTheme();
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const ring = getComputedStyle(focused);
+                // A dark character's heading and name: the colour itself, with their outline.
+                if (document.documentElement.classList.contains('page-character-dark')) {
+                    probe.style.color = colour;
+                    const own = getComputedStyle(probe).color;
+                    for (const [what, el] of [['heading', sec.firstChild], ['name', title]]) {
+                        if (getComputedStyle(el).color !== own) found.push(`${colour}: the ${what} is ${getComputedStyle(el).color}, not the colour itself ${own}`);
+                    }
+                }
+                const texts = { accent: role('--accent-text'), link: getComputedStyle(link).color };
+                for (const ground of ['--bg-main', '--bg-secondary']) {
+                    const g = role(ground);
+                    for (const [what, c] of Object.entries(texts)) {
+                        const r = ratio(c, g);
+                        if (r < 4.5) found.push(`${colour}: ${what} ${c} on ${ground} ${g} is ${r.toFixed(2)}:1`);
+                    }
+                    const r = ratio(ring.outlineColor, g);
+                    if (ring.outlineStyle === 'none' || r < 3) found.push(`${colour}: focus ring ${ring.outlineStyle} ${ring.outlineColor} on ${ground} ${g} is ${r.toFixed(2)}:1`);
+                }
+            }
+            return found;
+        });
+        expect(failures.slice(0, 12), `${failures.length} below the line`).toEqual([]);
+    });
+}
+
 // A dark character (lightness under 50%) has its headings and name drawn in its own
 // colour with a white outline. Some of those colours are still bright to the eye, so on
 // a light theme they take the darker shade, as text in a character's colour does there
@@ -446,6 +527,242 @@ test('on a light theme, a character\'s name in text takes a darker shade of its 
     const [l, , h] = (lit.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/) || [0, 1, 0, 0]).slice(1).map(Number);
     expect(l, `light: darker (${lit})`).toBeLessThanOrEqual(0.5);
     expect(Math.abs(h - 95), 'still yellow').toBeLessThan(10);
+});
+
+// C-5a: words whose colour comes from a class or inline and not from a text shade: a
+// banner's title in each banner colour, a Character Navigation name in its neighbour's
+// colour, and a [color=] tag's words (through the real format engine). On a light
+// theme each reads at 4.5:1 where the site draws it: a banner on its own panel, the
+// names in a profile card, the words in a Block panel. Over every third hue for the
+// two that take any colour, on a page with no character tone, whose panels are the
+// theme's own.
+for (const theme of LIGHT) {
+    test(`on ${theme}, banner titles, Character Navigation names and [color=] words read at 4.5:1`, async ({ page }) => {
+        await page.route('**/rest/v1/**', r => r.abort());
+        await boot(page, { theme }, TEMPLATE);
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            // The colour behind an element as drawn: every background up to the first
+            // solid one, painted in order, so a translucent tint counts as it shows.
+            const alpha = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                return ctx.getImageData(0, 0, 1, 1).data[3];
+            };
+            const ground = el => {
+                const layers = [];
+                for (let n = el; n; n = n.parentElement) {
+                    const bg = getComputedStyle(n).backgroundColor;
+                    const a = alpha(bg);
+                    if (a > 0) layers.push(bg);
+                    if (a === 255) break;
+                }
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, 1, 1);
+                for (const bg of layers.reverse()) { ctx.fillStyle = bg; ctx.fillRect(0, 0, 1, 1); }
+                const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                return `rgb(${r}, ${g}, ${b})`;
+            };
+            const host = document.querySelector('.main-content-area');
+            const found = [];
+            const check = (what, el) => {
+                if (getComputedStyle(el).color === getComputedStyle(el.closest('p, nav, .site-banner')).color) found.push(`${what}: drawn in the text colour around it`);
+                const r = ratio(getComputedStyle(el).color, ground(el));
+                if (r < 4.5) found.push(`${what}: ${getComputedStyle(el).color} on ${ground(el)} is ${r.toFixed(2)}:1`);
+            };
+            for (const tone of ['yellow', 'orange', 'red', 'magenta', 'cyan', 'grey', 'green']) {
+                const banner = document.createElement('div');
+                banner.className = `site-banner banner-${tone}`;
+                banner.innerHTML = '<div class="site-banner-body"><strong class="site-banner-title">Work In Progress</strong></div>';
+                host.appendChild(banner);
+                check(`${tone} banner title`, banner.querySelector('.site-banner-title'));
+            }
+            const colours = [];
+            for (let h = 0; h < 360; h += 3) for (const l of [45, 50, 75]) colours.push(`hsl(${h}, 100%, ${l}%)`);
+            const card = document.createElement('div');
+            card.className = 'wiki-section profile-card';
+            card.innerHTML = `<nav class="profile-pager"><div class="profile-pager-tiles">${colours.map(c => `<a class="profile-pager-link" href="#" style="--pager-color: ${c};"><span class="profile-pager-name">Zelvaar</span></a>`).join('')}</div></nav>`;
+            host.appendChild(card);
+            card.querySelectorAll('.profile-pager-name').forEach((el, i) => check(`${colours[i]} Character Navigation name`, el));
+            const panel = document.createElement('div');
+            panel.className = 'wiki-section';
+            const p = document.createElement('p');
+            p.className = 'wiki-text';
+            p.textContent = colours.map(c => `[color=${c}]words[/color]`).join(' ');
+            panel.appendChild(p);
+            host.appendChild(panel);
+            window.applyInternalStyling();
+            const tagged = p.querySelectorAll('.sc-color');
+            if (tagged.length !== colours.length) found.push(`${tagged.length} [color=] spans drawn of ${colours.length}`);
+            tagged.forEach((el, i) => check(`${colours[i]} [color=] words`, el));
+            return found;
+        });
+        expect(failures.slice(0, 12), `${failures.length} below 4.5:1`).toEqual([]);
+    });
+}
+
+// C-5a: on a dark theme, in both looks, a banner's title in each banner colour reads at
+// 4.5:1 on its panel. The magenta one (Unverified Data) read 4.2:1 on Classic's.
+test('on Dark and Shadow, in both looks, every banner colour\'s title reads at 4.5:1', async ({ page }) => {
+    const failures = [];
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow']) {
+            await boot(page, { look, theme });
+            const found = await page.evaluate(() => {
+                const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+                const lum = colour => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    ctx.fillStyle = colour;
+                    ctx.fillRect(0, 0, 1, 1);
+                    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255;
+                        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                    }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+                };
+                const out = [];
+                for (const tone of ['yellow', 'orange', 'red', 'magenta', 'cyan', 'grey', 'green']) {
+                    const banner = window.siteBanner({ tone, title: 'Unverified Data', text: 'A line.' });
+                    document.querySelector('.main-content-area').appendChild(banner);
+                    const title = getComputedStyle(banner.querySelector('.site-banner-title')).color;
+                    const ground = getComputedStyle(banner).backgroundColor;
+                    const [x, y] = [lum(title), lum(ground)].sort((p, q) => q - p);
+                    const r = (x + 0.05) / (y + 0.05);
+                    if (r < 4.5) out.push(`${tone}: ${title} on ${ground} is ${r.toFixed(2)}:1`);
+                }
+                return out;
+            });
+            failures.push(...found.map(f => `${look}, ${theme || 'Dark'}: ${f}`));
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
+// C-5a: a link with no colour of its own drew the browser's blue, made for a white
+// page (2:1 on Dark). It takes the accent's text shade, in both looks and every theme.
+test('a plain link in a page\'s text reads at 4.5:1 in both looks under every theme, in the accent and not the browser\'s blue', async ({ page }) => {
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow', ...LIGHT]) {
+            await boot(page, { look, theme });
+            const seen = await page.evaluate(() => {
+                const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const lum = colour => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    ctx.fillStyle = colour;
+                    ctx.fillRect(0, 0, 1, 1);
+                    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255;
+                        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                    });
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const link = document.querySelector('.strategy-paragraph a[href="terms.html"]');
+                const probe = document.createElement('i');
+                probe.style.cssText = 'color: var(--accent-text); transition: none';
+                link.parentElement.appendChild(probe);
+                const colour = getComputedStyle(link).color;
+                const ground = getComputedStyle(document.body).backgroundColor;
+                const [x, y] = [lum(colour), lum(ground)].sort((p, q) => q - p);
+                return { colour, accent: getComputedStyle(probe).color, ratio: (x + 0.05) / (y + 0.05) };
+            });
+            const where = `${look}, ${theme || 'Dark'}`;
+            expect(seen.colour, `${where}: the accent's text shade`).toBe(seen.accent);
+            expect(seen.ratio, `${where}: ${seen.colour} reads`).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+});
+
+// C-5a: the status colours' words on their own tinted buttons, muted text and the footer
+// note read at 4.5:1 in both looks under every theme. Red and purple read 3.8 and 3.6:1 on
+// Classic's tinted buttons on Dark, Brown Paper's green 4.3:1 on its own, Brown Paper's
+// muted text 3.9 to 4.4:1, the footer note was muted text at 70% (2.5 to 4.4:1), and the
+// grey Dark used for labels and the subtitle 3.5:1.
+test('status words on their buttons, muted text and the footer note read at 4.5:1 in both looks under every theme', async ({ page }) => {
+    const failures = [];
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow', ...LIGHT]) {
+            await boot(page, { look, theme });
+            const found = await page.evaluate(() => {
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const paint = colours => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    for (const c of colours) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); }
+                    return [...ctx.getImageData(0, 0, 1, 1).data];
+                };
+                const lum = colour => paint([colour]).slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+                const ratio = (a, b) => {
+                    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                    return (x + 0.05) / (y + 0.05);
+                };
+                // Every background up to the first solid one, painted in order.
+                const ground = el => {
+                    const layers = [];
+                    for (let n = el; n; n = n.parentElement) {
+                        const bg = getComputedStyle(n).backgroundColor;
+                        const a = paint([bg])[3];
+                        if (a > 0) layers.push(bg);
+                        if (a === 255) break;
+                    }
+                    const [r, g, b] = paint(['#fff', ...layers.reverse()]);
+                    return `rgb(${r}, ${g}, ${b})`;
+                };
+                const out = [];
+                const check = (what, el) => {
+                    const cs = getComputedStyle(el);
+                    if (cs.opacity !== '1') out.push(`${what}: drawn at opacity ${cs.opacity}`);
+                    const r = ratio(cs.color, ground(el));
+                    if (r < 4.5) out.push(`${what}: ${cs.color} on ${ground(el)} is ${r.toFixed(2)}:1`);
+                };
+                const host = document.querySelector('.main-content-area');
+                const panel = document.createElement('div');
+                panel.className = 'wiki-section';
+                host.appendChild(panel);
+                for (const where of [host, panel]) {
+                    const label = where === panel ? 'on a panel' : 'on the page';
+                    for (const tone of ['regular', 'blue', 'green', 'red', 'yellow', 'purple']) {
+                        const b = document.createElement('button');
+                        b.className = `btn-sys btn-sys-${tone}`;
+                        b.textContent = 'Clear all';
+                        where.appendChild(b);
+                        check(`${tone} button ${label}`, b);
+                    }
+                    for (const role of ['--text-muted', '--grey-88']) {
+                        const i = document.createElement('i');
+                        i.style.cssText = `color: var(${role}); transition: none`;
+                        i.textContent = 'muted';
+                        where.appendChild(i);
+                        check(`${role} ${label}`, i);
+                    }
+                }
+                check('the footer note', document.querySelector('.site-footer-note'));
+                return out;
+            });
+            failures.push(...found.map(f => `${look}, ${theme || 'Dark'}: ${f}`));
+        }
+    }
+    expect(failures).toEqual([]);
 });
 
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {

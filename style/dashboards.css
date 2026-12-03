@@ -116,7 +116,7 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .system-directory-btn .btn-manga-text { font-size: 0.85rem; letter-spacing: 1px; }
 
 .filter-bar-inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-.filter-group { display: flex; align-items: center; gap: 0.5rem; }
+.filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .filter-group-right { margin-left: auto; }
 .filter-label { font-family: var(--font-label), sans-serif; font-size: 0.75rem; color: var(--accent-text); text-transform: uppercase; }
 
@@ -134,10 +134,10 @@ a.reading-step-title:hover { color: var(--accent-text); }
 /* Game Info Widget */
 .game-info-logo-box { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.5rem; }
 .game-info-title { font-family: var(--font-title), sans-serif; font-size: 1.125rem; color: var(--text-white); letter-spacing: 0.15em; text-align: center; line-height: 1.2; margin: 0; }
-.game-info-label { display: block; color: var(--theme-text-muted, hsl(215, 8%, 47%)); font-weight: bold; margin-bottom: 0.25rem; }
+.game-info-label { display: block; color: var(--grey-88); font-weight: bold; margin-bottom: 0.25rem; }
 .game-info-subtext { color: var(--theme-text-muted, hsl(212, 9%, 58%)); font-size: 0.75rem; display: block; }
 .game-info-footer { padding-top: 1rem; border-top: 1px solid var(--border-color); margin-top: 1rem; }
-.game-info-link { display: block; color: hsl(213, 94%, 68%); text-decoration: none; margin-bottom: 0.5rem; }
+.game-info-link { display: block; color: var(--theme-blue-text, hsl(213, 94%, 68%)); text-decoration: none; margin-bottom: 0.5rem; }
 
 /* FAQ Sections */
 .faq-summary { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-label), sans-serif; color: var(--accent-text); cursor: pointer; list-style: none; text-shadow: 1px 1px 0px var(--black); }
@@ -281,7 +281,7 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .matchup-grid-link:hover { outline: 2px solid var(--text-white); outline-offset: -2px; }
 /* Keyboard users get the same affordance the mouse gets - these cells are
    links with no text, so the focus ring is the only thing announcing them. */
-.matchup-grid-link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.matchup-grid-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 
 .matchup-legend {
     display: flex; flex-wrap: wrap; gap: 0.75rem;

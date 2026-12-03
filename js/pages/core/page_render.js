@@ -514,7 +514,7 @@ function renderBlocksHTML(blocks, contextClass = '', anchor = null) {
             tableContent += '</table>';
 
             contentHTML += `
-                <div class="wiki-table-wrapper">
+                <div class="wiki-table-wrapper" role="region" aria-label="Table" tabindex="0">
                     ${tableContent}
                 </div>
             `;

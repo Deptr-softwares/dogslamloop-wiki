@@ -1,18 +1,23 @@
 // Accessibility on one page of each kind, checked with axe (WCAG 2.0 to 2.2,
-// levels A and AA), in the Default look at desktop size.
+// levels A and AA): in both looks and every theme at desktop size, and in both
+// looks on Dark at phone size.
 //
 // Everything these pages read is frozen, so only a code change can change
 // what axe finds: Supabase answers from here (Crow Charmer's page data from
 // tests/fixtures, empty lists for the rest, no media), every local .json a
 // page reads comes from tests/fixtures/axe-site.json, and site_lookups.js arrives with
-// its character colours swapped for the copy in that file. Text in a
-// character's own colour (.sc-auto) is left out: those colours are the
-// owner's content.
+// its character colours swapped for the copy in that file.
 //
-// BASELINE is what axe found when this check arrived that changes how the
-// site looks, left for the UI/UX pass (C-5): low contrast and small touch
-// targets. A new finding fails, and so does a listed one that is gone, so the
-// list stays true. tests/accessibility.spec.js guards the v0.11 fixes.
+// Two kinds of finding are not axe's to judge:
+// - text in a character's own colour in content (.sc-auto): those colours are
+//   the owner's content;
+// - stroked text (-webkit-text-stroke): axe scores it by its outline colour,
+//   so it is measured again here by its fill against the ground axe found,
+//   and kept as a finding only if the fill fails too.
+//
+// Any other finding fails. The UI/UX pass (C-5) started from 400 findings of 105
+// kinds over these states and took them all out. tests/accessibility.spec.js guards
+// the v0.11 fixes.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const fs = require('fs');
@@ -32,53 +37,17 @@ const PAGES = [
     { url: '/edit.html?page=crow_charmer', ready: ['#editor-splitter'] },
 ];
 
-const BASELINE = {
-    '/index.html': [
-        'color-contrast .mb-2',
-        'color-contrast .site-footer-note',
-        'color-contrast div > .game-info-label',
-    ],
-    '/characters/Crow_charmer/index.html': [
-        'color-contrast .author-badge',
-        'color-contrast .combo-block > .combo-container > .is-1.combo-node.is-slotted',
-        'color-contrast .combo-block > .combo-container > .is-2.combo-node.is-slotted',
-        'color-contrast .combo-block > .combo-container > .is-3.combo-node.is-slotted',
-        'color-contrast .combo-block > .combo-container > .is-q.combo-node.is-slotted',
-        'color-contrast .combo-block > .combo-container > .is-r.combo-node.is-slotted',
-        'color-contrast .is-q.combo-node.is-slotted',
-        'color-contrast .is-r.combo-node.is-slotted',
-        'color-contrast .site-footer-link',
-        'color-contrast .site-footer-note',
-        'color-contrast a',
-        'color-contrast th',
-        'target-size a',
-        'target-size li > .toc-group-row > .toc-toggle-btn',
-        'target-size li > .toc-link-minor.btn-nav',
-    ],
-    '/characters/index.html': [
-        'color-contrast .site-footer-note',
-    ],
-    '/systems/tierlist/index.html': [
-        'color-contrast .site-footer-note',
-    ],
-    '/privacy-policy.html': [
-        'color-contrast .site-footer-note',
-    ],
-    '/edit.html?page=crow_charmer': [
-        'color-contrast #editor-subtitle',
-        'color-contrast #overview-nav-overview',
-        'color-contrast .editor-section-banner-text',
-        'target-size .daw-tab-insert-btn',
-        'target-size button',
-    ],
-};
-
-// Listed findings that hang on how fonts render, so they may be gone. The
-// ToC's collapse button measures 22.9px on Windows and passes on CI's Linux
-// runner.
-const MAY_BE_GONE = {
-    '/characters/Crow_charmer/index.html': ['target-size li > .toc-group-row > .toc-toggle-btn'],
-};
+// Theme '' is Dark, each look's own colours.
+const THEMES = ['', 'shadow', 'light', 'brown-paper', 'light-blue'];
+const STATES = ['default', 'classic'].flatMap(look => [
+    ...THEMES.map(theme => ({ look, theme, phone: false })),
+    { look, theme: '', phone: true },
+]);
+const stateName = s => `${s.look} ${s.theme || 'dark'}${s.phone ? ' phone' : ''}`;
+// The sizes the C-5 measurement used, as the snapshot does: at 1280 by 720 the editor's
+// Block list is below the fold, where axe cannot see what is behind its text.
+const DESKTOP = { width: 1400, height: 900 };
+const PHONE = { width: 390, height: 844 };
 
 async function freeze(page) {
     const unfrozen = [];
@@ -117,24 +86,60 @@ async function freeze(page) {
     return unfrozen;
 }
 
+// The contrast findings on stroked text whose fill reads at the ratio axe asked
+// for, by index. Colours are read through a canvas, which resolves any CSS colour
+// syntax to sRGB the way it is drawn.
+function strokedButReadable(page, nodes) {
+    return page.evaluate(nodes => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const lum = colour => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = colour;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                v /= 255;
+                return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        return nodes.flatMap(({ target, bg, need }, i) => {
+            const el = target.length === 1 && document.querySelector(target[0]);
+            if (!el || !bg || !need) return [];
+            const cs = getComputedStyle(el);
+            if (!(parseFloat(cs.webkitTextStrokeWidth) > 0)) return [];
+            const [x, y] = [lum(cs.webkitTextFillColor), lum(bg)].sort((p, q) => q - p);
+            return (x + 0.05) / (y + 0.05) >= parseFloat(need) ? [i] : [];
+        });
+    }, nodes);
+}
+
 // One entry per kind of element: a selector without its :nth-child() or
 // attribute parts, so one more row of the same kind is the same finding.
 const key = (rule, target) => `${rule} ${target.join(' ').replace(/:nth-child\(\d+\)/g, '').replace(/\[[^\]]*\]/g, '')}`;
 
 for (const { url, ready } of PAGES) {
-    test(`axe finds nothing new on ${url}`, async ({ page }) => {
-        const unfrozen = await freeze(page);
-        await page.goto(url, { waitUntil: 'networkidle' });
-        for (const selector of ready) await expect(page.locator(selector).first()).toBeAttached();
-        await page.evaluate(() => document.fonts.ready);
+    for (const state of STATES) {
+        const name = stateName(state);
+        test(`axe finds nothing on ${url} (${name})`, async ({ page }) => {
+            await page.setViewportSize(state.phone ? PHONE : DESKTOP);
+            await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s),
+                JSON.stringify({ look: state.look, theme: state.theme }));
+            const unfrozen = await freeze(page);
+            await page.goto(url, { waitUntil: 'networkidle' });
+            for (const selector of ready) await expect(page.locator(selector).first()).toBeAttached();
+            await page.evaluate(() => document.fonts.ready);
 
-        const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.sc-auto').analyze();
-        const found = [...new Set(violations.flatMap(v => v.nodes.map(n => key(v.id, n.target))))].sort();
+            const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude('.sc-auto').analyze();
+            const nodes = violations.flatMap(v => v.nodes.map(n => ({ rule: v.id, target: n.target, data: (n.any[0] && n.any[0].data) || {} })));
+            const contrast = nodes.filter(n => n.rule === 'color-contrast');
+            const readable = new Set((await strokedButReadable(page, contrast.map(n => ({
+                target: n.target, bg: n.data.bgColor, need: n.data.expectedContrastRatio,
+            })))).map(i => contrast[i]));
+            const found = [...new Set(nodes.filter(n => !readable.has(n)).map(n => key(n.rule, n.target)))].sort();
 
-        expect(unfrozen, 'a page read a data file the fixture does not freeze').toEqual([]);
-        const listed = [...(BASELINE[url] || [])].sort();
-        const mayBeGone = MAY_BE_GONE[url] || [];
-        expect({ new: found.filter(f => !listed.includes(f)), gone: listed.filter(f => !found.includes(f) && !mayBeGone.includes(f)) })
-            .toEqual({ new: [], gone: [] });
-    });
+            expect(unfrozen, 'a page read a data file the fixture does not freeze').toEqual([]);
+            expect(found).toEqual([]);
+        });
+    }
 }

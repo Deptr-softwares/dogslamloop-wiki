@@ -44,6 +44,15 @@ test('the page alerts are the site banner: a coloured bar on the left, the title
     return {
       bar: s.borderLeftColor, barWidth: s.borderLeftWidth, edge: s.borderTopColor, edgeWidth: s.borderTopWidth,
       shadow: s.boxShadow, title: getComputedStyle(el.querySelector('.site-banner-title')).color,
+      // The hue of the bar and of the title, as drawn.
+      hues: [s.borderLeftColor, getComputedStyle(el.querySelector('.site-banner-title')).color].map(c => {
+        const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+        ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        if (!d) return null;
+        return Math.round((max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60);
+      }),
       role: el.getAttribute('role'), iconHidden: el.querySelector('.site-banner-icon').getAttribute('aria-hidden'),
     };
   }));
@@ -56,7 +65,9 @@ test('the page alerts are the site banner: a coloured bar on the left, the title
     expect(look.edge, 'a thin grey border round the rest').toBe(grey);
     expect(look.edgeWidth).toBe('1px');
     expect(look.shadow).toBe('none');
-    expect(look.title, 'the title in the bar colour').toBe(look.bar);
+    // The title is the bar's colour as text: the same hue, lifted on a dark ground where
+    // the colour is darker than text there may be (site-themes.spec.js measures it).
+    expect(Math.abs(((look.hues[0] - look.hues[1]) + 540) % 360 - 180), `the title in the bar's hue (${look.title} on a ${look.bar} bar)`).toBeLessThanOrEqual(8);
     expect(look.role).toBe('note');
     expect(look.iconHidden).toBe('true');
   }

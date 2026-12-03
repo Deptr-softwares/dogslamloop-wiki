@@ -29,6 +29,7 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 
 Newest first. One entry per decision.
 
+- **2026-12-03, v1.3, #326.** Escape closes the Block editor's pickers and hands the focus back to the button that opened them: Add Block, the format toolbar's colour, link and icon pickers, and the swatch picker a heading's side bar and a folder's colour share (WCAG 2.1.2). Each listens where it lives, as the post box's emoji and GIF pickers do: the swatch beside its click-outside listener, the toolbar's on the Workspace. A Block's buttons and the tab strip's arrows are 24px at the least. Claude's calls.
 - **2026-11-19, v1.2, #286.** The Media Library lists names, with one preview: a card per clip downloaded 52.2 MB of one page's 120.7 MB before anyone hovered. Nothing is fetched until a row is picked. The picker takes one more click (USE THIS), the price of seeing the file first. Words search the file name and "@" searches by uploader (owner, 2026-11-19).
 - **2026-11-19, v1.2, #286.** The library pages through the whole bucket: one page of 1,000 hid every file past it, from the list and from the overwrite guard alike (pages linked 510 files that day).
 - **2026-11-19, v1.2, #284.** The toolbar's icon picker offers the accolades, every character whose icon is uploaded, and then the site's own icons, as the owner asked. A character with no icon is left out, since its tag would come back as text.

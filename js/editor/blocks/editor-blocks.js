@@ -495,11 +495,20 @@ function openSwatchPopup(swatch, noneLabel, onPick) {
     popup.scrollIntoView({ block: 'nearest' });
 }
 
-// A click anywhere else puts it away.
+// A click anywhere else puts it away, and so does Escape, which hands the focus back
+// to the swatch.
 document.addEventListener('click', (e) => {
     if (swatchPopup && !swatchPopup.popup.contains(e.target) && !e.target.closest('[data-heading-bar], [data-folder-color]')) {
         closeSwatchPopup();
     }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !swatchPopup) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const swatch = swatchPopup.swatch;
+    closeSwatchPopup();
+    swatch.focus();
 });
 
 function setHeadingBar(index, color) {
@@ -2290,6 +2299,24 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         if (!e.target.closest('.add-block-menu-wrapper')) {
             popupMenu.classList.remove('active');
         }
+    });
+
+    // Escape puts away whichever picker is open and hands the focus back to its
+    // button: the keyboard's way out, as a click elsewhere is the pointer's.
+    container.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const open = [
+            [colorPopup, colorBtn, p => !p.classList.contains('hidden'), p => p.classList.add('hidden')],
+            [jumpPopup, jumpBtn, p => !p.classList.contains('hidden'), p => p.classList.add('hidden')],
+            [iconPopup, iconBtn, p => !p.classList.contains('hidden'), p => p.classList.add('hidden')],
+            [popupMenu, btnToggleMenu, p => p.classList.contains('active'), p => p.classList.remove('active')],
+        ].find(([popup, btn, isOpen]) => popup && btn && isOpen(popup));
+        if (!open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const [popup, btn, , close] = open;
+        close(popup);
+        btn.focus();
     });
 
     blockList.addEventListener('change', (e) => {

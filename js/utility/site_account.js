@@ -56,17 +56,17 @@ window.injectAuthModal = function() {
                 <!-- LOGIN VIEW -->
                 <div id="auth-view-login" class="editor-row" style="flex-direction: column; gap: 0.5rem;">
                     <label style="font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); text-align: left;">MANUAL LOGIN</label>
-                    <input type="email" id="auth-email-login" class="editor-input" placeholder="Email Address" style="margin-bottom: 0.25rem;">
-                    <input type="password" id="auth-password-login" class="editor-input" placeholder="Password">
+                    <input type="email" id="auth-email-login" class="editor-input" autocomplete="email" placeholder="Email Address" style="margin-bottom: 0.25rem;">
+                    <input type="password" id="auth-password-login" class="editor-input" autocomplete="current-password" placeholder="Password">
                     <button id="btn-auth-action-login" class="btn-sys btn-sys-blue" style="margin-top: 0.5rem; width: 100%;">AUTHENTICATE</button>
                 </div>
 
                 <!-- REGISTER VIEW -->
                 <div id="auth-view-register" class="editor-row hidden" style="flex-direction: column; gap: 0.5rem;">
                     <label style="font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); text-align: left;">CREATE ACCOUNT</label>
-                    <input type="text" id="auth-name-register" class="editor-input" maxlength="32" placeholder="Display Name (Public)" style="margin-bottom: 0.25rem;">
-                    <input type="email" id="auth-email-register" class="editor-input" placeholder="Email Address" style="margin-bottom: 0.25rem;">
-                    <input type="password" id="auth-password-register" class="editor-input" placeholder="Password (Min 6 Characters)">
+                    <input type="text" id="auth-name-register" class="editor-input" maxlength="32" autocomplete="nickname" placeholder="Display Name (Public)" style="margin-bottom: 0.25rem;">
+                    <input type="email" id="auth-email-register" class="editor-input" autocomplete="email" placeholder="Email Address" style="margin-bottom: 0.25rem;">
+                    <input type="password" id="auth-password-register" class="editor-input" autocomplete="new-password" placeholder="Password (Min 6 Characters)">
                     <button id="btn-auth-action-register" class="btn-sys btn-sys-green" style="margin-top: 0.5rem; width: 100%;">REGISTER ACCOUNT</button>
                 </div>
 
