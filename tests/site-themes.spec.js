@@ -618,6 +618,42 @@ for (const theme of LIGHT) {
     });
 }
 
+// C-5a: on a dark theme, in both looks, a banner's title in each banner colour reads at
+// 4.5:1 on its panel. The magenta one (Unverified Data) read 4.2:1 on Classic's.
+test('on Dark and Shadow, in both looks, every banner colour\'s title reads at 4.5:1', async ({ page }) => {
+    const failures = [];
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow']) {
+            await boot(page, { look, theme });
+            const found = await page.evaluate(() => {
+                const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+                const lum = colour => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    ctx.fillStyle = colour;
+                    ctx.fillRect(0, 0, 1, 1);
+                    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                        v /= 255;
+                        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                    }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+                };
+                const out = [];
+                for (const tone of ['yellow', 'orange', 'red', 'magenta', 'cyan', 'grey', 'green']) {
+                    const banner = window.siteBanner({ tone, title: 'Unverified Data', text: 'A line.' });
+                    document.querySelector('.main-content-area').appendChild(banner);
+                    const title = getComputedStyle(banner.querySelector('.site-banner-title')).color;
+                    const ground = getComputedStyle(banner).backgroundColor;
+                    const [x, y] = [lum(title), lum(ground)].sort((p, q) => q - p);
+                    const r = (x + 0.05) / (y + 0.05);
+                    if (r < 4.5) out.push(`${tone}: ${title} on ${ground} is ${r.toFixed(2)}:1`);
+                }
+                return out;
+            });
+            failures.push(...found.map(f => `${look}, ${theme || 'Dark'}: ${f}`));
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
 // C-5a: a link with no colour of its own drew the browser's blue, made for a white
 // page (2:1 on Dark). It takes the accent's text shade, in both looks and every theme.
 test('a plain link in a page\'s text reads at 4.5:1 in both looks under every theme, in the accent and not the browser\'s blue', async ({ page }) => {
