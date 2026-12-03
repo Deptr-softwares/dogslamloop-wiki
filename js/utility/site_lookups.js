@@ -334,8 +334,7 @@ window.applyCharacterTheme = function() {
         // Box shadows stay black on every character's page, apart from a light theme's.
         rules = '--manga-shadow: #000000;\n';
 
-        // Marks the page, not the name: one name is on many pages, and needs the outline
-        // only on the dark ones.
+        // Marks a page whose colour is dark.
         document.documentElement.classList.toggle('page-character-dark', pageIsDark);
 
         titleEl.setAttribute('data-themed', '');

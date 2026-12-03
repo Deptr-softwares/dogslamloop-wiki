@@ -244,17 +244,18 @@ body {
 .sc-color, .sc-auto, .sc-mc { font-weight: bold; }
 .sc-timing { font-family: var(--text-mono); font-weight: bold; }
 
-/* A dark character's name on a dark character page gets a hard white outline behind
-   the fill: .page-character-dark is the page, .sc-char-dark the name. */
+/* A dark character's name gets a hard white outline behind the fill under a dark
+   theme, on any page: every ground is dark there. A light theme's ground reads it as
+   it is. .sc-char-dark is the name. */
 /* The [outline] tag shares the rule, so an outline a contributor asks for matches
    the one the site adds. */
-.page-character-dark .sc-char.sc-char-dark,
+html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
 .sc-outline {
     text-shadow: -1px 0 0 var(--white), 1px 0 0 var(--white), 0 -1px 0 var(--white), 0 1px 0 var(--white);
 }
 
 @supports (paint-order: stroke) {
-    .page-character-dark .sc-char.sc-char-dark,
+    html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
     .sc-outline {
         text-shadow: none;
         paint-order: stroke fill;
