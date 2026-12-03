@@ -44,6 +44,9 @@ const STATES = ['default', 'classic'].flatMap(look => [
     { look, theme: '', phone: true },
 ]);
 const stateName = s => `${s.look} ${s.theme || 'dark'}${s.phone ? ' phone' : ''}`;
+// The sizes the C-5 measurement used, as the snapshot does: at 1280 by 720 the editor's
+// Block list is below the fold, where axe cannot see what is behind its text.
+const DESKTOP = { width: 1400, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
 const BASELINE = {
@@ -241,22 +244,47 @@ const BASELINE = {
     },
     '/edit.html?page=crow_charmer': {
         'default dark': [
+            'target-size .btn-collapse',
+            'target-size .btn-delete',
+            'target-size .btn-down',
+            'target-size .btn-insert-below',
+            'target-size .btn-up',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
         'default shadow': [
+            'target-size .btn-collapse',
+            'target-size .btn-delete',
+            'target-size .btn-down',
+            'target-size .btn-insert-below',
+            'target-size .btn-up',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
         'default light': [
+            'target-size .btn-collapse',
+            'target-size .btn-delete',
+            'target-size .btn-down',
+            'target-size .btn-insert-below',
+            'target-size .btn-up',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
         'default brown-paper': [
+            'target-size .btn-collapse',
+            'target-size .btn-delete',
+            'target-size .btn-down',
+            'target-size .btn-insert-below',
+            'target-size .btn-up',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
         'default light-blue': [
+            'target-size .btn-collapse',
+            'target-size .btn-delete',
+            'target-size .btn-down',
+            'target-size .btn-insert-below',
+            'target-size .btn-up',
             'target-size .daw-tab-insert-btn',
             'target-size button',
         ],
@@ -377,7 +405,7 @@ for (const { url, ready } of PAGES) {
     for (const state of STATES) {
         const name = stateName(state);
         test(`axe finds nothing new on ${url} (${name})`, async ({ page }) => {
-            if (state.phone) await page.setViewportSize(PHONE);
+            await page.setViewportSize(state.phone ? PHONE : DESKTOP);
             await page.addInitScript(s => localStorage.setItem('dsl_site_settings', s),
                 JSON.stringify({ look: state.look, theme: state.theme }));
             const unfrozen = await freeze(page);
