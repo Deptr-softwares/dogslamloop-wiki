@@ -126,7 +126,7 @@ test('Color tone: each swatch repaints the accent at once under every theme, in 
                 expect(now.hover, `${where}, ${names[i]}: its own hover`).not.toBe(own.hover);
                 expect(now.boxEdge, `${where}, ${names[i]}: the box's own edge follows`).toBe(now.accent);
                 expect(now.ink, `${where}, ${names[i]}: black ink on it`).toBe('rgb(0, 0, 0)');
-                if (LIGHT.includes(theme)) expect(oklchL(now.accentText), `${where}, ${names[i]}: its text darker`).toBeLessThanOrEqual(0.48);
+                if (LIGHT.includes(theme)) expect(oklchL(now.accentText), `${where}, ${names[i]}: its text darker`).toBeLessThanOrEqual(0.46);
                 else expect(now.accentText, `${where}, ${names[i]}: its text the colour itself`).toBe(now.accent);
             }
             await expect(named).toHaveText(names[names.length - 1]);
@@ -238,6 +238,70 @@ test('Text color: each swatch colours reading text under every theme, light on d
     }
     expect(errors).toEqual([]);
 });
+
+// "Swatches (6-8 per setting, contrast-checked against every theme)", the owner's C-4
+// pick. What a swatch decides, in either look, on the page and its panels, read as drawn
+// through a canvas, at WCAG AA's 4.5:1: every Color tone swatch's text and the ink on it,
+// every Text color swatch, on every Background swatch and none; and on every Background
+// swatch, the theme's text and the tone's muted text. The status colours' text and a
+// theme's own colours on its own background are the theme's, measured apart (C-5): the
+// purple text reads 4.1 to 4.4:1 on the dark panels with or without a swatch.
+for (const theme of THEMES) {
+    test(`on ${theme || 'Dark'}, every text reads at 4.5:1 or more on every Background swatch, in every Color tone and Text color swatch`, async ({ page }) => {
+        await boot(page, { theme });
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            const probe = document.createElement('i');
+            probe.style.transition = 'none';
+            document.body.appendChild(probe);
+            const role = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+            const set = (key, value) => window.siteSettings.set(key, value);
+            const sw = window.siteSettings.SWATCHES;
+            const found = [];
+            for (const look of ['default', 'classic']) {
+                set('look', look);
+                for (const bg of ['', ...Object.keys(sw.background)]) {
+                    set('background', bg);
+                    const grounds = { page: role('--bg-main'), panel: role('--bg-secondary') };
+                    const check = (what, c) => Object.entries(grounds).forEach(([where, g]) => {
+                        const r = ratio(c, g);
+                        if (r < 4.5) found.push(`${look}, ${bg || 'own background'}: ${what} ${c} on the ${where} ${g} is ${r.toFixed(2)}:1`);
+                    });
+                    if (bg) ['--text-primary', '--text-white', '--text-muted'].forEach(v => check(v, role(v)));
+                    for (const accent of ['', ...Object.keys(sw.accent)]) {
+                        set('accent', accent);
+                        check(`the ${accent || 'own'} accent's text`, role('--accent-text'));
+                        const ink = ratio(role('--character-ink'), role('--accent-blue'));
+                        if (ink < 4.5) found.push(`${look}, ${bg || 'own background'}: the ink on the ${accent || 'own'} accent is ${ink.toFixed(2)}:1`);
+                    }
+                    set('accent', '');
+                    for (const text of Object.keys(sw.textColor)) {
+                        set('textColor', text);
+                        check(`${text} text`, role('--text-regular'));
+                    }
+                    set('textColor', '');
+                }
+            }
+            return found;
+        });
+        expect(failures.slice(0, 15), `${failures.length} below 4.5:1`).toEqual([]);
+    });
+}
 
 test('on the staff pages a Background swatch reaches the editor\'s own colours in either look, and black and white stay true', async ({ page }) => {
     await page.route('**/rest/v1/**', r => r.abort());
