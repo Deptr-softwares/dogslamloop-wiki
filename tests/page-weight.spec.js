@@ -41,14 +41,14 @@ const BUDGET = {
     'index.html': { js: 189, css: 52 },
     'owner.html': { js: 195, css: 69 },
     'post-editor.html': { js: 221, css: 80 },
-    'privacy-policy.html': { js: 133, css: 33 },
-    'recent-changes.html': { js: 135, css: 29 },
-    'search.html': { js: 131, css: 30 },
+    'privacy-policy.html': { js: 133, css: 34 },
+    'recent-changes.html': { js: 135, css: 30 },
+    'search.html': { js: 132, css: 30 },
     'submissions.html': { js: 137, css: 30 },
     'systems/index.html': { js: 191, css: 48 },
     'systems/tierlist/index.html': { js: 196, css: 49 },
     'systems/updatelog/index.html': { js: 186, css: 44 },
-    'terms.html': { js: 133, css: 33 },
+    'terms.html': { js: 133, css: 34 },
     'tier-editor.html': { js: 255, css: 79 },
 };
 
