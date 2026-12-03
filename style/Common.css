@@ -100,7 +100,7 @@
 
 body {
     background-color: var(--bg-main);
-    color: var(--text-primary);
+    color: var(--text-regular, var(--text-primary));
     font-family: var(--font-body);
     margin: 0;
     padding: 0;
@@ -389,8 +389,8 @@ body {
 /* A Site settings theme, on <html> as data-theme, over both looks (docs/looks.md). */
 @layer theme {
 /* The palette's greys as the theme's colours, and the --theme-* names a rare colour
-   falls back from. Black and white stay true. */
-html[data-theme] {
+   falls back from, under a theme or a background swatch. Black and white stay true. */
+html:is([data-theme], [data-background]) {
     --grey-05: var(--bg-main); --grey-0a: var(--bg-main); --grey-11: var(--bg-secondary);
     --grey-22: var(--border-color); --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
     --grey-66: var(--text-muted); --grey-88: var(--text-muted);
@@ -419,21 +419,67 @@ html[data-theme="light-blue"] {
     --text-primary: #1d2b3a; --text-white: #0c1724; --text-muted: #50667e;
     --accent-blue: #1565c0; --accent-blue-hover: #0d47a1; --character-ink: var(--white);
 }
+/* A tone: one hue (--tone-h; --tone-s 0 for a grey) in the ground, panels, lines and
+   muted text, dark here and light on a light theme. A Background swatch gives the hue,
+   and a coloured character page its own, which wins (applyCharacterTheme). A swatch key
+   the site no longer has gives no hue, and a grey tone. */
+html:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
+    --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 15%) 7%);
+    --bg-secondary: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 15%) 11%);
+    --border-color: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 23%);
+    --text-muted: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 65%);
+}
+:is(html, .site-setting-dot)[data-background="crimson"] { --tone-h: 350; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="amber"] { --tone-h: 30; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="moss"] { --tone-h: 95; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="teal"] { --tone-h: 180; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="navy"] { --tone-h: 222; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="violet"] { --tone-h: 268; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="rose"] { --tone-h: 320; --tone-s: 1; }
+/* The Text color swatches: reading text (--text-regular, which body, tables and posts
+   read before their own colour), light here and dark on a light theme. A key the site
+   no longer has gives a grey. */
+:is(html, .site-setting-dot)[data-text-color="warm"] { --text-hs: 35 35%; }
+:is(html, .site-setting-dot)[data-text-color="cool"] { --text-hs: 210 35%; }
+:is(html, .site-setting-dot)[data-text-color="mint"] { --text-hs: 150 30%; }
+:is(html, .site-setting-dot)[data-text-color="lavender"] { --text-hs: 270 35%; }
+:is(html, .site-setting-dot)[data-text-color="rose"] { --text-hs: 345 35%; }
+:is(html, .site-setting-dot)[data-text-color="sand"] { --text-hs: 45 60%; }
+:is(html, .site-setting-dot)[data-text-color="soft-grey"] { --text-hs: 0 0%; }
+html[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 86%); }
+/* The Color tone swatches (Site Settings, html[data-accent], and each swatch's dot in
+   the box): the accent, with black ink on it, past the theme's own. A key the site no
+   longer has matches nothing and leaves the theme's. */
+:is(html, .site-setting-dot)[data-accent="red"] { --accent-blue: hsl(0, 85%, 68%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="orange"] { --accent-blue: hsl(28, 90%, 62%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="yellow"] { --accent-blue: hsl(48, 95%, 58%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="green"] { --accent-blue: hsl(140, 55%, 55%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="teal"] { --accent-blue: hsl(178, 60%, 50%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="purple"] { --accent-blue: hsl(265, 85%, 76%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="pink"] { --accent-blue: hsl(325, 85%, 72%); --character-ink: var(--black); }
+html[data-accent] { --accent-blue-hover: color-mix(in oklab, var(--accent-blue), var(--white) 30%); }
 /* The light themes: dark tints, and text in a colour darkened to read. A character's
    name comes with its colour inline, so its shade (.char-text) is important. */
 html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
     color-scheme: light;
     --tint-2: rgba(0,0,0,0.02); --tint-3: rgba(0,0,0,0.03); --tint-5: rgba(0,0,0,0.05); --tint-6: rgba(0,0,0,0.06);
     --tint-7: rgba(0,0,0,0.07); --tint-8: rgba(0,0,0,0.08); --tint-10: rgba(0,0,0,0.1); --tint-20: rgba(0,0,0,0.2);
-    --red-text: oklch(from var(--red) min(l, 0.48) c h);
-    --green-text: oklch(from var(--green) min(l, 0.48) c h);
-    --yellow-text: oklch(from var(--yellow) min(l, 0.48) c h);
-    --purple-text: oklch(from var(--purple) min(l, 0.48) c h);
-    --accent-text: oklch(from var(--accent-blue) min(l, 0.48) c h);
+    --red-text: oklch(from var(--red) min(l, 0.46) c h);
+    --green-text: oklch(from var(--green) min(l, 0.46) c h);
+    --yellow-text: oklch(from var(--yellow) min(l, 0.46) c h);
+    --purple-text: oklch(from var(--purple) min(l, 0.46) c h);
+    --accent-text: oklch(from var(--accent-blue) min(l, 0.46) c h);
     --accent-hover-text: oklch(from var(--accent-blue-hover) min(l, 0.42) c h);
-    --accent-yellow-text: oklch(from var(--accent-yellow) min(l, 0.48) c h);
-    --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.48) c h);
+    --accent-yellow-text: oklch(from var(--accent-yellow) min(l, 0.46) c h);
+    --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.46) c h);
     &:not(.look-classic) { --manga-shadow: var(--text-primary); }
-    & .char-text { color: oklch(from var(--char) min(l, 0.48) c h) !important; }
+    & .char-text { color: oklch(from var(--char) min(l, 0.46) c h) !important; }
+    &[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 20%); }
+    &:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
+        --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 94%);
+        --bg-secondary: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 98%);
+        --border-color: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 30%) 80%);
+        --text-muted: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 34%);
+    }
 }
 }

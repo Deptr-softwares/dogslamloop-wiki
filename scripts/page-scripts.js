@@ -55,8 +55,11 @@ const SETTINGS_SCRIPT = `<script>window.applySiteSettings = function (s) {
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        if (typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme)) html.setAttribute('data-theme', s.theme);
-        else html.removeAttribute('data-theme');
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>`;
 

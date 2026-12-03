@@ -18,18 +18,18 @@
     <meta property="og:image" content="https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/MechaPortrait2.webp">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="stylesheet" href="../../style/Common.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/ColorCoding.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Buttons.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Modals.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Forms.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Badges.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Alerts.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Cards.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/FrameData.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/discussions.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Layout.css?v=126daa5b">
-    <link rel="stylesheet" href="../../style/Blocks.css?v=126daa5b">
+    <link rel="stylesheet" href="../../style/Common.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/ColorCoding.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Buttons.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Modals.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Forms.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Badges.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Alerts.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Cards.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/FrameData.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/discussions.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Layout.css?v=dd83835b">
+    <link rel="stylesheet" href="../../style/Blocks.css?v=dd83835b">
     <script>window.applySiteSettings = function (s) {
         var html = document.documentElement;
         html.classList.toggle('look-classic', s.look === 'classic');
@@ -40,8 +40,11 @@
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        if (typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme)) html.setAttribute('data-theme', s.theme);
-        else html.removeAttribute('data-theme');
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
 
@@ -50,22 +53,22 @@
 </head>
 <body class="site-body p-0">
 
-    <script src="../../js/utility/character_tabs.js?v=126daa5b"></script>
-    <script src="../../js/utility/input_slots.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/page_router.js?v=126daa5b"></script>
+    <script src="../../js/utility/character_tabs.js?v=dd83835b"></script>
+    <script src="../../js/utility/input_slots.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/page_router.js?v=dd83835b"></script>
     <script src="../../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../../js/utility/site_utils.js?v=126daa5b"></script>
-    <script src="../../js/utility/site_data.js?v=126daa5b"></script>
-    <script src="../../js/utility/site_media.js?v=126daa5b"></script>
-    <script src="../../js/utility/site_account.js?v=126daa5b"></script>
-    <script src="../../js/utility/site_lookups.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/page_shell.js?v=126daa5b"></script>
-    <script src="../../js/utility/search.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/skill_card.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/page_render.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/character_modes.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/format_tags.js?v=126daa5b"></script>
-    <script src="../../js/pages/core/page_boot.js?v=126daa5b"></script>
-    <script defer src="../../js/others/analytics.js?v=126daa5b"></script>
+    <script src="../../js/utility/site_utils.js?v=dd83835b"></script>
+    <script src="../../js/utility/site_data.js?v=dd83835b"></script>
+    <script src="../../js/utility/site_media.js?v=dd83835b"></script>
+    <script src="../../js/utility/site_account.js?v=dd83835b"></script>
+    <script src="../../js/utility/site_lookups.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/page_shell.js?v=dd83835b"></script>
+    <script src="../../js/utility/search.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/skill_card.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/page_render.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/character_modes.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/format_tags.js?v=dd83835b"></script>
+    <script src="../../js/pages/core/page_boot.js?v=dd83835b"></script>
+    <script defer src="../../js/others/analytics.js?v=dd83835b"></script>
 </body>
 </html>

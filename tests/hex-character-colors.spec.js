@@ -69,14 +69,31 @@ async function bootWith(page, colour) {
   await page.goto(`/${SUBJECT.url}`, { waitUntil: 'domcontentloaded' });
 }
 
-// Boots the page with this colour and reads back what the theme wrote.
+// What a colour draws as on the page, so two spellings of one colour read the same.
+const drawn = (page, value) => page.evaluate(v => {
+  const i = document.createElement('i');
+  i.style.cssText = `color: ${v}; transition: none`;
+  document.body.appendChild(i);
+  const c = getComputedStyle(i).color;
+  i.remove();
+  return c;
+}, value);
+
+// Boots the page with this colour and reads back what the theme draws.
 async function themeWith(page, colour) {
   await bootWith(page, colour);
-  // The theme writes its colours into its own style element, in the Dogslamloop layer.
-  await page.waitForFunction(() => !!document.getElementById('persona-dynamic-styles'), null, { timeout: 15000 });
+  // The theme writes its colours into its own style element.
+  await page.waitForFunction(() => !!document.getElementById('persona-dynamic-styles') && !!document.body, null, { timeout: 15000 });
   return page.evaluate(() => {
     const root = document.documentElement;
-    const prop = (p) => getComputedStyle(root).getPropertyValue(p).trim();
+    const prop = (p) => {
+      const i = document.createElement('i');
+      i.style.cssText = `color: var(${p}); transition: none`;
+      document.body.appendChild(i);
+      const c = getComputedStyle(i).color;
+      i.remove();
+      return c;
+    };
     return {
       accent: prop('--accent-blue'),
       border: prop('--border-color'), muted: prop('--text-muted'),
@@ -93,17 +110,17 @@ test('a page coloured in hex wears the same theme as its hsl twin', async ({ pag
   const hex = await themeWith(page, '#1e3a5f');
   const twin = await themeWith(page, 'hsl(214, 52%, 25%)');
 
-  expect(hex.accent).toBe('#1e3a5f');
-  expect(hex.bgMain, 'the page is tinted with the colour\'s hue').toBe('hsl(214, 15%, 7%)');
-  expect(hex.ink, 'dark, so white text on it').toBe('#ffffff');
+  expect(hex.accent).toBe(await drawn(page, '#1e3a5f'));
+  expect(hex.bgMain, 'the page is tinted with the colour\'s hue').toBe(await drawn(page, 'hsl(214, 15%, 7%)'));
+  expect(hex.ink, 'dark, so white text on it').toBe('rgb(255, 255, 255)');
   expect(hex.darkPage).toBe(true);
   expect({ ...hex, accent: null }).toEqual({ ...twin, accent: null });
 });
 
 test('a light hex colour gets black ink and no dark-page treatment', async ({ page }) => {
   const light = await themeWith(page, '#ffd966');
-  expect(light.bgMain).toBe('hsl(45, 15%, 7%)');
-  expect(light.ink).toBe('#000000');
+  expect(light.bgMain).toBe(await drawn(page, 'hsl(45, 15%, 7%)'));
+  expect(light.ink).toBe('rgb(0, 0, 0)');
   expect(light.darkPage).toBe(false);
 });
 

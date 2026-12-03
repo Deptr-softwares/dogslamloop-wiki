@@ -27,7 +27,8 @@
     // countVisits: whether js/others/analytics.js loads Umami on this device.
     // theme: '' (Dark, each look's own colours) or a key of THEMES.
     // characterColors: a character page in its character's colour (applyCharacterTheme).
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true });
+    // accent: '' (the theme's own) or a key of SWATCHES.accent, and so on for each.
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true, accent: '', background: '', textColor: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
@@ -35,9 +36,17 @@
     // html[data-theme] rules (style/Common.css), which name the same keys and the light ones.
     const THEMES = Object.freeze({ '': 'Dark', shadow: 'Shadow', light: 'Light', 'brown-paper': 'Brown Paper', 'light-blue': 'Light Blue' });
     const LIGHT_THEMES = Object.freeze(['light', 'brown-paper', 'light-blue']);
+    // The swatches each colour setting offers, by key, in the box's order: the page draws
+    // each from its [data-<setting>] rules (style/Common.css), which name the same keys.
+    const SWATCHES = Object.freeze({
+        accent: Object.freeze({ red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', purple: 'Purple', pink: 'Pink' }),
+        background: Object.freeze({ crimson: 'Crimson', amber: 'Amber', moss: 'Moss', teal: 'Teal', navy: 'Navy', violet: 'Violet', rose: 'Rose' }),
+        textColor: Object.freeze({ warm: 'Warm', cool: 'Cool', mint: 'Mint', lavender: 'Lavender', rose: 'Rose', sand: 'Sand', 'soft-grey': 'Soft grey' }),
+    });
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];
-    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: Object.keys(THEMES) });
+    const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...Object.keys(keys)]]));
+    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: Object.keys(THEMES), ...swatchKeys });
 
     function readStore() {
         try {
@@ -87,7 +96,7 @@
     if (deviceReduce && typeof deviceReduce.addEventListener === 'function') deviceReduce.addEventListener('change', apply);
     apply();
 
-    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES, LIGHT_THEMES };
+    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES, LIGHT_THEMES, SWATCHES };
 
     // For a scroll a script starts. CSS's scroll-behavior does not reach
     // scrollTo or scrollIntoView, so until this a device asking for less

@@ -15,8 +15,8 @@
 
 /* On the editor and staff pages Classic draws the palette's greys as its own five
    colours, darkest to lightest; the status hues and the tints keep theirs. A theme
-   has its own map (Common.css). */
-html.look-classic:not([data-theme]) {
+   or a background swatch has its own map (Common.css). */
+html.look-classic:not([data-theme], [data-background]) {
     --black: var(--bg-main); --grey-05: var(--bg-main); --grey-0a: var(--bg-main);
     --grey-11: var(--bg-secondary); --grey-22: var(--bg-secondary);
     --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
