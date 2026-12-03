@@ -4,7 +4,8 @@
  * @since v0.4, as part of editor.js
  * @touches currentStrategyBlocks (editor-blocks.js), window.currentEditorDescData
  *   and currentEditorFrameData, loadPageDescriptions (page_render.js),
- *   approved_revisions, diff-markers.js, side-by-side.js
+ *   approved_revisions, revisionPlace (submission_delta.js), diff-markers.js,
+ *   side-by-side.js
  * @watch triggerManualSync and updateLivePreview branch on the page type and tab
  *   almost alike, and both decide where the buffer is written back: they stay
  *   together so they cannot drift
@@ -464,27 +465,6 @@ function editorDiffTabId() {
     return window.currentEditorTabId || 'overview';
 }
 
-// Where an approved edit was, in the tab strip's words.
-function pastVersionPlace(rev) {
-    if (!rev.is_delta) return 'whole page';
-    if (rev.target_scope === 'multi') return 'several places';
-    const { scope, key } = window.unwrapModeDelta(rev.target_scope, rev.target_key);
-    const labels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
-    if (scope === 'move' && key) return labels[String(key).split('::')[0]] || 'a move';
-    const keyed = window.getKeyedSectionByScope && window.getKeyedSectionByScope(scope);
-    if (keyed) return labels[keyed.tab] || keyed.label;
-    const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
-    if (fixed) return labels[fixed.tab] || fixed.label;
-    if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) return labels.overview || 'Overview';
-    if (scope === 'system_section' || scope === 'system_tab') {
-        const tabKey = scope === 'system_section' && window.splitSystemKey ? window.splitSystemKey(key).tabKey : key;
-        const tab = window.findSystemTab && window.findSystemTab(window.currentEditorDescData || {}, tabKey);
-        return (tab && (tab.tabLabel || tab.tabId)) || 'a tab';
-    }
-    if (scope === 'pageConfig') return 'Page Settings';
-    return String(scope);
-}
-
 const pastVersionDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // The approved edits the site knows the whole page after (approved_at set, from
@@ -507,7 +487,7 @@ async function loadPastVersions() {
     pastVersions = (data || []).map(rev => ({
         id: rev.id,
         date: pastVersionDate(rev.approved_at),
-        label: `${pastVersionDate(rev.approved_at)}, ${rev.author_name || 'someone'} (${pastVersionPlace(rev)})`,
+        label: `${pastVersionDate(rev.approved_at)}, ${rev.author_name || 'someone'} (${window.revisionPlace(rev)})`,
     }));
     return pastVersions;
 }
