@@ -59,6 +59,45 @@ const read = page => page.evaluate(() => {
 
 const oklchL = colour => Number((colour.match(/oklch\(([\d.]+)/) || [0, 1])[1]);
 
+// Relative luminance of an rgb() colour, 0 for black to 1 for white.
+function luminance(rgb) {
+    const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(c => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// The hue of an rgb() colour, in degrees.
+function hueOf(rgb) {
+    const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return h * 60;
+}
+const hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+// The page's surfaces as drawn, and a palette grey (the settings button's edge),
+// which a theme's or a swatch's grey map points at the lines.
+const surfaces = page => page.evaluate(() => {
+    document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+    const role = v => {
+        const i = document.createElement('i');
+        i.style.cssText = `color: var(${v}); transition: none`;
+        document.body.appendChild(i);
+        const c = getComputedStyle(i).color;
+        i.remove();
+        return c;
+    };
+    return {
+        ground: getComputedStyle(document.body).backgroundColor,
+        panel: role('--bg-secondary'),
+        line: role('--border-color'),
+        muted: role('--text-muted'),
+        settingsEdge: getComputedStyle(document.getElementById('dock-btn-settings')).borderTopColor,
+    };
+});
+
 test('Color tone: each swatch repaints the accent at once under every theme, in either look, in its dot\'s colour; Site Current Default takes it back', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -98,6 +137,76 @@ test('Color tone: each swatch repaints the accent at once under every theme, in 
     expect(errors).toEqual([]);
 });
 
+test('Background: each swatch tints the page in its hue under every theme, dark on dark themes and light on light ones, in either look; Site Current Default takes it back', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    const dots = page.locator('#site-setting-swatches-background input');
+    const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+    expect(names).toEqual(['Site Current Default', 'Crimson', 'Amber', 'Moss', 'Teal', 'Navy', 'Violet', 'Rose']);
+    const dotHues = await dots.evaluateAll(els => els.slice(1).map(el => getComputedStyle(el.nextElementSibling).backgroundColor));
+
+    for (const look of ['default', 'classic']) {
+        await page.locator(`#site-setting-look-${look}`).check();
+        for (const theme of THEMES) {
+            const where = `${look}, ${theme || 'Dark'}`;
+            await page.locator(`#site-setting-theme-${theme || 'dark'}`).check();
+            await dots.nth(0).check();
+            const own = await surfaces(page);
+            for (let i = 1; i < names.length; i++) {
+                await dots.nth(i).check();
+                const now = await surfaces(page);
+                const at = `${where}, ${names[i]}`;
+                expect(now.ground, `${at}: the page's own ground`).not.toBe(own.ground);
+                expect(now.panel, `${at}: and its own panels`).not.toBe(own.panel);
+                expect(hueGap(hueOf(now.line), hueOf(dotHues[i - 1])), `${at}: its lines in the dot's hue (${now.line})`).toBeLessThan(6);
+                expect(hueGap(hueOf(now.muted), hueOf(dotHues[i - 1])), `${at}: and its muted text`).toBeLessThan(6);
+                expect(now.settingsEdge, `${at}: a palette grey follows the lines`).toBe(now.line);
+                if (LIGHT.includes(theme)) expect(luminance(now.ground), `${at}: light`).toBeGreaterThan(0.6);
+                else expect(luminance(now.ground), `${at}: dark`).toBeLessThan(0.05);
+            }
+            await dots.nth(0).check();
+            expect(await surfaces(page), `${where}: Site Current Default is the theme's own again`).toEqual(own);
+        }
+    }
+    expect(errors).toEqual([]);
+});
+
+test('on the staff pages a Background swatch reaches the editor\'s own colours in either look, and black and white stay true', async ({ page }) => {
+    await page.route('**/rest/v1/**', r => r.abort());
+    const editor = () => page.evaluate(() => {
+        document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+        const role = v => {
+            const i = document.createElement('i');
+            i.style.cssText = `color: var(${v}); transition: none`;
+            document.body.appendChild(i);
+            const c = getComputedStyle(i).color;
+            i.remove();
+            return c;
+        };
+        return { ground: getComputedStyle(document.body).backgroundColor, bgMain: role('--bg-main'), black: role('--black'), white: role('--white') };
+    });
+    for (const look of ['default', 'classic']) {
+        await page.addInitScript(l => {
+            try {
+                localStorage.setItem('dsl_site_settings', JSON.stringify({ look: l, motionOff: true }));
+                localStorage.setItem('dsl_notice_seen_editor', '1');
+            } catch (e) {}
+        }, look);
+        await page.goto('/edit.html?playground', { waitUntil: 'networkidle' });
+        await expect(page.locator('#editor-title')).toBeVisible();
+        const before = await editor();
+        await page.evaluate(() => window.siteSettings.set('background', 'crimson'));
+        const after = await editor();
+        expect(after.ground, `${look}: the editor's ground is the swatch's`).toBe(after.bgMain);
+        expect(after.ground, `${look}: and not what it was`).not.toBe(before.ground);
+        expect(after.black, `${look}: black stays black`).toBe('rgb(0, 0, 0)');
+        expect(after.white, `${look}: white stays white`).toBe('rgb(255, 255, 255)');
+        await page.evaluate(() => window.siteSettings.set('background', ''));
+    }
+});
+
 test('a picked swatch stays after a reload and is on <html> before <body> arrives; one the site does not have reads as Site Current Default', async ({ page }) => {
     await boot(page, {});
     const plain = await read(page);
@@ -114,12 +223,12 @@ test('a picked swatch stays after a reload and is on <html> before <body> arrive
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-accent')), 'the store takes it off').toBe(false);
 });
 
-// "Character colour wins" (C-4): a coloured character page keeps its own accent over a
-// swatch while Character colors is ticked. The Template page has no colour of its own,
-// so it is given an invented one.
-test('a coloured character page keeps its accent over a Color tone swatch while Character colors is ticked, and takes the swatch unticked', async ({ page }) => {
+// "Character colour wins" (C-4): a coloured character page keeps its own accent and tone
+// over the swatches while Character colors is ticked. The Template page has no colour of
+// its own, so it is given an invented one.
+test('a coloured character page keeps its accent and tone over the swatches while Character colors is ticked, and takes the swatches unticked', async ({ page }) => {
     await page.route('**/rest/v1/**', r => r.abort());
-    await boot(page, { accent: 'red' }, '/characters/Template/index.html');
+    await boot(page, { accent: 'red', background: 'navy' }, '/characters/Template/index.html');
     const drawn = colour => page.evaluate(c => {
         const i = document.createElement('i');
         i.style.color = c;
@@ -133,10 +242,13 @@ test('a coloured character page keeps its accent over a Color tone swatch while 
     const own = await drawn('hsl(200, 100%, 80%)');
     const red = await drawn('hsl(0, 85%, 68%)');
     for (const theme of ['', 'light']) {
+        const where = theme || 'Dark';
         await page.evaluate(t => window.siteSettings.set('theme', t), theme);
-        expect((await read(page)).accent, `${theme || 'Dark'}, ticked: the character's`).toBe(own);
+        expect((await read(page)).accent, `${where}, ticked: the character's accent`).toBe(own);
+        expect(hueGap(hueOf((await surfaces(page)).line), 200), `${where}, ticked: the character's tone`).toBeLessThan(6);
         await page.evaluate(() => window.siteSettings.set('characterColors', false));
-        expect((await read(page)).accent, `${theme || 'Dark'}, unticked: the swatch's`).toBe(red);
+        expect((await read(page)).accent, `${where}, unticked: the swatch's accent`).toBe(red);
+        expect(hueGap(hueOf((await surfaces(page)).line), 222), `${where}, unticked: Navy's tone`).toBeLessThan(6);
         await page.evaluate(() => window.siteSettings.set('characterColors', true));
     }
 });

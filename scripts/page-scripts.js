@@ -55,7 +55,7 @@ const SETTINGS_SCRIPT = `<script>window.applySiteSettings = function (s) {
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        [['theme', 'data-theme'], ['accent', 'data-accent']].forEach(function (p) {
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background']].forEach(function (p) {
             var key = s[p[0]];
             if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
             else html.removeAttribute(p[1]);
