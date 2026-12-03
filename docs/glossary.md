@@ -26,7 +26,8 @@ What each thing is called on screen, in the code and in the data, where those di
 | Count my visits | `countVisits` | `countVisits` in `dsl_site_settings` (a reader setting) | `js/others/analytics.js` |
 | Default look, Classic look | the Dogslamloop parts (`@layer dogslamloop`), the plain parts (`@layer site`); `html.look-classic` switches the Dogslamloop parts off | a reader setting | every sheet in `style/` |
 | Theme: Dark, Light, Shadow, Brown Paper, Light Blue, in two trays, Dark themes and Light themes | `html[data-theme]`, drawn by `@layer theme`; Dark is no theme; keys `light`, `shadow`, `brown-paper`, `light-blue` (`THEMES`), the light ones in `LIGHT_THEMES` | `theme` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
-| Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme`; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `js/utility/site_utils.js` |
+| Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme` gives the hue (`html.character-tone`, `--tone-h`), `Common.css` draws the tone; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `style/Common.css` |
+| Color tone, Background, Text color: Site Settings' swatches | `html[data-accent]`, `html[data-background]`, `html[data-text-color]`; keys in `SWATCHES`; Text color is `--text-regular` | `accent`, `background`, `textColor` in `dsl_site_settings` (reader settings) | `style/Common.css`, `js/utility/site_utils.js` |
 
 ## Renamed
 
