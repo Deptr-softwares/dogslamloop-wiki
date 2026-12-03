@@ -59,6 +59,7 @@ const colorOf = (locator) => locator.evaluate(el => getComputedStyle(el).color);
 // its colour through --scale-color, which the theme shades for reading.
 const drawnAs = (locator, colour) => locator.evaluate((el, colour) => {
     const probe = el.cloneNode(false);
+    probe.removeAttribute('style');
     probe.style.setProperty('--scale-color', colour);
     el.after(probe);
     const out = getComputedStyle(probe).color;

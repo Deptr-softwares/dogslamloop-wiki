@@ -356,7 +356,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 }
 .wiki-media-placeholder-icon { width: 64px; height: auto; opacity: 0.55; display: block; }
 
-.callout-tooltip-title { font-size: 0.9rem; display: block; margin-bottom: 0.5rem; padding-bottom: 0.25rem; color: oklch(from var(--tooltip-accent) max(l, var(--text-shade-floor)) c h); border-bottom: 1px solid var(--tooltip-accent); }
+.callout-tooltip-title { font-size: 0.9rem; display: block; margin-bottom: 0.5rem; padding-bottom: 0.25rem; color: var(--tooltip-accent); border-bottom: 1px solid var(--tooltip-accent); }
 .callout-tooltip-desc { font-size: 0.75rem; color: var(--grey-e5); line-height: 1.5; display: block; }
 
 /* Scoped to .wiki-content-table: .update-table's base rule is the home page's
@@ -596,9 +596,9 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 .combo-note-text { white-space: normal; }
 
 /* Difficulty is ordinal, so a green-to-red ramp, by slot index, so a label can be
-   renamed without touching the palette. Drawn through --scale-color, like the tier
-   labels: lifted to the text floor on a dark theme, darkened on a light one. */
-.combo-difficulty { font-weight: bold; white-space: nowrap; color: oklch(from var(--scale-color) max(l, var(--text-shade-floor)) c h); }
+   renamed without touching the palette. Drawn through --scale-color, which a light
+   theme darkens for reading (Common.css). */
+.combo-difficulty { font-weight: bold; white-space: nowrap; color: var(--scale-color); }
 .combo-difficulty-0 { --scale-color: hsl(140, 65%, 60%); }
 .combo-difficulty-1 { --scale-color: hsl(110, 60%, 58%); }
 .combo-difficulty-2 { --scale-color: hsl(75,  65%, 58%); }
