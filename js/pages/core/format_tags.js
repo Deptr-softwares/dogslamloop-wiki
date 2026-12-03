@@ -708,7 +708,7 @@ function applyInternalStyling() {
                 (whole, rawColor, inner) => {
                     const color = safeColor(rawColor);
                     return color
-                        ? `<span class="sc-color" style="color: ${window.escapeHtml(color)};">${inner}</span>`
+                        ? `<span class="sc-color" style="color: ${window.escapeHtml(color)}; --tag-color: ${window.escapeHtml(color)};">${inner}</span>`
                         : inner;
                 });
 

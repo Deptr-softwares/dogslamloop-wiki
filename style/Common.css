@@ -466,8 +466,9 @@ html[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 86%); }
 :is(html, .site-setting-dot)[data-accent="purple"] { --accent-blue: hsl(265, 85%, 76%); --character-ink: var(--black); }
 :is(html, .site-setting-dot)[data-accent="pink"] { --accent-blue: hsl(325, 85%, 72%); --character-ink: var(--black); }
 html[data-accent] { --accent-blue-hover: color-mix(in oklab, var(--accent-blue), var(--white) 30%); }
-/* The light themes: dark tints, and text in a colour darkened to read. A character's
-   name comes with its colour inline, so its shade (.char-text) is important. */
+/* The light themes: dark tints, and text in a colour darkened to read. A colour that
+   comes inline (a character's name, a [color=] tag) comes as a variable too, and its
+   shade is important to win over the inline one. */
 html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
     color-scheme: light;
     --tint-2: rgba(0,0,0,0.02); --tint-3: rgba(0,0,0,0.03); --tint-5: rgba(0,0,0,0.05); --tint-6: rgba(0,0,0,0.06);
@@ -483,6 +484,9 @@ html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blu
     --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.46) c h);
     &:not(.look-classic) { --manga-shadow: var(--text-primary); }
     & .char-text { color: oklch(from var(--char) min(l, 0.46) c h) !important; }
+    & .sc-color { color: oklch(from var(--tag-color) min(l, 0.46) c h) !important; }
+    & .site-banner-title { color: oklch(from var(--banner-color) min(l, 0.46) c h); }
+    & .profile-pager-name { color: oklch(from var(--pager-color, var(--text-white)) min(l, 0.46) c h); }
     &[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 20%); }
     &:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
         --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 94%);

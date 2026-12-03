@@ -20,7 +20,7 @@
 .fs-section-title {
     font-family: var(--font-label), sans-serif;
     font-size: 1rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-transform: uppercase;
     margin: 0 0 0.75rem 0;
 }
@@ -168,7 +168,7 @@
     margin: 0 0 0.75rem 0;
     font-family: var(--text-mono);
     font-size: 0.72rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
 }
 
 .fs-chart {

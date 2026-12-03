@@ -137,7 +137,7 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .game-info-label { display: block; color: var(--theme-text-muted, hsl(215, 8%, 47%)); font-weight: bold; margin-bottom: 0.25rem; }
 .game-info-subtext { color: var(--theme-text-muted, hsl(212, 9%, 58%)); font-size: 0.75rem; display: block; }
 .game-info-footer { padding-top: 1rem; border-top: 1px solid var(--border-color); margin-top: 1rem; }
-.game-info-link { display: block; color: hsl(213, 94%, 68%); text-decoration: none; margin-bottom: 0.5rem; }
+.game-info-link { display: block; color: var(--theme-blue-text, hsl(213, 94%, 68%)); text-decoration: none; margin-bottom: 0.5rem; }
 
 /* FAQ Sections */
 .faq-summary { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-label), sans-serif; color: var(--accent-text); cursor: pointer; list-style: none; text-shadow: 1px 1px 0px var(--black); }

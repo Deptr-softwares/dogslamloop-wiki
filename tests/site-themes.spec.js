@@ -516,6 +516,94 @@ test('on a light theme, a character\'s name in text takes a darker shade of its 
     expect(Math.abs(h - 95), 'still yellow').toBeLessThan(10);
 });
 
+// C-5a: words whose colour comes from a class or inline and not from a text shade: a
+// banner's title in each banner colour, a Character Navigation name in its neighbour's
+// colour, and a [color=] tag's words (through the real format engine). On a light
+// theme each reads at 4.5:1 where the site draws it: a banner on its own panel, the
+// names in a profile card, the words in a Block panel. Over every third hue for the
+// two that take any colour, on a page with no character tone, whose panels are the
+// theme's own.
+for (const theme of LIGHT) {
+    test(`on ${theme}, banner titles, Character Navigation names and [color=] words read at 4.5:1`, async ({ page }) => {
+        await page.route('**/rest/v1/**', r => r.abort());
+        await boot(page, { theme }, TEMPLATE);
+        const failures = await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const lum = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const ratio = (a, b) => {
+                const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                return (x + 0.05) / (y + 0.05);
+            };
+            // The colour behind an element as drawn: every background up to the first
+            // solid one, painted in order, so a translucent tint counts as it shows.
+            const alpha = colour => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, 1, 1);
+                return ctx.getImageData(0, 0, 1, 1).data[3];
+            };
+            const ground = el => {
+                const layers = [];
+                for (let n = el; n; n = n.parentElement) {
+                    const bg = getComputedStyle(n).backgroundColor;
+                    const a = alpha(bg);
+                    if (a > 0) layers.push(bg);
+                    if (a === 255) break;
+                }
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, 1, 1);
+                for (const bg of layers.reverse()) { ctx.fillStyle = bg; ctx.fillRect(0, 0, 1, 1); }
+                const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                return `rgb(${r}, ${g}, ${b})`;
+            };
+            const host = document.querySelector('.main-content-area');
+            const found = [];
+            const check = (what, el) => {
+                const r = ratio(getComputedStyle(el).color, ground(el));
+                if (r < 4.5) found.push(`${what}: ${getComputedStyle(el).color} on ${ground(el)} is ${r.toFixed(2)}:1`);
+            };
+            for (const tone of ['yellow', 'orange', 'red', 'magenta', 'cyan', 'grey', 'green']) {
+                const banner = document.createElement('div');
+                banner.className = `site-banner banner-${tone}`;
+                banner.innerHTML = '<div class="site-banner-body"><strong class="site-banner-title">Work In Progress</strong></div>';
+                host.appendChild(banner);
+                check(`${tone} banner title`, banner.querySelector('.site-banner-title'));
+            }
+            const colours = [];
+            for (let h = 0; h < 360; h += 3) for (const l of [45, 50, 75]) colours.push(`hsl(${h}, 100%, ${l}%)`);
+            const card = document.createElement('div');
+            card.className = 'wiki-section profile-card';
+            card.innerHTML = `<nav class="profile-pager"><div class="profile-pager-tiles">${colours.map(c => `<a class="profile-pager-link" href="#" style="--pager-color: ${c};"><span class="profile-pager-name">Zelvaar</span></a>`).join('')}</div></nav>`;
+            host.appendChild(card);
+            card.querySelectorAll('.profile-pager-name').forEach((el, i) => check(`${colours[i]} Character Navigation name`, el));
+            const panel = document.createElement('div');
+            panel.className = 'wiki-section';
+            const p = document.createElement('p');
+            p.className = 'wiki-text';
+            p.textContent = colours.map(c => `[color=${c}]words[/color]`).join(' ');
+            panel.appendChild(p);
+            host.appendChild(panel);
+            window.applyInternalStyling();
+            const tagged = p.querySelectorAll('.sc-color');
+            if (tagged.length !== colours.length) found.push(`${tagged.length} [color=] spans drawn of ${colours.length}`);
+            tagged.forEach((el, i) => check(`${colours[i]} [color=] words`, el));
+            return found;
+        });
+        expect(failures.slice(0, 12), `${failures.length} below 4.5:1`).toEqual([]);
+    });
+}
+
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {
     const kofi = () => page.evaluate(() => {
         document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
