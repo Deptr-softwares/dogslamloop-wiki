@@ -1306,8 +1306,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.markPageSubmitted(pageId);
 
                 submitBtn.textContent = wasUpdate ? "UPDATED!" : "SUBMITTED!";
-                submitBtn.style.backgroundColor = "#22c55e";
-                submitBtn.style.color = "#000";
+                submitBtn.style.backgroundColor = "var(--green)";
+                submitBtn.style.color = "var(--black)";
 
                 // From here, the button updates the submission it just made.
                 if (newTicket) window.adoptOwnSubmission(newTicket);

@@ -502,16 +502,16 @@ window.initNotifications = async function() {
         : notifs.map(n => `
             <div class="notif-item ${n.is_read ? 'read' : 'unread'}" id="notif-row-${window.escapeHtml(n.id)}"
                  data-notif-id="${window.escapeHtml(n.id)}" data-notif-link="${window.escapeHtml(n.link || '')}"
-                 style="padding: 1rem 1.5rem; border-bottom: 1px dashed var(--border-color); background: ${n.is_read ? 'transparent' : 'rgba(59, 130, 246, 0.05)'}; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden;"
-                 onmouseover="this.style.background='rgba(255,255,255,0.05)'"
-                 onmouseout="this.style.background='${n.is_read ? 'transparent' : 'rgba(59, 130, 246, 0.05)'}'">
+                 style="padding: 1rem 1.5rem; border-bottom: 1px dashed var(--border-color); background: ${n.is_read ? 'transparent' : 'rgb(from var(--accent-blue) r g b / 0.05)'}; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden;"
+                 onmouseover="this.style.background='var(--tint-5)'"
+                 onmouseout="this.style.background='${n.is_read ? 'transparent' : 'rgb(from var(--accent-blue) r g b / 0.05)'}'">
 
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                    <span style="font-size: 0.65rem; color: ${n.is_read ? 'var(--text-muted)' : 'var(--accent-blue)'}; font-family: var(--text-mono);">${new Date(n.created_at).toLocaleDateString()}</span>
+                    <span style="font-size: 0.65rem; color: ${n.is_read ? 'var(--text-muted)' : 'var(--accent-text)'}; font-family: var(--text-mono);">${new Date(n.created_at).toLocaleDateString()}</span>
 
                     <div style="display: flex; gap: 0.75rem; align-items: center;">
                         ${!n.is_read ? `<span id="notif-dot-${window.escapeHtml(n.id)}" class="status-dot online" style="background: var(--accent-blue); color: var(--accent-blue); width: 8px; height: 8px;"></span>` : ''}
-                        <button data-notif-delete="${window.escapeHtml(n.id)}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:0; display:flex; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'" data-tip="Delete" aria-label="Delete">
+                        <button data-notif-delete="${window.escapeHtml(n.id)}" style="background:none; border:none; color:var(--text-muted); cursor:pointer; padding:0; display:flex; transition:color 0.2s;" onmouseover="this.style.color='var(--red-text)'" onmouseout="this.style.color='var(--text-muted)'" data-tip="Delete" aria-label="Delete">
                             ${window.uiIconHTML('delete')}
                         </button>
                     </div>
@@ -524,7 +524,7 @@ window.initNotifications = async function() {
             <div class="dialog-header">
                 <div style="display: flex; align-items: center; gap: 1rem;">
                     <h3 id="site-notification-title">SYSTEM INBOX</h3>
-                    ${notifs.length > 0 ? `<button type="button" data-notif-clear style="background: none; border: none; color: #ef4444; font-size: 0.65rem; font-family: var(--text-mono); cursor: pointer; text-decoration: underline; opacity: 0.8;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">CLEAR ALL</button>` : ''}
+                    ${notifs.length > 0 ? `<button type="button" data-notif-clear style="background: none; border: none; color: var(--red-text); font-size: 0.65rem; font-family: var(--text-mono); cursor: pointer; text-decoration: underline; opacity: 0.8;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">CLEAR ALL</button>` : ''}
                 </div>
             </div>
             <div class="dialog-body" style="padding: 0; overflow-x: hidden;">
@@ -622,7 +622,7 @@ window.clearAllNotifications = async function() {
     const clearBtn = document.querySelector('#site-notification-modal [data-notif-clear]');
     
     if (body) {
-        body.innerHTML = `<div style="text-align: center; padding: 2.5rem; color: #555; font-family: var(--text-mono); font-size: 0.75rem;">Inbox is empty.</div>`;
+        body.innerHTML = `<div style="text-align: center; padding: 2.5rem; color: var(--text-muted); font-family: var(--text-mono); font-size: 0.75rem;">Inbox is empty.</div>`;
     }
     if (clearBtn) clearBtn.remove();
 
