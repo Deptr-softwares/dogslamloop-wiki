@@ -419,6 +419,15 @@ html[data-theme="light-blue"] {
     --text-primary: #1d2b3a; --text-white: #0c1724; --text-muted: #50667e;
     --accent-blue: #1565c0; --accent-blue-hover: #0d47a1; --character-ink: var(--white);
 }
+/* A tone: one hue (--tone-h; --tone-s 0 for a grey) in the ground, panels, lines and
+   muted text, dark here and light on a light theme. A coloured character page gives
+   its own hue (applyCharacterTheme, site_lookups.js). */
+html.character-tone:not(.look-classic, .character-colors-off) {
+    --bg-main: hsl(var(--tone-h) calc(var(--tone-s) * 15%) 7%);
+    --bg-secondary: hsl(var(--tone-h) calc(var(--tone-s) * 15%) 11%);
+    --border-color: hsl(var(--tone-h) calc(var(--tone-s) * 25%) 23%);
+    --text-muted: hsl(var(--tone-h) calc(var(--tone-s) * 25%) 65%);
+}
 /* The light themes: dark tints, and text in a colour darkened to read. A character's
    name comes with its colour inline, so its shade (.char-text) is important. */
 html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
@@ -435,5 +444,11 @@ html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blu
     --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, 0.48) c h);
     &:not(.look-classic) { --manga-shadow: var(--text-primary); }
     & .char-text { color: oklch(from var(--char) min(l, 0.48) c h) !important; }
+    &.character-tone:not(.look-classic, .character-colors-off) {
+        --bg-main: hsl(var(--tone-h) calc(var(--tone-s) * 35%) 94%);
+        --bg-secondary: hsl(var(--tone-h) calc(var(--tone-s) * 35%) 98%);
+        --border-color: hsl(var(--tone-h) calc(var(--tone-s) * 30%) 80%);
+        --text-muted: hsl(var(--tone-h) calc(var(--tone-s) * 25%) 34%);
+    }
 }
 }
