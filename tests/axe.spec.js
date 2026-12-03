@@ -54,104 +54,14 @@ const BASELINE = {
         'default dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
-        'classic dark': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-            'target-size li > .toc-link-major.btn-nav',
-        ],
-        'classic shadow': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-            'target-size li > .toc-link-major.btn-nav',
-        ],
-        'classic light': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-            'target-size li > .toc-link-major.btn-nav',
-        ],
-        'classic brown-paper': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-            'target-size li > .toc-link-major.btn-nav',
-        ],
-        'classic light-blue': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-            'target-size li > .toc-link-major.btn-nav',
-        ],
         'classic dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
     },
     '/characters/Crow_charmer/index.html': {
-        'default dark': [
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'default shadow': [
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'default light': [
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'default brown-paper': [
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'default light-blue': [
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
         'default dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
             'scrollable-region-focusable .wiki-table-wrapper',
-        ],
-        'classic dark': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-major.btn-nav',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'classic shadow': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-major.btn-nav',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'classic light': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-major.btn-nav',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'classic brown-paper': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-major.btn-nav',
-            'target-size li > .toc-link-minor.btn-nav',
-        ],
-        'classic light-blue': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-            'target-size li > .toc-group-row > .toc-toggle-btn',
-            'target-size li > .toc-link-major.btn-nav',
-            'target-size li > .toc-link-minor.btn-nav',
         ],
         'classic dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
@@ -162,26 +72,6 @@ const BASELINE = {
         'default dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
-        'classic dark': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-        ],
-        'classic shadow': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-        ],
-        'classic light': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-        ],
-        'classic brown-paper': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-        ],
-        'classic light-blue': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-            'target-size a',
-        ],
         'classic dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
@@ -189,21 +79,6 @@ const BASELINE = {
     '/systems/tierlist/index.html': {
         'default dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-        'classic dark': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-        ],
-        'classic shadow': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-        ],
-        'classic light': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-        ],
-        'classic brown-paper': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
-        ],
-        'classic light-blue': [
-            'target-size .sidebar-group-wrapper > .sidebar-nav-title.sidebar-group-header',
         ],
         'classic dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
@@ -213,124 +88,14 @@ const BASELINE = {
         'default dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
         ],
-        'classic dark': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-        ],
-        'classic shadow': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-        ],
-        'classic light': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-        ],
-        'classic brown-paper': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-        ],
-        'classic light-blue': [
-            'target-size #mobile-toc-drawer > .btn-nav',
-            'target-size .sidebar-group-wrapper > .sidebar-group-header.sidebar-nav-title',
-            'target-size a',
-        ],
         'classic dark phone': [
             'label-content-name-mismatch #mobile-nav-toggle',
-        ],
-    },
-    '/edit.html?page=crow_charmer': {
-        'default dark': [
-            'target-size .btn-collapse',
-            'target-size .btn-delete',
-            'target-size .btn-down',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'default shadow': [
-            'target-size .btn-collapse',
-            'target-size .btn-delete',
-            'target-size .btn-down',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'default light': [
-            'target-size .btn-collapse',
-            'target-size .btn-delete',
-            'target-size .btn-down',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'default brown-paper': [
-            'target-size .btn-collapse',
-            'target-size .btn-delete',
-            'target-size .btn-down',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'default light-blue': [
-            'target-size .btn-collapse',
-            'target-size .btn-delete',
-            'target-size .btn-down',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'classic dark': [
-            'target-size .btn-collapse',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'classic shadow': [
-            'target-size .btn-collapse',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'classic light': [
-            'target-size .btn-collapse',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'classic brown-paper': [
-            'target-size .btn-collapse',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
-        ],
-        'classic light-blue': [
-            'target-size .btn-collapse',
-            'target-size .btn-insert-below',
-            'target-size .btn-up',
-            'target-size .daw-tab-insert-btn',
-            'target-size button',
         ],
     },
 };
 
 // Listed findings that hang on how fonts render, so they may be gone, by page.
-const MAY_BE_GONE = {
-    // The ToC's collapse button measures 22.9px on Windows and passes on CI's Linux runner.
-    '/characters/Crow_charmer/index.html': ['target-size li > .toc-group-row > .toc-toggle-btn'],
-};
+const MAY_BE_GONE = {};
 
 async function freeze(page) {
     const unfrozen = [];

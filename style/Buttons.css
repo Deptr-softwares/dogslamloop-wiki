@@ -111,9 +111,12 @@ html.reduce-motion .btn-sys { transition: none; }
     display: flex; justify-content: center; align-items: center; 
     flex-shrink: 0; width: 1.2rem; height: 1.2rem; 
 }
-/* Navigation buttons */
+/* Navigation buttons: at least 24px tall, the size WCAG 2.2 asks of a target, with
+   the words in the middle. */
 .btn-nav {
     display: flex;
+    align-items: center;
+    min-height: 24px;
     width: 100%;
     text-align: left;
     justify-content: flex-start;

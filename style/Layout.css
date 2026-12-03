@@ -139,7 +139,7 @@
    .sidebar-nav-title is a <div> elsewhere. */
 .sidebar-nav-title.sidebar-group-header {
     cursor: pointer; display: flex; justify-content: space-between;
-    align-items: center;
+    align-items: center; min-height: 24px;
     width: 100%;
     background: none;
     text-align: left;
@@ -157,7 +157,8 @@
 .toc-link-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .toc-group-row { display: flex; position: relative; }
 .toc-toggle-btn {
-    position: absolute; right: 0; top: 0; bottom: 1px; background: none; border: none;
+    position: absolute; right: 0; top: 0; bottom: 1px; min-width: 24px; min-height: 24px;
+    background: none; border: none;
     color: var(--text-muted); padding: 0 0.5rem; cursor: pointer; font-size: 0.5rem;
     z-index: 2; transition: color 0.2s;
 }

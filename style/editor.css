@@ -281,7 +281,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg
 }
 
 .block-actions { display: flex; gap: 0.25rem; }
-.block-actions button { border: 1px solid transparent; color: var(--grey-66); cursor: pointer; padding: 0.1rem 0.3rem; font-size: 0.7rem; transition: all 0.1s; }
+.block-actions button { min-width: 24px; min-height: 24px; border: 1px solid transparent; color: var(--grey-66); cursor: pointer; padding: 0.1rem 0.3rem; font-size: 0.7rem; transition: all 0.1s; }
 .block-actions button:hover { color: var(--theme-text-white, var(--white)); }
 .block-actions .btn-delete:hover { border-color: var(--red); }
 
@@ -2083,8 +2083,9 @@ del.diff-del {
 .find-replace-empty { font-size: 0.78rem; color: var(--text-muted); margin: 0.4rem 0; }
 
 /* Reorder and insert in place */
-/* Small and square, quieter than the strip's own open and delete. */
+/* Small and square, quieter than the strip's own open and delete, and 24px at the least. */
 .daw-tab-move-btn, .daw-tab-insert-btn {
+    min-width: 24px; min-height: 24px;
     background: transparent;
     border: 1px solid var(--grey-33);
     border-left: none;
