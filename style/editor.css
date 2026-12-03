@@ -1201,7 +1201,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 }
 .block-folder-count {
     flex: 0 0 auto;
-    color: var(--theme-text-muted, #6b7280);
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -1237,7 +1237,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 .block-folder.is-empty { border-left-style: dashed; border-left-color: var(--theme-text-muted, #6b7280); }
 .block-folder-empty {
     padding: 0.6rem 0.75rem;
-    color: var(--theme-text-muted, #6b7280);
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-align: center;
@@ -1271,7 +1271,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     width: 100%;
     background: var(--tint-3);
     border: 1px solid var(--grey-22);
-    color: var(--theme-text-muted, #6b7280);
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-align: left;
@@ -1289,7 +1289,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     top: 50%;
     transform: translateY(-50%);
     font-size: 0.5rem;
-    color: var(--theme-text-muted, #4b5563);
+    color: var(--grey-88);
 }
 .block-folder-trigger:hover { color: var(--theme-text-white, var(--white)); border-color: var(--grey-44); }
 /* Filed in a folder reads differently from loose, on the trigger itself. */
@@ -1310,7 +1310,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 .folder-option-item::before { content: '\1F4C1\00a0'; }
 
 /* The two rows that are not folders. */
-.folder-option-none { font-style: italic; color: var(--theme-text-muted, #6b7280) !important; }
+.folder-option-none { font-style: italic; color: var(--grey-88) !important; }
 .folder-option-none::before { content: '\2014\00a0'; }
 .folder-option-new { color: var(--green-text) !important; border-top: 1px solid var(--grey-22); }
 .folder-option-new:hover,
@@ -1323,7 +1323,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     font-size: 0.6rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--theme-text-muted, #4b5563);
+    color: var(--grey-88);
     border-bottom: 1px solid var(--grey-22);
     cursor: default;
 }
@@ -1927,7 +1927,7 @@ del.diff-del {
 /* The system page editor (renderSystemEditor), on the tab strip's established
    classes. */
 /* A system page's sections, under its tabs: purple, like their + ADD SECTION. */
-.sub-tabs.system-section-tabs-row { --sub-tab-accent: var(--purple-text); background: rgba(0, 0, 0, 0.2); }
+.sub-tabs.system-section-tabs-row { --sub-tab-accent: var(--purple); --sub-tab-text: var(--purple-text); background: rgba(0, 0, 0, 0.2); }
 .editor-row-divider { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); }
 .system-checkbox-row { display: flex; align-items: center; }
 .system-checkbox-label { color: var(--text-muted); font-size: 0.85rem; margin: 0; cursor: pointer; }

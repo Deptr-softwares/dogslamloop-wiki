@@ -604,8 +604,8 @@ test('the Update Log\'s version headings and the History, Recent Changes and My 
 test('the editor and staff pages follow the reader\'s look, their greys in Classic\'s colours and their hues kept', async ({ page }) => {
     // The owner's picks, 2026-11-26/27: "Follow the reader's pick" and "Keep their
     // hues". Read off what the page paints: the page's own ground (the editor's body
-    // is the palette's black, admin.css's .admin-body its #050505) and a red system
-    // button made on the page.
+    // is the palette's black, admin.css's .admin-body its #050505) and the edge of a red
+    // system button made on the page (its words are red's text shade).
     const DEFAULT_GROUND = { 'edit.html': 'rgb(0, 0, 0)', 'tier-editor.html': 'rgb(0, 0, 0)' };
     for (const rel of STAFF) {
         for (const look of ['classic', 'default']) {
@@ -618,7 +618,7 @@ test('the editor and staff pages follow the reader\'s look, their greys in Class
                 const b = document.createElement('button');
                 b.className = 'btn-sys btn-sys-red';
                 document.body.appendChild(b);
-                const out = { ground: getComputedStyle(document.body).backgroundColor, red: getComputedStyle(b).color };
+                const out = { ground: getComputedStyle(document.body).backgroundColor, red: getComputedStyle(b).borderTopColor };
                 b.remove();
                 return out;
             });

@@ -308,9 +308,6 @@
 .site-footer-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; max-width: 1000px; margin: 0 auto; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
 .site-footer-link { color: var(--accent-text); text-decoration: underline; }
 .site-footer-link:hover { color: var(--text-white); }
-/* Wraps to its own line on narrow screens rather than hiding: the disclaimer stays
-   visible everywhere. */
-.site-footer-note { opacity: 0.7; }
 
 /* General Typography & Utility */
 .loading-msg { color: var(--text-muted); font-style: italic; margin: 0; }

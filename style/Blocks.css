@@ -520,7 +520,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
     display: flex; align-items: center; justify-content: center;
     box-sizing: border-box; width: 100%; min-height: 6rem;
     border: 1px dashed var(--border-color); border-radius: 0;
-    color: var(--theme-text-muted, hsl(215, 8%, 47%));
+    color: var(--grey-88);
     font-family: var(--text-mono); font-size: 0.875rem; text-align: center;
 }
 /* In a fixed-shape frame it fills the frame, as the video it replaced did. */

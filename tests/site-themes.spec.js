@@ -653,6 +653,82 @@ test('a plain link in a page\'s text reads at 4.5:1 in both looks under every th
     }
 });
 
+// C-5a: the status colours' words on their own tinted buttons, muted text and the footer
+// note read at 4.5:1 in both looks under every theme. Red and purple read 3.8 and 3.6:1 on
+// Classic's tinted buttons on Dark, Brown Paper's green 4.3:1 on its own, Brown Paper's
+// muted text 3.9 to 4.4:1, the footer note was muted text at 70% (2.5 to 4.4:1), and the
+// grey Dark used for labels and the subtitle 3.5:1.
+test('status words on their buttons, muted text and the footer note read at 4.5:1 in both looks under every theme', async ({ page }) => {
+    const failures = [];
+    for (const look of ['default', 'classic']) {
+        for (const theme of ['', 'shadow', ...LIGHT]) {
+            await boot(page, { look, theme });
+            const found = await page.evaluate(() => {
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const paint = colours => {
+                    ctx.clearRect(0, 0, 1, 1);
+                    for (const c of colours) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); }
+                    return [...ctx.getImageData(0, 0, 1, 1).data];
+                };
+                const lum = colour => paint([colour]).slice(0, 3).map(v => {
+                    v /= 255;
+                    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+                }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+                const ratio = (a, b) => {
+                    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+                    return (x + 0.05) / (y + 0.05);
+                };
+                // Every background up to the first solid one, painted in order.
+                const ground = el => {
+                    const layers = [];
+                    for (let n = el; n; n = n.parentElement) {
+                        const bg = getComputedStyle(n).backgroundColor;
+                        const a = paint([bg])[3];
+                        if (a > 0) layers.push(bg);
+                        if (a === 255) break;
+                    }
+                    const [r, g, b] = paint(['#fff', ...layers.reverse()]);
+                    return `rgb(${r}, ${g}, ${b})`;
+                };
+                const out = [];
+                const check = (what, el) => {
+                    const cs = getComputedStyle(el);
+                    if (cs.opacity !== '1') out.push(`${what}: drawn at opacity ${cs.opacity}`);
+                    const r = ratio(cs.color, ground(el));
+                    if (r < 4.5) out.push(`${what}: ${cs.color} on ${ground(el)} is ${r.toFixed(2)}:1`);
+                };
+                const host = document.querySelector('.main-content-area');
+                const panel = document.createElement('div');
+                panel.className = 'wiki-section';
+                host.appendChild(panel);
+                for (const where of [host, panel]) {
+                    const label = where === panel ? 'on a panel' : 'on the page';
+                    for (const tone of ['regular', 'blue', 'green', 'red', 'yellow', 'purple']) {
+                        const b = document.createElement('button');
+                        b.className = `btn-sys btn-sys-${tone}`;
+                        b.textContent = 'Clear all';
+                        where.appendChild(b);
+                        check(`${tone} button ${label}`, b);
+                    }
+                    for (const role of ['--text-muted', '--grey-88']) {
+                        const i = document.createElement('i');
+                        i.style.cssText = `color: var(${role}); transition: none`;
+                        i.textContent = 'muted';
+                        where.appendChild(i);
+                        check(`${role} ${label}`, i);
+                    }
+                }
+                check('the footer note', document.querySelector('.site-footer-note'));
+                return out;
+            });
+            failures.push(...found.map(f => `${look}, ${theme || 'Dark'}: ${f}`));
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {
     const kofi = () => page.evaluate(() => {
         document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
