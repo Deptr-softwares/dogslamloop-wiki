@@ -51,10 +51,15 @@ test('every Block type in the list says how a change in it is marked', async ({ 
   expect(missing, 'Block types with no entry in BLOCK_DIFFS (diff-markers.js)').toEqual([]);
 });
 
+// The types whose own text is compared. The rest have none (an address, a style, a
+// choice of grid) or cannot be marked (a Collaborator's name is also its picture's
+// alt text, and a marker in an attribute would become a tag inside it). A new type
+// that compares its text joins this list.
+const COMPARES_TEXT = ['heading', 'paragraph', 'table', 'list', 'callout', 'combo', 'accordion', 'theorybox', 'sectionedbox'];
+
 test('a type that compares its own text marks a change in it, and the rest leave it alone', async ({ page }) => {
-  // Every string of a new Block rewritten. A type with an entry marks something;
-  // a type set to null marks nothing but its caption and credit, which a new
-  // Block of those types leaves empty or lacks.
+  // Every string of a new Block rewritten, its caption and credit left out (every
+  // type's, checked below).
   await openEditor(page);
   const seen = await page.evaluate(() => {
     // JSON writes the control-character marker as an escape, so look for that.
@@ -72,17 +77,20 @@ test('a type that compares its own text marks a change in it, and the rest leave
     const shared = window.diffBlocks([{ type: 'image', caption: 'A clip', author: 'Ana' }], [{ type: 'image', caption: 'A new clip', author: 'Ana, Bo' }])[0];
     const retyped = window.diffBlocks([{ type: 'paragraph', content: 'Old words' }], [{ type: 'heading', content: 'New words' }]);
     return {
+      types,
       caption: hasMark(shared.caption),
       credit: hasMark(shared.author),
       retyped: retyped.map(b => [b.type, hasMark(b.content), JSON.stringify(b.content).includes(JSON.stringify(window.DIFF_MARKERS.delOpen).slice(1, -1))]),
-      silent: types.filter(t => typeof window.BLOCK_DIFFS[t] === 'function' && !marks(t)),
-      loud: types.filter(t => window.BLOCK_DIFFS[t] === null && marks(t)),
+      withEntry: types.filter(t => typeof window.BLOCK_DIFFS[t] === 'function'),
+      marking: types.filter(marks),
       oldName: hasMark(window.diffBlocks(
         [{ type: 'details', title: 'Old', content: [] }], [{ type: 'details', title: 'Old renamed', content: [] }])),
     };
   });
-  expect(seen.silent, 'types whose diff marks nothing when their text changes').toEqual([]);
-  expect(seen.loud, 'types set to null that mark their own text').toEqual([]);
+  const expected = seen.types.filter(t => COMPARES_TEXT.includes(t));
+  expect(seen.withEntry, 'the types with a diff of their own').toEqual(expected);
+  expect(seen.marking, 'the types that mark a change in their own text').toEqual(expected);
+  expect(expected.length, 'every type named here is in the list').toBe(COMPARES_TEXT.length);
   expect(seen.oldName, 'an accordion stored as details is diffed as one').toBe(true);
   expect(seen.caption, 'every type\'s caption').toBe(true);
   expect(seen.credit, 'every type\'s credit').toBe(true);
