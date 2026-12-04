@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openEditor(page) {
   await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && window.BLOCK_RENDERERS && typeof window.spawnBlockWithAuthor === 'function');
+  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && window.BLOCK_RENDERERS && window.BLOCK_FORMS && typeof window.spawnBlockWithAuthor === 'function');
 }
 
 test('every Block type in the list has a name, a menu group and a starting Block', async ({ page }) => {
@@ -96,6 +96,17 @@ test('a type that compares its own text marks a change in it, and the rest leave
   expect(seen.credit, 'every type\'s credit').toBe(true);
   // [type, marked added, marked removed]: the old Block shown going, the new one coming.
   expect(seen.retyped, 'a Block whose type changed').toEqual([['paragraph', false, true], ['heading', true, false]]);
+});
+
+test('every Block type in the list has a form in the Workspace', async ({ page }) => {
+  // Without one, a type offered in Add Block opens as "Complex block type detected".
+  await openEditor(page);
+  const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
+    const entry = Object.prototype.hasOwnProperty.call(window.BLOCK_FORMS, type) ? window.BLOCK_FORMS[type] : null;
+    const html = entry && typeof entry.form === 'function' ? entry.form(window.spawnBlockWithAuthor(type), 0) : '';
+    return { type, fields: (html.match(/data-field=|data-sbox-|data-cardsec|table-header-input/g) || []).length };
+  }));
+  expect(seen.filter(t => !t.fields).map(t => t.type), 'Block types with no form, or a form with no field (BLOCK_FORMS, block-forms.js)').toEqual([]);
 });
 
 test('every Block type in the list is drawn', async ({ page }) => {
