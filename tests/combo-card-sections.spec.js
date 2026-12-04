@@ -341,7 +341,7 @@ test('sections add and remove, and the write-up descends into the right one', as
 // "one of the two surfaces was forgotten" is not a thing a rendering test of
 // either surface can notice.
 test('both Combo Card editors offer the switch, and share one set of rules', () => {
-    const block = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'editor-blocks.js'), 'utf8');
+    const block = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'block-forms.js'), 'utf8');
     const tabs = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'tabs', 'editor-tabs.js'), 'utf8');
 
     expect(block, 'the theorybox block form').toMatch(/data-field="multiSections"/);

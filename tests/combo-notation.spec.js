@@ -367,7 +367,7 @@ test('the diff both review screens share marks styles, on the Combo Block, the C
 test('all four editor surfaces offer styles, through the one shared helper', () => {
     // The Combo Card's two editors have drifted three times; "one surface was
     // forgotten" is not something a rendering test of any one surface can see.
-    const blocks = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'editor-blocks.js'), 'utf8');
+    const blocks = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'block-forms.js'), 'utf8');
     const tabs = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'tabs', 'editor-tabs.js'), 'utf8');
 
     expect(blocks, 'Combo Block form, comma separated like its route').toMatch(/comboNotationFieldsHTML\(block, \{ lines: false \}\)/);

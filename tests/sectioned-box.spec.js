@@ -58,9 +58,7 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
     const sites = {
         // 1-3. its default shape, its menu group and its name, in one entry
         'js/editor/blocks/block-types.js': [/sectionedbox: \{ label: '[^']+', group: '[^']+', template: \{/],
-        'js/editor/blocks/editor-blocks.js': [
-            /block\.type === 'sectionedbox'/,           // 4. the editor form
-        ],
+        'js/editor/blocks/block-forms.js': [/^    sectionedbox: \{$/m],   // 4. the editor form
         'js/pages/core/page_render.js': [/\bsectionedbox\(block, contextClass\) \{/],   // 5. reader
         // 6-7. the reviewer preview and VIEW DIFF, through the one Block diff
         'js/utility/diff-markers.js': [/\bsectionedbox: \(b, oldB, newB\) =>/],

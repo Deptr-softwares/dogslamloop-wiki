@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openEditor(page) {
   await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && window.BLOCK_RENDERERS && typeof window.spawnBlockWithAuthor === 'function');
+  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && window.BLOCK_RENDERERS && window.BLOCK_FORMS && typeof window.spawnBlockWithAuthor === 'function');
 }
 
 test('every Block type in the list has a name, a menu group and a starting Block', async ({ page }) => {
@@ -96,6 +96,65 @@ test('a type that compares its own text marks a change in it, and the rest leave
   expect(seen.credit, 'every type\'s credit').toBe(true);
   // [type, marked added, marked removed]: the old Block shown going, the new one coming.
   expect(seen.retyped, 'a Block whose type changed').toEqual([['paragraph', false, true], ['heading', true, false]]);
+});
+
+test('search reads the same text as Find and Replace in every Block type', async ({ page }) => {
+  // Both read window.NOT_TEXT_FIELDS (character_tabs.js): a field one reads and the
+  // other skips would be text search finds and Find and Replace cannot change, or
+  // the other way round. Every string of a new Block is filled in first.
+  await openEditor(page);
+  const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
+    let n = 0;
+    const fill = v => (typeof v === 'string' ? `${type} words ${++n}`
+      : Array.isArray(v) ? v.map(fill)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'type' ? x : fill(x)]))
+      : v);
+    const block = fill(window.spawnBlockWithAuthor(type));
+    const clean = s => window.stripStyleShortcodes(String(s)).trim();
+    const replaceReads = [];
+    window.walkEditorStrings(block, [], s => { if (clean(s)) replaceReads.push(clean(s)); });
+    // The Block's section: its own name is the page's, so only its text and the
+    // headings under it are the Block's.
+    const section = window.collectSectionTargets({ overview: [block] }, {}, { collectText: true })[0];
+    const searchReads = [...(section.text || []), ...(section.children || []).flatMap(c => [c.title, ...(c.text || [])])]
+      .filter(s => s && clean(s)).map(clean);
+    return { type, replaceReads: replaceReads.sort(), searchReads: searchReads.sort() };
+  }));
+  for (const t of seen) expect(t.searchReads, `${t.type}: search reads what Find and Replace reads`).toEqual(t.replaceReads);
+});
+
+test('a form\'s button acts on its own Block, wherever it sits', async ({ page }) => {
+  // The accordion's EDIT INNER BLOCKS carries its Block's place in the list: with
+  // the wrong one it opens another Block.
+  await openEditor(page);
+  await page.waitForFunction(() => typeof initFullTabEditor === 'function');
+  await page.evaluate(() => {
+    window.currentEditorPageType = 'character';
+    window.currentEditorCharId = 'testchar';
+    window.currentOverviewSection = null;
+    window.currentEditorDescData = {
+      overview: [{ type: 'paragraph', content: 'Before it' },
+                 { type: 'accordion', title: 'Second', content: [{ type: 'paragraph', content: 'Inside the second' }] }],
+      strategy: [], extras: [], matchups: [], counterplay: [], moveStrategies: {},
+      profile: { image: '', stats: [] }, playstyle: { likes: [], dislikes: [] },
+    };
+    window.currentEditorFrameData = { m1s: [], skills: [], specials: [] };
+    initFullTabEditor('testchar', 'overview', window.currentEditorDescData, window.currentEditorFrameData);
+    window.loadOverviewSectionIntoEditor('overview');
+  });
+  await page.locator('#block-list .block-card[data-index="1"] .accordion-inner-block-wrapper button').click();
+  await expect(page.locator('#block-list .block-card textarea').first()).toHaveValue('Inside the second');
+});
+
+test('every Block type in the list has a form in the Workspace', async ({ page }) => {
+  // Without one, a type offered in Add Block opens as "Complex block type detected".
+  await openEditor(page);
+  const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
+    const entry = Object.prototype.hasOwnProperty.call(window.BLOCK_FORMS, type) ? window.BLOCK_FORMS[type] : null;
+    const html = entry && typeof entry.form === 'function' ? entry.form(window.spawnBlockWithAuthor(type), 0) : '';
+    return { type, fields: (html.match(/data-field=|data-sbox-|data-cardsec|table-header-input/g) || []).length };
+  }));
+  expect(seen.filter(t => !t.fields).map(t => t.type), 'Block types with no form, or a form with no field (BLOCK_FORMS, block-forms.js)').toEqual([]);
 });
 
 test('every Block type in the list is drawn', async ({ page }) => {

@@ -5,7 +5,13 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 ## Files
 
 - `js/editor/blocks/block-types.js`: every Block type, in the Add Block menu's order: its name, its menu group, what a new one holds, and the page it is kept to. The Add Block menu, each Block's type dropdown and its delete question read it.
-- `js/editor/blocks/editor-blocks.js`: the Block list and each Block's form, the format toolbar and its popups (colour, gradient, section link, icon), selection, copy and paste, dragging, table cells, and textarea sizing.
+- `js/editor/blocks/block-forms.js`: each Block type's form, and the one line its card shows when shut.
+- `js/editor/blocks/editor-blocks.js`: the builder and the Block list: its markup, its click, input and change handlers, Undo and Redo, going into a container's Blocks, table cells, and textarea sizing.
+- `js/editor/blocks/editor-colors.js`: the colour presets, the gradient builder, the picker, Recent colours, and the swatch popup a heading's side bar and a folder's colour share.
+- `js/editor/blocks/editor-combo-card.js`: the Combo Card's Multiple Sections and the notation style fields, which both Combo Card editors call.
+- `js/editor/blocks/editor-format-toolbar.js`: the format toolbar, its hotkeys, and its colour, section link and icon pickers.
+- `js/editor/blocks/editor-block-drag.js`: dragging Blocks, folders and new Blocks from Add Block.
+- `js/editor/blocks/editor-block-selection.js`: selecting Blocks, the selection bar, and copy, paste and Delete.
 - `js/editor/blocks/editor-folders.js`: Block folders.
 - `js/editor/blocks/editor-reorder.js`: reorder and insert in place on every list strip (moves, matchups, sections, combo groups and the rest).
 - `js/editor/tools/editor-find-replace.js`: Find and Replace across a whole page.
@@ -23,14 +29,17 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - Which Blocks are shut, selected or showing a Combo Card section is kept by the Block object (a WeakSet or WeakMap), never by index and never on the Block: an index moves on reorder, and a flag would be saved into the page.
 - A folder is a contiguous run of Blocks sharing a `folder` value. Any move ends in `reconcileFolderAt`, or a run splits into two folders with one name.
 - History holds states: a change saves its start with `saveBlockHistory()` and its end through `updateLivePreview()`. A change that skips either half makes UNDO take back the edit before it.
-- `initStrategyBlockBuilder` is one closure on purpose: its parts share its local variables.
+- `initStrategyBlockBuilder` wires the format toolbar, dragging, selection and the clipboard through their `init` functions, called where their code always stood: listeners on one element run in the order they were added, and the Ctrl-click one stops the rest. The rest of the builder is one closure on purpose: its parts share its local variables.
 - A new Block type starts in `block-types.js`. Each part that handles a type is a lookup keyed by it in that part's own file (drawing: `BLOCK_RENDERERS`, `page_render.js`; marking a change: `BLOCK_DIFFS`, `diff-markers.js`), and `tests/block-types.spec.js` names each one that lacks the new type. A type's key is stored in every page that uses it: never rename one.
+- What counts as text is `window.NOT_TEXT_FIELDS` in `character_tabs.js`: Find and Replace, the writing checks and the search index all read it, so a field added there leaves all three. `tests/block-types.spec.js` checks search and Find and Replace read the same text in every Block type.
 - owner.html and tier-editor.html load `editor-blocks.js` without `editor-core.js`, so `customConfirm` and `editorAlert` are missing there and the code checks for them.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-05, v1.3, #330.** `editor-blocks.js` is split by job, from 3,967 lines to 1,608: the forms (`block-forms.js`), colours, the Combo Card's sections and notation fields, the format toolbar, dragging, and selection with the clipboard each have a file in `js/editor/blocks/`, loaded on the same four pages. The toolbar, dragging and selection lived inside `initStrategyBlockBuilder`; each is an `init` function it calls where that code stood, so every listener is added in the order it was, which the Ctrl-click one depends on. Claude's call, under the rule that a file past about 1,500 lines is split by job (owner, 2026-11-22).
+- **2026-12-05, v1.3, #330.** Each Block type's form and the one line its shut card shows are one entry, `window.BLOCK_FORMS` in `block-forms.js`, where they were an if-chain in `renderBlockList` and a switch in `blockSummary`. A form only draws: its fields carry `data-field`, which the Block list's input handler writes back for every type alike. The Combo Card's form in the Combos tab (`editor-tabs.js`) stays a second editor: making it the Block form would change how the Combos tab looks, so it waits for the notebook editor. Claude's calls.
 - **2026-12-04, v1.3, #329.** One list of Block types, `window.BLOCK_TYPES` in `block-types.js`, replaces the editor's four tables of one rule: each type's starting Block, its name, its Add Block group and the page it is kept to. Each part that handles a type is a lookup keyed by it in the file for that part, so reader pages never load editor code, and one test keeps the lookups and the list in step. Turned down: one object per type holding every part (WordPress's `registerBlockType`), which would put the editor's code on every reader page. Claude's call. Each Block's type dropdown follows the Add Block menu's order, Table third and Section Box after Combo Card, where it listed the types in the order they were added (the owner's pick, "Menu's order").
 - **2026-12-03, v1.3, #326.** Escape closes the Block editor's pickers and hands the focus back to the button that opened them: Add Block, the format toolbar's colour, link and icon pickers, and the swatch picker a heading's side bar and a folder's colour share (WCAG 2.1.2). Each listens where it lives, as the post box's emoji and GIF pickers do: the swatch beside its click-outside listener, the toolbar's on the Workspace. A Block's buttons and the tab strip's arrows are 24px at the least. Claude's calls.
 - **2026-11-19, v1.2, #286.** The Media Library lists names, with one preview: a card per clip downloaded 52.2 MB of one page's 120.7 MB before anyone hovered. Nothing is fetched until a row is picked. The picker takes one more click (USE THIS), the price of seeing the file first. Words search the file name and "@" searches by uploader (owner, 2026-11-19).

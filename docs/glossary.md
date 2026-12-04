@@ -4,8 +4,8 @@ What each thing is called on screen, in the code and in the data, where those di
 
 | On screen | In the code | In the data | Files |
 |---|---|---|---|
-| Block | a Block type, from `window.BLOCK_TYPES` | an item with a `type` in `page_data.desc_data` | `block-types.js`, `editor-blocks.js`, `page_render.js` (`BLOCK_RENDERERS`), `diff-markers.js` (`BLOCK_DIFFS`) |
-| Combo Card | `theorybox` | `type: "theorybox"` | `editor-blocks.js`, `editor-tabs.js` |
+| Block | a Block type, from `window.BLOCK_TYPES` | an item with a `type` in `page_data.desc_data` | `block-types.js`, `block-forms.js` (`BLOCK_FORMS`), `editor-blocks.js`, `page_render.js` (`BLOCK_RENDERERS`), `diff-markers.js` (`BLOCK_DIFFS`) |
+| Combo Card | `theorybox` | `type: "theorybox"` | `block-forms.js`, `editor-combo-card.js`, `editor-tabs.js` |
 | Innate (an editor tab) | `specials` | `page_data.frame_data.specials` | `edit.html` |
 | Ultimate (an editor tab) | `ultimateAtk` | `page_data.frame_data.ultimateAtk` | `edit.html` |
 | Skill Card: a move's box on a character page | the Frame Data Engine | a move in `page_data.frame_data` | `skill_card.js` |
