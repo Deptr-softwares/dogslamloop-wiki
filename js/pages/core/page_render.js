@@ -279,6 +279,394 @@ function collaboratorLineHTML(b) {
 }
 
 /**
+ * How each Block type is drawn: (block, contextClass, blocks, blockIndex) to its
+ * HTML, every value from the Block escaped or allowlisted here. contextClass is
+ * set inside a card; blocks and blockIndex are the list being drawn, for a type
+ * that groups with its neighbours.
+ * @since v0.4
+ * @watch every type in BLOCK_TYPES (block-types.js) has an entry
+ *   (tests/block-types.spec.js); a type with none draws nothing, though its
+ *   credit still counts. Old stored names keep theirs: details, embed.
+ */
+window.BLOCK_RENDERERS = Object.freeze({
+    heading(block) {
+        // safeColor admits no quote or semicolon, so the bar's colour cannot leave the
+        // style attribute.
+        const bar = typeof window.safeColor === 'function' ? window.safeColor(block.sideBar) : null;
+        const headingClass = bar ? 'wiki-block-heading wiki-block-heading-bar' : 'wiki-block-heading';
+
+        // Allowlisted: block.size is contributor-set and lands in the tag
+        // NAME, so an unchecked value writes an arbitrary element.
+        const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.size) ? block.size : 'h3';
+        const headingStyle = getAlignStyle(block.align, bar ? `--heading-bar: ${bar};` : '');
+
+        return `<${tag} class="${headingClass}" ${headingStyle}>${window.escapeHtml(block.content)}</${tag}>`;
+    },
+    paragraph(block, contextClass) {
+        // Escape FIRST, then join and add the generated markup - the <br>
+        // and the <kbd> are this renderer's, not the contributor's.
+        const rawText = Array.isArray(block.content)
+            ? block.content.map(window.escapeHtml).join('<br>')
+            : window.escapeHtml(block.content);
+
+        // Keybinds. Escaping alters none of A-Z, digits, spaces and +, so [M1] is still found.
+        const text = rawText.replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
+
+        const pClass = contextClass ? 'strategy-paragraph card-text' : 'strategy-paragraph';
+        return `<p class="${pClass}" ${getAlignStyle(block.align)}>${text}</p>`;
+    },
+    list(block, contextClass) {
+        const lClass = (contextClass ? 'wiki-block-list space-y-2 card-text' : 'wiki-block-list space-y-2 text-gray-300')
+            + (block.boxed ? ' wiki-block-list-boxed' : '');
+        return `<ul class="${lClass}" ${getAlignStyle(block.align)}>`
+            + block.items.map(item => `<li>${window.escapeHtml(item)}</li>`).join('')
+            + `</ul>`;
+    },
+    image(block) {
+        // No address: the placeholder, never <img src="">, which draws a broken box.
+        if (!safeBlockUrl(block.src)) {
+            return block.caption
+                ? `<figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')}>`
+                  + window.wikiMediaPlaceholderHTML()
+                  + `<figcaption class="wiki-figcaption">${window.escapeHtml(block.caption)}</figcaption></figure>`
+                : `<div ${getMediaAttributes(block.align, block.width)}>`
+                  + window.wikiMediaPlaceholderHTML() + `</div>`;
+        }
+        if (block.caption) {
+            return `
+                <figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')} >
+                    <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy">
+                    <figcaption class="wiki-figcaption">
+                        ${window.escapeHtml(block.caption)}
+                    </figcaption>
+                </figure>
+            `;
+        }
+        return `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy">`;
+    },
+    divider(block) {
+        const bData = block.data || block;
+
+        // Older dividers stored invisible: true instead of a style.
+        const currentStyle = bData.style || (bData.invisible ? 'invisible' : 'diamond');
+        const paddingClass = bData.padding || 'normal';
+
+        const validPadding = ['none', 'small', 'normal', 'large', 'massive'];
+        const padClass = `wiki-divider-pad-${validPadding.includes(paddingClass) ? paddingClass : 'normal'}`;
+
+        let divHtml = '';
+
+        switch (currentStyle) {
+            case 'invisible':
+                divHtml = ``; // only the margin
+                break;
+            case 'solid':
+                divHtml = `<div class="wiki-divider-line-solid"></div>`;
+                break;
+            case 'dashed':
+                divHtml = `<div class="wiki-divider-line-dashed"></div>`;
+                break;
+            case 'dotted':
+                divHtml = `<div class="wiki-divider-line-dotted"></div>`;
+                break;
+            case 'double':
+                divHtml = `<div class="wiki-divider-line-double"></div>`;
+                break;
+            case 'circle':
+                divHtml = `
+                    <div class="wiki-divider-segment"></div>
+                    <div class="wiki-divider-circle-dot"></div>
+                    <div class="wiki-divider-segment"></div>
+                `;
+                break;
+            case 'cross':
+                divHtml = `
+                    <div class="wiki-divider-segment"></div>
+                    <div class="wiki-divider-cross-plus">+</div>
+                    <div class="wiki-divider-segment"></div>
+                `;
+                break;
+            case 'fade':
+                divHtml = `<div class="wiki-divider-line-fade"></div>`;
+                break;
+            case 'slash':
+                divHtml = `
+                    <div class="wiki-divider-segment"></div>
+                    <div class="wiki-divider-slash-mark">///</div>
+                    <div class="wiki-divider-segment"></div>
+                `;
+                break;
+            case 'diamond':
+            default:
+                divHtml = `
+                    <div class="wiki-divider-segment"></div>
+                    <div class="wiki-divider-diamond-mark"></div>
+                    <div class="wiki-divider-segment"></div>
+                `;
+                break;
+        }
+
+        return `<div class="wiki-divider ${padClass}">${divHtml}</div>`;
+    },
+    // Credited in the footer under the list.
+    author: () => '',
+    callout(block) {
+        const bData = block.data || block;
+
+        const intentMap = {
+            // Typed in normal case: the default look shows them in capitals
+            // (.inline-callout-btn), the Classic look as written.
+            'tip': { color: '#facc15', icon: '💡', label: 'Tip' },
+            'warning': { color: '#fb923c', icon: '⚠️', label: 'Warning' },
+            'danger': { color: '#ef4444', icon: '🚨', label: 'Danger' },
+            'info': { color: '#22d3ee', icon: '📌', label: 'Info' }
+        };
+        const config = intentMap[bData.intent] || intentMap['info'];
+        // Escape, then join. config.color is intentMap's, never the Block's.
+        const text = Array.isArray(bData.content)
+            ? bData.content.map(window.escapeHtml).join('<br>')
+            : window.escapeHtml(bData.content || bData.text || '');
+
+        let tooltipContent = '';
+        if (bData.title) {
+            tooltipContent += `<strong class="callout-tooltip-title" style="--tooltip-accent: ${config.color};">${window.escapeHtml(bData.title)}</strong>`;
+        }
+
+        tooltipContent += `<span class="tooltip-desc callout-tooltip-desc">${text}</span>`;
+
+        return `
+            <div class="wiki-callout-wrapper" ${getAlignStyle(bData.align)}>
+                <span class="inline-callout-btn" style="--callout-color: ${config.color};" data-tooltip="${encodeURIComponent(tooltipContent)}">
+                    <span class="callout-icon">${config.icon}</span>
+                    <span class="callout-label">${config.label}</span>
+                </span>
+            </div>
+        `;
+    },
+    table(block) {
+        const bData = block.data || block;
+
+        const headers = bData.headers || [];
+        const rows = bData.rows || [];
+
+        let tableContent = '<table class="update-table wiki-content-table">';
+
+        if (headers.length > 0) {
+            tableContent += `<thead><tr>`;
+            headers.forEach(h => {
+                tableContent += `<th>${window.escapeHtml(h)}</th>`;
+            });
+            tableContent += `</tr></thead>`;
+        }
+
+        if (rows.length > 0) {
+            tableContent += `<tbody>`;
+            rows.forEach((row) => {
+                tableContent += `<tr>`;
+
+                // A cell holding one of our storage links shows the media: an image sized to the
+                // row, a video as a button, because a player does not fit in a cell.
+                row.forEach(cell => {
+                    const kind = window.wikiMediaKind(cell);
+                    if (kind === 'image') {
+                        tableContent += `<td class="wiki-cell-media-td">`
+                            + `<img src="${window.escapeHtml(safeBlockUrl(cell))}" alt=""`
+                            + ` class="wiki-cell-media" loading="lazy"></td>`;
+                        return;
+                    }
+                    if (kind === 'video') {
+                        tableContent += `<td class="wiki-cell-media-td">`
+                            + window.wikiVideoButtonHTML(cell, 'Play') + `</td>`;
+                        return;
+                    }
+                    const parsedCell = window.escapeHtml(cell).replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
+                    tableContent += `<td>${parsedCell}</td>`;
+                });
+                tableContent += `</tr>`;
+            });
+            tableContent += `</tbody>`;
+        } else {
+            tableContent += '<tr><td class="wiki-table-empty-cell">Table data is empty.</td></tr>';
+        }
+        tableContent += '</table>';
+
+        return `
+            <div class="wiki-table-wrapper" role="region" aria-label="Table" tabindex="0">
+                ${tableContent}
+            </div>
+        `;
+    },
+    youtube: videoBlockHTML,
+    video: videoBlockHTML,
+    embed: videoBlockHTML,
+    accordion: accordionBlockHTML,
+    details: accordionBlockHTML,
+    // A title, an introduction and switchable tabs, each holding Blocks.
+    sectionedbox(block, contextClass) {
+        const bData = block.data || block;
+        const sections = Array.isArray(bData.sections) ? bData.sections : [];
+        const introHTML = window.generateHTMLForBlocks(bData.intro || [], contextClass);
+
+        // Boxed only inside a Combos or Techs group; anywhere else it would be a card in a
+        // card. Asked of getDocumentSections, never by tab name, so a third document tab
+        // gets the right behaviour.
+        const boxed = typeof window.getDocumentSections === 'function'
+            && !!window.getDocumentSections(contextClass);
+
+        const panelsHTML = sections.map((sec, i) =>
+            sboxPanelHTML(i, window.generateHTMLForBlocks(sec.content || [], contextClass))
+        ).join('');
+
+        // The click listener and the repaint restore key off `sbox-tabbed`. A multi-section
+        // Combo Card carries it too, which is how one implementation serves both.
+        return `
+            <section class="sbox sbox-tabbed${boxed ? ' sbox-boxed' : ''}" ${getAlignStyle(block.align)}>
+                <h4 class="sbox-title">${window.escapeHtml(bData.title || 'Section Box')}</h4>
+                ${introHTML ? `<div class="sbox-intro">${introHTML}</div>` : ''}
+                ${sections.length ? sboxTabRowHTML(sections.map((sec, i) => sec.title || `Section ${i + 1}`)) : ''}
+                ${panelsHTML}
+            </section>
+        `;
+    },
+    // The Combo Card: a route, its numbers and a write-up in Blocks.
+    theorybox(block, contextClass) {
+        const bData = block.data || block;
+        const sections = Array.isArray(bData.sections) ? bData.sections : [];
+
+        // Multiple Sections: each tab is a whole variant (route, damage, clip, write-up).
+        // The tab label and the card's title are separate fields, and the label falls back
+        // to the title. A section with no route and no damage reads as prose (a Preface).
+        if (!bData.multiSections || !sections.length) return theoryboxCardHTML(bData, contextClass);
+
+        // A label falling back to a styled name shows its plain text:
+        // a tab is a button, and the styling pass never reaches it.
+        const labels = sections.map((sec, i) => sec.label
+            || window.stripStyleShortcodes(sec.title).trim() || `Section ${i + 1}`);
+        const panels = sections.map((sec, i) =>
+            sboxPanelHTML(i, theoryboxCardHTML(sec, contextClass))).join('');
+
+        return `
+                <div class="theorybox-sections sbox-tabbed" ${getAlignStyle(block.align)}>
+                    ${sboxTabRowHTML(labels)}
+                    ${panels}
+                </div>
+            `;
+    },
+    combo(block) {
+        if (!(block.sequence && block.sequence.length > 0) && !(window.comboNotationStyles(block).length > 1)) return '';
+
+        let justifyClass = 'flex-start';
+        if (block.align === 'center') justifyClass = 'center';
+        if (block.align === 'right') justifyClass = 'flex-end';
+
+        let comboHTML = `<div class="combo-block">`;
+
+        comboHTML += window.comboRouteHTML(block, {
+            style: `justify-content: ${justifyClass};`,
+            trailing: block.damage ? `<span class="combo-damage">${window.escapeHtml(block.damage)}</span>` : '',
+        });
+
+        if (block.note) {
+            comboHTML += `<div class="combo-note-row" style="justify-content: ${justifyClass};">`
+                + `<span class="combo-note">${window.escapeHtml(block.note)}</span></div>`;
+        }
+
+        return comboHTML + `</div>`;
+    },
+    colorswatches: (block) => colorSwatchesHTML(block.set),
+    // A run of Cards shares one grid, a run of Thanks lines one list.
+    collaborator(block, contextClass, blocks, blockIndex) {
+        const kind = collaboratorKind(block);
+        const [open, close] = kind === 'line'
+            ? ['<ul class="wiki-block-list collaborator-thanks">', '</ul>']
+            : ['<div class="grid-layout-3col collaborator-grid">', '</div>'];
+        return (collaboratorKind(blocks[blockIndex - 1]) !== kind ? open : '')
+            + (kind === 'line' ? collaboratorLineHTML(block) : collaboratorCardHTML(block))
+            + (collaboratorKind(blocks[blockIndex + 1]) !== kind ? close : '');
+    },
+});
+
+// A YouTube Block, a Video Block, or an embed (their old stored name, drawn as a
+// YouTube video when it has an id).
+function videoBlockHTML(block) {
+    const bData = block.data || block;
+    let mediaInnerHtml = '';
+
+    if (block.type === 'youtube' || bData.videoId) {
+        let videoId = String(bData.videoId || bData.url || '');
+        const ytMatch = videoId.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
+        if (ytMatch) videoId = ytMatch[1];
+
+        // Held to the 11-character id shape, so no contributor string reaches the src raw.
+        if (!/^[\w-]{11}$/.test(videoId)) videoId = '';
+
+        if (videoId) {
+            // The privacy-enhanced address: no cookies until the reader presses play. The
+            // Privacy Policy says so.
+            mediaInnerHtml = `
+                <iframe data-lazy-src="https://www.youtube-nocookie.com/embed/${videoId}" src="about:blank"
+                        class="wiki-video-embed" title="YouTube video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                </iframe>
+            `;
+        }
+    }
+    else if (block.type === 'video') {
+        const videoUrl = bData.url || bData.src || '';
+        if (videoUrl) {
+            // Controls on: the player. Off: a muted loop with a corner button (wikiClipHTML).
+            mediaInnerHtml = bData.controls
+                ? window.wikiVideoPlayerHTML(videoUrl)
+                : window.wikiClipHTML(videoUrl);
+        }
+    }
+
+    // No address: the placeholder, so the author can see the Block is there.
+    if (!mediaInnerHtml) {
+        mediaInnerHtml = window.wikiMediaPlaceholderHTML();
+    }
+
+    if (bData.caption) {
+        return `
+                <figure ${getMediaAttributes(bData.align, bData.width, 'text-align: center;')} >
+                    ${mediaInnerHtml}
+                    <figcaption class="wiki-figcaption">
+                        ${window.escapeHtml(bData.caption)}
+                    </figcaption>
+                </figure>
+            `;
+    }
+    return `
+                <div ${getMediaAttributes(bData.align, bData.width)}>
+                    ${mediaInnerHtml}
+                </div>
+            `;
+}
+
+// An Accordion, or a details Block (its old stored name).
+function accordionBlockHTML(block, contextClass) {
+    const bData = block.data || block;
+    const title = bData.title || bData.summary || 'COLLAPSIBLE SECTION';
+
+    const innerHTML = window.generateHTMLForBlocks(bData.content || [], contextClass);
+
+    return `
+            <div class="wiki-accordion-wrapper">
+                <details class="manga-accordion">
+                    <summary class="wiki-accordion-summary" style="text-align: ${safeBlockAlign(bData.align) || 'left'};">
+                        <span>${window.escapeHtml(title)}</span>
+                        <span class="accordion-arrow">▼</span>
+                    </summary>
+                    <div class="wiki-accordion-body">
+                        ${innerHTML}
+                    </div>
+                </details>
+            </div>
+        `;
+}
+
+/**
  * Every Block in a list to HTML. Nested Blocks (an accordion, a Section Box, a
  * Combo Card) come back through this same call.
  * @since v0.4
@@ -308,383 +696,9 @@ function renderBlocksHTML(blocks, contextClass = '', anchor = null) {
         if (!block) return;
         const blockStart = contentHTML.length;
         
-        const alignAttr = getAlignStyle(block.align); 
-        
-        if (block.type === 'heading') {
-            // safeColor admits no quote or semicolon, so the bar's colour cannot leave the
-            // style attribute.
-            const bar = typeof window.safeColor === 'function' ? window.safeColor(block.sideBar) : null;
-            const headingClass = bar ? 'wiki-block-heading wiki-block-heading-bar' : 'wiki-block-heading';
-
-            // Allowlisted: block.size is contributor-set and lands in the tag
-            // NAME, so an unchecked value writes an arbitrary element.
-            const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.size) ? block.size : 'h3';
-            const headingStyle = getAlignStyle(block.align, bar ? `--heading-bar: ${bar};` : '');
-
-            contentHTML += `<${tag} class="${headingClass}" ${headingStyle}>${window.escapeHtml(block.content)}</${tag}>`;
-        }
-        else if (block.type === 'paragraph') {
-            // Escape FIRST, then join and add the generated markup - the <br>
-            // and the <kbd> are this renderer's, not the contributor's.
-            const rawText = Array.isArray(block.content)
-                ? block.content.map(window.escapeHtml).join('<br>')
-                : window.escapeHtml(block.content);
-
-            // Keybinds. Escaping alters none of A-Z, digits, spaces and +, so [M1] is still found.
-            let text = rawText.replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
-
-            const pClass = contextClass ? 'strategy-paragraph card-text' : 'strategy-paragraph';
-            contentHTML += `<p class="${pClass}" ${alignAttr}>${text}</p>`;
-        }
-        else if (block.type === 'list') {
-            const lClass = (contextClass ? 'wiki-block-list space-y-2 card-text' : 'wiki-block-list space-y-2 text-gray-300')
-                + (block.boxed ? ' wiki-block-list-boxed' : '');
-            contentHTML += `<ul class="${lClass}" ${alignAttr}>`;
-            block.items.forEach(item => { contentHTML += `<li>${window.escapeHtml(item)}</li>`; });
-            contentHTML += `</ul>`;
-        }
-        else if (block.type === 'image') {
-            // No address: the placeholder, never <img src="">, which draws a broken box.
-            if (!safeBlockUrl(block.src)) {
-                contentHTML += block.caption
-                    ? `<figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')}>`
-                      + window.wikiMediaPlaceholderHTML()
-                      + `<figcaption class="wiki-figcaption">${window.escapeHtml(block.caption)}</figcaption></figure>`
-                    : `<div ${getMediaAttributes(block.align, block.width)}>`
-                      + window.wikiMediaPlaceholderHTML() + `</div>`;
-            }
-            else if (block.caption) {
-                contentHTML += `
-                    <figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')} >
-                        <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy">
-                        <figcaption class="wiki-figcaption">
-                            ${window.escapeHtml(block.caption)}
-                        </figcaption>
-                    </figure>
-                `;
-            } else {
-                contentHTML += `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy">`;
-            }
-        }
-        else if (block.type === 'divider') {
-            const bData = block.data || block;
-
-            // Older dividers stored invisible: true instead of a style.
-            let currentStyle = bData.style || (bData.invisible ? 'invisible' : 'diamond');
-            let paddingClass = bData.padding || 'normal';
-
-            const validPadding = ['none', 'small', 'normal', 'large', 'massive'];
-            const padClass = `wiki-divider-pad-${validPadding.includes(paddingClass) ? paddingClass : 'normal'}`;
-
-            let divHtml = '';
-
-            switch (currentStyle) {
-                case 'invisible':
-                    divHtml = ``; // only the margin
-                    break;
-                case 'solid':
-                    divHtml = `<div class="wiki-divider-line-solid"></div>`;
-                    break;
-                case 'dashed':
-                    divHtml = `<div class="wiki-divider-line-dashed"></div>`;
-                    break;
-                case 'dotted':
-                    divHtml = `<div class="wiki-divider-line-dotted"></div>`;
-                    break;
-                case 'double':
-                    divHtml = `<div class="wiki-divider-line-double"></div>`;
-                    break;
-                case 'circle':
-                    divHtml = `
-                        <div class="wiki-divider-segment"></div>
-                        <div class="wiki-divider-circle-dot"></div>
-                        <div class="wiki-divider-segment"></div>
-                    `;
-                    break;
-                case 'cross':
-                    divHtml = `
-                        <div class="wiki-divider-segment"></div>
-                        <div class="wiki-divider-cross-plus">+</div>
-                        <div class="wiki-divider-segment"></div>
-                    `;
-                    break;
-                case 'fade':
-                    divHtml = `<div class="wiki-divider-line-fade"></div>`;
-                    break;
-                case 'slash':
-                    divHtml = `
-                        <div class="wiki-divider-segment"></div>
-                        <div class="wiki-divider-slash-mark">///</div>
-                        <div class="wiki-divider-segment"></div>
-                    `;
-                    break;
-                case 'diamond':
-                default:
-                    divHtml = `
-                        <div class="wiki-divider-segment"></div>
-                        <div class="wiki-divider-diamond-mark"></div>
-                        <div class="wiki-divider-segment"></div>
-                    `;
-                    break;
-            }
-
-            contentHTML += `<div class="wiki-divider ${padClass}">${divHtml}</div>`;
-        }
-        else if (block.type === 'author') {
-            // Credited in the footer below.
-        }
-        else if (block.type === 'callout') {
-            const bData = block.data || block; 
-            
-            const intentMap = {
-                // Typed in normal case: the default look shows them in capitals
-                // (.inline-callout-btn), the Classic look as written.
-                'tip': { color: '#facc15', icon: '💡', label: 'Tip' },
-                'warning': { color: '#fb923c', icon: '⚠️', label: 'Warning' },
-                'danger': { color: '#ef4444', icon: '🚨', label: 'Danger' },
-                'info': { color: '#22d3ee', icon: '📌', label: 'Info' }
-            };
-            const config = intentMap[bData.intent] || intentMap['info'];
-            // Escape, then join. config.color is intentMap's, never the Block's.
-            const text = Array.isArray(bData.content)
-                ? bData.content.map(window.escapeHtml).join('<br>')
-                : window.escapeHtml(bData.content || bData.text || '');
-
-            let tooltipContent = '';
-            if (bData.title) {
-                tooltipContent += `<strong class="callout-tooltip-title" style="--tooltip-accent: ${config.color};">${window.escapeHtml(bData.title)}</strong>`;
-            }
-
-            tooltipContent += `<span class="tooltip-desc callout-tooltip-desc">${text}</span>`;
-
-            contentHTML += `
-                <div class="wiki-callout-wrapper" ${getAlignStyle(bData.align)}>
-                    <span class="inline-callout-btn" style="--callout-color: ${config.color};" data-tooltip="${encodeURIComponent(tooltipContent)}">
-                        <span class="callout-icon">${config.icon}</span>
-                        <span class="callout-label">${config.label}</span>
-                    </span>
-                </div>
-            `;
-        }
-        else if (block.type === 'table') {
-            const bData = block.data || block;
-
-            const headers = bData.headers || [];
-            const rows = bData.rows || [];
-            
-            let tableContent = '<table class="update-table wiki-content-table">';
-
-            if (headers.length > 0) {
-                tableContent += `<thead><tr>`;
-                headers.forEach(h => {
-                    tableContent += `<th>${window.escapeHtml(h)}</th>`;
-                });
-                tableContent += `</tr></thead>`;
-            }
-
-            if (rows.length > 0) {
-                tableContent += `<tbody>`;
-                rows.forEach((row) => {
-                    tableContent += `<tr>`;
-
-                    // A cell holding one of our storage links shows the media: an image sized to the
-                    // row, a video as a button, because a player does not fit in a cell.
-                    row.forEach(cell => {
-                        const kind = window.wikiMediaKind(cell);
-                        if (kind === 'image') {
-                            tableContent += `<td class="wiki-cell-media-td">`
-                                + `<img src="${window.escapeHtml(safeBlockUrl(cell))}" alt=""`
-                                + ` class="wiki-cell-media" loading="lazy"></td>`;
-                            return;
-                        }
-                        if (kind === 'video') {
-                            tableContent += `<td class="wiki-cell-media-td">`
-                                + window.wikiVideoButtonHTML(cell, 'Play') + `</td>`;
-                            return;
-                        }
-                        let parsedCell = window.escapeHtml(cell).replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
-                        tableContent += `<td>${parsedCell}</td>`;
-                    });
-                    tableContent += `</tr>`;
-                });
-                tableContent += `</tbody>`;
-            } else {
-                tableContent += '<tr><td class="wiki-table-empty-cell">Table data is empty.</td></tr>';
-            }
-            tableContent += '</table>';
-
-            contentHTML += `
-                <div class="wiki-table-wrapper" role="region" aria-label="Table" tabindex="0">
-                    ${tableContent}
-                </div>
-            `;
-        }
-        else if (block.type === 'youtube' || block.type === 'video' || block.type === 'embed') {
-            const bData = block.data || block; 
-            let mediaInnerHtml = '';
-
-            if (block.type === 'youtube' || bData.videoId) {
-                let videoId = String(bData.videoId || bData.url || '');
-                const ytMatch = videoId.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
-                if (ytMatch) videoId = ytMatch[1];
-
-                // Held to the 11-character id shape, so no contributor string reaches the src raw.
-                if (!/^[\w-]{11}$/.test(videoId)) videoId = '';
-
-                if (videoId) {
-                    // The privacy-enhanced address: no cookies until the reader presses play. The
-                    // Privacy Policy says so.
-                    mediaInnerHtml = `
-                        <iframe data-lazy-src="https://www.youtube-nocookie.com/embed/${videoId}" src="about:blank"
-                                class="wiki-video-embed" title="YouTube video"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowfullscreen>
-                        </iframe>
-                    `;
-                }
-            } 
-            else if (block.type === 'video') {
-                const videoUrl = bData.url || bData.src || '';
-                if (videoUrl) {
-                    // Controls on: the player. Off: a muted loop with a corner button (wikiClipHTML).
-                    mediaInnerHtml = bData.controls
-                        ? window.wikiVideoPlayerHTML(videoUrl)
-                        : window.wikiClipHTML(videoUrl);
-                }
-            }
-
-            // No address: the placeholder, so the author can see the Block is there.
-            if (!mediaInnerHtml) {
-                mediaInnerHtml = window.wikiMediaPlaceholderHTML();
-            }
-
-            if (mediaInnerHtml) {
-                if (bData.caption) {
-                    contentHTML += `
-                        <figure ${getMediaAttributes(bData.align, bData.width, 'text-align: center;')} >
-                            ${mediaInnerHtml}
-                            <figcaption class="wiki-figcaption">
-                                ${window.escapeHtml(bData.caption)}
-                            </figcaption>
-                        </figure>
-                    `;
-                } else {
-                    contentHTML += `
-                        <div ${getMediaAttributes(bData.align, bData.width)}>
-                            ${mediaInnerHtml}
-                        </div>
-                    `;
-                }
-            }
-        }
-        else if (block.type === 'accordion' || block.type === 'details') {
-            const bData = block.data || block; 
-            const title = bData.title || bData.summary || 'COLLAPSIBLE SECTION';
-
-            const innerHTML = window.generateHTMLForBlocks(bData.content || [], contextClass);
-
-            contentHTML += `
-                <div class="wiki-accordion-wrapper">
-                    <details class="manga-accordion">
-                        <summary class="wiki-accordion-summary" style="text-align: ${safeBlockAlign(bData.align) || 'left'};">
-                            <span>${window.escapeHtml(title)}</span>
-                            <span class="accordion-arrow">▼</span>
-                        </summary>
-                        <div class="wiki-accordion-body">
-                            ${innerHTML}
-                        </div>
-                    </details>
-                </div>
-            `;
-        }
-        // The Section Box: a title, an introduction and switchable tabs, each holding Blocks.
-        else if (block.type === 'sectionedbox') {
-            const bData = block.data || block;
-            const sections = Array.isArray(bData.sections) ? bData.sections : [];
-            const introHTML = window.generateHTMLForBlocks(bData.intro || [], contextClass);
-
-            // Boxed only inside a Combos or Techs group; anywhere else it would be a card in a
-            // card. Asked of getDocumentSections, never by tab name, so a third document tab
-            // gets the right behaviour.
-            const boxed = typeof window.getDocumentSections === 'function'
-                && !!window.getDocumentSections(contextClass);
-
-            const panelsHTML = sections.map((sec, i) =>
-                sboxPanelHTML(i, window.generateHTMLForBlocks(sec.content || [], contextClass))
-            ).join('');
-
-            // The click listener and the repaint restore key off `sbox-tabbed`. A multi-section
-            // Combo Card carries it too, which is how one implementation serves both.
-            contentHTML += `
-                <section class="sbox sbox-tabbed${boxed ? ' sbox-boxed' : ''}" ${alignAttr}>
-                    <h4 class="sbox-title">${window.escapeHtml(bData.title || 'Section Box')}</h4>
-                    ${introHTML ? `<div class="sbox-intro">${introHTML}</div>` : ''}
-                    ${sections.length ? sboxTabRowHTML(sections.map((sec, i) => sec.title || `Section ${i + 1}`)) : ''}
-                    ${panelsHTML}
-                </section>
-            `;
-        }
-        // The Combo Card (stored as theorybox): a route, its numbers and a write-up in Blocks.
-        else if (block.type === 'theorybox') {
-            const bData = block.data || block;
-            const sections = Array.isArray(bData.sections) ? bData.sections : [];
-
-            // Multiple Sections: each tab is a whole variant (route, damage, clip, write-up).
-            // The tab label and the card's title are separate fields, and the label falls back
-            // to the title. A section with no route and no damage reads as prose (a Preface).
-            if (bData.multiSections && sections.length) {
-                // A label falling back to a styled name shows its plain text:
-                // a tab is a button, and the styling pass never reaches it.
-                const labels = sections.map((sec, i) => sec.label
-                    || window.stripStyleShortcodes(sec.title).trim() || `Section ${i + 1}`);
-                const panels = sections.map((sec, i) =>
-                    sboxPanelHTML(i, theoryboxCardHTML(sec, contextClass))).join('');
-
-                contentHTML += `
-                    <div class="theorybox-sections sbox-tabbed" ${alignAttr}>
-                        ${sboxTabRowHTML(labels)}
-                        ${panels}
-                    </div>
-                `;
-            } else {
-                contentHTML += theoryboxCardHTML(bData, contextClass);
-            }
-        }
-        else if (block.type === 'combo') {
-            if ((block.sequence && block.sequence.length > 0) || window.comboNotationStyles(block).length > 1) {
-                
-                let justifyClass = 'flex-start';
-                if (block.align === 'center') justifyClass = 'center';
-                if (block.align === 'right') justifyClass = 'flex-end';
-
-                let comboHTML = `<div class="combo-block">`;
-
-                comboHTML += window.comboRouteHTML(block, {
-                    style: `justify-content: ${justifyClass};`,
-                    trailing: block.damage ? `<span class="combo-damage">${window.escapeHtml(block.damage)}</span>` : '',
-                });
-
-                if (block.note) {
-                    comboHTML += `<div class="combo-note-row" style="justify-content: ${justifyClass};">`
-                        + `<span class="combo-note">${window.escapeHtml(block.note)}</span></div>`;
-                }
-
-                comboHTML += `</div>`;
-                contentHTML += comboHTML;
-            }
-        }
-        else if (block.type === 'colorswatches') {
-            contentHTML += colorSwatchesHTML(block.set);
-        }
-        else if (block.type === 'collaborator') {
-            const kind = collaboratorKind(block);
-            const [open, close] = kind === 'line'
-                ? ['<ul class="wiki-block-list collaborator-thanks">', '</ul>']
-                : ['<div class="grid-layout-3col collaborator-grid">', '</div>'];
-            contentHTML += (collaboratorKind(blocks[blockIndex - 1]) !== kind ? open : '')
-                + (kind === 'line' ? collaboratorLineHTML(block) : collaboratorCardHTML(block))
-                + (collaboratorKind(blocks[blockIndex + 1]) !== kind ? close : '');
-        }
+        // An unknown type draws nothing; its credit below still counts.
+        const draw = Object.prototype.hasOwnProperty.call(window.BLOCK_RENDERERS, block.type) ? window.BLOCK_RENDERERS[block.type] : null;
+        if (draw) contentHTML += draw(block, contextClass, blocks, blockIndex);
 
         if (anchor) contentHTML = contentHTML.slice(0, blockStart) + anchor(contentHTML.slice(blockStart), blockIndex, block);
 

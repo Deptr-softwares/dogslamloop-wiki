@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openEditor(page) {
   await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && typeof window.spawnBlockWithAuthor === 'function');
+  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && window.BLOCK_RENDERERS && typeof window.spawnBlockWithAuthor === 'function');
 }
 
 test('every Block type in the list has a name, a menu group and a starting Block', async ({ page }) => {
@@ -47,4 +47,33 @@ test('every Block type in the list says how a change in it is marked', async ({ 
     !Object.prototype.hasOwnProperty.call(window.BLOCK_DIFFS, type)
     || !(window.BLOCK_DIFFS[type] === null || typeof window.BLOCK_DIFFS[type] === 'function')));
   expect(missing, 'Block types with no entry in BLOCK_DIFFS (diff-markers.js)').toEqual([]);
+});
+
+test('every Block type in the list is drawn', async ({ page }) => {
+  await openEditor(page);
+  const missing = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).filter(type =>
+    !Object.prototype.hasOwnProperty.call(window.BLOCK_RENDERERS, type)
+    || typeof window.BLOCK_RENDERERS[type] !== 'function'));
+  expect(missing, 'Block types with no entry in BLOCK_RENDERERS (page_render.js)').toEqual([]);
+});
+
+test('Blocks stored under an old name still draw', async ({ page }) => {
+  // A past version on History can hold them: an accordion saved as details,
+  // a YouTube video as embed.
+  await openEditor(page);
+  const seen = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.innerHTML = window.generateHTMLForBlocks([
+      { type: 'details', title: 'Old accordion', content: [{ type: 'paragraph', content: 'Inside it' }] },
+      { type: 'embed', videoId: 'dQw4w9WgXcQ' },
+    ], '');
+    return {
+      summary: (host.querySelector('details.manga-accordion summary') || {}).textContent || '',
+      inside: (host.querySelector('details.manga-accordion .wiki-accordion-body') || {}).textContent || '',
+      video: (host.querySelector('iframe.wiki-video-embed') || { getAttribute: () => '' }).getAttribute('data-lazy-src'),
+    };
+  });
+  expect(seen.summary).toContain('Old accordion');
+  expect(seen.inside).toContain('Inside it');
+  expect(seen.video).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
 });

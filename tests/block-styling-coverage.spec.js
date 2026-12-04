@@ -53,7 +53,7 @@ test('every authored block class is styled by a stylesheet all page types load',
 
     // The renderer that produces authored blocks on every page type.
     const src = fs.readFileSync(path.join(ROOT, 'js', 'pages', 'core', 'page_render.js'), 'utf8');
-    const body = src.slice(src.indexOf('generateHTMLForBlocks'));
+    const body = src.slice(src.indexOf('window.BLOCK_RENDERERS ='));
 
     // A class attribute holding a template, `sbox-tab${i === 0 ? ' is-active' : ''}`,
     // has the template taken out before it is split. Split whole, it gave

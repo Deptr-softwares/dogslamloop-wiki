@@ -48,7 +48,7 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
       /block\.type === 'theorybox'/,               // 4. the editor form
       /field === 'sequence-lines'/,                // the route is an ARRAY
     ],
-    'js/pages/core/page_render.js': [/block\.type === 'theorybox'/],   // 5. reader
+    'js/pages/core/page_render.js': [/\btheorybox\(block, contextClass\) \{/],   // 5. reader
     // 6-7. the reviewer preview and VIEW DIFF, through the one Block diff
     'js/utility/diff-markers.js': [/\btheorybox: \(b, oldB, newB\) =>/],
   };

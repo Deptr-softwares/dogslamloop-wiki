@@ -61,7 +61,7 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
         'js/editor/blocks/editor-blocks.js': [
             /block\.type === 'sectionedbox'/,           // 4. the editor form
         ],
-        'js/pages/core/page_render.js': [/block\.type === 'sectionedbox'/],   // 5. reader
+        'js/pages/core/page_render.js': [/\bsectionedbox\(block, contextClass\) \{/],   // 5. reader
         // 6-7. the reviewer preview and VIEW DIFF, through the one Block diff
         'js/utility/diff-markers.js': [/\bsectionedbox: \(b, oldB, newB\) =>/],
     };
