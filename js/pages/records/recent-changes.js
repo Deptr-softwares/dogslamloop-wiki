@@ -88,7 +88,7 @@ function renderChangeCard(rev) {
 
     // In History's words. No page's data is loaded here, so a system tab is named
     // from its key.
-    const place = window.revisionPlace(rev, {});
+    const place = window.revisionPlace(rev);
 
     const changelog = qa.changelog ? window.escapeHtml(qa.changelog).replace(/\n/g, '<br>') : 'No notes provided.';
 

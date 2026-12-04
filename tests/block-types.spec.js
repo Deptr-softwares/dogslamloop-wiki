@@ -14,15 +14,18 @@ test('every Block type in the list has a name, a menu group and a starting Block
   await openEditor(page);
   const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
     const t = window.BLOCK_TYPES[type];
+    const expected = JSON.stringify({ type, ...t.template });
     const fresh = window.spawnBlockWithAuthor(type);
-    // A new Block is a copy: filling it in must not change the next one.
+    const keys = Object.keys(fresh);
+    // A new Block is a copy, nested lists too: filling one in must not change the
+    // next one, or the list itself.
     fresh.marker = 'changed';
+    Object.values(fresh).forEach(v => { if (Array.isArray(v)) v.push('changed'); });
     return {
-      type, label: t.label, group: t.group,
-      keys: Object.keys(fresh).filter(k => k !== 'marker'),
+      type, label: t.label, group: t.group, keys,
       templateKeys: Object.keys(t.template),
-      untouched: !('marker' in window.spawnBlockWithAuthor(type)),
-      freshType: fresh.type,
+      next: JSON.stringify(window.spawnBlockWithAuthor(type)),
+      expected,
     };
   }));
 
@@ -33,8 +36,7 @@ test('every Block type in the list has a name, a menu group and a starting Block
     // The key is the type: a template carrying its own would be a second copy.
     expect(t.templateKeys, `${t.type}'s starting Block leaves its type to the key`).not.toContain('type');
     expect(t.keys, `a new ${t.type} Block is its type, then its starting fields`).toEqual(['type', ...t.templateKeys]);
-    expect(t.freshType).toBe(t.type);
-    expect(t.untouched, `a new ${t.type} Block is a fresh copy`).toBe(true);
+    expect(t.next, `a new ${t.type} Block is a fresh copy`).toBe(t.expected);
   }
 });
 
@@ -49,6 +51,36 @@ test('every Block type in the list says how a change in it is marked', async ({ 
   expect(missing, 'Block types with no entry in BLOCK_DIFFS (diff-markers.js)').toEqual([]);
 });
 
+test('a type that compares its own text marks a change in it, and the rest leave it alone', async ({ page }) => {
+  // Every string of a new Block rewritten. A type with an entry marks something;
+  // a type set to null marks nothing but its caption and credit, which a new
+  // Block of those types leaves empty or lacks.
+  await openEditor(page);
+  const seen = await page.evaluate(() => {
+    // JSON writes the control-character marker as an escape, so look for that.
+    const hasMark = v => JSON.stringify(v).includes(JSON.stringify(window.DIFF_MARKERS.addOpen).slice(1, -1));
+    const rewrite = v => (typeof v === 'string' ? `${v} rewritten`
+      : Array.isArray(v) ? v.map(rewrite)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'type' ? x : rewrite(x)]))
+      : v);
+    const marks = (type) => {
+      const before = window.spawnBlockWithAuthor(type);
+      delete before.caption; delete before.author;
+      return hasMark(window.diffBlocks([before], [rewrite(before)]));
+    };
+    const types = Object.keys(window.BLOCK_TYPES);
+    return {
+      silent: types.filter(t => typeof window.BLOCK_DIFFS[t] === 'function' && !marks(t)),
+      loud: types.filter(t => window.BLOCK_DIFFS[t] === null && marks(t)),
+      oldName: hasMark(window.diffBlocks(
+        [{ type: 'details', title: 'Old', content: [] }], [{ type: 'details', title: 'Old renamed', content: [] }])),
+    };
+  });
+  expect(seen.silent, 'types whose diff marks nothing when their text changes').toEqual([]);
+  expect(seen.loud, 'types set to null that mark their own text').toEqual([]);
+  expect(seen.oldName, 'an accordion stored as details is diffed as one').toBe(true);
+});
+
 test('every Block type in the list is drawn', async ({ page }) => {
   await openEditor(page);
   const missing = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).filter(type =>
@@ -57,9 +89,10 @@ test('every Block type in the list is drawn', async ({ page }) => {
   expect(missing, 'Block types with no entry in BLOCK_RENDERERS (page_render.js)').toEqual([]);
 });
 
-test('Blocks stored under an old name still draw', async ({ page }) => {
+test('Blocks stored under an old name still draw, and an unknown type draws only its credit', async ({ page }) => {
   // A past version on History can hold them: an accordion saved as details,
-  // a YouTube video as embed.
+  // a YouTube video as embed. A type named like a built-in (toString) is
+  // unknown too, not a function to call.
   await openEditor(page);
   const seen = await page.evaluate(() => {
     const host = document.createElement('div');
@@ -67,13 +100,17 @@ test('Blocks stored under an old name still draw', async ({ page }) => {
       { type: 'details', title: 'Old accordion', content: [{ type: 'paragraph', content: 'Inside it' }] },
       { type: 'embed', videoId: 'dQw4w9WgXcQ' },
     ], '');
+    const unknown = document.createElement('div');
+    unknown.innerHTML = window.generateHTMLForBlocks([{ type: 'toString', author: 'Someone' }, { type: 'mystery' }], '');
     return {
       summary: (host.querySelector('details.manga-accordion summary') || {}).textContent || '',
       inside: (host.querySelector('details.manga-accordion .wiki-accordion-body') || {}).textContent || '',
       video: (host.querySelector('iframe.wiki-video-embed') || { getAttribute: () => '' }).getAttribute('data-lazy-src'),
+      unknownText: unknown.textContent.replace(/\s+/g, ' ').trim(),
     };
   });
   expect(seen.summary).toContain('Old accordion');
   expect(seen.inside).toContain('Inside it');
   expect(seen.video).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  expect(seen.unknownText, 'nothing but the credit footer').toBe('👥 Contributors Someone');
 });
