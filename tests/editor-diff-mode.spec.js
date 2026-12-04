@@ -83,10 +83,18 @@ test('both review screens load the one shared diff, and nothing else defines it'
   const path = require('path');
   const ROOT = path.join(__dirname, '..');
 
-  const definers = require('../scripts/asset-version.js').SHARED_MODULES
-    .filter(f => /window\.diffTextLCS\s*=|window\.resolveDiffMarkers\s*=/
-      .test(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')));
+  const modules = require('../scripts/asset-version.js').SHARED_MODULES;
+  const read = f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+  const definers = modules
+    .filter(f => /window\.diffTextLCS\s*=|window\.resolveDiffMarkers\s*=|window\.diffBlocks\s*=/.test(read(f)));
   expect(definers).toEqual(['utility/diff-markers.js']);
+  // The Block diff, too: both screens call it, and no file diffs a Block's text
+  // field by field but the one that defines it.
+  for (const f of ['editor/core/editor-sync.js', 'overseer/admin-preview.js']) {
+    expect(read(f), `${f} diffs Blocks through the shared diff`).toMatch(/window\.diffBlocks\(oldBlocks, newBlocks\)/);
+  }
+  const ownDiffs = modules.filter(f => f !== 'utility/diff-markers.js' && /diffTextLCS\(oldB\./.test(read(f)));
+  expect(ownDiffs).toEqual([]);
 
   for (const page of ['overseer.html', 'edit.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');

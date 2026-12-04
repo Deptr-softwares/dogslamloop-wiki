@@ -206,19 +206,32 @@ test('the open tab survives the preview repaint', async ({ page }) => {
     expect(active, 'inherited from the Section Box, not rebuilt for this block').toBe('In Corner 6H');
 });
 
-test('the reviewer diff and the draft sync both walk a card section', () => {
-    // Neither runs anywhere a test can render: one is a reviewer's session, the
-    // other a draft sync. Derived from the source, the way theorybox.spec.js
-    // derives its seven sites, because the alternative is finding out from a
-    // reviewer that the tabs looked unchanged while every combo was rewritten.
-    const missing = [];
-    for (const file of ['js/editor/core/editor-sync.js', 'js/overseer/admin-preview.js']) {
-        const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-        if (!/b\.sections\[j\]\.sequence\[k\] = window\.diffTextLCS/.test(src)) missing.push(`${file} :: route`);
-        if (!/b\.sections\[j\]\.label = window\.diffTextLCS/.test(src)) missing.push(`${file} :: tab label`);
-        if (!/b\.sections\[j\]\.content = applyInlineDiffToBlocks/.test(src)) missing.push(`${file} :: write-up`);
-    }
-    expect(missing).toEqual([]);
+test('a changed card section is marked in the diff both review screens share', async ({ page }) => {
+    // VIEW DIFF and the review queue both diff through window.diffBlocks
+    // (diff-markers.js). Without a tab's own fields a reviewer would see the tab
+    // unchanged while its combo was rewritten.
+    await boot(page);
+    await page.addScriptTag({ url: '/js/utility/diff-markers.js' });
+    const sec = await page.evaluate((card) => {
+        const next = JSON.parse(JSON.stringify(card));
+        next.sections[1].label = 'In Corner 5H';
+        next.sections[1].sequence[1] = '214K';
+        next.sections[1].content[0].content = 'corner explanation, reworded';
+        const { addOpen, addClose, delOpen, delClose } = window.DIFF_MARKERS;
+        const between = (v, open, close) => (String(v).split(open)[1] || '').split(close)[0];
+        const s = window.diffBlocks([card], [next])[0].sections[1];
+        return {
+            label: [between(s.label, delOpen, delClose), between(s.label, addOpen, addClose)],
+            step: [between(s.sequence[1], delOpen, delClose), between(s.sequence[1], addOpen, addClose)],
+            writeUp: between(s.content[0].content, addOpen, addClose),
+            untouched: s.sequence[0],
+        };
+    }, CARD);
+
+    expect(sec.label, 'the tab label').toEqual(['6H', '5H']);
+    expect(sec.step, 'the route').toEqual(['236H', '214K']);
+    expect(sec.writeUp, 'the write-up').toContain('reworded');
+    expect(sec.untouched, 'an unchanged step stays plain').toBe('CH 6H');
 });
 
 test('nothing an author types into a tab is parsed as markup', async ({ page }) => {

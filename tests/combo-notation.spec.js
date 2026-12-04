@@ -342,20 +342,24 @@ test('a changed style is marked in the diff, and its markers never land in an at
     for (const attr of result.attrs) expect(attr).not.toMatch(/[<>\u0011-\u0014]/);
 });
 
-test('both review screens diff styles, on the Combo Block, the Combo Card and each card section', () => {
-    // Neither screen can be rendered here with a real revision, and each keeps
-    // its own copy of the block diff. Derived from the source, so a copy that
-    // forgets styles fails here instead of in front of a reviewer.
-    const missing = [];
-    for (const file of ['js/overseer/admin-preview.js', 'js/editor/core/editor-sync.js']) {
-        const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-        const blocks = (src.match(/b\.notations = window\.diffComboNotations\(oldB\.notations, newB\.notations\)/g) || []).length;
-        if (blocks !== 2) missing.push(`${file} :: Combo Block and Combo Card (found ${blocks} of 2)`);
-        if (!/b\.sections\[j\]\.notations = window\.diffComboNotations\(oSec\.notations, nSec\.notations\)/.test(src)) {
-            missing.push(`${file} :: card section`);
-        }
-    }
-    expect(missing).toEqual([]);
+test('the diff both review screens share marks styles, on the Combo Block, the Combo Card and each card section', async ({ page }) => {
+    // VIEW DIFF and the review queue both diff through window.diffBlocks
+    // (diff-markers.js), so a type that forgot its styles would show a rewritten
+    // style as unchanged to a reviewer.
+    await boot(page);
+    await page.addScriptTag({ url: '/js/utility/diff-markers.js' });
+    const seen = await page.evaluate(() => {
+        const styles = (key) => [{ label: 'Keyboard', sequence: ['LMB', key] }];
+        const blocks = (key) => [
+            { type: 'combo', sequence: ['M1'], notations: styles(key) },
+            { type: 'theorybox', sequence: ['M1'], notations: styles(key), multiSections: true, sections: [{ label: 'One', notations: styles(key) }] },
+        ];
+        const { addOpen, addClose } = window.DIFF_MARKERS;
+        const added = (list) => (String(list[0].sequence[1]).split(addOpen)[1] || '').split(addClose)[0];
+        const [combo, card] = window.diffBlocks(blocks('Space'), blocks('Shift'));
+        return { combo: added(combo.notations), card: added(card.notations), tab: added(card.sections[0].notations) };
+    });
+    expect(seen).toEqual({ combo: 'Shift', card: 'Shift', tab: 'Shift' });
 });
 
 // --- THE EDITOR: FOUR SURFACES, ONE HELPER ---

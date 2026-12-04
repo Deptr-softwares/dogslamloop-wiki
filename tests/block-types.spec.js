@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openEditor(page) {
   await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.BLOCK_TYPES && typeof window.spawnBlockWithAuthor === 'function');
+  await page.waitForFunction(() => window.BLOCK_TYPES && window.BLOCK_DIFFS && typeof window.spawnBlockWithAuthor === 'function');
 }
 
 test('every Block type in the list has a name, a menu group and a starting Block', async ({ page }) => {
@@ -36,4 +36,15 @@ test('every Block type in the list has a name, a menu group and a starting Block
     expect(t.freshType).toBe(t.type);
     expect(t.untouched, `a new ${t.type} Block is a fresh copy`).toBe(true);
   }
+});
+
+test('every Block type in the list says how a change in it is marked', async ({ page }) => {
+  // null is allowed and means "only the caption and credit": what matters is that
+  // each type was decided, so a new one cannot show unchanged in VIEW DIFF by
+  // default.
+  await openEditor(page);
+  const missing = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).filter(type =>
+    !Object.prototype.hasOwnProperty.call(window.BLOCK_DIFFS, type)
+    || !(window.BLOCK_DIFFS[type] === null || typeof window.BLOCK_DIFFS[type] === 'function')));
+  expect(missing, 'Block types with no entry in BLOCK_DIFFS (diff-markers.js)').toEqual([]);
 });

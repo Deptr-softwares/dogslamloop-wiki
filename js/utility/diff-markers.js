@@ -1,8 +1,9 @@
 /**
- * The inline text diff, shared by the review queue and the editor's diff mode,
- * so the two screens cannot disagree about what a change is.
+ * The inline text diff and each Block type's diff, shared by the review queue and
+ * the editor's diff mode, so the two screens cannot disagree about what a change is.
  * @since v0.20
- * @touches escapeHtml (site_utils.js), the block renderer (page_render.js)
+ * @touches escapeHtml (site_utils.js), the block renderer and diffComboNotations
+ *   (page_render.js)
  * @watch the text stays raw and the change boundaries are control-character
  *   markers: the renderer escapes the text once, as it does all content, the
  *   markers pass through escapeHtml untouched, and resolveDiffMarkers then swaps
@@ -114,5 +115,142 @@
         flushEdits();
 
         return finalHtml;
+    };
+
+    const text = (oldStr, newStr) => window.diffTextLCS(oldStr || '', newStr || '');
+    // Position by position, into the copy's own list when it has one.
+    const lines = (into, oldList, newList) => {
+        const out = into || [];
+        for (let j = 0; j < Math.max(oldList.length, newList.length); j++) out[j] = text(oldList[j], newList[j]);
+        return out;
+    };
+    const contentText = (b, oldB, newB) => {
+        const joined = (B) => (Array.isArray(B.content) ? B.content.join('<br>') : (B.content || ''));
+        b.content = window.diffTextLCS(joined(oldB), joined(newB));
+    };
+    const notations = (into, oldB, newB) => {
+        if (oldB.notations || newB.notations) into.notations = window.diffComboNotations(oldB.notations, newB.notations);
+    };
+    // A Combo Card's own fields, which each of its Multiple Sections tabs holds too.
+    // A tab's route is diffed into a new list.
+    const cardFields = (into, oldB, newB, tab) => {
+        ['title', 'oneliner', 'damage', 'difficulty', 'practicality'].forEach(f => { into[f] = text(oldB[f], newB[f]); });
+        into.sequence = lines(tab ? [] : into.sequence, oldB.sequence || [], newB.sequence || []);
+        notations(into, oldB, newB);
+        into.content = window.diffBlocks(oldB.content || [], newB.content || []);
+    };
+    const accordion = (b, oldB, newB) => {
+        b.title = text(oldB.title, newB.title);
+        b.content = window.diffBlocks(oldB.content || [], newB.content || []);
+    };
+
+    /**
+     * How a change inside each Block type is marked: (b, oldB, newB) writes the
+     * diffed text into b, a copy of the new Block (of the old one when it went).
+     * null is a type with no text of its own to compare: every type's caption and
+     * author credit are diffed after it, in diffBlock.
+     * @watch every type in BLOCK_TYPES (block-types.js) has an entry, null or not
+     *   (tests/block-types.spec.js)
+     */
+    window.BLOCK_DIFFS = Object.freeze({
+        heading: contentText,
+        paragraph: contentText,
+        table: (b, oldB, newB) => {
+            b.headers = lines(b.headers, oldB.headers || [], newB.headers || []);
+            const oldRows = oldB.rows || [];
+            const newRows = newB.rows || [];
+            const rows = b.rows || [];
+            for (let r = 0; r < Math.max(oldRows.length, newRows.length); r++) rows[r] = lines(rows[r], oldRows[r] || [], newRows[r] || []);
+            b.rows = rows;
+        },
+        list: (b, oldB, newB) => { b.items = lines(b.items, oldB.items || [], newB.items || []); },
+        // An address is not text: a media Block's caption is diffed with every type's.
+        image: null,
+        video: null,
+        youtube: null,
+        callout: (b, oldB, newB) => {
+            contentText(b, oldB, newB);
+            b.title = text(oldB.title, newB.title);
+        },
+        combo: (b, oldB, newB) => {
+            b.sequence = lines(b.sequence, oldB.sequence || [], newB.sequence || []);
+            b.damage = text(oldB.damage, newB.damage);
+            b.note = text(oldB.note, newB.note);
+            notations(b, oldB, newB);
+        },
+        accordion,
+        // The accordion's old stored name.
+        details: accordion,
+        // Without this the card shows unchanged while its route was rewritten.
+        theorybox: (b, oldB, newB) => {
+            cardFields(b, oldB, newB);
+            const oldSecs = oldB.sections || [];
+            const newSecs = newB.sections || [];
+            if (!Array.isArray(b.sections)) b.sections = [];
+            for (let j = 0; j < Math.max(oldSecs.length, newSecs.length); j++) {
+                const oSec = oldSecs[j] || {};
+                const nSec = newSecs[j] || {};
+                if (!b.sections[j]) b.sections[j] = {};
+                b.sections[j].label = text(oSec.label, nSec.label);
+                cardFields(b.sections[j], oSec, nSec, true);
+            }
+        },
+        // Nests twice: an introduction and one list of Blocks per section.
+        sectionedbox: (b, oldB, newB) => {
+            b.title = text(oldB.title, newB.title);
+            b.intro = window.diffBlocks(oldB.intro || [], newB.intro || []);
+            const oldSecs = oldB.sections || [];
+            const newSecs = newB.sections || [];
+            if (!Array.isArray(b.sections)) b.sections = [];
+            for (let j = 0; j < Math.max(oldSecs.length, newSecs.length); j++) {
+                const oSec = oldSecs[j] || {};
+                const nSec = newSecs[j] || {};
+                if (!b.sections[j]) b.sections[j] = {};
+                b.sections[j].title = text(oSec.title, nSec.title);
+                b.sections[j].content = window.diffBlocks(oSec.content || [], nSec.content || []);
+            }
+        },
+        divider: null,
+        // Its credit, diffed with every type's.
+        author: null,
+        colorswatches: null,
+        // Not marked: a person's name is also their picture's alt text, and a marker
+        // in an attribute would become a tag inside it.
+        collaborator: null,
+    });
+
+    const diffBlock = (b, oldB, newB) => {
+        const own = Object.prototype.hasOwnProperty.call(window.BLOCK_DIFFS, b.type) ? window.BLOCK_DIFFS[b.type] : null;
+        if (own) own(b, oldB, newB);
+        if (b.caption !== undefined) b.caption = text(oldB.caption, newB.caption);
+        if (b.author !== undefined) b.author = text(oldB.author, newB.author);
+    };
+
+    /**
+     * Two lists of Blocks as one, every change marked, for the renderer to draw:
+     * VIEW DIFF (editor-sync.js) and the review queue's preview (admin-preview.js).
+     * Paired by position; a Block whose type changed shows as the old one removed
+     * and the new one added.
+     */
+    window.diffBlocks = function (oldArr, newArr) {
+        const diffedBlocks = [];
+        const maxLen = Math.max((oldArr || []).length, (newArr || []).length);
+        for (let i = 0; i < maxLen; i++) {
+            const oldB = oldArr[i] || {};
+            const newB = newArr[i] || null;
+            if (newB && oldB.type && oldB.type !== newB.type) {
+                const delB = JSON.parse(JSON.stringify(oldB));
+                diffBlock(delB, oldB, {});
+                diffedBlocks.push(delB);
+                const addB = JSON.parse(JSON.stringify(newB));
+                diffBlock(addB, {}, newB);
+                diffedBlocks.push(addB);
+                continue;
+            }
+            const b = JSON.parse(JSON.stringify(newB || oldB));
+            diffBlock(b, oldB, newB || {});
+            diffedBlocks.push(b);
+        }
+        return diffedBlocks;
     };
 })();

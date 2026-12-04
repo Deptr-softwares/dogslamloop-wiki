@@ -62,8 +62,8 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
             /block\.type === 'sectionedbox'/,           // 4. the editor form
         ],
         'js/pages/core/page_render.js': [/block\.type === 'sectionedbox'/],   // 5. reader
-        'js/overseer/admin-preview.js': [/b\.type === 'sectionedbox'/],     // 6. reviewer preview
-        'js/editor/core/editor-sync.js': [/b\.type === 'sectionedbox'/],       // 7. draft sync
+        // 6-7. the reviewer preview and VIEW DIFF, through the one Block diff
+        'js/utility/diff-markers.js': [/\bsectionedbox: \(b, oldB, newB\) =>/],
     };
 
     const missing = [];
