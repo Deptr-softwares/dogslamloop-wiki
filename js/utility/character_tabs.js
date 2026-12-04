@@ -475,21 +475,17 @@
 
     /**
      * Every readable string on ONE block, as a reader sees it (no format tags), its
-     * child Blocks left to whoever walks them. A heading's text is the target's own
-     * title, so it is left out unless asked for.
+     * child Blocks left to whoever walks them. collectHeadings mints a heading with
+     * text as a target before it would get here.
      */
-    function blockText(block, withHeading) {
+    function blockText(block) {
         const out = [];
         const take = (v) => {
             if (typeof v === 'string') { const s = window.stripStyleShortcodes(v).trim(); if (s) out.push(s); return; }
             if (Array.isArray(v)) { v.forEach(x => { if (!isBlock(x)) take(x); }); return; }
             if (v && typeof v === 'object' && !isBlock(v)) Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k)) take(v[k]); });
         };
-        Object.keys(block).forEach(key => {
-            if (NOT_TEXT.has(key)) return;
-            if (key === 'content' && block.type === 'heading' && !withHeading) return;
-            take(block[key]);
-        });
+        Object.keys(block).forEach(key => { if (!NOT_TEXT.has(key)) take(block[key]); });
         return out;
     }
 
@@ -499,7 +495,7 @@
         const visit = (v) => {
             if (Array.isArray(v)) { v.forEach(visit); return; }
             if (!v || typeof v !== 'object') return;
-            if (isBlock(v)) out.push(...blockText(v, true));
+            if (isBlock(v)) out.push(...blockText(v));
             Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k) && typeof v[k] === 'object') visit(v[k]); });
         };
         visit(blocks);

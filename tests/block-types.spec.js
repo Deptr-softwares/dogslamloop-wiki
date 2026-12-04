@@ -123,6 +123,29 @@ test('search reads the same text as Find and Replace in every Block type', async
   for (const t of seen) expect(t.searchReads, `${t.type}: search reads what Find and Replace reads`).toEqual(t.replaceReads);
 });
 
+test('a form\'s button acts on its own Block, wherever it sits', async ({ page }) => {
+  // The accordion's EDIT INNER BLOCKS carries its Block's place in the list: with
+  // the wrong one it opens another Block.
+  await openEditor(page);
+  await page.waitForFunction(() => typeof initFullTabEditor === 'function');
+  await page.evaluate(() => {
+    window.currentEditorPageType = 'character';
+    window.currentEditorCharId = 'testchar';
+    window.currentOverviewSection = null;
+    window.currentEditorDescData = {
+      overview: [{ type: 'paragraph', content: 'Before it' },
+                 { type: 'accordion', title: 'Second', content: [{ type: 'paragraph', content: 'Inside the second' }] }],
+      strategy: [], extras: [], matchups: [], counterplay: [], moveStrategies: {},
+      profile: { image: '', stats: [] }, playstyle: { likes: [], dislikes: [] },
+    };
+    window.currentEditorFrameData = { m1s: [], skills: [], specials: [] };
+    initFullTabEditor('testchar', 'overview', window.currentEditorDescData, window.currentEditorFrameData);
+    window.loadOverviewSectionIntoEditor('overview');
+  });
+  await page.locator('#block-list .block-card[data-index="1"] .accordion-inner-block-wrapper button').click();
+  await expect(page.locator('#block-list .block-card textarea').first()).toHaveValue('Inside the second');
+});
+
 test('every Block type in the list has a form in the Workspace', async ({ page }) => {
   // Without one, a type offered in Add Block opens as "Complex block type detected".
   await openEditor(page);
