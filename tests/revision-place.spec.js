@@ -1,8 +1,8 @@
-// Where an approved edit was, in words (revisionPlace, submission_delta.js).
-// History's card and the editor's past versions both say it from there, so the
-// two cannot drift: "Changed: Skills", "Changed: Skills and Innate", "Changed: 4
-// places", "Changed: the whole page". Tab names are read from the tab vocabulary
-// (character_tabs.js), never typed here.
+// Where an approved edit was, in words (revisionPlace, revision_place.js).
+// History's card, Recent Changes and the editor's past versions all say it from
+// there, so they cannot drift: "Changed: Skills", "Changed: Skills and Innate",
+// "Changed: 4 places", "Changed: the whole page". Tab names are read from the tab
+// vocabulary (character_tabs.js), never typed here.
 const { test, expect } = require('@playwright/test');
 
 test('each kind of edit is named in the tab strip\'s words', async ({ page }) => {
@@ -32,6 +32,7 @@ test('each kind of edit is named in the tab strip\'s words', async ({ page }) =>
       wholeSystem: place({ is_delta: true, target_scope: 'system_data', target_key: 'full' }),
       systemSection: place({ is_delta: true, target_scope: 'system_section', target_key: 'how-to-write::rules' }, SYSTEM),
       goneTab: place({ is_delta: true, target_scope: 'system_section', target_key: 'gone::rules' }, SYSTEM),
+      noTabKey: place({ is_delta: true, target_scope: 'system_tab', target_key: '' }, SYSTEM),
     };
   });
   const L = seen.labels;
@@ -47,5 +48,7 @@ test('each kind of edit is named in the tab strip\'s words', async ({ page }) =>
   expect(seen.states).toBe('the states');
   expect(seen.wholeSystem).toBe('the whole page');
   expect(seen.systemSection).toBe('How to Write');
-  expect(seen.goneTab).toBe('a tab');
+  // A tab gone since is named from its key, which was made from its name.
+  expect(seen.goneTab).toBe('Gone');
+  expect(seen.noTabKey).toBe('a tab');
 });
