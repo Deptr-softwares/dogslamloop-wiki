@@ -103,6 +103,16 @@ test('a paragraph saved as several lines keeps its line breaks in the diff', asy
   expect(seen.map(p => p.breaks), 'each paragraph keeps its line break').toEqual([1, 1]);
   expect(seen[0].added, 'an unchanged paragraph is not marked').toBe('');
   expect(seen[1].added, 'the edit is marked').toContain('edited');
+
+  // Text saved as one string stays one, line breaks and all: a heading draws a
+  // list of lines as "a,b".
+  const heading = await page.evaluate(() => {
+    const host = document.createElement('div');
+    const block = { type: 'heading', content: 'Two\nwords' };
+    host.innerHTML = window.generateHTMLForBlocks(window.diffBlocks([block], [block]), '');
+    return host.textContent.trim();
+  });
+  expect(heading).toBe('Two\nwords');
 });
 
 test('both review screens load the one shared diff, and nothing else defines it', () => {
