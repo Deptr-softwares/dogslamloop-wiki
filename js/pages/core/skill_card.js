@@ -9,9 +9,10 @@
  * @see docs/character-page.md
  */
 
-const frameDataLegendHTML = `
-    <section class="wiki-section legend-section">
-        <h3 class="legend-title">Frame Data Color Legend</h3>
+// Open, or folded to its title (the phone layout: see legendStartsOpen).
+const frameDataLegendHTML = (open) => `
+    <details class="wiki-section legend-section"${open ? ' open' : ''}>
+        <summary class="legend-summary"><h3 class="legend-title">Frame Data Color Legend</h3><span class="legend-arrow" aria-hidden="true">▼</span></summary>
         <div class="legend-grid">
             <div class="legend-item"><span class="legend-swatch bg-tick-start"></span><div><span class="legend-name">Startup</span></div></div>
             <div class="legend-item"><span class="legend-swatch bg-tick-misc"></span><div><span class="legend-name">Misc</span>Variable frame data aka no hard number so it always comes with a note</div></div>
@@ -38,8 +39,13 @@ const frameDataLegendHTML = `
             divisions was not: it is either an <strong>estimate</strong> or a length
             <strong>timed in seconds</strong>. Hover over it to see which.
         </p>
-    </section>
+    </details>
 `;
+
+// Folded in the phone layout (Layout.css, max-width 1023px), where open it fills the
+// screen above the first move; open everywhere else. Decided as it is drawn, so
+// turning a tablet leaves it as the reader left it.
+const legendStartsOpen = () => !window.matchMedia('(max-width: 1023px)').matches;
 
 // The overlays a phase can carry. A retired one that an old revision names draws nothing.
 const windowTypes = {
@@ -319,7 +325,7 @@ async function loadMoveSection(pageId, sectionType, targetMoveId = null, pageTyp
         // has nothing the legend explains, whatever old tracks it still stores.
         const hasFrameData = movesArray.some(move => move.variants && move.noFrameData !== true);
         if (hasFrameData) {
-            container.innerHTML = frameDataLegendHTML;
+            container.innerHTML = frameDataLegendHTML(legendStartsOpen());
         }
 
         movesArray.forEach(move => {

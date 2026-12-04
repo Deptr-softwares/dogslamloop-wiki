@@ -114,7 +114,7 @@ async function loadUpdateLogs(containerId, limit = null, filterType = null) {
         });
     } catch (error) {
         console.error("Failed loading live update log streams:", error);
-        container.innerHTML = `<p class="loading-msg" style="color: var(--red-text);">Error rendering site update metrics.</p>`;
+        container.innerHTML = `<p class="loading-msg loading-msg-error">Could not load the site updates. Try refreshing.</p>`;
     }
 }
 
@@ -159,7 +159,7 @@ async function loadFAQ(containerId) {
         });
     } catch (error) {
         console.error("Failed managing live FAQ sync sequences:", error);
-        container.innerHTML = `<p class="loading-msg" style="color: var(--red-text);">Error rendering FAQ records.</p>`;
+        container.innerHTML = `<p class="loading-msg loading-msg-error">Could not load the FAQ. Try refreshing.</p>`;
     }
 }
 
@@ -203,7 +203,7 @@ async function loadCredits(containerId) {
         `).join('');
     } catch (error) {
         console.error('Failed loading credits:', error);
-        container.innerHTML = `<li><p class="loading-msg">Could not load credits.</p></li>`;
+        container.innerHTML = `<li><p class="loading-msg loading-msg-error">Could not load the credits. Try refreshing.</p></li>`;
     }
 }
 

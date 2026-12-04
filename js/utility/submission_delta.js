@@ -76,6 +76,65 @@ window.findSystemTab = function(descData, tabKey) {
     return hit ? hit.tab : null;
 };
 
+// Scopes with no tab of their own, in a reader's words.
+const PAGE_PLACES = {
+    system_data: 'the whole page', system_tab_order: 'the tab order', modes: 'the states',
+    intro: 'the intro', gallery_intro: 'the intro', notes: 'the notes', tool_config: 'the tool',
+    tierlist_tiers: 'the tiers', tierlist_changelog: 'the changelog', pageConfig: 'Page Settings',
+};
+
+/**
+ * Where an approved edit was, in the tab strip's words: "Skills", "Skills and
+ * Innate", "5 places", "the whole page". History's card and the editor's past
+ * versions both say it here.
+ * @since v1.3
+ * @touches getCharacterTabLabels, getKeyedSectionByScope, getKeyedSectionByField,
+ *   FIXED_BLOCK_SECTIONS (character_tabs.js); desc, a system page's data for its tab
+ *   names (the editor's page when left out)
+ * @watch a multi-edit names its places only when the revision carries
+ *   delta_payload: the editor's list does not fetch it, and says "several places".
+ *   A gallery item is named by its title, which is contributor text: escape it.
+ */
+window.revisionPlace = function(rev, desc) {
+    if (!rev.is_delta) return 'the whole page';
+    const labels = window.getCharacterTabLabels();
+    // Up to three places by name, in the tab strip's order; past that, how many.
+    if (rev.target_scope === 'multi') {
+        const edits = Array.isArray(rev.delta_payload) ? rev.delta_payload : [];
+        if (!edits.length) return 'several places';
+        const strip = Object.values(labels);
+        const rank = place => (strip.includes(place) ? strip.indexOf(place) : strip.length);
+        const places = [...new Set(edits.map(e =>
+            window.revisionPlace({ is_delta: true, target_scope: e.scope, target_key: e.key }, desc)))]
+            .sort((a, b) => rank(a) - rank(b));
+        if (places.length > 3) return `${places.length} places`;
+        return places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} and ${places[places.length - 1]}`;
+    }
+    const { scope, key } = window.unwrapModeDelta(rev.target_scope, rev.target_key);
+    const overview = labels.overview || 'Overview';
+    if (scope === 'move' && key) return labels[String(key).split('::')[0]] || 'a move';
+    // A list put in a new order: "frame.skills", "desc.matchups", "desc.extras".
+    if (scope === 'order') {
+        const [root, field] = String(key || '').split('.');
+        if (root === 'frame') return labels[field] || 'a move list';
+        const list = window.getKeyedSectionByField(field);
+        if (list) return labels[list.tab] || list.label;
+        return field === 'extras' ? overview : 'the order';
+    }
+    const keyed = window.getKeyedSectionByScope(scope);
+    if (keyed) return labels[keyed.tab] || keyed.label;
+    const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
+    if (fixed) return labels[fixed.tab] || fixed.label;
+    if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) return overview;
+    if (scope === 'system_section' || scope === 'system_tab') {
+        const tabKey = scope === 'system_section' ? window.splitSystemKey(key).tabKey : key;
+        const tab = window.findSystemTab(desc || window.currentEditorDescData || {}, tabKey);
+        return (tab && (tab.tabLabel || tab.tabId)) || 'a tab';
+    }
+    if (scope === 'gallery_item' && key) return String(key);
+    return PAGE_PLACES[scope] || String(scope);
+};
+
 /**
  * Applies one stored delta (scope, key, payload) to copies of desc_data and
  * frame_data: the review screens' preview, the merge on approval, and History's

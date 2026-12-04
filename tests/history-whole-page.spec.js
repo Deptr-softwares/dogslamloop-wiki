@@ -42,7 +42,7 @@ const rev = (over) => ({
   created_at: '2026-10-29T10:00:00Z', approved_at: null, ...over,
 });
 
-async function openHistory(page, { revisions, snapshot = null, query = '' }) {
+async function openHistory(page, { revisions, snapshot = null, query = '', pageId = PAGE }) {
   await page.addInitScript(({ revisions, snapshot, live }) => {
     window.__rpcCalls = [];
     Object.defineProperty(window, 'supabase', {
@@ -80,7 +80,7 @@ async function openHistory(page, { revisions, snapshot = null, query = '' }) {
       },
     });
   }, { revisions, snapshot, live: LIVE });
-  await page.goto(`/history.html?page=${PAGE}${query}`, { waitUntil: 'networkidle' });
+  await page.goto(`/history.html?page=${pageId}${query}`, { waitUntil: 'networkidle' });
   await expect(page.locator('#history-meta-card')).toContainText('Version', { timeout: 15000 });
 }
 
@@ -112,6 +112,61 @@ test('a revision approved since full-page history shows the whole page as it was
   // The parts of today's page that do not belong to a past version.
   await expect(page.locator('#history-content-area #discussion-section, #history-content-area #btn-jump-discussion')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+// The card's heading says where the edit was (revisionPlace, submission_delta.js),
+// and the revision id is a small grey line under the date.
+test('the card says what changed in plain words, with the revision id small and grey', async ({ page }) => {
+  await openHistory(page, {
+    revisions: [rev({
+      id: 'a1b2c3d4-0000-0000-0000-000000000000', target_scope: 'multi', target_key: 'batch',
+      delta_payload: [
+        { scope: 'move', key: 'specials::x', payload: move('x', 'Move X') },
+        { scope: 'move', key: 'skills::y', payload: move('y', 'Move Y') },
+      ],
+    })],
+  });
+  const labels = await page.evaluate(() => window.getCharacterTabLabels());
+  const card = page.locator('#history-meta-card');
+  await expect(card.locator('h3')).toHaveText(`Changed: ${labels.skills} and ${labels.specials}`);
+  await expect(card).not.toContainText('Target Scope');
+
+  const id = card.locator('.history-revision-id');
+  await expect(id).toHaveText('Revision #A1B2C3D4');
+  const look = await page.evaluate(() => {
+    const id = document.querySelector('#history-meta-card .history-revision-id');
+    const muted = document.createElement('span');
+    muted.style.color = 'var(--text-muted)';
+    id.parentElement.appendChild(muted);
+    const out = {
+      size: parseFloat(getComputedStyle(id).fontSize),
+      headingSize: parseFloat(getComputedStyle(document.querySelector('#history-meta-card h3')).fontSize),
+      colour: getComputedStyle(id).color, muted: getComputedStyle(muted).color,
+    };
+    muted.remove();
+    return out;
+  });
+  expect(look.size).toBeLessThan(look.headingSize / 1.5);
+  expect(look.colour).toBe(look.muted);
+});
+
+test('a system page\'s card names the tab from that version of the page', async ({ page }) => {
+  // A made-up system page in the page list, so History draws it as one.
+  await page.route('**/data/navigation.json*', async route => {
+    const nav = await (await route.fetch()).json();
+    nav['Probe Pages'] = [{ name: 'Probe Guide', url: 'systems/probe_guide/index.html', cms_config: { pageId: 'probe_guide', pageType: 'system' } }];
+    await route.fulfill({ json: nav });
+  });
+  await openHistory(page, {
+    pageId: 'probe_guide',
+    revisions: [rev({ id: 'r-sys', page_id: 'probe_guide', page_type: 'system', approved_at: '2026-10-29T10:05:00Z',
+      target_scope: 'system_section', target_key: 'how-to-write::rules', delta_payload: { sectionTitle: 'Rules', content: [] } })],
+    snapshot: { source: 'snapshot', frame_data: {}, desc_data: { tabs: [
+      { tabLabel: 'Basics', sections: [{ sectionTitle: 'Start', content: [{ type: 'paragraph', content: 'Hello.' }] }] },
+      { tabLabel: 'How to Write', sections: [{ sectionTitle: 'Rules', content: [{ type: 'paragraph', content: 'Write plainly.' }] }] },
+    ] } },
+  });
+  await expect(page.locator('#history-meta-card h3')).toHaveText('Changed: How to Write');
 });
 
 test('an older revision says it is partial, shows what it changed, and leaves out the rest', async ({ page }) => {

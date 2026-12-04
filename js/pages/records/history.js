@@ -5,7 +5,7 @@
  * right after it; an older one shows what it changed, and says so.
  * @since v0.4
  * @touches approved_revisions, get_page_after_revision, and the live page's own
- *   code: applyDeltaToData, buildPageSkeleton, bootCharacterContent,
+ *   code: applyDeltaToData, revisionPlace, buildPageSkeleton, bootCharacterContent,
  *   fetchCloudCharacterData (answered with the historical content),
  *   applyCharacterTheme
  * @watch it owns no renderer: a revision is rebuilt into the shape the live
@@ -104,8 +104,8 @@ window.renderRevision = async function(index) {
     const qa = rev.qa_metadata || {};
     const reviewer = qa.reviewed_by || 'Legacy System';
 
-    let scopeText = rev.is_delta ? `Target Scope: ${window.escapeHtml(rev.target_scope.toUpperCase())} [${window.escapeHtml(rev.target_key)}]` : `Target Scope: FULL OVERWRITE`;
-    if (rev.target_scope === 'multi') scopeText = `Target Scope: BATCHED MULTI-EDIT (${rev.delta_payload.length} targets)`;
+    // A system page's tab names come from its data: filled in again once that is known.
+    const place = window.revisionPlace(rev);
 
     const metaCard = document.getElementById('history-meta-card');
     metaCard.innerHTML = `
@@ -118,8 +118,9 @@ window.renderRevision = async function(index) {
         <div class="wiki-section" style="border-left: 4px solid var(--accent-blue); padding: 1.5rem; background: var(--bg-secondary); border-radius: 4px; box-shadow: 4px 4px 0px var(--manga-shadow);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--border-color); flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <h3 style="margin: 0; color: var(--text-white); font-family: var(--font-label), sans-serif; font-size: 1.2rem;">REVISION <span style="color: var(--purple-text);">#${rev.id.substring(0,8).toUpperCase()}</span></h3>
+                    <h3 style="margin: 0; color: var(--text-white); font-family: var(--font-label), sans-serif; font-size: 1.2rem;">Changed: <span class="history-place">${window.escapeHtml(place)}</span></h3>
                     <div style="font-size: 0.75rem; color: var(--accent-text); font-family: var(--text-mono); margin-top: 0.25rem;">${dateStr}</div>
+                    <div class="history-revision-id" style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--text-mono); margin-top: 0.25rem;">Revision #${window.escapeHtml(rev.id.substring(0,8).toUpperCase())}</div>
                 </div>
                 <div style="text-align: right; font-size: 0.75rem; font-family: var(--text-mono); color: var(--text-muted);">
                     <div style="margin-bottom: 0.25rem;">Author: <strong style="color: var(--text-white); font-size: 0.85rem;">${window.escapeHtml(rev.author_name)}</strong></div>
@@ -128,7 +129,6 @@ window.renderRevision = async function(index) {
             </div>
 
             <div style="font-size: 0.85rem; color: var(--grey-d1); line-height: 1.6; font-family: var(--text-mono);">
-                <div style="margin-bottom: 0.75rem; display: inline-block; background: var(--tint-5); padding: 0.25rem 0.5rem; border-radius: 2px; color: var(--purple-text);">${scopeText}</div><br>
                 <strong style="color: var(--text-white); text-transform: uppercase;">Public Changelog:</strong><br>
                 ${window.escapeHtml(qa.changelog || 'No notes provided.').replace(/\n/g, '<br>')}
             </div>
@@ -191,6 +191,7 @@ window.renderRevision = async function(index) {
         renderDesc = rev.desc_data || {};
         renderFrame = rev.frame_data || {};
     }
+    if (window.currentEditorPageType === 'system') metaCard.querySelector('.history-place').textContent = window.revisionPlace(rev, renderDesc);
     servePageAs(rev.page_id, cleanPaths(renderDesc), cleanPaths(renderFrame));
 
     mainArea.innerHTML = '';

@@ -258,6 +258,7 @@ test('the account buttons are plain links under "Account", in normal case; a nam
             name: auth.innerText.trim(),
             markup: auth.querySelectorAll('i').length,
             settingsIcon: getComputedStyle(document.querySelector('#dock-btn-settings .dock-action-icon')).display,
+            settingsWord: document.getElementById('dock-btn-settings').innerText.trim(),
         };
     });
     await signedIn(page);
@@ -266,13 +267,14 @@ test('the account buttons are plain links under "Account", in normal case; a nam
     const usual = await read();
     expect(usual.inbox, 'Default still shows the labels in capitals').toBe('INBOX');
     expect(usual.overseer).toBe('OVERSEER');
+    expect(usual.settingsWord).toBe('SETTINGS');
     expect(usual.markup, 'the name is text, not markup').toBe(0);
 
     await boot(page, 'classic');
     await expect(page.locator('#dock-btn-inbox')).toBeVisible();
     expect(await read()).toEqual({
         label: '"Account"', inbox: 'Inbox', unread: '"(new)"', inboxGround: 'none', inboxBorder: '0px', icon: 'none',
-        overseer: 'Overseer', name: 'Real <i>Deptr</i>', markup: 0, settingsIcon: 'flex',
+        overseer: 'Overseer', name: 'Real <i>Deptr</i>', markup: 0, settingsIcon: 'flex', settingsWord: 'Settings',
     });
 });
 

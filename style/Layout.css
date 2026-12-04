@@ -165,7 +165,6 @@
 .toc-toggle-btn:hover { color: var(--text-white); }
 .toc-sublist { list-style: none; padding: 0; margin: 0; }
 .loading-msg-toc { padding: 0.25rem 0.75rem; }
-.loading-msg-error { color: var(--red-text); }
 
 /* Auth/dock action buttons (js/pages/core/page_shell.js initAuthDock) */
 .kofi-text { font-family: var(--font-label), sans-serif; }
@@ -185,7 +184,10 @@
    settings button goes under it. */
 .dock-auth-row { display: flex; gap: 0.5rem; align-items: stretch; }
 .dock-auth-row .dock-action-btn { flex: 1 1 0; width: auto; min-width: 0; }
-.dock-settings-btn { flex: 0 0 auto; padding-left: 0.6rem; padding-right: 0.6rem; }
+/* Its word under its icon, like the phone's bottom bar; the collapsed sidebar hides
+   the word with every .btn-manga-text. */
+.dock-settings-btn { flex: 0 0 auto; flex-direction: column; gap: 0.2rem; padding-left: 0.6rem; padding-right: 0.6rem; }
+.dock-settings-text { font-size: 0.55rem; line-height: 1; }
 .global-sidebar-left.collapsed .dock-auth-row { flex-direction: column; }
 
 .dock-btn-inbox { position: relative; }
@@ -218,6 +220,26 @@
     display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem;
     padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue);
     align-items: center;
+}
+/* In the phone layout, one row that scrolls sideways. Touches: followTabStrip
+   (page_shell.js), which reads scroll-padding-inline-start to keep the open tab
+   clear of the fade, and sets .is-more-left and .is-more-right while more tabs are
+   past that edge. Watch: the padding is room for the tabs' slant, lift and shadow,
+   which the scroller would clip; the second mask layer keeps the border unfaded. */
+@media (max-width: 1023px) {
+    .character-header .character-nav {
+        flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+        margin-top: calc(1.5rem - 4px); padding: 4px 8px 1.5rem;
+        scroll-padding-inline: 2rem;
+    }
+    .character-header .character-nav > * { flex-shrink: 0; }
+    .character-header .character-nav:is(.is-more-left, .is-more-right) {
+        mask:
+            linear-gradient(to right, transparent, var(--black) var(--fade-left, 0px), var(--black) calc(100% - var(--fade-right, 0px)), transparent) 0 0 / 100% 100% no-repeat,
+            linear-gradient(var(--black), var(--black)) 0 100% / 100% 2px no-repeat;
+    }
+    .character-header .character-nav.is-more-left { --fade-left: 2rem; }
+    .character-header .character-nav.is-more-right { --fade-right: 2rem; }
 }
 
 /* The character mode toggle (character_modes.js): flatter, smaller and yellow, so
@@ -312,6 +334,9 @@
 
 /* General Typography & Utility */
 .loading-msg { color: var(--text-muted); font-style: italic; margin: 0; }
+/* A load that failed. Watch: after .loading-msg, which it ties with and is always
+   paired with. */
+.loading-msg-error { color: var(--red-text); }
 /* Something on its way (.loading-msg-busy only): three slanted bars light in turn;
    with less motion they hold still, the first one lit. */
 @property --loading-bar-1 { syntax: '<color>'; inherits: false; initial-value: transparent; }

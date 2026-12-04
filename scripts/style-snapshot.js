@@ -331,23 +331,88 @@ const unseen = (p, a, b) => {
     return !!side && [a, b].every(m => /^(none|hidden)$/.test(m.get(`border-${side[1]}-style`)));
 };
 
-/** Each element that differs: its index, which of itself, ::before or ::after, and the properties. */
+// How far either tree is searched for where the two line up again, and how many
+// elements in a row must agree for that to count.
+const LOOK = 60;
+const AGREE = 3;
+const agree = (before, after, i, j) => {
+    for (let n = 0; n < AGREE; n++) {
+        if (!before[i + n] || !after[j + n]) return !before[i + n] && !after[j + n];
+        if (before[i + n].key !== after[j + n].key) return false;
+    }
+    return true;
+};
+// The nearest offsets [into before, into after] past a mismatch at (i, j) where the
+// trees agree again, or null.
+function realign(before, after, i, j) {
+    for (let n = 1; n <= LOOK * 2; n++) {
+        for (let a = Math.max(0, n - LOOK); a <= Math.min(n, LOOK); a++) {
+            if (agree(before, after, i + a, j + n - a)) return [a, n - a];
+        }
+    }
+    return null;
+}
+// Pairs the elements of two short runs that share a key, in order (longest common
+// subsequence); an element left over on each side with the same tag, in the same
+// place, is paired too (a class added or taken away).
+function pairUp(gone, added) {
+    const t = gone.map(() => new Array(added.length + 1).fill(0));
+    t.push(new Array(added.length + 1).fill(0));
+    for (let x = gone.length - 1; x >= 0; x--) {
+        for (let y = added.length - 1; y >= 0; y--) {
+            t[x][y] = gone[x].key === added[y].key ? t[x + 1][y + 1] + 1 : Math.max(t[x + 1][y], t[x][y + 1]);
+        }
+    }
+    const pairs = [];
+    const lone = [[], []];
+    let x = 0, y = 0;
+    while (x < gone.length && y < added.length) {
+        const tag = e => e.key.split('.')[0];
+        if (gone[x].key === added[y].key || (t[x + 1][y + 1] === t[x][y] && tag(gone[x]) === tag(added[y]))) pairs.push([x++, y++]);
+        else if (t[x + 1][y] >= t[x][y + 1]) lone[0].push(x++);
+        else lone[1].push(y++);
+    }
+    while (x < gone.length) lone[0].push(x++);
+    while (y < added.length) lone[1].push(y++);
+    return { pairs, lone };
+}
+
+/**
+ * Each element that differs: its index in each tree (bi, ai), which of itself, ::before
+ * or ::after, and the properties. Where the trees draw different things (an element
+ * added, taken out or given another class), it lists them, pairs up what it can, and
+ * carries on from where the two agree again.
+ */
 function diff(before, after) {
     const out = [];
     let count = null;
     if (before.length !== after.length) count = `element count ${before.length} -> ${after.length}`;
-    for (let i = 0; i < Math.min(before.length, after.length); i++) {
-        if (before[i].key !== after[i].key) { out.push({ i, text: `element ${i} is ${before[i].key} -> ${after[i].key}: the pages drew different things`, specimen: false }); break; }
+    const compare = (bi, ai, renamed) => {
+        if (renamed) out.push({ bi, ai, specimen: after[ai].specimen, text: `${before[bi].label} -> ${after[ai].label}: drawn with other classes` });
         for (let k = 0; k < 3; k++) {
-            if (before[i].s[k] === after[i].s[k]) continue;
-            const a = split(after[i].s[k]);
-            const b = split(before[i].s[k]);
+            if (before[bi].s[k] === after[ai].s[k]) continue;
+            const a = split(after[ai].s[k]);
+            const b = split(before[bi].s[k]);
             const props = [...new Set([...a.keys(), ...b.keys()])].filter(p => a.get(p) !== b.get(p) && !unseen(p, a, b));
             if (!props.length) continue;
-            out.push({ i, pseudo: ['', '::before', '::after'][k], props, specimen: after[i].specimen,
+            out.push({ bi, ai, pseudo: ['', '::before', '::after'][k], props, specimen: after[ai].specimen,
                 sizeOnly: props.every(p => GEOMETRY.test(p)),
-                text: `${after[i].label}${['', '::before', '::after'][k]}  ${props.map(p => `${p}: ${b.get(p)} -> ${a.get(p)}`).join('; ')}` });
+                text: `${after[ai].label}${['', '::before', '::after'][k]}  ${props.map(p => `${p}: ${b.get(p)} -> ${a.get(p)}`).join('; ')}` });
         }
+    };
+    let i = 0, j = 0;
+    while (i < before.length && j < after.length) {
+        if (before[i].key === after[j].key) { compare(i, j, false); i++; j++; continue; }
+        const hit = realign(before, after, i, j);
+        const [da, db] = hit || [before.length - i, after.length - j];
+        const gone = before.slice(i, i + da);
+        const added = after.slice(j, j + db);
+        const { pairs, lone } = pairUp(gone, added);
+        pairs.forEach(([x, y]) => compare(i + x, j + y, gone[x].key !== added[y].key));
+        if (lone[0].length) out.push({ bi: i + lone[0][0], ai: j, specimen: gone[lone[0][0]].specimen, text: `only in the base: ${lone[0].map(x => gone[x].label).join(', ')}` });
+        if (lone[1].length) out.push({ bi: i, ai: j + lone[1][0], specimen: added[lone[1][0]].specimen, text: `only now: ${lone[1].map(y => added[y].label).join(', ')}` });
+        if (!hit) out.push({ bi: i, ai: j, specimen: false, text: `the pages draw different things from element ${i} on: compared no further` });
+        i += da; j += db;
     }
     // An element that only moved or changed size follows from another's change, which is
     // listed. Only when nothing else changed are they listed, so nothing goes unseen.
@@ -419,8 +484,8 @@ async function rulesFor(page, i, pseudo, prop) {
                         into.push(`    ${x.text}`);
                         const prop = x.props && (x.props.find(p => !GEOMETRY.test(p) && !/-(block|inline)(-|$)|^-webkit-/.test(p)) || x.props.find(p => !GEOMETRY.test(p)));
                         if (withCauses && prop) {
-                            into.push(`      ${prop}, base: ${(await rulesFor(before.page, x.i, x.pseudo, prop)).join('  <  ') || 'no rule'}`);
-                            into.push(`      ${prop}, now:  ${(await rulesFor(after.page, x.i, x.pseudo, prop)).join('  <  ') || 'no rule'}`);
+                            into.push(`      ${prop}, base: ${(await rulesFor(before.page, x.bi, x.pseudo, prop)).join('  <  ') || 'no rule'}`);
+                            into.push(`      ${prop}, now:  ${(await rulesFor(after.page, x.ai, x.pseudo, prop)).join('  <  ') || 'no rule'}`);
                         }
                     }
                 };

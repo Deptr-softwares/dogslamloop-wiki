@@ -3,7 +3,7 @@
  * content fetches, alerts and the discussion, per page kind (character, gallery or
  * tool, system).
  * @since v0.9
- * @touches setupTabs, loadMoveSection, initCharacterModes, loadPageDescriptions,
+ * @touches setupTabs, followTabStrip, loadMoveSection, initCharacterModes, loadPageDescriptions,
  *   loadPageAlerts, initPageDiscussions (loaded by loadSiteFile as the thread
  *   nears), renderGalleryPage, renderToolPage
  * @watch it stays the last script on a stub, so site_lookups.js's DOMContentLoaded
@@ -50,6 +50,8 @@ window.bootCharacterContent = function (route) {
             : window.getCharacterTabIds({ includeOptional: true });
         window.setupTabs('nav', 'tab', tabIds, 'major', { address: true });
     }
+    const strip = document.querySelector('.character-header .character-nav');
+    if (strip && window.followTabStrip) window.followTabStrip(strip);
 
     // The fetches go out together, not awaited.
     if (typeof window.loadMoveSection === 'function') {

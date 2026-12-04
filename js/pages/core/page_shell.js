@@ -490,8 +490,9 @@ window.initAuthDock = async function() {
                 <span class="btn-manga-icon dock-action-icon">${loginIcon}</span>
                 <span class="btn-manga-text dock-action-text">${username === 'LOGIN' ? 'Sign in' : window.escapeHtml(username)}</span>
             </button>
-            <button type="button" id="dock-btn-settings" class="btn-sys btn-sys-regular dock-settings-btn" data-tip="Site settings" aria-label="Site settings">
+            <button type="button" id="dock-btn-settings" class="btn-sys btn-sys-regular dock-settings-btn">
                 <span class="btn-manga-icon dock-action-icon">${svgSliders}</span>
+                <span class="btn-manga-text dock-settings-text">Settings</span>
             </button>
         </div>`;
 
@@ -630,6 +631,50 @@ window.setupTabs = function(buttonGroupType, contentPrefix, tabIds, tabLevel = '
     });
 
     if (group.address) openTabFromAddress(group, buttonGroupType);
+};
+
+/**
+ * A tab strip that scrolls sideways (a character page's tabs in the phone layout):
+ * marks each edge with more tabs past it (.is-more-left, .is-more-right) for its
+ * fade, and brings the open tab into view whenever a tab opens.
+ * @since v1.3
+ * @touches .character-nav (Layout.css), its scroll-padding-inline-start
+ * @watch scrolls the strip only, never the page: a section link opens its tab and
+ *   then scrolls the page to the section
+ */
+window.followTabStrip = function (strip) {
+    const edges = () => {
+        const end = strip.scrollWidth - strip.clientWidth;
+        strip.classList.toggle('is-more-left', strip.scrollLeft > 1);
+        strip.classList.toggle('is-more-right', strip.scrollLeft < end - 1);
+    };
+    const bring = () => {
+        const tab = strip.querySelector('.active');
+        if (!tab || strip.scrollWidth <= strip.clientWidth) return;
+        const pad = parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
+        const box = strip.getBoundingClientRect();
+        const at = tab.getBoundingClientRect();
+        if (at.left < box.left + pad) strip.scrollLeft -= box.left + pad - at.left;
+        else if (at.right > box.right - pad) strip.scrollLeft += at.right - (box.right - pad);
+    };
+    // Once the reader has moved the strip, a tab appearing late no longer pulls it
+    // back; their next tab does.
+    let moved = false;
+    ['pointerdown', 'touchstart', 'wheel'].forEach(type =>
+        strip.addEventListener(type, () => { moved = true; }, { passive: true }));
+    strip.addEventListener('scroll', edges, { passive: true });
+    strip.addEventListener('click', () => { moved = false; });
+    new ResizeObserver(edges).observe(strip);
+    // A tab opening moves .active, and a tab shown, hidden or added (Techs, the
+    // Ultimate tab) moves the others along. The strip's own edge classes are neither.
+    new MutationObserver(records => {
+        edges();
+        if (!moved && records.some(r => r.type === 'childList' || r.target !== strip)) bring();
+    }).observe(strip, { childList: true, subtree: true, attributeFilter: ['class'] });
+    // The title font changes every tab's width when it arrives.
+    if (document.fonts) document.fonts.ready.then(() => { edges(); if (!moved) bring(); });
+    edges();
+    bring();
 };
 
 // Section anchors: every indexable heading gets a stable id from its own text, so a
