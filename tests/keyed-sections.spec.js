@@ -62,6 +62,8 @@ test('no pipeline site handles a keyed section by name', () => {
     // success modal, and nothing was written. The most important file was the
     // one not being checked.
     'utility/submission_delta.js',
+    // Where an edit was, in the tab strip's words: History, Recent Changes, the editor.
+    'utility/revision_place.js',
   ];
 
   // Only the sections that USE the shared machinery. Matchups keeps its own

@@ -75,7 +75,7 @@ test('the mode helpers are defined once, and no file stands in for them', () => 
     isBaseMode: 'js/utility/site_data.js',
     getCharacterModes: 'js/utility/site_data.js',
     BASE_MODE_ID: 'js/utility/site_data.js',
-    unwrapModeDelta: 'js/utility/submission_delta.js',
+    unwrapModeDelta: 'js/utility/revision_place.js',
   };
   const wrong = [];
   for (const file of SHARED_MODULES.map(n => `js/${n}`)) {

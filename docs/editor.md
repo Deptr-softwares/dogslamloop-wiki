@@ -21,7 +21,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `style/editor.css`: the editor's look, which the Overseer, the owner tools, the Post editor and the tier editor load too.
-- `js/utility/diff-markers.js`: the inline text diff, shared with the review queue.
+- `js/utility/diff-markers.js`: the inline text diff and each Block type's diff (`window.diffBlocks`, `BLOCK_DIFFS`), shared with the review queue.
 - `js/utility/side-by-side.js`: the side-by-side diff, shared with the Overseer.
 
 ## Data
@@ -48,6 +48,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-04, v1.3, #329.** VIEW DIFF and the review queue mark changes inside Blocks through one diff, `window.diffBlocks` in `diff-markers.js`, which both pages already loaded. `BLOCK_DIFFS` says per type what it compares; null is a type with no text of its own (image, video, YouTube, divider, author, colour swatches, collaborator), whose caption and credit are diffed as every type's are. The two copies, in `editor-sync.js` and `admin-preview.js`, were the same but for comments. A Collaborator Block is not marked: its name is also its picture's alt text, and a marker in an attribute would become a tag inside it (noticed, not changed). Text saved as several lines is diffed as one text and split again, so the renderer draws the line breaks: joined with a "<br>", which the renderer escapes, they printed as text from 2026-09-28. Claude's calls.
 - **2026-12-03, v1.3, #326.** In Config, Escape closes a word's colour picker and leaves Config open: the picker stops the key, and a second Escape is Config's own. Claude's call.
 - **2026-11-19, v1.2, #283.** A base-only character can have states too (other forms, like an install), and + STATE asks whether to start empty or as a copy of the base kit: an ultimate replaces the whole kit, so it starts empty, and an install is mostly the kit buffed.
 - **2026-11-18, v1.2, #280.** VIEW DIFF compares side by side, from the owner's Overseer card ("There is no way to compare historical page versions from the current version in the editor") and their pick from the mockups (2026-11-18): a "Compare with" picker, the live page or a past approved version on the left, the page in the editor on the right. The old list is CHANGE LIST. The Workspace folds away meanwhile, since the halves were "way too compressed" (owner, 2026-11-18), and a WORKSPACE button brings it back.

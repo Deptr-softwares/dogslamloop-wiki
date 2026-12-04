@@ -76,6 +76,11 @@ test('only the pages that apply a submission load the delta engine', () => {
     loadsExactlyWhereCalled('js/utility/submission_delta.js');
 });
 
+test('only the pages that name where an edit was, or apply one, load its keys and words', () => {
+    // Recent Changes among them, without the delta engine.
+    loadsExactlyWhereCalled('js/utility/revision_place.js');
+});
+
 test('only the Forum loads the discussion with its page; a character page loads it from page_boot.js', () => {
     const thread = /^js\/(utility\/emoji|pages\/community\/discussions)\.js$/;
     const eager = pages().filter(page => page.files.some(file => thread.test(file))).map(page => page.name);

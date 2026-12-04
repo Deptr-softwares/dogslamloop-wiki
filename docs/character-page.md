@@ -32,6 +32,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 Newest first. One entry per decision.
 
+- **2026-12-04, v1.3, #329.** Blocks are drawn through `window.BLOCK_RENDERERS`, one entry per type, where `renderBlocksHTML` had one if-chain: `renderBlocksHTML` only adds the anchor and the credits around each. An unknown type draws nothing and its credit still counts, as before. The old stored names keep theirs: `details` draws as an accordion, `embed` as a YouTube or Video Block. Claude's call, with the list of Block types (`docs/block-editor.md`).
 - **2026-12-04, v1.3, #328.** The Frame Data Color Legend is a fold-out: folded to its title in the phone layout, where open it stood about 530px tall above the first move at 390px wide, and open everywhere else, with the small arrow the FAQ uses. The owner's pick, "Folded on phones", over moving it after the moves. Whether it starts open is decided as it is drawn, so turning a tablet leaves it as the reader left it; the legend is a `<details>` everywhere, so a desktop reader can fold it too (Claude's call).
 - **2026-12-03, v1.3, #327.** A tier or importance label sets `--scale-color`, which `.card-tier-label` draws, in place of an inline `color`: the theme can then shade it (`docs/looks.md`).
 - **2026-12-03, v1.3, #326.** A table Block's wrapper is a region named "Table" with a tab stop, so a table wider than the screen scrolls from the keyboard (WCAG 2.1.1). Every table gets the stop, whether it scrolls or not, rather than measuring each one after it is drawn. Claude's call.

@@ -3,7 +3,7 @@
  * toolbar, the colour popups, selection, copy and paste, and dragging to reorder.
  * edit.html, owner.html, post-editor.html and tier-editor.html load it.
  * @since v0.4, as part of editor.js
- * @touches currentStrategyBlocks, window.activeAccordionPath, blockTemplates,
+ * @touches currentStrategyBlocks, window.activeAccordionPath, BLOCK_TYPES (block-types.js),
  *   updateLivePreview (editor-sync.js), customConfirm (editor-dialogs.js),
  *   escapeHtml and safeColor (site_utils.js), localStorage dsl_recent_colors
  * @watch every contributor value here reaches innerHTML, most of them inside an
@@ -606,40 +606,11 @@ document.addEventListener('keydown', (e) => {
  *   rename risks a clash in the shared global scope
  */
 window.spawnBlockWithAuthor = function(type) {
-    const block = JSON.parse(JSON.stringify(blockTemplates[type]));
+    const block = JSON.parse(JSON.stringify({ type, ...window.BLOCK_TYPES[type].template }));
     // Here rather than at each caller, so a new caller cannot forget it.
     if (typeof window.markEditorBlockNew === 'function') window.markEditorBlockNew(block);
     return block;
 };
-
-const blockTemplates = {
-    heading: { type: 'heading', content: 'New Heading', align: 'left', size: 'h3' },
-    paragraph: { type: 'paragraph', content: 'Write your strategy here...', align: 'left' },
-    list: { type: 'list', items: ['List item 1', 'List item 2'], align: 'left', author: '', boxed: false },
-    image: { type: 'image', src: '', alt: 'Image description', caption: '', align: 'center', width: '75%' },
-    video: { type: 'video', src: '', align: 'center', width: '75%', controls: false, caption: '' }, 
-    youtube: { type: 'youtube', videoId: '', align: 'center', width: '75%', caption: '' },
-    callout: { type: 'callout', intent: 'info', title: 'Note', content: 'Important detail here', align: 'center' },
-    combo: { type: 'combo', sequence: ['M1', 'M1', 'Skill'], damage: '0', align: 'left', note: '', author: '' },
-    accordion: { type: 'accordion', title: 'Collapsible Section', content: [{ type: 'paragraph', content: ['Hidden text...'] }], align: 'center', author: '' },
-    // A Combo Card nests Blocks in `content`, like an accordion, so it can hold its
-    // own clips and write-up. One combo until Multiple Sections is switched on.
-    theorybox: { type: 'theorybox', title: 'New Combo', oneliner: '', difficulty: '', practicality: '', sequence: [], damage: '', video: '', content: [], anchor: '', align: 'left', author: '', multiSections: false, sections: [] },
-    divider: { type: 'divider', style: 'diamond', padding: 'normal' },
-    author: { type: 'author', author: '' },
-    table: { type: 'table', headers: ['Stat', 'Value'], rows: [['Damage', '10'], ['Startup', '5f']], align: 'center', author: '' },
-    // A Section Box: `{ title, content }` per section, comboGroups' own shape, so the
-    // diff and the renderer read it without a new container shape.
-    sectionedbox: { type: 'sectionedbox', title: 'New Section Box', intro: [], sections: [{ title: 'Section 1', content: [] }], align: 'left', author: '' },
-    // Which of the site's colour grids to draw. The colours are never stored.
-    colorswatches: { type: 'colorswatches', set: 'characters' },
-    // One person on the Collaborators page, a Card or a Thanks line. The home page's
-    // Credits list is built from these.
-    collaborator: { type: 'collaborator', kind: 'card', name: 'New Collaborator', role: '', badge: 'badge-general', avatar: '', description: '', links: [] },
-};
-
-// Offered on their own page only. The type dropdown asks the same question.
-const PAGE_ONLY_BLOCKS = { colorswatches: 'color_codes', collaborator: 'collaborators' };
 
 // One link per line, "Label | address"; a line with no bar is its own label.
 function parseLinkLines(text) {
@@ -658,45 +629,27 @@ function collaboratorLinkNote(links) {
     const bad = (Array.isArray(links) ? links : []).filter(l => !isLink(l.url)).map(l => l.url);
     return bad.length ? `Not shown, as only an http or https address links: ${bad.join(', ')}` : '';
 }
+// Offered on its own page only, when it has one. The type dropdown asks the same question.
 window.blockOfferedHere = function (type) {
-    const only = PAGE_ONLY_BLOCKS[type];
+    const only = (window.BLOCK_TYPES[type] || {}).onlyOn;
     return !only || only === window.currentEditorCharId;
 };
 
-// What each Block type is called on screen. The Add Block menu and every card's
-// type dropdown read this one map, so they cannot disagree.
-const BLOCK_TYPE_LABELS = {
-    heading: 'Heading',
-    paragraph: 'Paragraph',
-    table: 'Table',
-    list: 'List',
-    image: 'Image',
-    video: 'Video',
-    youtube: 'YouTube',
-    callout: 'Callout',
-    combo: 'Combo',
-    accordion: 'Accordion',
-    theorybox: 'Combo Card',
-    sectionedbox: 'Section Box',
-    divider: 'Divider',
-    author: 'Author',
-    colorswatches: 'Color Swatches',
-    collaborator: 'Collaborator',
-};
-
 /**
- * A Block type's name on screen, or its key when the map has none.
+ * A Block type's name on screen, or its key when the list has none.
  * @since v0.16
  */
 window.blockTypeLabel = function (type) {
-    return BLOCK_TYPE_LABELS[type] || String(type || '').toUpperCase();
+    return (window.BLOCK_TYPES[type] || {}).label || String(type || '').toUpperCase();
 };
 
-// The Add Block menu's groups, in order; only the grouping is chosen here.
-const ADD_BLOCK_GROUPS = [
-    { title: 'Text & Media', types: ['heading', 'paragraph', 'table', 'list', 'image', 'video', 'youtube'] },
-    { title: 'Components', types: ['callout', 'combo', 'accordion', 'theorybox', 'sectionedbox', 'divider', 'author', 'colorswatches', 'collaborator'] },
-];
+// The Add Block menu's groups, in the registry's order.
+const ADD_BLOCK_GROUPS = Object.entries(window.BLOCK_TYPES).reduce((groups, [type, { group }]) => {
+    const last = groups[groups.length - 1];
+    if (last && last.title === group) last.types.push(type);
+    else groups.push({ title: group, types: [type] });
+    return groups;
+}, []);
 
 /**
  * A text prompt in the site's own modal, for the toolbar's link button. It lives
@@ -3579,7 +3532,7 @@ function renderBlockList() {
         card.setAttribute('data-index', index);
 
             // A Block that is somehow off its page still names its own type.
-            const typeOptions = Object.keys(blockTemplates).filter(t => window.blockOfferedHere(t) || t === block.type).map(t =>
+            const typeOptions = Object.keys(window.BLOCK_TYPES).filter(t => window.blockOfferedHere(t) || t === block.type).map(t =>
                 `<option value="${window.escapeHtml(t)}" ${block.type === t ? 'selected' : ''}>${window.escapeHtml(window.blockTypeLabel(t))}</option>`
             ).join('');
 

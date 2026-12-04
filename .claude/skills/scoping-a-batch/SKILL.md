@@ -23,7 +23,7 @@ The loop itself (multiple-choice questions, the write-back, one PR open at a tim
 
 ## 3. Find the model before the list
 
-- Name where the change lives and what its base is: a Block type through the editor's `blockTemplates`, a box through `window.openDialog`, a shared helper in its `site_utils` part, a colour in the palette, a look as Classic's rules plus Default's additions. The change fits the model; it does not sit on top of it.
+- Name where the change lives and what its base is: a Block type through `window.BLOCK_TYPES` and the parts keyed by it, a box through `window.openDialog`, a shared helper in its `site_utils` part, a colour in the palette, a look as Classic's rules plus Default's additions. The change fits the model; it does not sit on top of it.
 - A plan that adds something to undo something else (a revert, a carve-out, an override for one page, a second copy "just here") means the base is wrong. Plan the fix to the base.
 - Something new beside an existing mechanism needs its reason in the area's `docs/` page (`practice-new-code.md`).
 

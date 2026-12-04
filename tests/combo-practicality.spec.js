@@ -11,10 +11,7 @@
 // so both are driven here. The reviewer diff and the draft sync cannot be
 // rendered in a test, so those two are read from the source.
 const { test, expect } = require('@playwright/test');
-const fs = require('fs');
-const path = require('path');
 
-const ROOT = path.join(__dirname, '..');
 const PAGE = '/characters/Boomcat/index.html';
 const BLOCK_EDITOR = '/edit.html?char=testchar&tab=overview';
 const COMBOS_EDITOR = '/edit.html?char=boomcat&type=character&tab=combos';
@@ -177,14 +174,17 @@ test('the row form offers Practicality right after Difficulty', async ({ page })
     expect(fields.indexOf('practicality')).toBe(fields.indexOf('difficulty') + 1);
 });
 
-test('the reviewer diff and the draft sync both show a changed Practicality', () => {
-    // Without these a reviewer sees a card unchanged while its Practicality
-    // was rewritten. Read from the source, as for every other card field.
-    const missing = [];
-    for (const file of ['js/editor/core/editor-sync.js', 'js/overseer/admin-preview.js']) {
-        const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-        if (!/\bb\.practicality = window\.diffTextLCS/.test(src)) missing.push(`${file} :: card`);
-        if (!/b\.sections\[j\]\.practicality = window\.diffTextLCS/.test(src)) missing.push(`${file} :: section`);
-    }
-    expect(missing).toEqual([]);
+test('the diff both review screens share shows a changed Practicality', async ({ page }) => {
+    // Without it a reviewer sees a card unchanged while its Practicality was
+    // rewritten: on the card, and on each of its Multiple Sections tabs.
+    await boot(page);
+    await page.addScriptTag({ url: '/js/utility/diff-markers.js' });
+    const seen = await page.evaluate(() => {
+        const card = (p) => ({ type: 'theorybox', practicality: p, multiSections: true, sections: [{ label: 'One', practicality: p }] });
+        const { addOpen, addClose } = window.DIFF_MARKERS;
+        const added = (v) => (String(v).split(addOpen)[1] || '').split(addClose)[0];
+        const diffed = window.diffBlocks([card('Situational')], [card('Practical')])[0];
+        return { card: added(diffed.practicality), tab: added(diffed.sections[0].practicality) };
+    });
+    expect(seen).toEqual({ card: 'Practical', tab: 'Practical' });
 });
