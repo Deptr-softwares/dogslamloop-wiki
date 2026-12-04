@@ -206,6 +206,7 @@ const PAGE_SCRIPTS = {
         'editor/tabs/editor-tabs.js',
         'editor/tabs/editor-framedata.js',
         'editor/blocks/editor-folders.js',
+        'editor/blocks/block-types.js',
         'editor/blocks/editor-blocks.js',
         'editor/tools/editor-previews.js',
         'utility/diff-markers.js',
@@ -235,6 +236,7 @@ const PAGE_SCRIPTS = {
         'editor/core/editor-dialogs.js',
         'pages/community/posts.js',
         'editor/blocks/editor-folders.js',
+        'editor/blocks/block-types.js',
         'editor/blocks/editor-blocks.js',
         'editor/tools/editor-media.js',
         'owner/post-editor.js',
@@ -242,6 +244,7 @@ const PAGE_SCRIPTS = {
     'tier-editor': [
         ...SITE, ...SHELL, ...RENDER,
         'editor/blocks/editor-folders.js',
+        'editor/blocks/block-types.js',
         'editor/blocks/editor-blocks.js',
         'editor/tools/editor-media.js',
         'pages/tier-lists/tier-editor.js',
@@ -270,6 +273,7 @@ const PAGE_SCRIPTS = {
     owner: [
         ...SITE,
         'editor/blocks/editor-folders.js',
+        'editor/blocks/block-types.js',
         'editor/blocks/editor-blocks.js',
         'owner/owner.js',
         'owner/owner-site-meta.js',

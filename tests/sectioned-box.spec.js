@@ -56,10 +56,9 @@ async function render(page, blocks, contextClass = '') {
 // two cannot be reached by rendering anything.
 test('all seven sites handle the block, or it breaks somewhere invisible', () => {
     const sites = {
+        // 1-3. its default shape, its menu group and its name, in one entry
+        'js/editor/blocks/block-types.js': [/sectionedbox: \{ label: '[^']+', group: '[^']+', template: \{/],
         'js/editor/blocks/editor-blocks.js': [
-            /sectionedbox: \{ type: 'sectionedbox'/,   // 1. registry default shape
-            /types: \[[^\]]*'sectionedbox'/,            // 2. offered by the picker
-            /sectionedbox: '[^']+'/,                    // 3. has a human-readable name
             /block\.type === 'sectionedbox'/,           // 4. the editor form
         ],
         'js/pages/core/page_render.js': [/block\.type === 'sectionedbox'/],   // 5. reader

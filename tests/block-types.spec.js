@@ -1,0 +1,39 @@
+// One list of Block types (js/editor/blocks/block-types.js), and each part that
+// handles a type keyed by it. A type the list names that a part lacks would be
+// offered in Add Block and then go missing somewhere quieter: drawn as nothing on
+// the page, or shown unchanged in VIEW DIFF and the review queue. Read off the
+// editor page, which loads every part.
+const { test, expect } = require('@playwright/test');
+
+async function openEditor(page) {
+  await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.BLOCK_TYPES && typeof window.spawnBlockWithAuthor === 'function');
+}
+
+test('every Block type in the list has a name, a menu group and a starting Block', async ({ page }) => {
+  await openEditor(page);
+  const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
+    const t = window.BLOCK_TYPES[type];
+    const fresh = window.spawnBlockWithAuthor(type);
+    // A new Block is a copy: filling it in must not change the next one.
+    fresh.marker = 'changed';
+    return {
+      type, label: t.label, group: t.group,
+      keys: Object.keys(fresh).filter(k => k !== 'marker'),
+      templateKeys: Object.keys(t.template),
+      untouched: !('marker' in window.spawnBlockWithAuthor(type)),
+      freshType: fresh.type,
+    };
+  }));
+
+  expect(seen.length, 'setup: the list loaded').toBeGreaterThan(10);
+  for (const t of seen) {
+    expect(typeof t.label === 'string' && t.label.length > 0, `${t.type} has a name on screen`).toBe(true);
+    expect(typeof t.group === 'string' && t.group.length > 0, `${t.type} has a menu group`).toBe(true);
+    // The key is the type: a template carrying its own would be a second copy.
+    expect(t.templateKeys, `${t.type}'s starting Block leaves its type to the key`).not.toContain('type');
+    expect(t.keys, `a new ${t.type} Block is its type, then its starting fields`).toEqual(['type', ...t.templateKeys]);
+    expect(t.freshType).toBe(t.type);
+    expect(t.untouched, `a new ${t.type} Block is a fresh copy`).toBe(true);
+  }
+});

@@ -37,15 +37,14 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
   //
   // Site 2 used to look for the literal `data-type="theorybox"`, which was a
   // hand-written button in the Add Block menu. v0.16 generates that menu from
-  // ADD_BLOCK_GROUPS so it cannot drift from the label map, so the declaration
+  // the one list of Block types, so it cannot drift from the names, so the declaration
   // is what this checks now. The rendered button is covered by "the editor
   // offers the card" further down, which drives the real menu - between the
   // two, both the declaration and the thing it produces are pinned.
   const sites = {
+    // 1-3. its default shape, its menu group and its name, in one entry
+    'js/editor/blocks/block-types.js': [/theorybox: \{ label: '[^']+', group: '[^']+', template: \{/],
     'js/editor/blocks/editor-blocks.js': [
-      /theorybox: \{ type: 'theorybox'/,          // 1. registry default shape
-      /types: \[[^\]]*'theorybox'/,                // 2. offered by the picker
-      /theorybox: '[^']+'/,                        // 3. has a human-readable name
       /block\.type === 'theorybox'/,               // 4. the editor form
       /field === 'sequence-lines'/,                // the route is an ARRAY
     ],
