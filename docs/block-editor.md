@@ -5,7 +5,13 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 ## Files
 
 - `js/editor/blocks/block-types.js`: every Block type, in the Add Block menu's order: its name, its menu group, what a new one holds, and the page it is kept to. The Add Block menu, each Block's type dropdown and its delete question read it.
-- `js/editor/blocks/editor-blocks.js`: the Block list and each Block's form, the format toolbar and its popups (colour, gradient, section link, icon), selection, copy and paste, dragging, table cells, and textarea sizing.
+- `js/editor/blocks/block-forms.js`: each Block type's form, and the one line its card shows when shut.
+- `js/editor/blocks/editor-blocks.js`: the builder and the Block list: its markup, its click, input and change handlers, Undo and Redo, going into a container's Blocks, table cells, and textarea sizing.
+- `js/editor/blocks/editor-colors.js`: the colour presets, the gradient builder, the picker, Recent colours, and the swatch popup a heading's side bar and a folder's colour share.
+- `js/editor/blocks/editor-combo-card.js`: the Combo Card's Multiple Sections and the notation style fields, which both Combo Card editors call.
+- `js/editor/blocks/editor-format-toolbar.js`: the format toolbar, its hotkeys, and its colour, section link and icon pickers.
+- `js/editor/blocks/editor-block-drag.js`: dragging Blocks, folders and new Blocks from Add Block.
+- `js/editor/blocks/editor-block-selection.js`: selecting Blocks, the selection bar, and copy, paste and Delete.
 - `js/editor/blocks/editor-folders.js`: Block folders.
 - `js/editor/blocks/editor-reorder.js`: reorder and insert in place on every list strip (moves, matchups, sections, combo groups and the rest).
 - `js/editor/tools/editor-find-replace.js`: Find and Replace across a whole page.
@@ -23,7 +29,7 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - Which Blocks are shut, selected or showing a Combo Card section is kept by the Block object (a WeakSet or WeakMap), never by index and never on the Block: an index moves on reorder, and a flag would be saved into the page.
 - A folder is a contiguous run of Blocks sharing a `folder` value. Any move ends in `reconcileFolderAt`, or a run splits into two folders with one name.
 - History holds states: a change saves its start with `saveBlockHistory()` and its end through `updateLivePreview()`. A change that skips either half makes UNDO take back the edit before it.
-- `initStrategyBlockBuilder` is one closure on purpose: its parts share its local variables.
+- `initStrategyBlockBuilder` wires the format toolbar, dragging, selection and the clipboard through their `init` functions, called where their code always stood: listeners on one element run in the order they were added, and the Ctrl-click one stops the rest. The rest of the builder is one closure on purpose: its parts share its local variables.
 - A new Block type starts in `block-types.js`. Each part that handles a type is a lookup keyed by it in that part's own file (drawing: `BLOCK_RENDERERS`, `page_render.js`; marking a change: `BLOCK_DIFFS`, `diff-markers.js`), and `tests/block-types.spec.js` names each one that lacks the new type. A type's key is stored in every page that uses it: never rename one.
 - owner.html and tier-editor.html load `editor-blocks.js` without `editor-core.js`, so `customConfirm` and `editorAlert` are missing there and the code checks for them.
 
