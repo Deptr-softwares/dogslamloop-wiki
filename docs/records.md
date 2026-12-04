@@ -25,6 +25,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 
 Newest first. One entry per decision.
 
+- **2026-12-04, v1.3, #329.** A Recent Changes card says where the edit was, as History's card does and from the same function: "Changed: Skills", "Changed: Skills and Innate", "Changed: 5 places", "Changed: the whole page". It printed the stored scope: "BATCHED MULTI-EDIT (3 targets)", "MATCHUP: Vessel", "FULL PAGE REWRITE". The owner's pick, "Yes, in D-1a". How the words are made is in `docs/page-data.md`.
 - **2026-12-03, v1.3, #327.** The full-text index holds each Block's text as a reader sees it, without format tags: it held 758 `[b]`, 178 `[icon=]`, 274 `[color=]` and 130 `[url=]`, so results quoted the tags and a search for "color" matched them. `blockText` in `character_tabs.js` strips them with the stripper anchors use.
 - **2026-11-21, silent release, #298.** My Submissions and Recent Changes take a page's kind from the page list, never the submission's `page_type`, which is only the submitter's word.
 - **2026-09-16, v0.19, #193.** Full-text search has a page of its own, the split the owner asked for: the sidebar box takes a reader to a page or a section, and this page answers where the wiki says something about a word. It shows the box's matches first, since a page or section is the better answer whenever one matches, then the prose. The full-text index is a second file fetched only here, so no other page pays for it. Matches are ordered by position and whole words, an order a reader can predict.
