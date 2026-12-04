@@ -75,6 +75,36 @@ test('a changed paragraph is marked, painted, and never printed as tags', async 
   expect(errors).toEqual([]);
 });
 
+test('a paragraph saved as several lines keeps its line breaks in the diff', async ({ page }) => {
+  // The diff joined the lines with a literal "<br>", which the renderer then
+  // escaped like any text: every such paragraph in a changed section read
+  // "First line<br>Second line" in VIEW DIFF and the review queue.
+  await page.goto('/edit.html?page=boomcat&type=character&tab=overview', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.currentEditorDescData && window.originalCloudDescData
+    && typeof window.renderDiffView === 'function', { timeout: 45000 });
+  await page.evaluate(() => {
+    window.originalCloudDescData.overview = [
+      { type: 'paragraph', content: ['Kept line', 'Kept too'] },
+      { type: 'paragraph', content: ['First line', 'Second line'] },
+    ];
+    window.currentEditorDescData.overview = [
+      { type: 'paragraph', content: ['Kept line', 'Kept too'] },
+      { type: 'paragraph', content: ['First line', 'Second line, edited'] },
+    ];
+    window.renderDiffView();
+  });
+  const target = page.locator('#diff-view-container .diff-inline-target').filter({ hasText: 'Kept line' }).first();
+  await expect(target).toBeVisible();
+  const seen = await target.evaluate(el => [...el.querySelectorAll('p')].map(p => ({
+    text: p.textContent, breaks: p.querySelectorAll('br').length,
+    added: [...p.querySelectorAll('ins.diff-add')].map(n => n.textContent).join(''),
+  })));
+  expect(seen.map(p => p.text).join(' '), 'no break printed as text').not.toContain('<br>');
+  expect(seen.map(p => p.breaks), 'each paragraph keeps its line break').toEqual([1, 1]);
+  expect(seen[0].added, 'an unchanged paragraph is not marked').toBe('');
+  expect(seen[1].added, 'the edit is marked').toContain('edited');
+});
+
 test('both review screens load the one shared diff, and nothing else defines it', () => {
   // Two copies drifted once: one learned markers, the other kept tags. Derived
   // from the source, so a third copy, or a page that stops loading the shared

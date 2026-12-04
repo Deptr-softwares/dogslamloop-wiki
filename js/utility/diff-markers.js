@@ -124,9 +124,13 @@
         for (let j = 0; j < Math.max(oldList.length, newList.length); j++) out[j] = text(oldList[j], newList[j]);
         return out;
     };
+    // Lines are diffed as one text and split again, so the renderer draws the line
+    // breaks itself: a "<br>" in the text would be escaped and printed. A marker can
+    // span a break, as both ends land in the same paragraph.
     const contentText = (b, oldB, newB) => {
-        const joined = (B) => (Array.isArray(B.content) ? B.content.join('<br>') : (B.content || ''));
-        b.content = window.diffTextLCS(joined(oldB), joined(newB));
+        const joined = (B) => (Array.isArray(B.content) ? B.content.join('\n') : (B.content || ''));
+        const diffed = window.diffTextLCS(joined(oldB), joined(newB));
+        b.content = Array.isArray(oldB.content) || Array.isArray(newB.content) ? diffed.split('\n') : diffed;
     };
     const notations = (into, oldB, newB) => {
         if (oldB.notations || newB.notations) into.notations = window.diffComboNotations(oldB.notations, newB.notations);
