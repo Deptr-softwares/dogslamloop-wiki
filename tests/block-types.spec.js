@@ -98,6 +98,31 @@ test('a type that compares its own text marks a change in it, and the rest leave
   expect(seen.retyped, 'a Block whose type changed').toEqual([['paragraph', false, true], ['heading', true, false]]);
 });
 
+test('search reads the same text as Find and Replace in every Block type', async ({ page }) => {
+  // Both read window.NOT_TEXT_FIELDS (character_tabs.js): a field one reads and the
+  // other skips would be text search finds and Find and Replace cannot change, or
+  // the other way round. Every string of a new Block is filled in first.
+  await openEditor(page);
+  const seen = await page.evaluate(() => Object.keys(window.BLOCK_TYPES).map(type => {
+    let n = 0;
+    const fill = v => (typeof v === 'string' ? `${type} words ${++n}`
+      : Array.isArray(v) ? v.map(fill)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'type' ? x : fill(x)]))
+      : v);
+    const block = fill(window.spawnBlockWithAuthor(type));
+    const clean = s => window.stripStyleShortcodes(String(s)).trim();
+    const replaceReads = [];
+    window.walkEditorStrings(block, [], s => { if (clean(s)) replaceReads.push(clean(s)); });
+    // The Block's section: its own name is the page's, so only its text and the
+    // headings under it are the Block's.
+    const section = window.collectSectionTargets({ overview: [block] }, {}, { collectText: true })[0];
+    const searchReads = [...(section.text || []), ...(section.children || []).flatMap(c => [c.title, ...(c.text || [])])]
+      .filter(s => s && clean(s)).map(clean);
+    return { type, replaceReads: replaceReads.sort(), searchReads: searchReads.sort() };
+  }));
+  for (const t of seen) expect(t.searchReads, `${t.type}: search reads what Find and Replace reads`).toEqual(t.replaceReads);
+});
+
 test('every Block type in the list has a form in the Workspace', async ({ page }) => {
   // Without one, a type offered in Add Block opens as "Complex block type detected".
   await openEditor(page);

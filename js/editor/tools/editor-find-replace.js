@@ -13,24 +13,8 @@
 (function () {
     'use strict';
 
-    const SKIP_FIELDS = new Set([
-        // Structure and enums.
-        'type', 'align', 'size', 'style', 'intent', 'layout', 'width', 'alignment',
-        'padding', 'controls', 'difficulty', 'status', 'tier', 'importance',
-        // A colour: renaming "Red" would make the bar's value invalid, and no bar.
-        'sideBar',
-        // Links and media.
-        'src', 'videoId', 'video', 'image', 'media', 'url', 'href', 'thumbnail',
-        // Credit and identity.
-        'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
-        // Editor-only organisation: renaming a folder would regroup the Block list.
-        'folder',
-        // A colour value, not text.
-        'folderColor',
-        // Which grid a Color Swatches Block draws, and a Collaborator's kind, badge
-        // colour and avatar: replacing "line" would change what the Block is.
-        'set', 'kind', 'badge', 'avatar',
-    ]);
+    // What is not text: one list, character_tabs.js's, so search reads what this does.
+    const SKIP_FIELDS = new Set(window.NOT_TEXT_FIELDS);
 
 
     window.buildFindPattern = function (needle, opts) {

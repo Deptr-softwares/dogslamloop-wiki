@@ -444,31 +444,65 @@
         Object.freeze({ tab: 'page', tabLabel: 'This Page', title: 'Discussion' }),
     ]);
 
-    // The Block keys that hold readable text, for the full-text index. A list, not
-    // every string: the rest is machinery (src, videoId, align), and an index of
-    // storage addresses is worse than none.
-    const TEXT_KEYS = Object.freeze([
-        'content', 'items', 'title', 'caption', 'alt', 'note', 'oneliner', 'headers', 'rows', 'sequence',
+    /**
+     * The fields of a Block, or of anything inside one, that are not text: every
+     * other string is. Find and Replace changes the text and the search index reads
+     * it, so the two agree on what a page says.
+     * @since v0.15, as part of editor-find-replace.js
+     * @watch a new field holding an address, an id, a colour or a choice from a list
+     *   goes here, or search indexes it and Find and Replace can rewrite it
+     */
+    window.NOT_TEXT_FIELDS = Object.freeze([
+        // Structure and enums.
+        'type', 'align', 'size', 'style', 'intent', 'layout', 'width', 'alignment',
+        'padding', 'controls', 'difficulty', 'status', 'tier', 'importance',
+        // A colour: renaming "Red" would make the bar's value invalid, and no bar.
+        'sideBar',
+        // Links and media.
+        'src', 'videoId', 'video', 'image', 'media', 'url', 'href', 'thumbnail',
+        // Credit and identity.
+        'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
+        // Editor-only organisation: renaming a folder would regroup the Block list.
+        'folder',
+        // A colour value, not text.
+        'folderColor',
+        // Which grid a Color Swatches Block draws, and a Collaborator's kind, badge
+        // colour and avatar: replacing "line" would change what the Block is.
+        'set', 'kind', 'badge', 'avatar',
     ]);
+    const NOT_TEXT = new Set(window.NOT_TEXT_FIELDS);
+    const isBlock = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.type === 'string';
 
-    /** Every readable string on ONE block, as a reader sees it (no format tags), without descending into child blocks. */
-    function blockText(block) {
+    /**
+     * Every readable string on ONE block, as a reader sees it (no format tags), its
+     * child Blocks left to whoever walks them. A heading's text is the target's own
+     * title, so it is left out unless asked for.
+     */
+    function blockText(block, withHeading) {
         const out = [];
         const take = (v) => {
             if (typeof v === 'string') { const s = window.stripStyleShortcodes(v).trim(); if (s) out.push(s); return; }
-            // Arrays of strings are taken; objects are child Blocks, and belong to
-            // collectHeadings' recursion.
-            if (Array.isArray(v)) v.forEach(take);
+            if (Array.isArray(v)) { v.forEach(x => { if (!isBlock(x)) take(x); }); return; }
+            if (v && typeof v === 'object' && !isBlock(v)) Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k)) take(v[k]); });
         };
-        for (const key of TEXT_KEYS) {
-            if (key === 'content' && block.type === 'heading') continue;   // it is the target's own title
-            if (Object.prototype.hasOwnProperty.call(block, key)) take(block[key]);
-        }
-        // Notation styles are objects, which take skips, so they are read here: a route in
-        // another notation is still the same combo.
-        if (Array.isArray(block.notations)) {
-            block.notations.forEach(n => { if (n && typeof n === 'object') { take(n.label); take(n.sequence); } });
-        }
+        Object.keys(block).forEach(key => {
+            if (NOT_TEXT.has(key)) return;
+            if (key === 'content' && block.type === 'heading' && !withHeading) return;
+            take(block[key]);
+        });
+        return out;
+    }
+
+    // The text of Blocks and every Block inside them, headings included and none of
+    // them minted: a Section Box's panels draw no anchors of their own.
+    function deepBlockText(blocks, out) {
+        const visit = (v) => {
+            if (Array.isArray(v)) { v.forEach(visit); return; }
+            if (!v || typeof v !== 'object') return;
+            if (isBlock(v)) out.push(...blockText(v, true));
+            Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k) && typeof v[k] === 'object') visit(v[k]); });
+        };
+        visit(blocks);
         return out;
     }
 
@@ -495,8 +529,9 @@
                     const made = push(part.title);
                     if (sink && made) sink.current = made;
                     if (sink && sink.current) {
-                        // Its name is the target's own title, as a heading's is.
-                        const text = blockText(made ? { ...part, title: undefined } : part);
+                        // Its name is the target's own title, as a heading's is. A card's
+                        // sections are drawn only as its parts, above.
+                        const text = blockText(made ? { ...part, title: undefined, sections: undefined } : { ...part, sections: undefined });
                         if (text.length) {
                             if (!sink.current.text) sink.current.text = [];
                             sink.current.text.push(...text);
@@ -515,6 +550,12 @@
                 if (sink && made) sink.current = made;
             } else if (sink && sink.current) {
                 const text = blockText(block);
+                // A Section Box's introduction and panels: their text joins the section
+                // the box is in.
+                if (block.type === 'sectionedbox') {
+                    deepBlockText(block.intro || [], text);
+                    (Array.isArray(block.sections) ? block.sections : []).forEach(sec => deepBlockText((sec && sec.content) || [], text));
+                }
                 if (text.length) {
                     if (!sink.current.text) sink.current.text = [];
                     sink.current.text.push(...text);
@@ -530,7 +571,9 @@
      * levels. Takes frame data too, because a move's heading is its name in
      * frame_data, and only its write-up is in desc_data.
      * @watch opts.collectText also hangs each section's body text on it, for the
-     *   search index (scripts/fetch-search-index.js); off for the picker and contents
+     *   search index (scripts/fetch-search-index.js); off for the picker and contents.
+     *   It adds text only, never a target: a Section Box's panels and each state's
+     *   sections join the section that holds or matches them.
      */
     window.collectSectionTargets = function (descData, frameData, opts) {
         const data = descData || {};
@@ -681,6 +724,40 @@
                 });
             });
         });
+
+        // Each state's text, for the index only: a state draws its own data (its moves,
+        // its write-ups), and its text joins the section of the same id, or else the
+        // first section of the same tab. No target is added, so every result still
+        // links to the page as it opens.
+        if (collectText && data.modeData && typeof data.modeData === 'object') {
+            const byId = new Map();
+            const firstOfTab = new Map();
+            targets.forEach(t => {
+                byId.set(t.id, t);
+                if (!firstOfTab.has(t.tab)) firstOfTab.set(t.tab, t);
+                (t.children || []).forEach(c => byId.set(c.id, c));
+            });
+            Object.keys(data.modeData).forEach(modeId => {
+                const state = data.modeData[modeId];
+                if (!state || typeof state !== 'object') return;
+                const stateFrame = (frame.modeData && frame.modeData[modeId]) || {};
+                // A heading the page's own view does not have joins as text, so it is found too.
+                const add = (into, t, same) => {
+                    const text = (same ? [] : [t.title]).concat(t.text || []).filter(Boolean);
+                    if (!into || !text.length) return;
+                    if (!into.text) into.text = [];
+                    text.forEach(s => { if (!into.text.includes(s)) into.text.push(s); });
+                };
+                window.collectSectionTargets(state, stateFrame, { collectText: true }).forEach(major => {
+                    const own = byId.get(major.id);
+                    add(own || firstOfTab.get(major.tab), major, !!own);
+                    (major.children || []).forEach(c => {
+                        const ownChild = byId.get(c.id);
+                        add(ownChild || own || firstOfTab.get(major.tab), c, !!ownChild);
+                    });
+                });
+            });
+        }
 
         // Last, matching where they render below the tabs.
         STRUCTURAL_SECTIONS.forEach(section => {
