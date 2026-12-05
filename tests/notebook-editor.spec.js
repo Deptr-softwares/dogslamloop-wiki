@@ -207,9 +207,23 @@ test('a changed credit reaches the tab\'s list of credits when the Block closes'
 test('a link in a closed Block opens the Block, not the link', async ({ page }) => {
     await openNotebook(page);
     const before = page.url();
+    // A [url] link opens a new tab on the page, so a popup is what would leave.
+    const popup = page.waitForEvent('popup', { timeout: 1500 }).catch(() => null);
     await cell(page, GUIDE, 10).locator('a').click();
     await expect(cell(page, GUIDE, 10)).toHaveClass(/nb-open/);
+    expect(await popup).toBeNull();
     expect(page.url()).toBe(before);
+});
+
+test('an open Block clears the picture beside it', async ({ page }) => {
+    await openNotebook(page);
+    await expect.poll(() => cell(page, GUIDE, 2).locator('img').evaluate(img => img.complete && img.naturalHeight > 0)).toBe(true);
+    await cell(page, GUIDE, 3).locator('p').click();
+    await expect(openCell(page)).toHaveCount(1);
+    // Both measured after opening, which can scroll the page.
+    const picture = await cell(page, GUIDE, 2).locator('img').boundingBox();
+    const box = await openCell(page).boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
 });
 
 test('leaving within the typing wait keeps what was typed', async ({ page }) => {
@@ -410,6 +424,7 @@ test('inside a folder a Block opens with its fields, and one moved or added ther
     await openNotebook(page);
     await page.locator('#system-guide-sec-0 .nb-folder-toggle').click();
     await cell(page, GUIDE, 7).click();
+    await expect(openCell(page).locator('textarea').first()).toBeVisible();
     await expect(openCell(page).locator('textarea').first()).toHaveValue('Folded one.');
     await openCell(page).locator('[data-nb-add]').click();
     await openCell(page).locator('[data-nb-add-type="paragraph"]').click();
@@ -430,6 +445,10 @@ test('inside a folder a Block opens with its fields, and one moved or added ther
     expect(blocks[9].folder).toBe('Tips');
     await expect(openCell(page)).toBeVisible();
     await expect(openCell(page)).toHaveAttribute('data-nb-index', '9');
+    // Its folder opened, so it is still there once closed.
+    await openCell(page).locator('[data-nb-tool="done"]').click();
+    await expect(page.locator('#system-guide-sec-0 .nb-folder-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(cell(page, GUIDE, 9)).toBeVisible();
 });
 
 test('an empty list takes a first Block, which opens to be written in', async ({ page }) => {
@@ -488,4 +507,28 @@ test.describe('on a phone', () => {
         await openCell(page).locator('[data-nb-tool="done"]').tap();
         await expect(openCell(page)).toHaveCount(0);
     });
+
+    // The owner's pick: the reader's profile card comes first on a phone and pushed
+    // the Overview's Blocks below the first screen on 24 of 26 live characters.
+    test('a character\'s profile card folds into a row, so the Overview comes first', async ({ page }) => {
+        await openNotebook(page, CHARACTER, 'character');
+        const toggle = page.locator('.nb-profile-toggle');
+        await expect(toggle).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#tab-overview .profile-card')).toBeHidden();
+        const first = await cell(page, 'overview', 0).boundingBox();
+        expect(first.y + first.height).toBeLessThan(844);
+
+        await toggle.tap();
+        await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await toggle.tap();
+        await expect(page.locator('#tab-overview .profile-card')).toBeHidden();
+    });
+});
+
+test('on a computer the profile card stays beside the Overview, with no row', async ({ page }) => {
+    await openNotebook(page, CHARACTER, 'character');
+    await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
+    await expect(page.locator('.nb-profile-toggle')).toBeHidden();
 });

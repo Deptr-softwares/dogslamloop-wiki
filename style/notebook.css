@@ -114,6 +114,14 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-folder-name { font-weight: bold; }
 .nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
 
+/* A character's profile card folds into a row where the reader's page stacks it
+   above the Overview (640px and under, Blocks.css), so the Blocks come first. */
+.nb-profile-row { display: none; margin-bottom: 1rem; }
+@media (max-width: 640px) {
+    .nb-profile-row { display: block; }
+    .profile-card.nb-profile-folded { display: none; }
+}
+
 @media (max-width: 900px) {
     .nb-bar { padding: 0.35rem 0.5rem; gap: 0.3rem; }
     .nb-bar-page { display: none; }

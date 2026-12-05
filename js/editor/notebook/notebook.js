@@ -133,7 +133,32 @@
             if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
         });
         blockSections().forEach(bindSection);
+        foldProfile();
         showTabNow();
+    }
+
+    // On a phone the reader's profile card comes first and pushes the Overview's
+    // Blocks down a screen or more, so there it folds into a row (style/notebook.css
+    // keeps the row and the fold to that width). It is view only here.
+    let profileOpen = false;
+    function foldProfile() {
+        const card = isSystem() ? null : document.querySelector('#tab-overview .profile-card');
+        if (!card) return;
+        const toggle = make('button', { type: 'button', class: 'nb-folder-toggle nb-profile-toggle' });
+        toggle.append(
+            make('span', { class: 'nb-folder-chevron', 'aria-hidden': 'true' }),
+            make('span', { class: 'nb-folder-name' }, 'Profile card'),
+            make('span', { class: 'nb-folder-count' }, 'view only'));
+        const row = make('div', { class: 'nb-profile-row' });
+        row.appendChild(toggle);
+        card.before(row);
+        paintProfileFold(toggle, card);
+    }
+
+    function paintProfileFold(toggle, card) {
+        toggle.setAttribute('aria-expanded', profileOpen ? 'true' : 'false');
+        toggle.firstElementChild.textContent = profileOpen ? '▾' : '▸';
+        card.classList.toggle('nb-profile-folded', !profileOpen);
     }
 
     // One list again, as the reader draws it, for a change its cells cannot carry: a
@@ -647,6 +672,13 @@
             else if (name === 'down') moveOpenBy(1);
             else if (name === 'copy') copyOpen();
             else if (name === 'delete') deleteOpen();
+            return;
+        }
+
+        const profile = t.closest('.nb-profile-toggle');
+        if (profile) {
+            profileOpen = !profileOpen;
+            paintProfileFold(profile, profile.parentElement.nextElementSibling);
             return;
         }
 
