@@ -356,3 +356,22 @@ test('the Playground\'s page says what it is and opens it', async ({ page }) => 
     await expect(page.locator('#editor-title')).toHaveText('Editor Playground', { timeout: 45000 });
     expect(new URL(page.url()).pathname).toBe('/edit.html');
 });
+
+// The editor drew a system page's first preview before it pointed at the page's
+// data, so the preview showed the cloud copy, or a blank page in the Playground,
+// until the first Sync: a restored draft or an intercepted ticket looked unedited.
+test('a system page opens with its own data in the preview, not the cloud copy', async ({ page }) => {
+    await mockEditor(page);
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview',
+            desc_data: { tabs: [{ tabId: 'guide', tabLabel: 'Guide', sections: [{ sectionTitle: 'Kept', width: 100, blocks: [{ type: 'paragraph', content: 'KEPT DRAFT TEXT' }] }] }] },
+            frame_data: null,
+        }));
+    });
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#block-list textarea').first()).toHaveValue('KEPT DRAFT TEXT', { timeout: 45000 });
+    await expect(page.locator('.live-preview-pane #tab-guide')).toContainText('KEPT DRAFT TEXT');
+});
