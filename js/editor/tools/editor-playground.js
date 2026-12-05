@@ -60,7 +60,6 @@
         // The blank page has no row to fetch.
         blankPage: params.get('page') === BLANK_ID,
         draft: pulling ? null : draft,
-        notebookOn,
         setNotebook,
         openPullPicker,
         startNew,
@@ -85,7 +84,7 @@
         const tryNew = document.createElement('button');
         tryNew.type = 'button';
         tryNew.id = 'btn-try-notebook';
-        tryNew.className = 'btn-sys btn-sys-blue playground-notebook-btn';
+        tryNew.className = 'btn-sys btn-sys-blue';
         tryNew.textContent = 'Try the new editor';
         tryNew.addEventListener('click', () => setNotebook(true));
         banner.querySelector('.site-banner-body').appendChild(tryNew);
