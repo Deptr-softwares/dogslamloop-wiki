@@ -52,6 +52,15 @@ const done = (page) => page.locator('.nb-cell.nb-open > .nb-tools [data-nb-tool=
 const frameData = (page) => page.evaluate(() => JSON.stringify(window.currentEditorFrameData));
 const pageState = (page) => page.evaluate(() => JSON.stringify([window.currentEditorDescData, window.currentEditorFrameData]));
 
+// Every control in the open cell under 24px either way, the drawn phases aside: the
+// step buttons stand in for them.
+const smallControls = (page) => page.evaluate(() => Array.from(document.querySelectorAll(
+    '.nb-cell.nb-open :is(button, select, input, textarea, [role="combobox"])'))
+    .filter(el => el.checkVisibility() && !el.closest('.phase-section'))
+    .map(el => ({ el: el.className || el.tagName, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width < 24 || r.height < 24)
+    .map(({ el, r }) => `${el} ${Math.round(r.width)}x${Math.round(r.height)}`));
+
 async function confirmDelete(page) {
     await page.locator('#editor-modal-confirm').click();
 }
@@ -62,6 +71,9 @@ test('a move tab draws as the reader\'s, each Skill Card a cell and its Blocks c
     const errors = await openNotebook(page);
     await showMoves(page);
     await expect(page.locator('.nb-move[data-nb-tab="m1s"]')).toHaveCount(3);
+    // Still cells once the reader's own drawing of a move's Blocks, which comes later, has run.
+    await page.evaluate(() => window.moveStrategiesDrawn);
+    await expect(page.locator('#tab-m1s .nb-cell[data-nb-section="move-jab"]')).toHaveCount(2);
     await expect(page.locator('.nb-cell[data-nb-section="move-jab"][data-nb-index="0"]')).toHaveText('Jab into grab.');
     await expect(page.locator('#tab-m1s > .tab-contributors-footer .author-badge')).toHaveText(['Writer One']);
 
@@ -130,7 +142,22 @@ test('an edit shows in the open Skill Card at once, with no Sync, and every othe
         };
     });
     expect(kept).toEqual({ others: true, blocks: 2, clip: true, syncs: 0, stats: ['Damage=5', 'Start=6f'] });
+
+    // With both parts open and a phase picked, no control is under 24px but the phases.
+    await openMove(page).locator('[data-nb-phase="0"]').first().click();
+    await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(openMove(page).locator('.frame-step-count')).toBeVisible();
+    expect(await smallControls(page)).toEqual([]);
     expect(errors).toEqual([]);
+});
+
+test('a typed media address is measured, and the draft keeps its size', async ({ page }) => {
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 1).locator('.skill-stats-box').click();
+    await openMove(page).locator('.meta-inp[data-field="media.src"]').fill('/medias/portraits/black_death.webp');
+    await expect(openMove(page).locator('.skill-media-img')).toHaveAttribute('src', '/medias/portraits/black_death.webp');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).frame_data.m1s[1].media.width)).toBeGreaterThan(0);
 });
 
 test('the Frame Track opens its own fields on the phase clicked, and the steps move along the track', async ({ page }) => {
@@ -391,15 +418,9 @@ test.describe('on a phone', () => {
         await openMove(page).locator('[data-frame-step="1"]').tap();
         await expect(openMove(page).locator('.frame-step-count')).toHaveText('Phase 2 of 3');
 
-        // Both parts open, so every field is measured.
-        await openMove(page).locator('[data-frame-part="details"]').tap();
-        const small = await page.evaluate(() => Array.from(document.querySelectorAll(
-            '.nb-cell.nb-open :is(button, select, input, textarea, [role="combobox"])'))
-            .filter(el => el.checkVisibility() && !el.closest('.phase-section'))
-            .map(el => ({ el: el.className || el.tagName, r: el.getBoundingClientRect() }))
-            .filter(({ r }) => r.width < 24 || r.height < 24)
-            .map(({ el, r }) => `${el} ${Math.round(r.width)}x${Math.round(r.height)}`));
-        expect(small).toEqual([]);
+        // Both parts open (the title opened Move details), so every field is measured.
+        await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+        expect(await smallControls(page)).toEqual([]);
         const wide = await page.evaluate(() => {
             const pane = document.querySelector('.live-preview-pane');
             return { page: document.documentElement.scrollWidth - window.innerWidth, pane: pane.scrollWidth - pane.clientWidth };
