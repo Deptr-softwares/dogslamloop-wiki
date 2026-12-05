@@ -220,6 +220,20 @@ test('a link in a closed Block opens the Block, not the link', async ({ page }) 
     expect(page.url()).toBe(before);
 });
 
+// A form button that draws the form again (a table's +Row) has left the page by the
+// time its click reaches the notebook, which read it as a click outside the Block.
+test('a button in an open Block that draws its form again leaves the Block open', async ({ page }) => {
+    await openNotebook(page);
+    await cell(page, GUIDE, 0).click();
+    await openCell(page).locator('[data-nb-add]').click();
+    await openCell(page).locator('[data-nb-add-type="table"]').click();
+    await expect(cell(page, GUIDE, 1)).toHaveClass(/nb-open/);
+    const rows = (await guideBlocks(page))[1].rows.length;
+    await openCell(page).locator('.btn-table-add-row').click();
+    await expect(cell(page, GUIDE, 1)).toHaveClass(/nb-open/);
+    expect((await guideBlocks(page))[1].rows.length).toBe(rows + 1);
+});
+
 test('an open Block clears the picture beside it', async ({ page }) => {
     await openNotebook(page);
     await expect.poll(() => cell(page, GUIDE, 2).locator('img').evaluate(img => img.complete && img.naturalHeight > 0)).toBe(true);

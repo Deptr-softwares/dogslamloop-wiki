@@ -655,6 +655,8 @@
 
     function onPaneClick(e) {
         const t = e.target;
+        // A control that drew its form again has left the page: the click was its.
+        if (!t.isConnected) return;
         if (t.closest('.nb-bar')) return;
 
         const addType = t.closest('[data-nb-add-type]');
