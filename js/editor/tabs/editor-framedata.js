@@ -9,14 +9,15 @@
  * @watch initDawEditor is one closure on purpose: its family of window.*Daw*
  *   functions share its local variables (moveData, the active path, the selected
  *   phase). Every stored string is contributor text written into innerHTML, so it
- *   is escaped where it goes in.
+ *   is escaped where it goes in. The notebook editor runs it in 'cell' mode
+ *   (js/editor/notebook/notebook.js).
  * @see docs/frame-data-editor.md
  */
 
 // Edits here change the move in place and never pass through the Block preview,
 // which is what writes the draft, so they are saved here on the same short
-// timer. A field edit arrives as input or change; every other change ends in
-// renderDaw().
+// timer, or handed to the notebook's onChange in 'cell' mode. A field edit arrives
+// as input or change; every other change ends in renderDaw().
 let frameDraftTimer = null;
 function saveFrameDraftSoon() {
     clearTimeout(frameDraftTimer);
@@ -65,19 +66,33 @@ function toggleAccolade(moveData, id) {
 
 /**
  * Draws the Frame Data editor for `moveData` into `containerId`.
+ * @param {{mode?: 'cell', parts?: Set<string>, onChange?: Function}} [options]
+ *   'cell' is the notebook editor's open move: the Frame Track is the reader's
+ *   Skill Card above the form, so the form draws no timeline of its own, steps
+ *   through a track's phases instead, shows only the parts in `parts` ('details',
+ *   'frames') and reports every change to onChange rather than saving the draft.
+ * @returns {{view: Function, redraw: Function}|undefined} the Micro Variant path and
+ *   phase on show, and a redraw
+ * @watch in 'cell' mode a phase is picked from outside, through window.setDawPath
+ *   and window.selectDawPhase
  */
-function initDawEditor(containerId, moveData) {
+function initDawEditor(containerId, moveData, options = {}) {
     const container = document.getElementById(containerId);
     if (!moveData) {
         container.innerHTML = `<p class="daw-empty-notice">No frame data configured for this move yet.</p>`;
         return;
     }
 
+    const cell = options.mode === 'cell';
+    const parts = options.parts || new Set(['details', 'frames']);
+    const changed = () => (cell ? options.onChange() : saveFrameDraftSoon());
     if (!draftSavingContainers.has(container)) {
         draftSavingContainers.add(container);
-        container.addEventListener('input', saveFrameDraftSoon);
-        container.addEventListener('change', saveFrameDraftSoon);
+        container.addEventListener('input', changed);
+        container.addEventListener('change', changed);
     }
+    // After a step from the keyboard, the redraw puts the focus back on the step.
+    let stepFocus = null;
     // The first draw only shows the move; each later one follows a change.
     let drawnOnce = false;
 
@@ -223,7 +238,9 @@ function initDawEditor(containerId, moveData) {
                     <p class="daw-branch-hint">Frame data is turned off for this move. Nothing is deleted: untick "No frame data" to bring the Frame Track back.</p>
                 </div>
             `;
-        } else if (currentObj && currentObj.bars) {
+        } else if (currentObj && currentObj.bars && activePath.length > 0) {
+            // A Frame Track lives in a Micro Variant: the Skill Card draws none from the
+            // move itself, so a timeline stored there is never offered.
             let totalScale = currentObj.totalScale || 100;
             let tracksHtml = '';
 
@@ -290,7 +307,7 @@ function initDawEditor(containerId, moveData) {
                             </div>
 
                         </div>
-                        <div class="daw-track" style="min-width: ${totalScale * 5}px;">${phasesHtml}</div>
+                        ${cell ? '' : `<div class="daw-track" style="min-width: ${totalScale * 5}px;">${phasesHtml}</div>`}
                     </div>
                 `;
             });
@@ -298,6 +315,16 @@ function initDawEditor(containerId, moveData) {
             let inspectorHtml = '';
             if (selectedBarIdx !== null && selectedPhaseIdx !== null && currentObj.bars[selectedBarIdx]?.phases[selectedPhaseIdx]) {
                 let p = currentObj.bars[selectedBarIdx].phases[selectedPhaseIdx];
+                // A phase can be a frame wide, too thin to tap, so the open move steps
+                // along its track instead.
+                const trackPhases = currentObj.bars[selectedBarIdx].phases.length;
+                const stepHtml = cell ? `
+                    <div class="frame-step" role="group" aria-label="Pick a phase" tabindex="-1">
+                        <button type="button" class="btn-sys btn-sys-regular frame-step-btn" data-frame-step="-1" aria-label="Previous phase" data-tip="Previous phase"${selectedPhaseIdx <= 0 ? ' disabled' : ''}>◀</button>
+                        <span class="frame-step-count">Phase ${selectedPhaseIdx + 1} of ${trackPhases}</span>
+                        <button type="button" class="btn-sys btn-sys-regular frame-step-btn" data-frame-step="1" aria-label="Next phase" data-tip="Next phase"${selectedPhaseIdx >= trackPhases - 1 ? ' disabled' : ''}>▶</button>
+                        <span class="frame-step-track">${window.escapeHtml(currentObj.bars[selectedBarIdx].headerInfo || `Track ${selectedBarIdx + 1}`)}</span>
+                    </div>` : '';
                 let pOverlays = p.overlays || [];
 
                 const overlayOptions = [
@@ -320,7 +347,7 @@ function initDawEditor(containerId, moveData) {
                         <div class="daw-inspector-header">
                             <span class="block-type-badge">PHASE INSPECTOR</span>
                             <button onclick="window.deleteDawPhase()" class="btn-sys btn-sys-red">✖ DELETE PHASE</button>
-                        </div>
+                        </div>${stepHtml}
                         <div class="editor-row">
                             <div>
                                 <!-- Not everyone counts frames. A player who
@@ -407,6 +434,8 @@ function initDawEditor(containerId, moveData) {
                         </div>
                     </div>
                 `;
+            } else if (cell && currentObj.bars.some(bar => bar.phases.length)) {
+                inspectorHtml = `<p class="frame-pick-hint">Tap a phase in the Frame Track above to change it.</p>`;
             }
 
             dawHtml = `
@@ -465,6 +494,12 @@ function initDawEditor(containerId, moveData) {
                     </div>
                 </div>
             `;
+        } else {
+            dawHtml = `
+                <div class="daw-container daw-branch-empty-notice">
+                    <p class="daw-branch-hint">Add a Micro Variant to start this move's Frame Track.</p>
+                </div>
+            `;
         }
 
         // Every click in the timeline rebuilds it, and a rebuilt scroll box starts at 0,
@@ -474,13 +509,26 @@ function initDawEditor(containerId, moveData) {
         const keptScroll = oldTimeline && oldTimeline.dataset.timelinePath === JSON.stringify(activePath)
             ? oldTimeline.scrollLeft : 0;
 
-        container.innerHTML = metaHtml + statsCard + variantTabsHtml + dawHtml;
+        // The open move's parts fold to a row each; a folded one is not drawn at all.
+        const part = (id, label, html) => `<button type="button" class="frame-part-toggle" data-frame-part="${id}" aria-expanded="${parts.has(id)}">`
+            + `<span class="frame-part-chevron" aria-hidden="true">${parts.has(id) ? '▾' : '▸'}</span>${label}</button>`
+            + (parts.has(id) ? `<div class="frame-part" data-frame-part-body="${id}">${html}</div>` : '');
+        container.innerHTML = cell
+            ? part('details', 'Move details and stats', metaHtml + statsCard) + part('frames', 'Frame Track', variantTabsHtml + dawHtml)
+            : metaHtml + statsCard + variantTabsHtml + dawHtml;
         bindDawEvents(container, currentObj);
 
         const newTimeline = container.querySelector('.daw-timeline-wrapper');
         if (newTimeline && keptScroll) newTimeline.scrollLeft = keptScroll;
+        if (stepFocus) {
+            const steps = Array.from(container.querySelectorAll('[data-frame-step]'));
+            const target = steps.find(b => b.dataset.frameStep === stepFocus && !b.disabled) || steps.find(b => !b.disabled)
+                || container.querySelector('.frame-step');
+            if (target) target.focus();
+            stepFocus = null;
+        }
 
-        if (drawnOnce) saveFrameDraftSoon();
+        if (drawnOnce) changed();
         drawnOnce = true;
     }
 
@@ -501,6 +549,7 @@ function initDawEditor(containerId, moveData) {
             if (!size || media.src !== src) return;
             media.width = size.width;
             media.height = size.height;
+            if (cell) options.onChange();
         }, 600));
     }
 
@@ -554,7 +603,35 @@ function initDawEditor(containerId, moveData) {
             });
         });
 
+        container.querySelectorAll('[data-frame-part]').forEach(btn => btn.addEventListener('click', () => {
+            const id = btn.dataset.framePart;
+            if (parts.has(id)) parts.delete(id);
+            else parts.add(id);
+            renderDaw();
+            const again = container.querySelector(`[data-frame-part="${id}"]`);
+            if (again) again.focus();
+        }));
+
         if (!currentObj) return;
+
+        const step = (by) => {
+            const phases = currentObj.bars?.[selectedBarIdx]?.phases || [];
+            const to = selectedPhaseIdx + by;
+            if (to < 0 || to >= phases.length) return;
+            window.selectDawPhase(selectedBarIdx, to);
+        };
+        container.querySelectorAll('[data-frame-step]').forEach(btn => btn.addEventListener('click', () => {
+            stepFocus = btn.dataset.frameStep;
+            step(Number(btn.dataset.frameStep));
+        }));
+        const stepGroup = container.querySelector('.frame-step');
+        if (stepGroup) stepGroup.addEventListener('keydown', (e) => {
+            const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!by) return;
+            e.preventDefault();
+            stepFocus = String(by);
+            step(by);
+        });
 
         const varLabel = container.querySelector('#daw-variant-label');
         if (varLabel) varLabel.addEventListener('input', (e) => {
@@ -779,4 +856,5 @@ function initDawEditor(containerId, moveData) {
     };
 
     renderDaw();
+    return { view: () => ({ path: activePath.slice(), bar: selectedBarIdx, phase: selectedPhaseIdx }), redraw: renderDaw };
 }

@@ -9,7 +9,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Innate (an editor tab) | `specials` | `page_data.frame_data.specials` | `edit.html` |
 | Ultimate (an editor tab) | `ultimateAtk` | `page_data.frame_data.ultimateAtk` | `edit.html` |
 | Skill Card: a move's box on a character page | the Frame Data Engine | a move in `page_data.frame_data` | `skill_card.js` |
-| Frame Track: the timeline in the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
+| Frame Track: a move's timeline of phases, in its Skill Card and the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
 | Micro Variant | `daw-variant-*` | a move's variants | `editor-framedata.js` |
 | A phase's colour (Startup, Active, Recovery and the rest) | `bg-tick-start`, `bg-tick-active`, `bg-tick-recov` and six more | the class name itself, stored in each phase | `ColorCoding.css` |
 | The page's text: Overview, Strategy, Matchups, Profile and the rest | the description, `desc_data` | `page_data.desc_data` | `page_render.js` |
@@ -22,7 +22,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Admin, a role | `admin` | `user_roles.role` | `site_utils.js` (`window.ROLE_RANK`) |
 | A submission (the Overseer's Revision Queue) | a revision | a row of `pending_revisions`; its `scope` says which part of the page it changes (`system_tab`, `gallery_item`, `multi` and others) | `submissions.html` |
 | Workspace: the editor's main panel | `workspace` | | `edit.html` |
-| The new editor, tried in the Playground ("Try the new editor"); a Block on its page is a cell | the notebook editor, `window.notebookEditor`; a cell is `.nb-cell` | the switch: `dsl_notebook_editor` in `localStorage` | `js/editor/notebook/notebook.js` |
+| The new editor, tried in the Playground ("Try the new editor"); a Block or a move's Skill Card on its page is a cell | the notebook editor, `window.notebookEditor`; a cell is `.nb-cell`, a move's `.nb-move` | the switch: `dsl_notebook_editor` in `localStorage` | `js/editor/notebook/notebook.js` |
 | Title text, Sub-heading text, Regular text | `--font-title`, `--font-label`, `--font-body`; a face is `--face-<key>`; Site Current Default is `''`, the look's own face | `fontTitle`, `fontLabel`, `fontBody` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
 | Count my visits | `countVisits` | `countVisits` in `dsl_site_settings` (a reader setting) | `js/others/analytics.js` |
 | Default look, Classic look | the Dogslamloop parts (`@layer dogslamloop`), the plain parts (`@layer site`); `html.look-classic` switches the Dogslamloop parts off | a reader setting | every sheet in `style/` |

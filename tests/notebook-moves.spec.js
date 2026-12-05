@@ -1,0 +1,432 @@
+// The notebook editor's move tabs: each move's Skill Card a cell, opened in place
+// with the card kept and drawn again after every change, the Frame Data form under
+// it showing the part that was clicked, a thin phase picked with the step buttons,
+// and Undo over the frame data and the Blocks together. A frozen page opened as the
+// Playground's draft (its blank page id, which it never fetches), so no live content
+// is read; its clip is a file in the repo, which the dev server serves.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const PAGE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-moves-page.json'), 'utf8'));
+
+async function seed(page, notebook = true) {
+    await page.addInitScript(({ p, notebook }) => {
+        if (sessionStorage.getItem('nb-seeded')) return;
+        sessionStorage.setItem('nb-seeded', '1');
+        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+            desc_data: p.desc_data, frame_data: p.frame_data,
+        }));
+    }, { p: PAGE, notebook });
+}
+
+async function openNotebook(page) {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await seed(page);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    return errors;
+}
+
+// Through the bar's own tab picker.
+async function showTab(page, label) {
+    await page.locator('.nb-bar .manga-select-trigger').click();
+    await page.locator('.nb-bar .manga-option').getByText(label, { exact: true }).click();
+}
+
+async function showMoves(page) {
+    await showTab(page, 'M1s');
+    // A move's Blocks are cells once the reader's own drawing of them has run.
+    await expect(page.locator('#tab-m1s .nb-cell[data-nb-section="move-jab"]')).toHaveCount(2);
+}
+
+// In the middle of the pane: Playwright scrolls only as far as it must, which can
+// leave the element under the notebook's sticky bar.
+const centre = (locator) => locator.evaluate(el => el.scrollIntoView({ block: 'center' }));
+const move = (page, tab, i) => page.locator(`.nb-move[data-nb-tab="${tab}"][data-nb-index="${i}"]`);
+const openMove = (page) => page.locator('.nb-move.nb-open');
+const done = (page) => page.locator('.nb-cell.nb-open > .nb-tools [data-nb-tool="done"]').click();
+const frameData = (page) => page.evaluate(() => JSON.stringify(window.currentEditorFrameData));
+const pageState = (page) => page.evaluate(() => JSON.stringify([window.currentEditorDescData, window.currentEditorFrameData]));
+
+// Every control in the open cell under 24px either way, the drawn phases aside: the
+// step buttons stand in for them.
+const smallControls = (page) => page.evaluate(() => Array.from(document.querySelectorAll(
+    '.nb-cell.nb-open :is(button, select, input, textarea, [role="combobox"])'))
+    .filter(el => el.checkVisibility() && !el.closest('.phase-section'))
+    .map(el => ({ el: el.className || el.tagName, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width < 24 || r.height < 24)
+    .map(({ el, r }) => `${el} ${Math.round(r.width)}x${Math.round(r.height)}`));
+
+async function confirmDelete(page) {
+    await page.locator('#editor-modal-confirm').click();
+}
+
+// --- Drawing ---
+
+test('a move tab draws as the reader\'s, each Skill Card a cell and its Blocks cells of their own', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    await expect(page.locator('.nb-move[data-nb-tab="m1s"]')).toHaveCount(3);
+    // Still cells once the reader's own drawing of a move's Blocks, which comes later, has run.
+    await page.evaluate(() => window.moveStrategiesDrawn);
+    await expect(page.locator('#tab-m1s .nb-cell[data-nb-section="move-jab"]')).toHaveCount(2);
+    await expect(page.locator('.nb-cell[data-nb-section="move-jab"][data-nb-index="0"]')).toHaveText('Jab into grab.');
+    await expect(page.locator('#tab-m1s > .tab-contributors-footer .author-badge')).toHaveText(['Writer One']);
+
+    // Each card against the reader's own drawing of the same move, the notebook's
+    // marks and the Blocks put aside (the reader fills those in later).
+    const same = await page.evaluate(async () => {
+        const scratch = document.createElement('div');
+        scratch.hidden = true;
+        document.body.appendChild(scratch);
+        const plain = (card) => {
+            const copy = card.cloneNode(true);
+            copy.querySelectorAll('[id^="strategy-"], .skill-media-wrapper').forEach(el => el.replaceChildren());
+            copy.querySelectorAll('[id^="strategy-"]').forEach(el => el.removeAttribute('class'));
+            [copy, ...copy.querySelectorAll('*')].forEach(el => Object.keys(el.dataset)
+                .filter(k => k.startsWith('nb')).forEach(k => delete el.dataset[k]));
+            return copy.outerHTML;
+        };
+        const fresh = window.currentEditorFrameData.m1s.map((m) => {
+            let card = null;
+            window.drawSkillCard(m, { pageId: 'playground', pageType: 'character', sectionType: 'm1s' }, (c) => {
+                scratch.appendChild(c);
+                card = c;
+            });
+            return card;
+        });
+        // The site's tab strips take their roles a moment after they are drawn.
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const result = fresh.map((card, i) => plain(card) === plain(
+            document.querySelector(`.nb-move[data-nb-tab="m1s"][data-nb-index="${i}"] > .skill-entry-card`)));
+        scratch.remove();
+        return result;
+    });
+    expect(same).toEqual([true, true, true]);
+    expect(errors).toEqual([]);
+});
+
+// --- Opening a move ---
+
+test('an edit shows in the open Skill Card at once, with no Sync, and every other card, Block and the clip stay the same elements', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    await page.evaluate(() => {
+        window.syncsSeen = 0;
+        const sync = window.triggerManualSync;
+        window.triggerManualSync = (...args) => { window.syncsSeen++; return sync(...args); };
+        document.querySelectorAll('#tab-m1s *').forEach(el => { el.kept = true; });
+    });
+    await move(page, 'm1s', 0).locator('.skill-stats-box').click();
+    await expect(openMove(page)).toHaveAttribute('data-nb-index', '0');
+    await openMove(page).locator('.skill-media-img').evaluate(el => { window.clipSeen = el; });
+
+    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
+    await expect(openMove(page).locator('.stat-value').first()).toHaveText('5');
+    await openMove(page).locator('.stat-inp[data-idx="1"][data-field="label"]').fill('Start');
+    await expect(openMove(page).locator('.stat-label').nth(1)).toHaveText('Start');
+
+    const kept = await page.evaluate(() => {
+        const others = Array.from(document.querySelectorAll('#tab-m1s *'))
+            .filter(el => !el.closest('.nb-open') || el.closest('[id="strategy-jab"]'));
+        return {
+            others: others.length > 40 && others.every(el => el.kept && el.isConnected),
+            blocks: document.querySelectorAll('.nb-open [id="strategy-jab"] .nb-cell').length,
+            clip: document.querySelector('.nb-move.nb-open .skill-media-img') === window.clipSeen && window.clipSeen.isConnected,
+            syncs: window.syncsSeen,
+            stats: window.currentEditorFrameData.m1s[0].stats.map(s => `${s.label}=${s.value}`),
+        };
+    });
+    expect(kept).toEqual({ others: true, blocks: 2, clip: true, syncs: 0, stats: ['Damage=5', 'Start=6f'] });
+
+    // With both parts open and a phase picked, no control is under 24px but the phases.
+    await openMove(page).locator('[data-nb-phase="0"]').first().click();
+    await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(openMove(page).locator('.frame-step-count')).toBeVisible();
+    expect(await smallControls(page)).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('a typed media address is measured, and the draft keeps its size', async ({ page }) => {
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 1).locator('.skill-stats-box').click();
+    await openMove(page).locator('.meta-inp[data-field="media.src"]').fill('/medias/portraits/black_death.webp');
+    await expect(openMove(page).locator('.skill-media-img')).toHaveAttribute('src', '/medias/portraits/black_death.webp');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).frame_data.m1s[1].media.width)).toBeGreaterThan(0);
+});
+
+test('the Frame Track opens its own fields on the phase clicked, and the steps move along the track', async ({ page }) => {
+    await openNotebook(page);
+    await showMoves(page);
+    const jab = move(page, 'm1s', 0);
+    // The one-frame Hit.
+    await jab.locator('[data-nb-phase="1"]').first().click();
+    const fields = openMove(page);
+    await expect(fields.locator('[data-frame-part="frames"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(fields.locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'false');
+    await expect(fields.locator('[data-frame-part-body="details"]')).toHaveCount(0);
+    // No timeline of the form's own: the card's is the one.
+    await expect(fields.locator('.daw-track, .daw-phase-block')).toHaveCount(0);
+    await expect(fields.locator('.frame-step-count')).toHaveText('Phase 2 of 3');
+    await expect(fields.locator('#insp-label')).toHaveValue('Hit');
+    await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('data-nb-phase', '1');
+    expect(await fields.locator('.nb-phase-picked').evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+
+    await fields.locator('[data-frame-step="1"]').click();
+    await expect(fields.locator('.frame-step-count')).toHaveText('Phase 3 of 3');
+    await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('data-nb-phase', '2');
+    await expect(fields.locator('[data-frame-step="1"]')).toBeDisabled();
+    await expect(fields.locator('[data-frame-step="-1"]')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(fields.locator('.frame-step-count')).toHaveText('Phase 1 of 3');
+    await expect(fields.locator('#insp-label')).toHaveValue('Windup');
+    await expect(fields.locator('[data-frame-step="1"]')).toBeFocused();
+
+    // The track past its last phase is empty: a tap there picks the nearest phase.
+    const trackBar = fields.locator('.skill-right-col .frame-bar-container[data-nb-bar="0"]').first();
+    await centre(trackBar);
+    const track = await trackBar.boundingBox();
+    await page.mouse.click(track.x + track.width - 6, track.y + track.height / 2);
+    await expect(fields.locator('.frame-step-count')).toHaveText('Phase 3 of 3');
+
+    // A change to the phase shows in the card at once.
+    await fields.locator('#insp-duration').fill('30');
+    await fields.locator('#insp-duration').press('Tab');
+    await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('style', /width: 75%/);
+
+    // The card's own Micro Variant tab: the form follows it.
+    await fields.locator('.skill-tab-bar > [data-nb-path]', { hasText: 'Held' }).click();
+    await expect(fields.locator('#daw-variant-label')).toHaveValue('Held');
+    await expect(fields.locator('.skill-right-col [data-nb-leaf]:not(.hidden) .frame-bar-container[data-nb-bar="0"] > *')).toHaveCount(2);
+    // A change on Held draws the card again, still on Held.
+    await fields.locator('.skill-right-col [data-nb-leaf]:not(.hidden) [data-nb-phase="0"]').click();
+    await fields.locator('#insp-duration').fill('24');
+    await fields.locator('#insp-duration').press('Tab');
+    await expect(fields.locator('.skill-tab-bar > .active')).toHaveText('Held');
+    await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('style', /width: 40%/);
+
+    // The folded part is a tap away.
+    await fields.locator('[data-frame-part="details"]').click();
+    await expect(fields.locator('.stat-inp').first()).toBeVisible();
+    await done(page);
+    await expect(openMove(page)).toHaveCount(0);
+
+    // The move's stats open Move details, with the Frame Track folded.
+    await jab.locator('.skill-stats-box').click();
+    await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(openMove(page).locator('[data-frame-part="frames"]')).toHaveAttribute('aria-expanded', 'false');
+    await done(page);
+
+    // From the keyboard: a phase is a Tab stop (its tooltip's), and Enter picks it.
+    // The card still shows Held, the Micro Variant last edited.
+    await jab.locator('[data-nb-leaf]:not(.hidden) [data-nb-phase="1"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(openMove(page).locator('.frame-step-count')).toHaveText('Phase 2 of 2');
+    await expect(openMove(page).locator('#insp-label')).toHaveValue('Release');
+    // The step that took the focus may show its own hint, which the first Escape
+    // closes, as it does anywhere on the site.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(openMove(page)).toHaveCount(0);
+});
+
+test('opening and closing every move without an edit changes nothing', async ({ page }) => {
+    await openNotebook(page);
+    const before = await pageState(page);
+    for (const [label, tab] of [['M1s', 'm1s'], ['Innate', 'specials']]) {
+        await showTab(page, label);
+        await expect(page.locator(`.nb-move[data-nb-tab="${tab}"]`).first()).toBeVisible();
+        const count = await page.locator(`.nb-move[data-nb-tab="${tab}"]`).count();
+        for (let i = 0; i < count; i++) {
+            await move(page, tab, i).locator('.skill-title').click();
+            await expect(openMove(page)).toHaveCount(1);
+            await done(page);
+            await expect(openMove(page)).toHaveCount(0);
+            const phase = move(page, tab, i).locator('[data-nb-phase]').first();
+            if (await phase.count()) {
+                await phase.click();
+                await expect(openMove(page).locator('.frame-step-count')).toBeVisible();
+                await page.keyboard.press('Escape');
+                await expect(openMove(page)).toHaveCount(0);
+            }
+            expect(await pageState(page), `${tab} ${i}`).toBe(before);
+        }
+    }
+    await expect(page.locator('#btn-undo')).toBeDisabled();
+});
+
+// --- The tools on the open move ---
+
+test('each action gives the same frame data as today\'s editor', async ({ browser }) => {
+    test.setTimeout(90000);
+    const old = await browser.newPage();
+    await seed(old, false);
+    await old.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await old.locator('#edit-nav-m1s').click();
+    await old.locator('#move-nav-jab').click();
+    const form = old.locator('#daw-editor-target');
+    await form.locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
+    await form.locator('.daw-phase-block').nth(1).click();
+    await old.locator('#insp-duration').fill('3');
+    await old.locator('#insp-duration').press('Tab');
+    await form.locator('button[onclick="window.addDawPhase(0)"]').click();
+    await old.locator('#move-nav-sweep').click();
+    await old.locator('.daw-tab-move-btn[data-reorder-list="frame.m1s"][data-reorder-dir="-1"]').click();
+    // Sweep has an entry for its Blocks, which goes with it.
+    await old.locator('[data-move-remove="sweep"]').click();
+    await confirmDelete(old);
+    await old.locator('.sub-tabs-action', { hasText: '+ ADD MOVE' }).click();
+    await old.locator('#new-move-name').fill('Dash');
+    await old.locator('#btn-move-confirm').click();
+    await old.evaluate(() => window.triggerManualSync());
+    const expected = await frameData(old);
+    const expectedBlocks = await old.evaluate(() => JSON.stringify(window.currentEditorDescData.moveStrategies));
+    await old.close();
+
+    const page = await browser.newPage();
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 0).locator('.skill-stats-box').click();
+    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
+    await openMove(page).locator('[data-nb-phase="1"]').first().click();
+    await openMove(page).locator('#insp-duration').fill('3');
+    await openMove(page).locator('#insp-duration').press('Tab');
+    await openMove(page).locator('button[onclick="window.addDawPhase(0)"]').click();
+    await done(page);
+    await move(page, 'm1s', 1).locator('.skill-title').click();
+    await openMove(page).locator('[data-nb-tool="up"]').click();
+    await done(page);
+    await move(page, 'm1s', 0).locator('.skill-title').click();
+    await openMove(page).locator('[data-nb-tool="delete"]').click();
+    await confirmDelete(page);
+    await expect(page.locator('.nb-move[data-nb-tab="m1s"]')).toHaveCount(2);
+    // Kick is last; today's editor adds the new move at the end.
+    await move(page, 'm1s', 1).locator('.skill-title').click();
+    await openMove(page).locator('[data-nb-add-move]').click();
+    await page.locator('#new-move-name').fill('Dash');
+    await page.locator('#btn-move-confirm').click();
+    await expect(openMove(page)).toHaveAttribute('data-nb-index', '2');
+    await done(page);
+
+    expect(JSON.parse(expected).m1s.map(m => m.id), 'the old editor did all six').toEqual(['jab', 'kick', 'dash']);
+    expect(Object.keys(JSON.parse(expectedBlocks)), 'and took Sweep\'s Blocks with it').not.toContain('sweep');
+    expect(await frameData(page)).toBe(expected);
+    expect(await page.evaluate(() => JSON.stringify(window.currentEditorDescData.moveStrategies))).toBe(expectedBlocks);
+    await page.close();
+});
+
+test('Drag moves a move where it is dropped', async ({ page }) => {
+    // Tall enough for the three cards at once: a drag does not scroll the page.
+    await page.setViewportSize({ width: 1280, height: 2600 });
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 2).locator('.skill-title').click();
+    const handle = await openMove(page).locator('[data-nb-tool="drag"]').boundingBox();
+    const target = await move(page, 'm1s', 0).boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 20, target.y + 10, { steps: 10 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.currentEditorFrameData.m1s.map(m => m.id))).toEqual(['kick', 'jab', 'sweep']);
+    await expect(openMove(page)).toHaveAttribute('data-nb-index', '0');
+    await expect(move(page, 'm1s', 1).locator('.skill-title')).toHaveText('Jab');
+});
+
+test('an empty tab gets + Add Move, a new move\'s Frame Track starts in a Micro Variant, and Edit Move opens the move here', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showTab(page, 'Skills');
+    await expect(page.locator('#tab-skills .empty-tab-msg')).toBeVisible();
+    await page.locator('#tab-skills [data-nb-add-move]').click();
+    await page.locator('#new-move-name').fill('Big Hit');
+    await page.locator('#btn-move-confirm').click();
+    await expect(openMove(page)).toHaveAttribute('data-nb-tab', 'skills');
+    await expect(openMove(page).locator('.skill-title')).toHaveText('Big Hit');
+    expect(await page.evaluate(() => window.currentEditorFrameData.skills.map(m => m.id))).toEqual(['big_hit']);
+
+    await openMove(page).locator('[data-frame-part="frames"]').click();
+    await expect(openMove(page).locator('button[onclick^="window.addDawPhase"]')).toHaveCount(0);
+    await openMove(page).locator('[data-daw-add-variant]').click();
+    await openMove(page).locator('button[onclick="window.initDawLeaf()"]').click();
+    await openMove(page).locator('button[onclick="window.addDawPhase(0)"]').click();
+    await expect(openMove(page).locator('.skill-right-col .frame-bar-container > [data-nb-phase]')).toHaveCount(1);
+    await done(page);
+
+    const url = page.url();
+    await showMoves(page);
+    await move(page, 'm1s', 1).locator('.skill-edit-move-btn').click();
+    await expect(openMove(page)).toHaveAttribute('data-nb-index', '1');
+    expect(page.url()).toBe(url);
+    expect(errors).toEqual([]);
+});
+
+// --- Undo, Redo and the draft ---
+
+test('Undo and Redo give back the frame data and the Blocks exactly, mixed, and the draft keeps each change', async ({ page }) => {
+    await openNotebook(page);
+    await showMoves(page);
+    const states = [await pageState(page)];
+    await move(page, 'm1s', 0).locator('.skill-stats-box').click();
+    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('9');
+    states.push(await pageState(page));
+    await done(page);
+    await page.locator('.nb-cell[data-nb-section="move-jab"][data-nb-index="0"]').click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('Jab, then grab.');
+    await done(page);
+    states.push(await pageState(page));
+    await move(page, 'm1s', 1).locator('.skill-title').click();
+    await openMove(page).locator('[data-nb-tool="up"]').click();
+    states.push(await pageState(page));
+    const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')));
+    expect(JSON.stringify([draft.desc_data, draft.frame_data])).toBe(states[3]);
+
+    for (let i = states.length - 2; i >= 0; i--) {
+        await page.locator('#btn-undo').click();
+        await expect.poll(() => pageState(page)).toBe(states[i]);
+    }
+    await expect(page.locator('#btn-undo')).toBeDisabled();
+    for (let i = 1; i < states.length; i++) {
+        await page.locator('#btn-redo').click();
+        await expect.poll(() => pageState(page)).toBe(states[i]);
+    }
+    // The page shows it too.
+    await expect(move(page, 'm1s', 0).locator('.skill-title')).toHaveText('Sweep');
+    await expect(move(page, 'm1s', 1).locator('.stat-value').first()).toHaveText('9');
+    await expect(page.locator('.nb-cell[data-nb-section="move-jab"][data-nb-index="0"]')).toHaveText('Jab, then grab.');
+});
+
+// --- On a phone ---
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('a move opens with a tap, no control is under 24px but the phases, nothing scrolls sideways, and a phase steps', async ({ page }) => {
+        await openNotebook(page);
+        await showMoves(page);
+        await move(page, 'm1s', 0).locator('.skill-title').tap();
+        await expect(openMove(page)).toHaveCount(1);
+        await openMove(page).locator('[data-frame-part="frames"]').tap();
+        const windup = openMove(page).locator('.skill-right-col [data-nb-phase="0"]').first();
+        await centre(windup);
+        await windup.tap();
+        await expect(openMove(page).locator('.frame-step-count')).toHaveText('Phase 1 of 3');
+        await openMove(page).locator('[data-frame-step="1"]').tap();
+        await expect(openMove(page).locator('.frame-step-count')).toHaveText('Phase 2 of 3');
+
+        // Both parts open (the title opened Move details), so every field is measured.
+        await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+        expect(await smallControls(page)).toEqual([]);
+        const wide = await page.evaluate(() => {
+            const pane = document.querySelector('.live-preview-pane');
+            return { page: document.documentElement.scrollWidth - window.innerWidth, pane: pane.scrollWidth - pane.clientWidth };
+        });
+        expect(wide).toEqual({ page: 0, pane: 0 });
+        await openMove(page).locator('.nb-tools [data-nb-tool="done"]').tap();
+        await expect(openMove(page)).toHaveCount(0);
+    });
+});

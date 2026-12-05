@@ -7,15 +7,21 @@ const SAMPLE_MOVE = {
   id: 'test_move', name: 'Test Move', input: 'M1', type: 'Attack', damageType: 'Melee',
   media: { src: '', alt: '' },
   stats: [{ label: 'Damage', value: '5', isHighlighted: false }],
-  variants: {},
-  totalScale: 100,
-  bars: [{
-    type: 'single', headerInfo: 'Track 1', headerClass: 'text-red-400',
-    phases: [
-      { duration: 10, styleClass: 'bg-tick-start', label: 'Startup' },
-      { duration: 5, styleClass: 'bg-tick-active', label: 'Active' },
-    ],
-  }],
+  // In a Micro Variant, where the Skill Card draws a Frame Track and the form
+  // offers one.
+  variants: {
+    std: {
+      label: 'Standard',
+      totalScale: 100,
+      bars: [{
+        type: 'single', headerInfo: 'Track 1', headerClass: 'text-red-400',
+        phases: [
+          { duration: 10, styleClass: 'bg-tick-start', label: 'Startup' },
+          { duration: 5, styleClass: 'bg-tick-active', label: 'Active' },
+        ],
+      }],
+    },
+  },
 };
 
 test.beforeEach(async ({ page }) => {

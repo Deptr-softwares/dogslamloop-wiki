@@ -46,6 +46,13 @@ async function clickBlock(page, section, index) {
     await ((await drawn.count()) ? drawn : c).click();
 }
 const openCell = (page) => page.locator('.nb-cell.nb-open');
+// The fixture's clip has no file: once on screen it becomes the missing-media
+// notice, which is shorter, and the page moves under the pointer. Settled first by
+// a test that clicks below it.
+async function settleClip(page) {
+    await cell(page, GUIDE, 9).scrollIntoViewIfNeeded();
+    await expect(cell(page, GUIDE, 9).locator('.media-missing-notice')).toBeVisible();
+}
 const pageData = (page) => page.evaluate(() => JSON.stringify(window.currentEditorDescData));
 const guideBlocks = (page) => page.evaluate(() => window.currentEditorDescData.tabs[0].sections[0].blocks);
 
@@ -159,10 +166,8 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
 
 test('closing a Block draws it at once with no Sync, and every other Block stays the same element', async ({ page }) => {
     const errors = await openNotebook(page);
-    // The fixture's clip has no file: once on screen it becomes the missing-media
-    // notice, which is the page's own doing, so that happens before the marks.
-    await cell(page, GUIDE, 9).scrollIntoViewIfNeeded();
-    await expect(cell(page, GUIDE, 9).locator('.media-missing-notice')).toBeVisible();
+    // The notice is the page's own doing, so it comes before the marks.
+    await settleClip(page);
     await page.evaluate(() => {
         document.querySelectorAll('.nb-cell').forEach(c => {
             if (c.dataset.nbIndex === '1' && c.dataset.nbSection === 'sys-0-0') return;
@@ -213,6 +218,20 @@ test('a link in a closed Block opens the Block, not the link', async ({ page }) 
     await expect(cell(page, GUIDE, 10)).toHaveClass(/nb-open/);
     expect(await popup).toBeNull();
     expect(page.url()).toBe(before);
+});
+
+// A form button that draws the form again (a table's +Row) has left the page by the
+// time its click reaches the notebook, which read it as a click outside the Block.
+test('a button in an open Block that draws its form again leaves the Block open', async ({ page }) => {
+    await openNotebook(page);
+    await cell(page, GUIDE, 0).click();
+    await openCell(page).locator('[data-nb-add]').click();
+    await openCell(page).locator('[data-nb-add-type="table"]').click();
+    await expect(cell(page, GUIDE, 1)).toHaveClass(/nb-open/);
+    const rows = (await guideBlocks(page))[1].rows.length;
+    await openCell(page).locator('.btn-table-add-row').click();
+    await expect(cell(page, GUIDE, 1)).toHaveClass(/nb-open/);
+    expect((await guideBlocks(page))[1].rows.length).toBe(rows + 1);
 });
 
 test('an open Block clears the picture beside it', async ({ page }) => {
@@ -310,6 +329,7 @@ test('each action gives the same page data as today\'s editor', async ({ browser
 
     const page = await browser.newPage();
     await openNotebook(page);
+    await settleClip(page);
     const done = () => openCell(page).locator('[data-nb-tool="done"]').click();
     await cell(page, GUIDE, 1).click();
     await openCell(page).locator('textarea').first().fill('Edited in both.');
