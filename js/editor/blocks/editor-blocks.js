@@ -1250,9 +1250,8 @@ function blockSummary(block) {
     const own = Object.prototype.hasOwnProperty.call(window.BLOCK_FORMS, block.type) ? window.BLOCK_FORMS[block.type] : null;
     let text = own && own.summary ? own.summary(block) : (block.title || block.content || '');
 
-    text = String(text == null ? '' : text)
-        // Tags are stripped: in a dense list they are noise.
-        .replace(/\[\/?[a-z][^\]]*\]/gi, '')
+    // Tags are stripped: in a dense list they are noise.
+    text = window.stripStyleShortcodes(text)
         .replace(/\s+/g, ' ')
         .trim();
 

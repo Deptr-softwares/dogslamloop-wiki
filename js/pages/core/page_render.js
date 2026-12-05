@@ -278,6 +278,17 @@ function collaboratorLineHTML(b) {
         + '</li>';
 }
 
+// Keybinds in escaped text: [M1] and [2+R] in capitals become badges. Escaping alters
+// none of A-Z, digits, spaces and +, so they are still found. A format tag opens in
+// any case ([B]...[/B] is bold), so its name is never a key; one that needs a value
+// ([color=]) opens nothing without it, so [COLOR] stays a key.
+function keybindBadgesHTML(escaped) {
+    return escaped.replace(/\[([A-Z0-9\s+]+)\]/g, (whole, key) => {
+        const tag = window.formatTag(key);
+        return tag && tag.value !== 'required' ? whole : `<kbd class="keybind-badge">${key}</kbd>`;
+    });
+}
+
 /**
  * How each Block type is drawn: (block, contextClass, blocks, blockIndex) to its
  * HTML, every value from the Block escaped or allowlisted here. contextClass is
@@ -308,9 +319,7 @@ window.BLOCK_RENDERERS = Object.freeze({
         const rawText = Array.isArray(block.content)
             ? block.content.map(window.escapeHtml).join('<br>')
             : window.escapeHtml(block.content);
-
-        // Keybinds. Escaping alters none of A-Z, digits, spaces and +, so [M1] is still found.
-        const text = rawText.replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
+        const text = keybindBadgesHTML(rawText);
 
         const pClass = contextClass ? 'strategy-paragraph card-text' : 'strategy-paragraph';
         return `<p class="${pClass}" ${getAlignStyle(block.align)}>${text}</p>`;
@@ -479,8 +488,7 @@ window.BLOCK_RENDERERS = Object.freeze({
                             + window.wikiVideoButtonHTML(cell, 'Play') + `</td>`;
                         return;
                     }
-                    const parsedCell = window.escapeHtml(cell).replace(/\[([A-Z0-9\s\+]+)\]/g, '<kbd class="keybind-badge">$1</kbd>');
-                    tableContent += `<td>${parsedCell}</td>`;
+                    tableContent += `<td>${keybindBadgesHTML(window.escapeHtml(cell))}</td>`;
                 });
                 tableContent += `</tr>`;
             });

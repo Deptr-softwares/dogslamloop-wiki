@@ -299,24 +299,27 @@ function hideTooltipSoon() {
 }
 
 /**
- * Shows titleHtml in the shared tooltip on hover, on keyboard focus and on a tap.
- * An element a keyboard cannot reach is given tabindex 0, since a tooltip that
- * only shows on hover is invisible without a mouse.
- * @watch titleHtml is HTML: escape what goes into it
+ * Shows titleHtml in the shared tooltip on hover, on keyboard focus and on a tap,
+ * with its format tags drawn. An element a keyboard cannot reach is given tabindex
+ * 0, since a tooltip that only shows on hover is invisible without a mouse.
+ * @touches formatTagsHTML (format_tags.js)
+ * @watch titleHtml is HTML: escape what goes into it. Every page that calls this
+ *   loads format_tags.js, as every page that draws Blocks does
  */
 window.bindTooltip = function(element, titleHtml) {
+    const shown = window.formatTagsHTML(titleHtml);
     if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = 0;
-    element.addEventListener('mouseenter', () => window.showTooltipFor(element, titleHtml));
+    element.addEventListener('mouseenter', () => window.showTooltipFor(element, shown));
     element.addEventListener('mouseleave', hideTooltipSoon);
     element.addEventListener('focus', () => {
-        if (element.matches(':focus-visible')) window.showTooltipFor(element, titleHtml);
+        if (element.matches(':focus-visible')) window.showTooltipFor(element, shown);
     });
     element.addEventListener('blur', () => { if (tooltipOwner === element) window.hideTooltip(); });
     element.addEventListener('touchend', (e) => {
         // The browser's mouse events after a touch would toggle it straight back.
         e.preventDefault();
         if (tooltipOwner === element && !frameTooltip.hidden) window.hideTooltip();
-        else window.showTooltipFor(element, titleHtml);
+        else window.showTooltipFor(element, shown);
     });
 };
 
