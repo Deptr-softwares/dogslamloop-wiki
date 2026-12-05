@@ -4,9 +4,10 @@
  * timings, a page's own words, and move names by input slot. Runs over every text
  * Block on the page, and again whenever content lands.
  * @since v0.01
- * @touches CHARACTER_COLORS, CHARACTER_ALIASES, FRAME_COLORS, WINDOW_COLORS and
- *   ACCOLADES (site_lookups.js), desc_data.pageConfig.words, data/navigation.json,
- *   buildMoveSlotMap (input_slots.js)
+ * @touches FORMAT_TAGS and formatTagSource (character_tabs.js), CHARACTER_COLORS,
+ *   CHARACTER_ALIASES, FRAME_COLORS, WINDOW_COLORS and ACCOLADES (site_lookups.js),
+ *   desc_data.pageConfig.words, data/navigation.json, buildMoveSlotMap
+ *   (input_slots.js)
  * @watch it reads a Block's innerHTML, rewrites it as a string and writes it back,
  *   so every value it puts in goes through escapeHtml, safeUrl or safeColor, and
  *   one that fails stays plain text
@@ -96,7 +97,7 @@ function splitGradient(html, stops) {
             continue;
         }
         if (ch === '[') {
-            const later = /^\[(?:\/?noauto|noauto=all|url=[^\]]+|\/url)\]/i.exec(html.slice(i));
+            const later = AFTER_GRADIENT.exec(html.slice(i));
             if (later) {
                 units.push({ raw: later[0], visible: false });
                 i += later[0].length;
@@ -232,9 +233,17 @@ function buildCharacterTerms() {
 // [noauto] stops the built-in colours only.
 const NOAUTO_OPEN = '%%DSL_NOAUTO_';
 const NOAUTO_CLOSE = '%%';
+const NOAUTO_REGION = String.raw`\[noauto(=all)?\]([\s\S]*?)\[\/noauto\]`;
+
+/**
+ * A new pattern for a [noauto] region, "=all" as its first group and the text as its
+ * second, so the writing checks skip the text these colours skip.
+ * @since v1.3
+ */
+window.noautoRegionPattern = () => new RegExp(NOAUTO_REGION, 'gi');
 
 function liftNoAuto(content, store) {
-    return content.replace(/\[noauto(=all)?\]([\s\S]*?)\[\/noauto\]/gi, (whole, all, inner) => {
+    return content.replace(window.noautoRegionPattern(), (whole, all, inner) => {
         store.push({ inner, all: !!all });
         return `${NOAUTO_OPEN}${store.length - 1}${NOAUTO_CLOSE}`;
     });
@@ -640,6 +649,112 @@ function watchTextIcon(img) {
 }
 
 /**
+ * How each tag in FORMAT_TAGS (character_tabs.js) draws: inner is HTML already drawn,
+ * value is the tag's value as typed. null for a tag drawn in a pass of its own:
+ * [noauto] (liftNoAuto) and [icon=] (textIconHTML).
+ * @since v1.3
+ * @watch every value goes through escapeHtml, safeUrl or safeColor, and one that
+ *   fails keeps the words and drops the tag
+ */
+const FORMAT_TAG_HTML = {
+    b: (inner) => `<strong class="sc-b">${inner}</strong>`,
+    i: (inner) => `<em class="sc-i">${inner}</em>`,
+    u: (inner) => `<span class="sc-u">${inner}</span>`,
+    s: (inner) => `<span class="sc-s">${inner}</span>`,
+    code: (inner) => `<code class="sc-code">${inner}</code>`,
+    // <kbd>, so screen readers and search engines get the meaning too.
+    kbd: (inner) => `<kbd class="sc-kbd">${inner}</kbd>`,
+    // A white outline, drawn the way the site outlines a dark character name
+    // (style/Common.css).
+    outline: (inner) => `<span class="sc-outline">${inner}</span>`,
+    // A colour goes into a style attribute: refused, not escaped, when it is not one.
+    color: (inner, rawColor) => {
+        const color = safeColor(rawColor);
+        return color
+            ? `<span class="sc-color" style="color: ${window.escapeHtml(color)}; --tag-color: ${window.escapeHtml(color)};">${inner}</span>`
+            : inner;
+    },
+    // The same colour grammar, two or more stops. Refused whole, never per stop:
+    // dropping one bad stop of three draws a gradient nobody asked for.
+    multicolor: (inner, rawStops) => {
+        const raw = rawStops.split(',');
+        if (raw.length < 2) return inner;
+        const stops = [];
+        for (const one of raw) {
+            const safe = safeColor(one);
+            const rgb = safe ? resolveColorChannels(safe) : null;
+            if (!rgb) return inner;
+            stops.push(rgb);
+        }
+        return splitGradient(inner, stops);
+    },
+    // A refused address draws as its label. rel, because target="_blank" without it
+    // hands the opened page window.opener. A fragment is an in-page link with no
+    // target: page_shell.js resolves .wiki-link-jump, across tabs too.
+    url: (label, rawUrl) => {
+        // Read back out of innerHTML, where a typed & < > are entities: decoded here,
+        // so the escape below is the only one.
+        const url = safeUrl(rawUrl.replace(/&(amp|lt|gt);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>' })[e]));
+        if (!url) return label;
+        if (url.charAt(0) === '#') {
+            return `<a href="${window.escapeHtml(url)}" class="wiki-link wiki-link-jump">${label}</a>`;
+        }
+        return `<a href="${window.escapeHtml(url)}" class="wiki-link" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    },
+    noauto: null,
+    icon: null,
+};
+
+// Each drawn tag's pattern, in the table's order. A tag's text holds no second
+// opening of the same tag, so the loop in drawFormatTags converts nested tags from
+// the inside out.
+const FORMAT_TAG_PATTERNS = Object.keys(window.FORMAT_TAGS)
+    .filter(name => FORMAT_TAG_HTML[name])
+    .map(name => {
+        const draw = FORMAT_TAG_HTML[name];
+        if (window.FORMAT_TAGS[name].value === 'required') {
+            return {
+                re: new RegExp(String.raw`\[${name}=([^\]]+)\]((?:(?!\[${name}=)[\s\S])*?)\[\/${name}\]`, 'gi'),
+                draw: (whole, value, inner) => draw(inner, value),
+            };
+        }
+        return {
+            re: new RegExp(String.raw`\[${name}\]((?:(?!\[${name}\])[\s\S])*?)\[\/${name}\]`, 'gi'),
+            draw: (whole, inner) => draw(inner),
+        };
+    });
+
+// Inside a gradient, the tags still to convert stay whole: those the loop draws after
+// [multicolor=], and [noauto], which comes out after the loop.
+const AFTER_GRADIENT = new RegExp('^' + window.formatTagSource(Object.keys(window.FORMAT_TAGS)
+    .filter((name, at, all) => at > all.indexOf('multicolor') && FORMAT_TAG_HTML[name])
+    .concat('noauto')), 'i');
+
+// The format tags in escaped HTML and nothing else. Mini icons first, so every pass
+// after meets them as markup, then the tags, until nothing changes.
+function drawFormatTags(content) {
+    content = content.replace(TEXT_ICON_TAG,
+        (tag, group, name) => textIconHTML(tag, group.toLowerCase(), name.toLowerCase()) || tag);
+    let previousContent;
+    do {
+        previousContent = content;
+        FORMAT_TAG_PATTERNS.forEach(({ re, draw }) => { content = content.replace(re, draw); });
+    } while (content !== previousContent);
+    return content;
+}
+
+/**
+ * The format tags in a tooltip's HTML, without the automatic colours, which stay on
+ * the page. [noauto] has nothing to stop here, so its text is kept as it is.
+ * @since v1.3
+ * @watch HTML in and out: what goes in is escaped already
+ */
+window.formatTagsHTML = function (html) {
+    const regions = [];
+    return restoreNoAuto(liftNoAuto(drawFormatTags(String(html)), regions), regions);
+};
+
+/**
  * Styles every text Block on the page not styled yet: format tags first, then the
  * automatic colours (characters, frame terms, timings, page words), then input-slot
  * colours (the wrapper at the end of this file).
@@ -680,71 +795,7 @@ function applyInternalStyling() {
 
     textBlocks.forEach(block => {
         block.classList.add('is-styled');
-        let content = block.innerHTML;
-
-        // Mini icons first, so every pass below meets them as markup and steps over them.
-        content = content.replace(TEXT_ICON_TAG,
-            (tag, group, name) => textIconHTML(tag, group.toLowerCase(), name.toLowerCase()) || tag);
-
-        // Tags, inside out: the loop runs until nothing changes, so nested tags convert.
-        let previousContent;
-        do {
-            previousContent = content;
-            
-            content = content.replace(/\[b\]((?:(?!\[b\])[\s\S])*?)\[\/b\]/gi, '<strong class="sc-b">$1</strong>');
-            content = content.replace(/\[i\]((?:(?!\[i\])[\s\S])*?)\[\/i\]/gi, '<em class="sc-i">$1</em>');
-            content = content.replace(/\[u\]((?:(?!\[u\])[\s\S])*?)\[\/u\]/gi, '<span class="sc-u">$1</span>');
-            content = content.replace(/\[s\]((?:(?!\[s\])[\s\S])*?)\[\/s\]/gi, '<span class="sc-s">$1</span>');
-            content = content.replace(/\[code\]((?:(?!\[code\])[\s\S])*?)\[\/code\]/gi, '<code class="sc-code">$1</code>');
-            // <kbd>, so screen readers and search engines get the meaning too.
-            content = content.replace(/\[kbd\]((?:(?!\[kbd\])[\s\S])*?)\[\/kbd\]/gi, '<kbd class="sc-kbd">$1</kbd>');
-            // A white outline, drawn the way the site outlines a dark character name
-            // (style/Common.css).
-            content = content.replace(/\[outline\]((?:(?!\[outline\])[\s\S])*?)\[\/outline\]/gi, '<span class="sc-outline">$1</span>');
-
-            // A colour goes into a style attribute: refused, not escaped, when it is not one.
-            // Refusing keeps the words and drops the tint.
-            content = content.replace(/\[color=([^\]]+)\]((?:(?!\[color=)[\s\S])*?)\[\/color\]/gi,
-                (whole, rawColor, inner) => {
-                    const color = safeColor(rawColor);
-                    return color
-                        ? `<span class="sc-color" style="color: ${window.escapeHtml(color)}; --tag-color: ${window.escapeHtml(color)};">${inner}</span>`
-                        : inner;
-                });
-
-            // The same colour grammar, two or more stops. Refused whole, never per stop:
-            // dropping one bad stop of three draws a gradient nobody asked for.
-            content = content.replace(/\[multicolor=([^\]]+)\]((?:(?!\[multicolor=)[\s\S])*?)\[\/multicolor\]/gi,
-                (whole, rawStops, inner) => {
-                    const raw = rawStops.split(',');
-                    if (raw.length < 2) return inner;
-
-                    const stops = [];
-                    for (const one of raw) {
-                        const safe = safeColor(one);
-                        const rgb = safe ? resolveColorChannels(safe) : null;
-                        if (!rgb) return inner;
-                        stops.push(rgb);
-                    }
-                    return splitGradient(inner, stops);
-                });
-
-            // A refused address renders as its label. rel, because target="_blank" without it
-            // hands the opened page window.opener. A fragment is an in-page link with no
-            // target: page_shell.js resolves .wiki-link-jump, across tabs too.
-            content = content.replace(/\[url=([^\]]+)\]((?:(?!\[url=)[\s\S])*?)\[\/url\]/gi,
-                (whole, rawUrl, label) => {
-                    // Read back out of innerHTML, where a typed & < > are
-                    // entities: decoded here, so the escape below is the only one.
-                    const url = safeUrl(rawUrl.replace(/&(amp|lt|gt);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>' })[e]));
-                    if (!url) return label;
-                    if (url.charAt(0) === '#') {
-                        return `<a href="${window.escapeHtml(url)}" class="wiki-link wiki-link-jump">${label}</a>`;
-                    }
-                    return `<a href="${window.escapeHtml(url)}" class="wiki-link" target="_blank" rel="noopener noreferrer">${label}</a>`;
-                });
-
-        } while (content !== previousContent);
+        let content = drawFormatTags(block.innerHTML);
 
         // Everything below auto-matches ordinary English, so [noauto] regions
         // come out here and go back in at the end.

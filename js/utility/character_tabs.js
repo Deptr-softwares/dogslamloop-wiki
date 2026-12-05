@@ -426,14 +426,64 @@
     window.GENERIC_SECTION_TITLES = Object.freeze(['Move Overview and Strategy']);
 
     /**
-     * A heading's text without format tags, so an anchor is made from what the reader
-     * sees, on the page and in the data alike. Here because this file loads first and
-     * runs in Node too.
-     * @since v1.0
-     * @watch this tag list is one of the copies of the format-tag grammar
-     *   (docs/format-tags.md): a new tag goes here too
+     * The format tags, in the order format_tags.js draws them: the one list of their
+     * names and of the value each takes. The renderer, the stripper below, the
+     * writing checks, the keybind badges and the editor's toolbar all read it. Here
+     * because this file loads first and runs in Node too.
+     *   value  'none' ([b]...[/b]), 'required' ([color=red]...[/color]), or 'all'
+     *          ([noauto]...[/noauto] or [noauto=all]...[/noauto])
+     *   alone  wraps nothing and has no closing tag ([icon=ui/star])
+     * @since v1.3
+     * @watch a new tag needs its drawing in format_tags.js (FORMAT_TAG_HTML) and a
+     *   way in from the editor's toolbar: tests/format-tags.spec.js fails until both
+     *   are there
+     * @see docs/format-tags.md
      */
-    const STYLE_SHORTCODES = /\[\/?(?:b|i|u|s|code|kbd|noauto|outline)\]|\[noauto=all\]|\[(?:color|multicolor|url)=[^\]]*\]|\[\/(?:color|multicolor|url)\]|\[icon=[^\]]*\]/gi;
+    window.FORMAT_TAGS = Object.freeze({
+        b: Object.freeze({ value: 'none' }),
+        i: Object.freeze({ value: 'none' }),
+        u: Object.freeze({ value: 'none' }),
+        s: Object.freeze({ value: 'none' }),
+        code: Object.freeze({ value: 'none' }),
+        kbd: Object.freeze({ value: 'none' }),
+        outline: Object.freeze({ value: 'none' }),
+        color: Object.freeze({ value: 'required' }),
+        multicolor: Object.freeze({ value: 'required' }),
+        url: Object.freeze({ value: 'required' }),
+        noauto: Object.freeze({ value: 'all' }),
+        icon: Object.freeze({ value: 'required', alone: true }),
+    });
+
+    /**
+     * A format tag's entry by its name in any case ([B] is [b]), or null.
+     * @since v1.3
+     */
+    window.formatTag = function (name) {
+        const key = String(name == null ? '' : name).toLowerCase();
+        return Object.prototype.hasOwnProperty.call(window.FORMAT_TAGS, key) ? window.FORMAT_TAGS[key] : null;
+    };
+
+    /**
+     * A regex source for the named tags as typed, in any case once given the i flag:
+     * [b] and [/b], [noauto=all], [color=...] and [/color], [icon=...]. A value may
+     * be empty.
+     * @since v1.3
+     */
+    window.formatTagSource = function (names) {
+        const forms = names.map(name => {
+            const tag = window.FORMAT_TAGS[name];
+            if (tag.value === 'required') return `${name}=[^\\]]*` + (tag.alone ? '' : `|\\/${name}`);
+            return `\\/?${name}` + (tag.value === 'all' ? `|${name}=all` : '');
+        });
+        return `\\[(?:${forms.join('|')})\\]`;
+    };
+
+    /**
+     * A heading's text without format tags, so an anchor is made from what the reader
+     * sees, on the page and in the data alike.
+     * @since v1.0
+     */
+    const STYLE_SHORTCODES = new RegExp(window.formatTagSource(Object.keys(window.FORMAT_TAGS)), 'gi');
     window.stripStyleShortcodes = function (text) {
         return String(text == null ? '' : text).replace(STYLE_SHORTCODES, '');
     };

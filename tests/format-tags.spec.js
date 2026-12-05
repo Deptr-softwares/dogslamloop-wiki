@@ -1,0 +1,105 @@
+// The format tags are listed once, in window.FORMAT_TAGS (js/utility/character_tabs.js),
+// and every part that knows a tag reads that list: the renderer (format_tags.js), the
+// stripper behind anchors and search, the writing checks, the keybind badges and the
+// editor's toolbar. A tag added to the list without its drawing, or with no way in
+// from the toolbar, fails here, and so does a part that keeps a list of its own.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+function loadTable() {
+  const w = {};
+  new Function('window', read('js/utility/character_tabs.js'))(w);
+  return w;
+}
+
+// A value for each tag that takes one. A new tag that takes a value needs one here.
+const VALUES = { color: '#f4cc43', multicolor: '#f4cc43,#22d3ee', url: '#overview', icon: 'ui/edit' };
+
+// Every tag as typed, in lower case and in capitals ([B] is [b]), and [noauto=all]
+// beside [noauto].
+function examples(tags) {
+  const out = [];
+  Object.entries(tags).forEach(([name, tag]) => {
+    if (tag.value === 'required' && !(name in VALUES)) throw new Error(`[${name}=] takes a value: add one to VALUES`);
+    const opens = tag.value === 'required' ? [`[${name}=${VALUES[name]}]`]
+      : tag.value === 'all' ? [`[${name}]`, `[${name}=all]`] : [`[${name}]`];
+    opens.forEach(open => {
+      const typed = tag.alone ? open : `${open}word[/${name}]`;
+      const words = tag.alone ? '' : 'word';
+      out.push({ name, typed, words }, { name, typed: typed.toUpperCase(), words: words.toUpperCase() });
+    });
+  });
+  return out;
+}
+
+test('the stripper takes every tag out, in any case', () => {
+  const w = loadTable();
+  const wrong = examples(w.FORMAT_TAGS)
+    .filter(e => w.stripStyleShortcodes(e.typed) !== e.words)
+    .map(e => `${e.typed} -> ${w.stripStyleShortcodes(e.typed)}`);
+  expect(wrong).toEqual([]);
+  // Brackets that are not tags stay: a keybind, a count.
+  expect(w.stripStyleShortcodes('[M1] then [x3]')).toBe('[M1] then [x3]');
+});
+
+test('the toolbar offers every tag, and only tags', () => {
+  const tags = Object.keys(loadTable().FORMAT_TAGS).sort();
+  const blocks = read('js/editor/blocks/editor-blocks.js');
+  const toolbar = read('js/editor/blocks/editor-format-toolbar.js');
+  // A button that wraps the selection, the colour and link popups, and the icon picker.
+  const offered = new Set([
+    ...[...blocks.matchAll(/data-tag="(\w+)"/g)].map(m => m[1]),
+    ...[...toolbar.matchAll(/applyFormat\('(\w+)'/g)].map(m => m[1]),
+    ...[...toolbar.matchAll(/insertTag\(`\[(\w+)=/g)].map(m => m[1]),
+  ]);
+  expect([...offered].sort()).toEqual(tags);
+});
+
+test('every tag draws on the page and in a tooltip, and the writing checks know it', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  // The writing checks live on the editor's pages; their file has no other needs.
+  await page.addScriptTag({ path: path.join(ROOT, 'js/editor/tools/editor-writing-checks.js') });
+
+  const result = await page.evaluate((list) => {
+    const host = document.createElement('div');
+    document.querySelector('main').appendChild(host);
+    const out = list.map(e => {
+      const p = document.createElement('p');
+      p.className = 'wiki-text';
+      p.textContent = e.typed;
+      host.appendChild(p);
+      window.applyInternalStyling();
+      const tip = document.createElement('div');
+      tip.innerHTML = window.formatTagsHTML(window.escapeHtml(e.typed));
+      return {
+        typed: e.typed,
+        words: e.words,
+        page: { html: p.innerHTML, text: p.textContent },
+        tooltip: { html: tip.innerHTML, text: tip.textContent },
+        issues: window.writingIssues(e.typed).map(i => i.text),
+      };
+    });
+    host.remove();
+    return {
+      // eslint-disable-next-line no-undef
+      drawn: Object.keys(FORMAT_TAG_HTML),
+      listed: Object.keys(window.FORMAT_TAGS),
+      out,
+    };
+  }, examples(loadTable().FORMAT_TAGS));
+
+  expect(result.drawn, 'each listed tag has its drawing in format_tags.js, in the same order').toEqual(result.listed);
+  const notDrawn = result.out.filter(o => o.page.html.includes('[') || o.page.text !== o.words).map(o => `${o.typed} -> ${o.page.html}`);
+  expect(notDrawn, 'every tag draws on the page').toEqual([]);
+  const notInTip = result.out.filter(o => o.tooltip.html.includes('[') || o.tooltip.text !== o.words).map(o => `${o.typed} -> ${o.tooltip.html}`);
+  expect(notInTip, 'every tag draws in a tooltip').toEqual([]);
+  const flagged = result.out.filter(o => o.issues.length).map(o => `${o.typed}: ${o.issues.join(' ')}`);
+  expect(flagged, 'the writing checks call no tag a mistake').toEqual([]);
+  expect(errors).toEqual([]);
+});
