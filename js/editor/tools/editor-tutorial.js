@@ -4,7 +4,8 @@
  * GOT IT on the editor's notice, and from the MoS modal's REWATCH TUTORIAL.
  * @since v0.19
  * @touches page_data for writing_guide (both read it, one fetch),
- *   localStorage dsl_editor_tutorial_seen, applyInternalStyling (format_tags.js)
+ *   localStorage dsl_editor_tutorial_seen, applyInternalStyling (format_tags.js),
+ *   stripStyleShortcodes (character_tabs.js)
  * @watch no word of the script is in this file: the steps come from the Writing
  *   Guide's "How to use the editor?" section, one per h3 heading, in the guide's
  *   order, so a heading added there is a step here. Images are skipped. A step
@@ -45,7 +46,7 @@
 
     // Tags are styled after this is in the page: escaped text in, styled markup out.
     // A tour about writing must never show a raw [b].
-    const stripCodes = (v) => String(v == null ? '' : v).replace(/\[\/?[a-z][^\]]*\]/gi, '').trim();
+    const stripCodes = (v) => window.stripStyleShortcodes(v).trim();
 
     const blockText = (b) => (Array.isArray(b.content) ? b.content.join(' ') : String(b.content || ''));
 

@@ -5,10 +5,11 @@
  * which can still be sent.
  * @since v1.1
  * @touches walkEditorStrings and buildFindPattern (editor-find-replace.js),
- *   CHARACTER_ALIASES (site_lookups.js), isTextIconTag (format_tags.js)
+ *   CHARACTER_ALIASES (site_lookups.js), formatTag (character_tabs.js),
+ *   isTextIconTag and noautoRegionPattern (format_tags.js)
  * @watch exact case and whole words, nothing inside [noauto], and the same text
- *   Find and Replace walks, so the two agree on what a page says. The tag grammar
- *   here is one of the copies of format_tags.js's. An IIFE: one global scope.
+ *   Find and Replace walks, so the two agree on what a page says. An IIFE: one
+ *   global scope.
  * @see docs/editor.md
  */
 (function () {
@@ -60,14 +61,13 @@
 
     // [noauto] regions and every [tag] blanked to spaces of the same length, so an
     // index here is an index in the field.
-    const NOAUTO = /\[noauto(?:=all)?\][\s\S]*?\[\/noauto\]/gi;
     const ANY_TAG = /\[[^\]\n]*\]/g;
     const blank = (m) => ' '.repeat(m.length);
 
     function nameMatches(text) {
         const { character, pattern } = nameLookup();
         if (!pattern) return [];
-        const prose = text.replace(NOAUTO, blank).replace(ANY_TAG, blank);
+        const prose = text.replace(window.noautoRegionPattern(), blank).replace(ANY_TAG, blank);
         const out = [];
         pattern.lastIndex = 0;
         let m;
@@ -77,12 +77,9 @@
         return out;
     }
 
-    // The format tags, format_tags.js's grammar: paired tags with no value, three
-    // that need one, [noauto] and [noauto=all], and the mini icon, in any case. A
-    // bracketed word that is none of them and has no "=" is left alone: "[M1]" is how
-    // a keybind is written.
-    const PLAIN_TAGS = new Set(['b', 'i', 'u', 's', 'code', 'kbd', 'outline']);
-    const VALUE_TAGS = new Set(['color', 'multicolor', 'url']);
+    // Any bracketed word, checked against FORMAT_TAGS (character_tabs.js) in any case.
+    // One that is no tag and has no "=" is left alone: "[M1]" is how a keybind is
+    // written.
     const TAG = /\[(\/?)([a-z][a-z0-9]*)(=[^\]\n]*)?\]/gi;
 
     function tagProblems(text) {
@@ -93,9 +90,10 @@
         while ((m = TAG.exec(text)) !== null) {
             const [, slash, written, value] = m;
             const name = written.toLowerCase();
-            // A mini icon wraps nothing, so it opens nothing.
-            if (!slash && name === 'icon' && typeof window.isTextIconTag === 'function' && window.isTextIconTag(m[0])) continue;
-            const known = PLAIN_TAGS.has(name) || VALUE_TAGS.has(name) || name === 'noauto';
+            const tag = window.formatTag(name);
+            // A tag that stands alone (the mini icon, by its own grammar) opens nothing.
+            if (!slash && tag && tag.alone && window.isTextIconTag(m[0])) continue;
+            const known = !!tag && !tag.alone;
 
             if (slash) {
                 if (!known || value) { problems.push(`[/${written}] is not a format tag.`); continue; }
@@ -115,9 +113,9 @@
             }
             // A tag missing its value, or with one it does not take, prints as typed, so it
             // opens nothing.
-            const opens = name === 'noauto'
+            const opens = tag.value === 'all'
                 ? (!value || value.toLowerCase() === '=all')
-                : (VALUE_TAGS.has(name) ? !!value && value.length > 1 : !value);
+                : (tag.value === 'required' ? !!value && value.length > 1 : !value);
             if (opens) open.push({ name, shown: `[${written}]` });
         }
         open.forEach(o => problems.push(`${o.shown} is never closed.`));
