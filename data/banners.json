@@ -61,12 +61,13 @@
   },
   "salaryman": {
     "image": "medias/banners/salaryman.webp",
-    "overview": "Salaryman, based off of the character Kento Nanami, is an intricate and technical grappler, specializing in burst damage and interrupting the opponent's attacks..."
+    "overview": "Salaryman, is an intricate and technical grappler, specializing in burst damage and interrupting the opponent's attacks with timing. Performed accurately..."
   },
   "sky_assassin": {
     "overview": "Sky Bender is defined by her air focused kit, with her second m1 allowing her to slam down any opponent that was flung high into the sky by her. Blind Rage is a..."
   },
   "star_rage": {
+    "image": "medias/banners/star_rage.webp",
     "overview": "Star Rage is an M1 Merchant reliant on true and safe combos due to having no evasive bait. She has extremely moderate neutral control with Garuda Stab Variant..."
   },
   "strongest_of_history": {

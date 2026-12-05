@@ -155,6 +155,12 @@
     "h": 1080,
     "etag": "\"c497575efcf8bc7dcc57a9bc5743200a\""
   },
+  "Advance1B-Yuki.webm": {
+    "still": "medias/stills/707d8f4dc8967550.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6bb5560e328c05c995fbf6721106ed30\""
+  },
   "Advance2-Yuki.webm": {
     "still": "medias/stills/ba067692583cd3f7.webp",
     "w": 1920,
@@ -2165,18 +2171,6 @@
     "h": 518,
     "etag": "\"cccb5653daff6fae6a982603613c8548\""
   },
-  "Severance_Kick_Downslam.webm": {
-    "still": "medias/stills/2f698b5ad25397c0.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"415a94dd8a0bd76a61e8148cdb047954\""
-  },
-  "Severance_Kick_Head_Surf.webm": {
-    "still": "medias/stills/e990f511566d299f.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"3060df10deff79a92061bbd7da2e83d3\""
-  },
   "ShadowSwarm-converted.webm": {
     "still": "medias/stills/e0d755a7f0cd4b70.webp",
     "w": 544,
@@ -2483,11 +2477,53 @@
     "h": 482,
     "etag": "\"5d87428343f6ab6218739597ef5298f1\""
   },
+  "Yuki_2M1reset.webm": {
+    "still": "medias/stills/0d268e3abb4ad1d6.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"b6bcfbb342b989e992fe6c0e2209a46f\""
+  },
+  "Yuki_2RX1M1reset.webm": {
+    "still": "medias/stills/22fed87c0558a1a4.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8f3af3dcbb1b03cc40863587a6dc5ed4\""
+  },
+  "Yuki_2RX2M1reset.webm": {
+    "still": "medias/stills/7428d081b497064b.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"141df412acf079b5bd1d84f083a648e8\""
+  },
+  "Yuki_AerialMassA.webm": {
+    "still": "medias/stills/f08ec4500915bcd7.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"41d5c547803830d4e953c8b467e6e1a4\""
+  },
+  "Yuki_AerialMassB.webm": {
+    "still": "medias/stills/46ed0796eee621db.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"1399198921dedc25e83bc6414b378197\""
+  },
+  "Yuki_AerialMassC.webm": {
+    "still": "medias/stills/3470593d01a787df.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a25e30fcfb56ab260a38634eab92ea48\""
+  },
   "Yuki_Downslam.webm": {
     "still": "medias/stills/10610f47933d8a23.webp",
     "w": 720,
     "h": 720,
     "etag": "\"2013dfae1a47599890ca82de8ebc2e6f\""
+  },
+  "Yuki_GarudaLaunch.webm": {
+    "still": "medias/stills/d314e788293c63b7.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"e1f6d7daf669fa41a6f82ea0beb0d70d\""
   },
   "Yuki_M1_1.webm": {
     "still": "medias/stills/6b04c67589ab2eef.webp",
@@ -2692,12 +2728,6 @@
     "w": 1280,
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
-  },
-  "hussfakeouttoji.webm": {
-    "still": "medias/stills/c2e47571ac3b8a7a.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"78afb88e296271ac0c686e02fabb14a6\""
   },
   "isohsskdoubledownslamtoji.webm": {
     "still": "medias/stills/b6cb16c64c819580.webp",
