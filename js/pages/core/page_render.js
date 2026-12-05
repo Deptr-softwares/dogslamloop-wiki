@@ -290,10 +290,9 @@ function keybindBadgesHTML(escaped) {
 }
 
 /**
- * How each Block type is drawn: (block, contextClass, blocks, blockIndex) to its
- * HTML, every value from the Block escaped or allowlisted here. contextClass is
- * set inside a card; blocks and blockIndex are the list being drawn, for a type
- * that groups with its neighbours.
+ * How each Block type is drawn: (block, contextClass) to its HTML, every value
+ * from the Block escaped or allowlisted here. contextClass is set inside a card.
+ * A type that shares one wrapper with its neighbours names it in BLOCK_GROUPS.
  * @since v0.4
  * @watch every type in BLOCK_TYPES (block-types.js) has an entry
  *   (tests/block-types.spec.js); a type with none draws nothing, though its
@@ -582,17 +581,24 @@ window.BLOCK_RENDERERS = Object.freeze({
         return comboHTML + `</div>`;
     },
     colorswatches: (block) => colorSwatchesHTML(block.set),
-    // A run of Cards shares one grid, a run of Thanks lines one list.
-    collaborator(block, contextClass, blocks, blockIndex) {
-        const kind = collaboratorKind(block);
-        const [open, close] = kind === 'line'
-            ? ['<ul class="wiki-block-list collaborator-thanks">', '</ul>']
-            : ['<div class="grid-layout-3col collaborator-grid">', '</div>'];
-        return (collaboratorKind(blocks[blockIndex - 1]) !== kind ? open : '')
-            + (kind === 'line' ? collaboratorLineHTML(block) : collaboratorCardHTML(block))
-            + (collaboratorKind(blocks[blockIndex + 1]) !== kind ? close : '');
-    },
+    collaborator: (block) => (collaboratorKind(block) === 'line' ? collaboratorLineHTML(block) : collaboratorCardHTML(block)),
 });
+
+/**
+ * The types whose run of neighbours alike shares one wrapper: block to { run,
+ * open, close }, one run while `run` matches. Collaborator Cards share a grid,
+ * Thanks lines a list.
+ * @since v1.3
+ */
+window.BLOCK_GROUPS = Object.freeze({
+    collaborator: (block) => (collaboratorKind(block) === 'line'
+        ? { run: 'thanks', open: '<ul class="wiki-block-list collaborator-thanks">', close: '</ul>' }
+        : { run: 'cards', open: '<div class="grid-layout-3col collaborator-grid">', close: '</div>' }),
+});
+
+window.blockGroupOf = (block) => (block && Object.prototype.hasOwnProperty.call(window.BLOCK_GROUPS, block.type)
+    ? window.BLOCK_GROUPS[block.type](block) : null);
+const sameBlockRun = (a, b) => !!a && !!b && a.run === b.run;
 
 // A YouTube Block, a Video Block, or an embed (their old stored name, drawn as a
 // YouTube video when it has an id).
@@ -694,21 +700,52 @@ window.generateHTMLForBlocks = function (blocks, contextClass = '') {
     }
 };
 
+// An unknown type draws nothing; its credit still counts.
+function blockHTML(block, contextClass) {
+    const draw = Object.prototype.hasOwnProperty.call(window.BLOCK_RENDERERS, block.type) ? window.BLOCK_RENDERERS[block.type] : null;
+    return draw ? draw(block, contextClass) : '';
+}
+
+// The one place drawn Blocks become elements; their renderers escaped them.
+function putDrawnHTML(el, html) {
+    el.innerHTML = html;
+}
+
+/**
+ * One Block into an element, with no group wrapper, credits or anchor.
+ * @since v1.3
+ */
+window.drawBlockInto = function (el, block, contextClass = '') {
+    blockRenderDepth++;
+    try {
+        putDrawnHTML(el, block ? blockHTML(block, contextClass) : '');
+    } finally {
+        blockRenderDepth--;
+    }
+};
+
+/**
+ * A list of Blocks into an element, credits and all.
+ * @since v1.3
+ */
+window.drawBlockListInto = function (el, blocks, contextClass = '') {
+    putDrawnHTML(el, window.generateHTMLForBlocks(blocks, contextClass));
+};
+
 function renderBlocksHTML(blocks, contextClass = '', anchor = null) {
     let contentHTML = '';
     let sectionAuthors = new Set();
-    
+
     if (!Array.isArray(blocks) || blocks.length === 0) return '';
 
     blocks.forEach((block, blockIndex) => {
         if (!block) return;
-        const blockStart = contentHTML.length;
-        
-        // An unknown type draws nothing; its credit below still counts.
-        const draw = Object.prototype.hasOwnProperty.call(window.BLOCK_RENDERERS, block.type) ? window.BLOCK_RENDERERS[block.type] : null;
-        if (draw) contentHTML += draw(block, contextClass, blocks, blockIndex);
 
-        if (anchor) contentHTML = contentHTML.slice(0, blockStart) + anchor(contentHTML.slice(blockStart), blockIndex, block);
+        const group = window.blockGroupOf(block);
+        if (group && !sameBlockRun(window.blockGroupOf(blocks[blockIndex - 1]), group)) contentHTML += group.open;
+        const html = blockHTML(block, contextClass);
+        contentHTML += anchor ? anchor(html, blockIndex, block) : html;
+        if (group && !sameBlockRun(window.blockGroupOf(blocks[blockIndex + 1]), group)) contentHTML += group.close;
 
         if (block.author && block.author.trim() !== '') {
             // One Block can credit several authors, comma-separated.
@@ -1519,6 +1556,18 @@ window.consolidateTabContributors = function(root) {
 };
 
 /**
+ * What drawn Blocks need on the page: callout tooltips, lazy media, swatches.
+ * @since v1.3
+ */
+window.bindDrawnBlocks = function (root) {
+    root.querySelectorAll('.inline-callout-btn').forEach(btn => {
+        window.bindTooltip(btn, decodeURIComponent(btn.getAttribute('data-tooltip')));
+    });
+    if (typeof window.initLazyMedia === 'function') window.initLazyMedia(root);
+    if (typeof window.fillColorSwatches === 'function') window.fillColorSwatches(root);
+};
+
+/**
  * Draws a list of Blocks into the element with that id, under an optional title,
  * then binds callout tooltips, lazy media and colour swatches in it.
  * @since v0.01
@@ -1552,23 +1601,12 @@ function populateTextSection(containerId, sectionTitle, blocks, contextClass = '
         }
 
         const bodyDiv = document.createElement('div');
-        bodyDiv.innerHTML = window.generateHTMLForBlocks(blocks, contextClass);
+        window.drawBlockListInto(bodyDiv, blocks, contextClass);
         section.appendChild(bodyDiv);
         container.appendChild(section);
 
         window.restoreNestedViewState(container, viewState);
-
-        const callouts = section.querySelectorAll('.inline-callout-btn');
-        callouts.forEach(btn => {
-            const decodedTooltip = decodeURIComponent(btn.getAttribute('data-tooltip'));
-            window.bindTooltip(btn, decodedTooltip);
-        });
-
-        if (typeof window.initLazyMedia === 'function') {
-            window.initLazyMedia(container);
-        }
-
-        if (typeof window.fillColorSwatches === 'function') window.fillColorSwatches(container);
+        window.bindDrawnBlocks(container);
 
     } else {
         container.innerHTML = `
