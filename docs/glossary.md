@@ -22,6 +22,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Admin, a role | `admin` | `user_roles.role` | `site_utils.js` (`window.ROLE_RANK`) |
 | A submission (the Overseer's Revision Queue) | a revision | a row of `pending_revisions`; its `scope` says which part of the page it changes (`system_tab`, `gallery_item`, `multi` and others) | `submissions.html` |
 | Workspace: the editor's main panel | `workspace` | | `edit.html` |
+| The new editor, tried in the Playground ("Try the new editor"); a Block on its page is a cell | the notebook editor, `window.notebookEditor`; a cell is `.nb-cell` | the switch: `dsl_notebook_editor` in `localStorage` | `js/editor/notebook/notebook.js` |
 | Title text, Sub-heading text, Regular text | `--font-title`, `--font-label`, `--font-body`; a face is `--face-<key>`; Site Current Default is `''`, the look's own face | `fontTitle`, `fontLabel`, `fontBody` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
 | Count my visits | `countVisits` | `countVisits` in `dsl_site_settings` (a reader setting) | `js/others/analytics.js` |
 | Default look, Classic look | the Dogslamloop parts (`@layer dogslamloop`), the plain parts (`@layer site`); `html.look-classic` switches the Dogslamloop parts off | a reader setting | every sheet in `style/` |

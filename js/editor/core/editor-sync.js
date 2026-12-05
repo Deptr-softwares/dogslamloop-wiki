@@ -5,7 +5,8 @@
  * @touches currentStrategyBlocks (editor-blocks.js), window.currentEditorDescData
  *   and currentEditorFrameData, loadPageDescriptions (page_render.js),
  *   approved_revisions, revisionPlace (submission_delta.js), diff-markers.js,
- *   side-by-side.js
+ *   side-by-side.js, window.notebookEditor (js/editor/notebook/), which takes
+ *   over the buffer while it is on
  * @watch triggerManualSync and updateLivePreview branch on the page type and tab
  *   almost alike, and both decide where the buffer is written back: they stay
  *   together so they cannot drift
@@ -76,6 +77,11 @@ window.triggerManualSync = async function () {
 };
 
 async function syncEditorBuffer() {
+    // The notebook writes into the page as it goes, so its buffer is never a section.
+    if (window.notebookEditor) {
+        if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        return;
+    }
     if (window.currentEditorPageType === 'system') {
         if (window.currentEditorDescData && window.currentEditorDescData.tabs) {
             let tab = window.currentEditorDescData.tabs[window.currentSystemTabIdx];
@@ -188,6 +194,11 @@ window.systemPreviewMatchesData = function (tab) {
  * every change.
  */
 function updateLivePreview(skipHistory = false) {
+    // The notebook's open Block is the buffer: it goes into its own place in the page.
+    if (window.notebookEditor) {
+        window.notebookEditor.blockChanged();
+        return;
+    }
     // Not while VIEW DIFF has another version in the editor's place
     // (drawTabApart): this would write the Workspace into that version.
     if (window.afterDrawingApart(() => updateLivePreview(skipHistory))) return;

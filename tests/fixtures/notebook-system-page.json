@@ -1,0 +1,54 @@
+{
+  "tabs": [
+    {
+      "tabId": "guide",
+      "tabLabel": "Guide",
+      "sections": [
+        {
+          "sectionTitle": "Getting started",
+          "width": 100,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": [
+            { "type": "heading", "content": "First steps", "align": "left", "size": "h3" },
+            { "type": "paragraph", "content": ["Hold [b]block[/b] to stop a hit.", "Press [M1] to attack."], "align": "left" },
+            { "type": "image", "src": "/medias/images/Boomcat.webp", "alt": "A picture", "caption": "", "align": "left", "width": "30%" },
+            { "type": "paragraph", "content": "This text sits beside the picture.", "align": "left", "author": "Writer One" },
+            { "type": "list", "items": ["One", "Two"], "align": "left", "author": "", "boxed": false },
+            { "type": "author", "author": "Writer Two" },
+            { "type": "callout", "intent": "tip", "title": "Tip", "content": "A [i]small[/i] tip.", "align": "center" },
+            { "type": "paragraph", "content": "Folded one.", "align": "left", "folder": "Tips", "folderColor": "#22c55e" },
+            { "type": "paragraph", "content": "Folded two.", "align": "left", "folder": "Tips", "folderColor": "#22c55e" },
+            { "type": "video", "src": "https://example.invalid/storage/v1/object/public/wiki-media/clip.webm", "align": "center", "width": "50%", "controls": false, "caption": "A clip" },
+            { "type": "paragraph", "content": "The last [url=https://example.invalid/away]paragraph[/url].", "align": "left" }
+          ]
+        },
+        {
+          "sectionTitle": "Nothing yet",
+          "width": 100,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "tabId": "people",
+      "tabLabel": "People",
+      "sections": [
+        {
+          "sectionTitle": "Team",
+          "width": 100,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": [
+            { "type": "collaborator", "kind": "card", "name": "Card One", "role": "Writer", "badge": "badge-general", "avatar": "", "description": "Writes.", "links": [] },
+            { "type": "collaborator", "kind": "card", "name": "Card Two", "role": "Editor", "badge": "badge-site", "avatar": "", "description": "Edits.", "links": [] },
+            { "type": "collaborator", "kind": "line", "name": "Line One", "role": "", "badge": "badge-general", "avatar": "", "description": "Helped.", "links": [] },
+            { "type": "paragraph", "content": "Thank you all.", "align": "left" }
+          ]
+        }
+      ]
+    }
+  ]
+}

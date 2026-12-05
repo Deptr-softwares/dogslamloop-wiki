@@ -353,6 +353,8 @@
 
         if (!editorSupportsModes()) {
             window.editorActiveMode = BASE();
+            // The views, as on a character page: the first preview draws from them.
+            window.applyEditorModeView();
             return;
         }
 

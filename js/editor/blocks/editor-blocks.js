@@ -265,14 +265,22 @@ window.markEditorBlockNew = function (block) {
     return block;
 };
 
+/**
+ * The Block editor in the element with that id, over a copy of initialData.
+ * opts.mode: 'blocks' (the Workspace), 'gallery' (a bin's footer) or 'cell' (the
+ * notebook's open Block, with no history row).
+ * @since v0.4, as part of editor.js
+ * @watch a cell's edits reach the page through updateLivePreview (editor-sync.js)
+ */
 function initStrategyBlockBuilder(containerId, initialData, opts) {
     const container = document.getElementById(containerId);
     const mode = (opts && opts.mode) || 'blocks';
+    const isCell = mode === 'cell';
     window.editorBuilderMode = mode;
     currentStrategyBlocks = initialData ? JSON.parse(JSON.stringify(initialData)) : [];
 
     // Config > Open sections minimized. These are fresh copies, so nothing else shuts.
-    if (window.editorConfig && window.editorConfig.get('openMinimized')) {
+    if (!isCell && window.editorConfig && window.editorConfig.get('openMinimized')) {
         currentStrategyBlocks.forEach(block => window.setEditorBlockExpanded(block, false));
     }
 
@@ -285,7 +293,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     blockHistory = [JSON.parse(JSON.stringify(currentStrategyBlocks))];
     historyIndex = 0;
 
-    container.innerHTML = `
+    container.innerHTML = `${isCell ? '' : `
         <!-- MEDIA LIBRARY has moved to the footer beside ADD BLOCK (v0.16
              fine-tuning 7). The modifier class is what keeps undo/redo/clear
              on the right now that nothing balances them on the left - the
@@ -301,7 +309,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
                      block's folder dropdown, which the Config panel can hide. -->
                 <button class="btn-sys btn-sys-regular" id="btn-create-folder" data-tip="Create an empty folder at the end of the list">&#65291; CREATE FOLDER</button>
             </div>
-        </div>
+        </div>`}
 
         <div id="block-list" class="block-editor-container block-editor-container-blocklist"></div>
 
@@ -445,7 +453,8 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     };
     window.updateHistoryButtons();
 
-    btnUndo.addEventListener('click', () => {
+    // A cell has no history row: the notebook's Undo is the page's.
+    btnUndo?.addEventListener('click', () => {
         if (historyIndex > 0) {
             historyIndex--;
             currentStrategyBlocks = JSON.parse(JSON.stringify(blockHistory[historyIndex]));
@@ -455,7 +464,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         }
     });
 
-    btnRedo.addEventListener('click', () => {
+    btnRedo?.addEventListener('click', () => {
         if (historyIndex < blockHistory.length - 1) {
             historyIndex++;
             currentStrategyBlocks = JSON.parse(JSON.stringify(blockHistory[historyIndex]));
@@ -465,7 +474,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         }
     });
 
-    container.querySelector('#btn-clear-all').addEventListener('click', async () => {
+    container.querySelector('#btn-clear-all')?.addEventListener('click', async () => {
         const activeBlocks = window.getActiveBlocks();
         if (activeBlocks.length > 0 && await window.confirmDelete("Delete all blocks in this section?")) {
             activeBlocks.length = 0;
@@ -667,8 +676,8 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     });
 
     if (window.editorBlockObserver) window.editorBlockObserver.disconnect();
-    
-    window.editorBlockObserver = new IntersectionObserver((entries) => {
+    // A cell sits in the page, outside the Workspace this observer watches.
+    window.editorBlockObserver = isCell ? null : new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             const card = entry.target;
             if (entry.isIntersecting) {
@@ -1441,8 +1450,10 @@ function renderBlockList() {
     }
 
     // Block folders are contiguous runs, so the shell opens at run.start and closes
-    // at run.end while each card keeps its real index.
-    const folderRuns = typeof window.collectBlockFolders === 'function'
+    // at run.end while each card keeps its real index. A notebook cell's one Block
+    // draws without its folder: the notebook draws the folders.
+    const cellTop = window.editorBuilderMode === 'cell' && window.activeAccordionPath.length === 0;
+    const folderRuns = typeof window.collectBlockFolders === 'function' && !cellTop
         ? window.collectBlockFolders(activeBlocks)
         : [];
     const opensAt = new Map();

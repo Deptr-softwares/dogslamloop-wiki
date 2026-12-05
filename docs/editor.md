@@ -15,7 +15,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tabs/editor-gallery.js`: a gallery page's bin and a character's Gallery tab.
 - `js/editor/tabs/editor-tool.js`: the tool page editor.
 - `js/editor/tools/editor-previews.js`: the preview of the Overview, Matchups and keyed sections.
-- `js/editor/tools/editor-playground.js`: the Editor Playground.
+- `js/editor/tools/editor-playground.js`: the Editor Playground, and its switch to the notebook editor (`docs/notebook-editor.md`).
 - `js/pages/tools/editor_playground.js`: the Playground's own page in the Tools menu, which opens it.
 - `js/editor/tools/editor-notices.js`: the first-visit notices.
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
@@ -30,7 +30,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
-- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`.
+- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_notebook_editor` (its switch to the notebook editor).
 - The Writing Guide's `page_data` row: the tour's steps and the Manual of Style's Basics.
 
 ## Watch for
@@ -43,10 +43,13 @@ edit.html: where editors write a page and send it for review. The header and its
 - The tour's and the MoS's words come from the Writing Guide, never from code: a heading added there is a step in the tour.
 - The tour listens for keys on the whole page and leaves them alone while a box is open, so a box's Escape closes that box and not the tour behind it.
 - What the Playground cannot do is switched off where it happens (Submit, uploads, the Conflict Check, page drafts), not hidden from one place.
+- With the notebook editor on, `updateLivePreview` and the Block buffer's sync hand over to it (`window.notebookEditor`, `docs/notebook-editor.md`).
 
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-05, v1.3, #332.** A system, tool, gallery or tier list page's first preview draws the page's own data. `initEditorModes` pointed the editor at the page's data only for a character, so the first preview fetched the cloud copy: a restored draft or an intercepted ticket on a system page looked unedited until the first Sync, and the Playground drew a blank page. Since v0.12; found while building the notebook editor. Claude's call.
 
 - **2026-12-04, v1.3, #329.** VIEW DIFF and the review queue mark changes inside Blocks through one diff, `window.diffBlocks` in `diff-markers.js`, which both pages already loaded. `BLOCK_DIFFS` says per type what it compares; null is a type with no text of its own (image, video, YouTube, divider, author, colour swatches, collaborator), whose caption and credit are diffed as every type's are. The two copies, in `editor-sync.js` and `admin-preview.js`, were the same but for comments. A Collaborator Block is not marked: its name is also its picture's alt text, and a marker in an attribute would become a tag inside it (noticed, not changed). Text saved as several lines is diffed as one text and split again, so the renderer draws the line breaks: joined with a "<br>", which the renderer escapes, they printed as text from 2026-09-28. Claude's calls.
 - **2026-12-03, v1.3, #326.** In Config, Escape closes a word's colour picker and leaves Config open: the picker stops the key, and a second Escape is Config's own. Claude's call.

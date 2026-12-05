@@ -29,7 +29,7 @@ const BUDGET = {
     'the create_tier_list tool page': { js: 201, css: 50 },
     'the editor_playground tool page': { js: 189, css: 48 },
     'the free_submit_tier_list tool page': { js: 194, css: 50 },
-    '404.html': { js: 203, css: 47 },
+    '404.html': { js: 204, css: 47 },
     'overseer.html': { js: 273, css: 85 },
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
@@ -40,7 +40,7 @@ const BUDGET = {
     'history.html': { js: 220, css: 51 },
     'index.html': { js: 193, css: 53 },
     'owner.html': { js: 204, css: 69 },
-    'post-editor.html': { js: 229, css: 80 },
+    'post-editor.html': { js: 230, css: 80 },
     'privacy-policy.html': { js: 133, css: 35 },
     'recent-changes.html': { js: 136, css: 31 },
     'search.html': { js: 135, css: 31 },
@@ -49,7 +49,7 @@ const BUDGET = {
     'systems/tierlist/index.html': { js: 196, css: 50 },
     'systems/updatelog/index.html': { js: 186, css: 45 },
     'terms.html': { js: 133, css: 35 },
-    'tier-editor.html': { js: 256, css: 79 },
+    'tier-editor.html': { js: 257, css: 79 },
 };
 
 function generatedKinds() {

@@ -1,0 +1,25 @@
+{
+  "profile": {
+    "stats": [{ "label": "Archetype", "value": "Rushdown" }],
+    "image": "/medias/portraits/black_death.webp",
+    "quote": "",
+    "trivia": []
+  },
+  "playstyle": { "likes": ["Pressure"], "dislikes": ["Waiting"] },
+  "overview": [
+    { "type": "paragraph", "content": "The first overview paragraph.", "align": "left" },
+    { "type": "heading", "content": "A heading", "align": "left", "size": "h3" },
+    { "type": "paragraph", "content": "The second overview paragraph.", "align": "left", "author": "Writer Three" }
+  ],
+  "strategy": [
+    { "type": "paragraph", "content": "A strategy paragraph.", "align": "left" }
+  ],
+  "extras": [
+    { "title": "Extra notes", "content": [{ "type": "list", "items": ["Note one"], "align": "left", "author": "", "boxed": false }] }
+  ],
+  "matchups": [
+    { "opponent": "Somebody", "tier": "Even", "content": [{ "type": "paragraph", "content": "A matchup note.", "align": "left" }] }
+  ],
+  "counterplay": [],
+  "moveStrategies": {}
+}
