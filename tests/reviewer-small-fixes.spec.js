@@ -62,10 +62,10 @@ test('the editor offers every frame type the site documents', async ({ page }) =
 
   const result = await page.evaluate(async () => {
     document.body.insertAdjacentHTML('beforeend', '<div id="daw-diag-target"></div>');
+    // The timeline in a Micro Variant, the only place the form offers one.
     const moveData = {
       id: 'm', name: 'M', media: { src: '', alt: '' }, stats: [],
-      bars: [{ type: 'single', headerInfo: 'Track 1', phases: [{ duration: 5, styleClass: 'bg-tick-start', label: '' }] }],
-      variants: {},
+      variants: { v: { label: 'V', totalScale: 100, bars: [{ type: 'single', headerInfo: 'Track 1', phases: [{ duration: 5, styleClass: 'bg-tick-start', label: '' }] }] } },
     };
     window.initDawEditor('daw-diag-target', moveData);
     await new Promise(r => setTimeout(r, 100));
