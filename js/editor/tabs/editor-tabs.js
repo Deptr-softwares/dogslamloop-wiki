@@ -477,9 +477,7 @@ window.newMoveData = function(meta) {
         damageType: "Melee",
         media: { src: "", alt: "" },
         stats: [],
-        variants: {},
-        totalScale: 100,
-        bars: [{ type: "single", headerInfo: "Track 1", phases: [] }]
+        variants: {}
     };
 };
 

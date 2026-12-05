@@ -16,6 +16,7 @@ The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, m
 ## Watch for
 
 - Edits here change the move in place and never pass through the Block preview, so this file saves the draft itself on a short timer.
+- A Frame Track lives in a Micro Variant. A timeline stored on the move itself (`bars` beside `variants`) is never offered, since the Skill Card does not draw one.
 - A phase stores only one of its three measures: a count nothing shows is one a reviewer might trust.
 - Optional data is stored only while it holds something (accolades, a Micro Variant's media, "no frame data"), so a move ticked and unticked again is the data it was, and a submission shows no change.
 - `initDawEditor` is one closure on purpose: its family of `window.*Daw*` functions share its local variables.
@@ -24,6 +25,8 @@ The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, m
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-05, v1.3, #333.** A new move starts with no timeline of its own, and a timeline stored on a move itself is no longer offered: the form says to add a Micro Variant, where the Skill Card draws its Frame Track. A new move used to come with one, the form showed it, and the phases an editor added there never reached the page, since the first version. 335 live moves carry that empty timeline and 5 have phases in it that readers never saw (2026-12-05); they are kept, not deleted. Claude's call.
 
 - **2026-11-22, silent release, #302.** Frame-data edits are auto-saved like Block edits, on the same short timer. UNDO for them waits for the notebook editor (owner, 2026-11-22: "Undo later").
 - **2026-11-18, v1.2, #280.** A move's accolades are chips under its stats, every one in `ACCOLADES`' order, pressed in the accolade's own colour when the move has it. Ticking one of a group that cannot all be true of one move unticks the rest.

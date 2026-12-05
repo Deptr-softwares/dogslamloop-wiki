@@ -238,7 +238,9 @@ function initDawEditor(containerId, moveData, options = {}) {
                     <p class="daw-branch-hint">Frame data is turned off for this move. Nothing is deleted: untick "No frame data" to bring the Frame Track back.</p>
                 </div>
             `;
-        } else if (currentObj && currentObj.bars) {
+        } else if (currentObj && currentObj.bars && activePath.length > 0) {
+            // A Frame Track lives in a Micro Variant: the Skill Card draws none from the
+            // move itself, so a timeline stored there is never offered.
             let totalScale = currentObj.totalScale || 100;
             let tracksHtml = '';
 
@@ -490,6 +492,12 @@ function initDawEditor(containerId, moveData, options = {}) {
                         <button onclick="window.initDawBranch()" class="btn-sys btn-sys-regular daw-narrow-btn">Create Sub-Micro Variants</button>
                         <button onclick="window.deleteDawVariant()" class="btn-sys btn-sys-red">Delete Micro Variant</button>
                     </div>
+                </div>
+            `;
+        } else {
+            dawHtml = `
+                <div class="daw-container daw-branch-empty-notice">
+                    <p class="daw-branch-hint">Add a Micro Variant to start this move's Frame Track.</p>
                 </div>
             `;
         }
