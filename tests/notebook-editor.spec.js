@@ -128,6 +128,7 @@ test('the notebook draws each list as the reader does, apart from the cells', as
         { id: 'system-people-sec-0', same: true, cells: 4 },
     ]);
     // Collaborator Cards share one grid, the Thanks line its list, each in a cell.
+    expect(await page.locator('#system-people-sec-0 .collaborator-grid').count()).toBe(1);
     expect(await page.locator('#system-people-sec-0 .collaborator-grid > .nb-cell').count()).toBe(2);
     expect(await page.locator('#system-people-sec-0 .collaborator-thanks > .nb-cell').count()).toBe(1);
     // One list of credits for the tab, as the reader draws it.
@@ -171,6 +172,8 @@ test('closing a Block draws it at once with no Sync, and every other Block stays
     });
     await cell(page, GUIDE, 1).click();
     await expect(openCell(page).locator('textarea').first()).toHaveValue('Hold [b]block[/b] to stop a hit.\nPress [M1] to attack.');
+    // The page's Undo is the bar's: the cell has no history row of its own.
+    await expect(openCell(page).locator('#btn-clear-all, #btn-undo')).toHaveCount(0);
     await openCell(page).locator('textarea').first().fill('An edit with [b]bold[/b].');
     await openCell(page).locator('[data-nb-tool="done"]').click();
 
@@ -191,6 +194,40 @@ test('closing a Block draws it at once with no Sync, and every other Block stays
     });
     expect(kept).toEqual({ cells: 14, allKept: true, video: true });
     expect(errors).toEqual([]);
+});
+
+test('a changed credit reaches the tab\'s list of credits when the Block closes', async ({ page }) => {
+    await openNotebook(page);
+    await clickBlock(page, GUIDE, 3);
+    await openCell(page).locator('input[data-field="author"]').fill('Writer Nine');
+    await openCell(page).locator('[data-nb-tool="done"]').click();
+    await expect(page.locator('#tab-guide > .tab-contributors-footer .author-badge')).toHaveText(['Writer Nine', 'Writer Two']);
+});
+
+test('a link in a closed Block opens the Block, not the link', async ({ page }) => {
+    await openNotebook(page);
+    const before = page.url();
+    await cell(page, GUIDE, 10).locator('a').click();
+    await expect(cell(page, GUIDE, 10)).toHaveClass(/nb-open/);
+    expect(page.url()).toBe(before);
+});
+
+test('leaving within the typing wait keeps what was typed', async ({ page }) => {
+    await openNotebook(page);
+    await cell(page, GUIDE, 1).click();
+    await openCell(page).locator('textarea').first().fill('Typed just before leaving.');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    await expect(cell(page, GUIDE, 1)).toHaveText('Typed just before leaving.');
+});
+
+test('a notebook that cannot start says so and switches itself off', async ({ page }) => {
+    await page.route(/js\/editor\/notebook\/notebook\.js/, route => route.fulfill({ status: 404, body: '' }));
+    await seed(page, { desc: SYSTEM, type: 'system' });
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-alert-msg')).toHaveText('The new editor could not start, so it is switched off. Reload the page for the current editor.');
+    expect(await page.evaluate(() => localStorage.getItem('dsl_notebook_editor'))).toBeNull();
+    expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
 });
 
 test('Escape and a click elsewhere close the open Block, and a click on another opens that one', async ({ page }) => {
@@ -367,6 +404,32 @@ test('a folder is a row with its name, colour and count, and shut it hides its B
     await expect(cell(page, GUIDE, 8)).toBeVisible();
     await row.locator('.nb-folder-toggle').click();
     await expect(cell(page, GUIDE, 7)).toBeHidden();
+});
+
+test('inside a folder a Block opens with its fields, and one moved or added there joins it', async ({ page }) => {
+    await openNotebook(page);
+    await page.locator('#system-guide-sec-0 .nb-folder-toggle').click();
+    await cell(page, GUIDE, 7).click();
+    await expect(openCell(page).locator('textarea').first()).toHaveValue('Folded one.');
+    await openCell(page).locator('[data-nb-add]').click();
+    await openCell(page).locator('[data-nb-add-type="paragraph"]').click();
+    await openCell(page).locator('[data-nb-tool="done"]').click();
+    let blocks = await guideBlocks(page);
+    expect(blocks.slice(7, 10).map(b => b.folder)).toEqual(['Tips', 'Tips', 'Tips']);
+    await expect(page.locator('#system-guide-sec-0 .nb-folder')).toHaveCount(1);
+    await expect(page.locator('#system-guide-sec-0 .nb-folder-count')).toHaveText('3 blocks');
+
+    // Shut, then the last paragraph moved up into it: it joins, and stays in sight.
+    await page.locator('#system-guide-sec-0 .nb-folder-toggle').click();
+    await expect(cell(page, GUIDE, 7)).toBeHidden();
+    await clickBlock(page, GUIDE, 11);
+    await openCell(page).locator('[data-nb-tool="up"]').click();
+    await openCell(page).locator('[data-nb-tool="up"]').click();
+    blocks = await guideBlocks(page);
+    expect(blocks[9].content).toBe('The last [url=https://example.invalid/away]paragraph[/url].');
+    expect(blocks[9].folder).toBe('Tips');
+    await expect(openCell(page)).toBeVisible();
+    await expect(openCell(page)).toHaveAttribute('data-nb-index', '9');
 });
 
 test('an empty list takes a first Block, which opens to be written in', async ({ page }) => {

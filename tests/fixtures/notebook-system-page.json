@@ -20,7 +20,7 @@
             { "type": "paragraph", "content": "Folded one.", "align": "left", "folder": "Tips", "folderColor": "#22c55e" },
             { "type": "paragraph", "content": "Folded two.", "align": "left", "folder": "Tips", "folderColor": "#22c55e" },
             { "type": "video", "src": "https://example.invalid/storage/v1/object/public/wiki-media/clip.webm", "align": "center", "width": "50%", "controls": false, "caption": "A clip" },
-            { "type": "paragraph", "content": "The last paragraph.", "align": "left" }
+            { "type": "paragraph", "content": "The last [url=https://example.invalid/away]paragraph[/url].", "align": "left" }
           ]
         },
         {
