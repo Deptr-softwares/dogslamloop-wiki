@@ -146,12 +146,58 @@ test('typed tags draw in a callout\'s tooltip and a phase\'s, and automatic colo
 
   await page.mouse.move(5, 5);
   await expect(page.locator('#wiki-frame-tooltip')).toBeHidden();
+  // A tap and keyboard focus show the same drawn tooltip.
+  await page.locator('#tip-host .inline-callout-btn').dispatchEvent('touchend');
+  await expect(page.locator('#wiki-frame-tooltip')).toBeVisible();
+  expect((await read()).bold, 'on a tap').toEqual(['Watch']);
+  await page.evaluate(() => window.hideTooltip());
+  await page.keyboard.press('Shift');
+  await page.locator('#tip-host .inline-callout-btn').focus();
+  await expect(page.locator('#wiki-frame-tooltip')).toBeVisible();
+  expect((await read()).bold, 'on keyboard focus').toEqual(['Watch']);
+  await page.evaluate(() => { document.activeElement.blur(); window.hideTooltip(); });
+
   await page.locator('#tip-phase').hover();
   await expect(page.locator('#wiki-frame-tooltip')).toBeVisible();
   const phase = await read();
   expect(phase.italic, 'the label\'s [i]').toEqual(['Startup']);
   expect(phase.text, 'no tag is left as typed').not.toContain('[');
   expect(phase.automatic).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+// The tooltip's tags go through the page's gates: markup stays text, a script address
+// and a bad colour are refused.
+test('a hostile callout stays text in its tooltip', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'tip-host';
+    host.style.cssText = 'position: fixed; top: 300px; left: 300px; z-index: 50;';
+    document.querySelector('main').appendChild(host);
+    populateTextSection('tip-host', '', [{
+      type: 'callout', intent: 'danger', title: '<img src=x onerror="window.__pwn=1">[b]T[/b]',
+      content: '[url=javascript:window.__pwn=1]link[/url] [color=red;background:url(x)]paint[/color] [url=" onmouseover="window.__pwn=1]q[/url]',
+    }]);
+  });
+  await page.locator('#tip-host .inline-callout-btn').hover();
+  const tip = page.locator('#wiki-frame-tooltip');
+  await expect(tip).toBeVisible();
+  const out = await tip.evaluate(t => ({
+    imgs: t.querySelectorAll('img').length,
+    links: [...t.querySelectorAll('a')].map(a => a.getAttribute('href')),
+    styled: t.querySelectorAll('.sc-color').length,
+    handlers: [...t.querySelectorAll('*')].flatMap(el => el.getAttributeNames().filter(n => n.startsWith('on'))),
+    text: t.textContent,
+  }));
+  expect(out.imgs).toBe(0);
+  expect(out.text, 'the markup shows as typed').toContain('<img src=x');
+  expect(out.links.filter(h => /^javascript:/i.test(h || '')), 'no script address').toEqual([]);
+  expect(out.styled, 'a colour that is not one is dropped').toBe(0);
+  expect(out.handlers).toEqual([]);
+  expect(await page.evaluate(() => !!window.__pwn)).toBe(false);
   expect(errors).toEqual([]);
 });
 

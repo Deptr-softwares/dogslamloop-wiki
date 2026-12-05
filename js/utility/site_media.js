@@ -306,20 +306,20 @@ function hideTooltipSoon() {
  * @watch titleHtml is HTML: escape what goes into it. Every page that calls this
  *   loads format_tags.js, as every page that draws Blocks does
  */
-window.bindTooltip = function(element, html) {
-    const titleHtml = window.formatTagsHTML(html);
+window.bindTooltip = function(element, titleHtml) {
+    const shown = window.formatTagsHTML(titleHtml);
     if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = 0;
-    element.addEventListener('mouseenter', () => window.showTooltipFor(element, titleHtml));
+    element.addEventListener('mouseenter', () => window.showTooltipFor(element, shown));
     element.addEventListener('mouseleave', hideTooltipSoon);
     element.addEventListener('focus', () => {
-        if (element.matches(':focus-visible')) window.showTooltipFor(element, titleHtml);
+        if (element.matches(':focus-visible')) window.showTooltipFor(element, shown);
     });
     element.addEventListener('blur', () => { if (tooltipOwner === element) window.hideTooltip(); });
     element.addEventListener('touchend', (e) => {
         // The browser's mouse events after a touch would toggle it straight back.
         e.preventDefault();
         if (tooltipOwner === element && !frameTooltip.hidden) window.hideTooltip();
-        else window.showTooltipFor(element, titleHtml);
+        else window.showTooltipFor(element, shown);
     });
 };
 
