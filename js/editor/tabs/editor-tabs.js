@@ -464,6 +464,26 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
 }
 
 /**
+ * A blank move with the name and id promptForMoveId asked for.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/notebook.js) adds moves with this too
+ */
+window.newMoveData = function(meta) {
+    return {
+        id: meta.id,
+        name: meta.name,
+        input: "M1",
+        type: "Attack",
+        damageType: "Melee",
+        media: { src: "", alt: "" },
+        stats: [],
+        variants: {},
+        totalScale: 100,
+        bars: [{ type: "single", headerInfo: "Track 1", phases: [] }]
+    };
+};
+
+/**
  * Adds a move to the tab: asks for its id, adds a blank move and opens it.
  */
 window.addMove = async function() {
@@ -477,18 +497,7 @@ window.addMove = async function() {
     if (!window.currentEditorFrameData[tabId]) window.currentEditorFrameData[tabId] = [];
     if (!window.currentEditorDescData.moveStrategies) window.currentEditorDescData.moveStrategies = {};
 
-    window.currentEditorFrameData[tabId].push({
-        id: newMoveMeta.id,
-        name: newMoveMeta.name,
-        input: "M1",
-        type: "Attack",
-        damageType: "Melee",
-        media: { src: "", alt: "" },
-        stats: [],
-        variants: {},
-        totalScale: 100,
-        bars: [{ type: "single", headerInfo: "Track 1", phases: [] }]
-    });
+    window.currentEditorFrameData[tabId].push(window.newMoveData(newMoveMeta));
 
     window.currentEditorDescData.moveStrategies[newMoveMeta.id] = [];
 
