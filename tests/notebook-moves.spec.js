@@ -148,6 +148,7 @@ test('the Frame Track opens its own fields on the phase clicked, and the steps m
     await expect(fields.locator('.frame-step-count')).toHaveText('Phase 2 of 3');
     await expect(fields.locator('#insp-label')).toHaveValue('Hit');
     await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('data-nb-phase', '1');
+    expect(await fields.locator('.nb-phase-picked').evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
 
     await fields.locator('[data-frame-step="1"]').click();
     await expect(fields.locator('.frame-step-count')).toHaveText('Phase 3 of 3');
@@ -176,6 +177,12 @@ test('the Frame Track opens its own fields on the phase clicked, and the steps m
     await fields.locator('.skill-tab-bar > [data-nb-path]', { hasText: 'Held' }).click();
     await expect(fields.locator('#daw-variant-label')).toHaveValue('Held');
     await expect(fields.locator('.skill-right-col [data-nb-leaf]:not(.hidden) .frame-bar-container[data-nb-bar="0"] > *')).toHaveCount(2);
+    // A change on Held draws the card again, still on Held.
+    await fields.locator('.skill-right-col [data-nb-leaf]:not(.hidden) [data-nb-phase="0"]').click();
+    await fields.locator('#insp-duration').fill('24');
+    await fields.locator('#insp-duration').press('Tab');
+    await expect(fields.locator('.skill-tab-bar > .active')).toHaveText('Held');
+    await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('style', /width: 40%/);
 
     // The folded part is a tap away.
     await fields.locator('[data-frame-part="details"]').click();
@@ -244,7 +251,8 @@ test('each action gives the same frame data as today\'s editor', async ({ browse
     await form.locator('button[onclick="window.addDawPhase(0)"]').click();
     await old.locator('#move-nav-sweep').click();
     await old.locator('.daw-tab-move-btn[data-reorder-list="frame.m1s"][data-reorder-dir="-1"]').click();
-    await old.locator('[data-move-remove="kick"]').click();
+    // Sweep has an entry for its Blocks, which goes with it.
+    await old.locator('[data-move-remove="sweep"]').click();
     await confirmDelete(old);
     await old.locator('.sub-tabs-action', { hasText: '+ ADD MOVE' }).click();
     await old.locator('#new-move-name').fill('Dash');
@@ -267,10 +275,11 @@ test('each action gives the same frame data as today\'s editor', async ({ browse
     await move(page, 'm1s', 1).locator('.skill-title').click();
     await openMove(page).locator('[data-nb-tool="up"]').click();
     await done(page);
-    await move(page, 'm1s', 2).locator('.skill-title').click();
+    await move(page, 'm1s', 0).locator('.skill-title').click();
     await openMove(page).locator('[data-nb-tool="delete"]').click();
     await confirmDelete(page);
     await expect(page.locator('.nb-move[data-nb-tab="m1s"]')).toHaveCount(2);
+    // Kick is last; today's editor adds the new move at the end.
     await move(page, 'm1s', 1).locator('.skill-title').click();
     await openMove(page).locator('[data-nb-add-move]').click();
     await page.locator('#new-move-name').fill('Dash');
@@ -278,7 +287,8 @@ test('each action gives the same frame data as today\'s editor', async ({ browse
     await expect(openMove(page)).toHaveAttribute('data-nb-index', '2');
     await done(page);
 
-    expect(JSON.parse(expected).m1s.map(m => m.id), 'the old editor did all six').toEqual(['sweep', 'jab', 'dash']);
+    expect(JSON.parse(expected).m1s.map(m => m.id), 'the old editor did all six').toEqual(['jab', 'kick', 'dash']);
+    expect(Object.keys(JSON.parse(expectedBlocks)), 'and took Sweep\'s Blocks with it').not.toContain('sweep');
     expect(await frameData(page)).toBe(expected);
     expect(await page.evaluate(() => JSON.stringify(window.currentEditorDescData.moveStrategies))).toBe(expectedBlocks);
     await page.close();
