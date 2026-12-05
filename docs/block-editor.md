@@ -33,6 +33,7 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - A new Block type starts in `block-types.js`. Each part that handles a type is a lookup keyed by it in that part's own file (drawing: `BLOCK_RENDERERS`, `page_render.js`; marking a change: `BLOCK_DIFFS`, `diff-markers.js`), and `tests/block-types.spec.js` names each one that lacks the new type. A type's key is stored in every page that uses it: never rename one.
 - What counts as text is `window.NOT_TEXT_FIELDS` in `character_tabs.js`: Find and Replace, the writing checks and the search index all read it, so a field added there leaves all three. `tests/block-types.spec.js` checks search and Find and Replace read the same text in every Block type.
 - owner.html and tier-editor.html load `editor-blocks.js` without `editor-core.js`, so `customConfirm` and `editorAlert` are missing there and the code checks for them.
+- The notebook editor opens a Block with `initStrategyBlockBuilder` in `'cell'` mode, over that one Block: no history row, and at the Block's own level no folder shell, drag handle, card buttons or Add Block, since the notebook draws its tools (`docs/notebook-editor.md`). Inside a container's Blocks the card is as in the Workspace.
 
 ## Decisions
 

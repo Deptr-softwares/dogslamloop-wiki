@@ -682,6 +682,8 @@ window.loadOverviewSectionIntoEditor = function(sectionId) {
     renderFullOverviewPreview();
 
     setTimeout(() => {
+        // The notebook editor, started meanwhile, shows the page from its top.
+        if (window.notebookEditor) return;
         let targetId = 'overview-text-subnode';
         if (sectionId === 'strategy') targetId = 'overview-strategy-subnode';
         if (sectionId.startsWith('extra-')) targetId = `overview-extra-${sectionId.split('-')[1]}`;

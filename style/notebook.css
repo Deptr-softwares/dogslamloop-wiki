@@ -1,0 +1,123 @@
+/* The notebook editor (js/editor/notebook/notebook.js): its bar, the page full
+   width, each Block a cell, the open cell and its tools, folder rows and the Add
+   Block menu. Loaded with the notebook only, when the Playground's switch is on.
+   Since v1.3.
+   Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
+   editor's card inside an open cell (editor.css).
+   Watch: a closed cell draws no box of its own (no padding, border, margin or
+   position, and no new block formatting context), so a floated picture and the
+   margins between Blocks fall as on the reader's page. An open cell clears floats,
+   so its fields never sit under a picture.
+   See: docs/notebook-editor.md */
+
+@layer site {
+
+/* The page takes the screen at every width: no Workspace and no splitter. */
+body.notebook-on .editor-layout-split > .editor-workspace,
+body.notebook-on .editor-layout-split > .editor-splitter,
+body.notebook-on .live-preview-pane > .preview-badge,
+body.notebook-on .live-preview-pane > .mobile-back-to-editor { display: none !important; }
+body.notebook-on .editor-layout-split > .live-preview-pane {
+    display: block !important;
+    position: relative;
+    flex: 1 1 auto;
+    width: 100% !important;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.nb-bar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
+    background: var(--theme-bg-secondary, var(--grey-11));
+    border-bottom: 1px solid var(--grey-33);
+}
+.nb-bar-title { display: flex; align-items: baseline; gap: 0.5rem; margin-right: auto; min-width: 0; }
+.nb-bar-title strong { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
+.nb-bar-page { color: var(--grey-88); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The site's dropdown fills its row; here it sits among buttons. */
+.nb-bar .manga-select-wrapper { flex: 0 1 14rem; width: auto; margin-bottom: 0; }
+.nb-bar-btn { min-height: 32px; }
+.nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
+.nb-view-only[hidden] { display: none; }
+
+.nb-cell { cursor: pointer; }
+.nb-cell:not(.nb-open):hover > *,
+.nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
+.nb-cell:focus-visible { outline: none; }
+/* A Block the page draws nothing for (an author credit, an empty combo). */
+.nb-cell:empty::before {
+    content: attr(data-nb-label);
+    display: block;
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px dashed var(--grey-44);
+    color: var(--grey-88);
+    font-size: 0.8rem;
+}
+.nb-cell:empty:hover::before, .nb-cell:empty:focus-visible::before { border-color: var(--accent-blue); }
+.nb-cell.nb-folded { display: none; }
+.nb-cell.nb-open {
+    display: flow-root;
+    clear: both;
+    cursor: auto;
+    margin: 1rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+}
+
+.nb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; }
+.nb-tool { min-width: 32px; min-height: 32px; padding: 0 0.4rem; }
+.nb-tool[data-nb-tool="drag"] { cursor: grab; touch-action: none; }
+.nb-tools .manga-select-wrapper { flex: 0 1 12rem; width: auto; margin-bottom: 0; }
+.nb-done { margin-left: auto; min-height: 32px; }
+
+/* The Workspace's list and footer, fitted inside a cell: nothing reaches past the
+   Workspace's padding, the footer does not stick, and no room is kept under the
+   last card. */
+.nb-cell-editor .block-editor-container.block-editor-container-blocklist { margin: 0 0 0.5rem; }
+.nb-cell-editor .add-block-toolbar {
+    position: static; margin: 0; padding: 0.5rem 0 0;
+    background: none; border-top: none; box-shadow: none;
+}
+
+/* The open Block's own card at its top level: the tools above stand for its own,
+   and + Add Block here adds the next one. Inside a container's Blocks, where the
+   back banner shows, the card is as in the Workspace. */
+.nb-cell-editor #block-list:not(:has(> .accordion-back-banner)) > .block-card > .block-header
+    :is(.drag-handle, .block-folder-picker, .block-card-summary, .block-actions) { display: none; }
+.nb-cell-editor:not(:has(.accordion-back-banner)) .add-block-menu-wrapper { display: none; }
+
+.nb-add-row { margin-top: 0.5rem; }
+.nb-add-btn { min-height: 32px; }
+.nb-add-menu {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem;
+    margin-top: 0.4rem; padding: 0.6rem;
+    background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
+}
+.nb-add-menu[hidden] { display: none; }
+.nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
+.nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
+.nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }
+
+.nb-folder { margin: 0.5rem 0; }
+.nb-folder-toggle {
+    display: flex; align-items: center; gap: 0.5rem;
+    width: 100%; min-height: 32px; padding: 0.3rem 0.6rem;
+    background: var(--tint-3);
+    border: 1px dashed var(--grey-33); border-left: 4px solid var(--folder-color, var(--grey-55));
+    color: var(--theme-text-white, var(--white)); font: inherit; text-align: left; cursor: pointer;
+}
+.nb-folder-toggle:hover, .nb-folder-toggle:focus-visible { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder-name { font-weight: bold; }
+.nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
+
+@media (max-width: 900px) {
+    .nb-bar { padding: 0.35rem 0.5rem; gap: 0.3rem; }
+    .nb-bar-page { display: none; }
+    .nb-cell.nb-open { margin: 0.75rem 0; padding: 0.4rem; }
+}
+
+}
