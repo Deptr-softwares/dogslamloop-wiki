@@ -46,6 +46,13 @@ async function clickBlock(page, section, index) {
     await ((await drawn.count()) ? drawn : c).click();
 }
 const openCell = (page) => page.locator('.nb-cell.nb-open');
+// The fixture's clip has no file: once on screen it becomes the missing-media
+// notice, which is shorter, and the page moves under the pointer. Settled first by
+// a test that clicks below it.
+async function settleClip(page) {
+    await cell(page, GUIDE, 9).scrollIntoViewIfNeeded();
+    await expect(cell(page, GUIDE, 9).locator('.media-missing-notice')).toBeVisible();
+}
 const pageData = (page) => page.evaluate(() => JSON.stringify(window.currentEditorDescData));
 const guideBlocks = (page) => page.evaluate(() => window.currentEditorDescData.tabs[0].sections[0].blocks);
 
@@ -159,10 +166,8 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
 
 test('closing a Block draws it at once with no Sync, and every other Block stays the same element', async ({ page }) => {
     const errors = await openNotebook(page);
-    // The fixture's clip has no file: once on screen it becomes the missing-media
-    // notice, which is the page's own doing, so that happens before the marks.
-    await cell(page, GUIDE, 9).scrollIntoViewIfNeeded();
-    await expect(cell(page, GUIDE, 9).locator('.media-missing-notice')).toBeVisible();
+    // The notice is the page's own doing, so it comes before the marks.
+    await settleClip(page);
     await page.evaluate(() => {
         document.querySelectorAll('.nb-cell').forEach(c => {
             if (c.dataset.nbIndex === '1' && c.dataset.nbSection === 'sys-0-0') return;
@@ -310,6 +315,7 @@ test('each action gives the same page data as today\'s editor', async ({ browser
 
     const page = await browser.newPage();
     await openNotebook(page);
+    await settleClip(page);
     const done = () => openCell(page).locator('[data-nb-tool="done"]').click();
     await cell(page, GUIDE, 1).click();
     await openCell(page).locator('textarea').first().fill('Edited in both.');
