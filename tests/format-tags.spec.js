@@ -59,6 +59,50 @@ test('the toolbar offers every tag, and only tags', () => {
   expect([...offered].sort()).toEqual(tags);
 });
 
+// A paragraph and a table cell turn [M1] in capitals into a keybind badge before the
+// tags draw. A tag's name is a tag in any case, so [B]...[/B] is bold there too, and
+// a key with a tag's name is written [kbd]B[/kbd].
+test('a tag in capitals is a tag in paragraphs and tables, and a keybind stays a keybind', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  const result = await page.evaluate(() => {
+    // [COLOR] opens nothing without a value, in any case, so it stays a key.
+    const TEXT = '[B]bold[/B] [I]lean[/I] [S]gone[/S] [U]under[/U] [CODE]x[/CODE] [M1] [2+R] [COLOR] [I]';
+    const host = document.createElement('div');
+    document.querySelector('main').appendChild(host);
+    host.innerHTML = window.generateHTMLForBlocks([
+      { type: 'paragraph', content: TEXT },
+      { type: 'table', headers: ['Notes'], rows: [[TEXT]] },
+    ]);
+    window.applyInternalStyling();
+    const read = (el) => ({
+      bold: [...el.querySelectorAll('strong.sc-b')].map(n => n.textContent),
+      italic: [...el.querySelectorAll('em.sc-i')].map(n => n.textContent),
+      struck: [...el.querySelectorAll('.sc-s')].map(n => n.textContent),
+      underlined: [...el.querySelectorAll('.sc-u')].map(n => n.textContent),
+      code: [...el.querySelectorAll('code.sc-code')].map(n => n.textContent),
+      keys: [...el.querySelectorAll('kbd.keybind-badge')].map(n => n.textContent),
+      text: el.textContent,
+    });
+    const out = { paragraph: read(host.querySelector('p')), cell: read(host.querySelector('td')) };
+    host.remove();
+    return out;
+  });
+  for (const where of ['paragraph', 'cell']) {
+    const r = result[where];
+    expect(r.bold, `${where}: [B] is bold`).toEqual(['bold']);
+    expect(r.italic, `${where}: [I] is italic`).toEqual(['lean']);
+    expect(r.struck, `${where}: [S] strikes through`).toEqual(['gone']);
+    expect(r.underlined, `${where}: [U] underlines`).toEqual(['under']);
+    expect(r.code, `${where}: [CODE] is code`).toEqual(['x']);
+    expect(r.keys, `${where}: keybinds are still badges`).toEqual(['M1', '2+R', 'COLOR']);
+    // An unclosed tag prints as typed, as it does in lower case.
+    expect(r.text.trim().endsWith('[I]'), `${where}: a lone [I] is text`).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('every tag draws on the page and in a tooltip, and the writing checks know it', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
