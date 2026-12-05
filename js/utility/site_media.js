@@ -299,12 +299,15 @@ function hideTooltipSoon() {
 }
 
 /**
- * Shows titleHtml in the shared tooltip on hover, on keyboard focus and on a tap.
- * An element a keyboard cannot reach is given tabindex 0, since a tooltip that
- * only shows on hover is invisible without a mouse.
- * @watch titleHtml is HTML: escape what goes into it
+ * Shows titleHtml in the shared tooltip on hover, on keyboard focus and on a tap,
+ * with its format tags drawn. An element a keyboard cannot reach is given tabindex
+ * 0, since a tooltip that only shows on hover is invisible without a mouse.
+ * @touches formatTagsHTML (format_tags.js)
+ * @watch titleHtml is HTML: escape what goes into it. Every page that calls this
+ *   loads format_tags.js, as every page that draws Blocks does
  */
-window.bindTooltip = function(element, titleHtml) {
+window.bindTooltip = function(element, html) {
+    const titleHtml = window.formatTagsHTML(html);
     if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = 0;
     element.addEventListener('mouseenter', () => window.showTooltipFor(element, titleHtml));
     element.addEventListener('mouseleave', hideTooltipSoon);

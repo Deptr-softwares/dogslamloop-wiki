@@ -103,6 +103,77 @@ test('a tag in capitals is a tag in paragraphs and tables, and a keybind stays a
   expect(errors).toEqual([]);
 });
 
+// A callout's title and text and a Frame Track phase's label show in the site's
+// tooltip. Typed tags draw there as on the page; the automatic colours (character
+// names, timings) stay on the page, so [noauto] only unwraps.
+test('typed tags draw in a callout\'s tooltip and a phase\'s, and automatic colours stay out', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'tip-host';
+    host.style.cssText = 'position: fixed; top: 300px; left: 300px; z-index: 50;';
+    document.querySelector('main').appendChild(host);
+    populateTextSection('tip-host', '', [{
+      type: 'callout', intent: 'info', title: '[b]Watch[/b] out',
+      content: '[color=#f4cc43]Hot[/color] Gojo at 5f [noauto]Gojo[/noauto] [I]lean[/I]',
+    }]);
+    const phase = window.createPhase({ duration: 10, label: '[i]Startup[/i] Gojo 5f [noauto]x[/noauto]' }, 10);
+    phase.id = 'tip-phase';
+    phase.style.cssText += 'position: fixed; top: 500px; left: 300px; width: 200px; height: 30px; z-index: 50;';
+    document.body.appendChild(phase);
+  });
+  const read = () => page.evaluate(() => {
+    const t = document.getElementById('wiki-frame-tooltip');
+    const all = (sel) => [...t.querySelectorAll(sel)].map(n => n.textContent);
+    return {
+      text: t.textContent, bold: all('strong.sc-b'), italic: all('em.sc-i'), colored: all('.sc-color'),
+      automatic: t.querySelectorAll('.sc-auto, .sc-char, .sc-timing').length,
+    };
+  });
+
+  await page.locator('#tip-host .inline-callout-btn').hover();
+  await expect(page.locator('#wiki-frame-tooltip')).toBeVisible();
+  const callout = await read();
+  expect(callout.bold, 'the title\'s [b]').toEqual(['Watch']);
+  expect(callout.colored, 'the text\'s [color=]').toEqual(['Hot']);
+  expect(callout.italic, 'a tag in capitals').toEqual(['lean']);
+  expect(callout.text, 'no tag is left as typed').not.toContain('[');
+  expect(callout.text).toContain('Gojo at 5f Gojo');
+  expect(callout.automatic, 'no automatic colour in a tooltip').toBe(0);
+
+  await page.mouse.move(5, 5);
+  await expect(page.locator('#wiki-frame-tooltip')).toBeHidden();
+  await page.locator('#tip-phase').hover();
+  await expect(page.locator('#wiki-frame-tooltip')).toBeVisible();
+  const phase = await read();
+  expect(phase.italic, 'the label\'s [i]').toEqual(['Startup']);
+  expect(phase.text, 'no tag is left as typed').not.toContain('[');
+  expect(phase.automatic).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+// bindTooltip (site_media.js, on every page) draws the tags with format_tags.js, which
+// only pages that draw Blocks load.
+test('every kind of page with a script that binds a tooltip loads format_tags.js', () => {
+  const { PAGE_SCRIPTS } = require('../scripts/page-scripts.js');
+  const files = [];
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, 'js', dir), { withFileTypes: true }).forEach(d => {
+    const rel = dir ? `${dir}/${d.name}` : d.name;
+    if (d.isDirectory()) { if (d.name !== 'vendor') walk(rel); } else if (d.name.endsWith('.js')) files.push(rel);
+  });
+  walk('');
+  const callers = files.filter(f => f !== 'utility/site_media.js' && read(`js/${f}`).includes('bindTooltip('));
+  expect(callers.length, 'the callers are found').toBeGreaterThan(0);
+  const missing = Object.entries(PAGE_SCRIPTS).filter(([, list]) => {
+    const srcs = list.map(e => (typeof e === 'string' ? e : e.src)).filter(Boolean);
+    return srcs.some(s => callers.includes(s)) && !srcs.includes('pages/core/format_tags.js');
+  }).map(([kind]) => kind);
+  expect(missing).toEqual([]);
+});
+
 test('every tag draws on the page and in a tooltip, and the writing checks know it', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
