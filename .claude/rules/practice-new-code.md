@@ -28,7 +28,8 @@ paths:
 - 2026-09-09 (#181) to 2026-10-20 (#242): three copies of the roster loader, two of them reading a field `navigation.json` never carries, until v1.1 made them one (`tier-rosters.md`).
 - 2026-11-20 (#293): 55 definitions of the HTML escaper, and 13 functions that each ran their own confirm, message or prompt box. The boxes disagreed about a second question while one was open, so a double click could run an action twice. One of each now.
 - 2026-11-21 (#301): `site_utils.js` had reached 3,193 lines. It is four parts by job now.
-- 2026-11-22 (#302): the format-tag grammar is written out in seven places. The writing checks' copy did not know `[icon=]`, so every mini icon drew a warning. One grammar module is planned (D-1).
+- 2026-11-22 (#302): the format-tag grammar is written out in seven places. The writing checks' copy did not know `[icon=]`, so every mini icon drew a warning.
+- 2026-12-05 (#331): the format tags are one list, `window.FORMAT_TAGS` (`character_tabs.js`), and the seven copies read it.
 
 ## How it is checked
 
@@ -36,6 +37,7 @@ paths:
 - `tests/site-utils-parts.spec.js`: every page loads the parts, in order.
 - `tests/global-scope-collisions.spec.js`: no two files a page loads declare the same top-level name.
 - `tests/one-escape-helper.spec.js`: one escaper.
+- `tests/format-tags.spec.js`: every format tag has its drawing and a way in from the toolbar, and the stripper and the writing checks know it.
 - `tests/page-weight.spec.js`: each kind of page has a budget for the scripts and stylesheets its tags load (gzipped, today plus 5%). A page that outgrows it fails; one that gets more than 5% lighter fails until its number is lowered in the same PR.
 
 ## Read more

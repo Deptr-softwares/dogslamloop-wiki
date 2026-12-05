@@ -13,7 +13,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Micro Variant | `daw-variant-*` | a move's variants | `editor-framedata.js` |
 | A phase's colour (Startup, Active, Recovery and the rest) | `bg-tick-start`, `bg-tick-active`, `bg-tick-recov` and six more | the class name itself, stored in each phase | `ColorCoding.css` |
 | The page's text: Overview, Strategy, Matchups, Profile and the rest | the description, `desc_data` | `page_data.desc_data` | `page_render.js` |
-| Format tags: `[b]`, `[color=]`, `[url=]`, `[icon=]` and the rest | shortcodes | inside any text field | `format_tags.js`, `editor-writing-checks.js` |
+| Format tags: `[b]`, `[color=]`, `[url=]`, `[icon=]` and the rest | shortcodes; the list is `window.FORMAT_TAGS` | inside any text field | `character_tabs.js` (`FORMAT_TAGS`, `stripStyleShortcodes`), `format_tags.js` (`FORMAT_TAG_HTML`), `editor-writing-checks.js` |
 | Sidebar, dock, tabs, table of contents, footer | the page shell | | `page_shell.js` |
 | The roster, the hub columns, the Systems directory | the roster | | `hub_roster.js` |
 | Character colours, aliases, accolades and the site's icons | `CHARACTER_COLORS`, `CHARACTER_ALIASES`, `ACCOLADES`, `UI_ICONS` | `site_pages.color` (the colours) | `site_lookups.js` |
