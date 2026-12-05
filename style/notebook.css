@@ -114,6 +114,38 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-folder-name { font-weight: bold; }
 .nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
 
+/* A move's cell holds its Skill Card, and the card holds the move's Blocks, cells
+   of their own: a pointer over one of those outlines that Block alone. */
+.nb-move:not(.nb-open):hover:has(.nb-cell:hover) > * { outline: none; }
+
+/* The Frame Data form under an open move: its parts fold to a row each. */
+.nb-move-fields { margin-top: 0.75rem; }
+.frame-part-toggle {
+    display: flex; align-items: center; gap: 0.5rem;
+    width: 100%; min-height: 32px; margin-top: 0.5rem; padding: 0.3rem 0.6rem;
+    background: var(--tint-3);
+    border: 1px solid var(--grey-33);
+    color: var(--theme-text-white, var(--white)); font: inherit; font-weight: bold; text-align: left; cursor: pointer;
+}
+.frame-part-toggle:hover, .frame-part-toggle:focus-visible { border-color: var(--accent-blue); }
+.frame-part { margin-top: 0.5rem; }
+/* The Workspace's cards reach past its padding; here they keep inside the cell. */
+.nb-move-fields .block-editor-container { margin-left: 0; margin-right: 0; }
+.nb-move-fields .btn-sys { min-height: 32px; }
+.nb-move-fields input[type="checkbox"] { width: 24px; height: 24px; }
+
+/* A phase can be a frame wide, so the form steps along its track instead. */
+.frame-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }
+.frame-step-btn { min-width: 32px; min-height: 32px; }
+.frame-step-count { font-weight: bold; }
+.frame-step-track, .frame-pick-hint { color: var(--grey-88); font-size: 0.8rem; }
+.frame-pick-hint { margin: 0.5rem 0; }
+/* The bar clips anything drawn outside a phase, so the mark is inside it. */
+.phase-section.nb-phase-picked {
+    outline: 2px solid var(--white); outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--black);
+}
+
 /* A character's profile card folds into a row where the reader's page stacks it
    above the Overview (640px and under, Blocks.css), so the Blocks come first. */
 .nb-profile-row { display: none; margin-bottom: 1rem; }

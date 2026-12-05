@@ -1,34 +1,46 @@
 /**
  * The notebook editor, tried in the Editor Playground: the page drawn full width
- * by the reader's own renderer, each Block a cell. Clicking a cell opens its form
- * in its place (the Block editor's own, over that one Block), with its tools on
- * its top edge, and closing it draws the Block again. Edits go straight into the
- * page's data, so nothing waits for a Sync.
+ * by the reader's own renderer, each Block and each move's Skill Card a cell.
+ * Clicking a Block opens its form in its place (the Block editor's own, over that
+ * one Block), with its tools on its top edge, and closing it draws the Block again.
+ * Clicking a Skill Card keeps the card, drawn again after every change, with the
+ * Frame Data form under it. Edits go straight into the page's data, so nothing
+ * waits for a Sync.
  * @since v1.3
- * @touches window.currentEditorDescData (written directly), loadPageDescriptions,
- *   populateTextSection, drawBlockInto, drawBlockListInto, blockGroupOf, bindDrawnBlocks,
- *   consolidateTabContributors and window.previewBlockAnchor (page_render.js);
- *   initStrategyBlockBuilder, currentStrategyBlocks, ADD_BLOCK_GROUPS and
- *   blockSummary (editor-blocks.js); the folder helpers (editor-folders.js);
- *   saveLocalDraft (editor-drafts.js); window.editorPlayground
- * @watch one Block is open at a time, and its form is the only Block editor on the
+ * @touches window.currentEditorDescData and currentEditorFrameData (written
+ *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
+ *   drawBlockListInto, blockGroupOf, bindDrawnBlocks, consolidateTabContributors and
+ *   window.previewBlockAnchor (page_render.js); loadMoveSection, drawSkillCard and
+ *   movesShowLegend (skill_card.js); initDawEditor (editor-framedata.js);
+ *   newMoveData and promptForMoveId (editor-tabs.js); initStrategyBlockBuilder,
+ *   currentStrategyBlocks, ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js);
+ *   the folder helpers (editor-folders.js); saveLocalDraft (editor-drafts.js);
+ *   window.editorPlayground
+ * @watch one Block or move is open at a time, and its form is the only one on the
  *   page: the Workspace's is emptied when the notebook starts, since both would own
  *   #block-list. A cell's place in its list is its data-nb-index, and the cells of
  *   a list are always in the list's order: every change that moves a Block moves
- *   its cell and calls bindSection.
+ *   its cell and calls bindSection, and every change that moves a move calls
+ *   bindMoves.
  * @see docs/notebook-editor.md
  */
 (function () {
     'use strict';
 
     const HOST_ID = 'nb-cell-editor';
+    const MOVE_HOST_ID = 'nb-move-editor';
     const HISTORY_LIMIT = 50;
     // A click on these does what it does on the page; anywhere else in a cell opens
     // it, a clip included (its own buttons are buttons).
     const CELL_CONTROLS = 'button, summary, input, select, textarea, label, iframe, '
         + '[role="button"], [data-player-toggle], [data-sbox-tab]';
 
-    let open = null; // { cell, section, index }
+    let open = null; // a Block: { cell, section, index }
+    // A move: { cell, tab, index, parts, api, original, last, changed }
+    let moveOpen = null;
+    // While the notebook clicks a card's own Micro Variant tabs to show the one the
+    // form is on, those clicks are not the editor's.
+    let painting = false;
     let currentTab = null;
     const history = { states: [], at: -1 };
     // Open folders, by section and name: every folder starts shut, as the Workspace's.
@@ -38,10 +50,19 @@
     const byId = (id) => document.getElementById(id);
     const isSystem = () => window.currentEditorPageType === 'system';
     const data = () => window.currentEditorDescData || {};
+    const frame = () => window.currentEditorFrameData || {};
     const clone = (value) => JSON.parse(JSON.stringify(value));
+    const isMoveTab = (id) => (window.FRAME_MOVE_CATEGORIES || []).includes(id);
+    const movesOf = (tab) => frame()[tab] || [];
+    const ownMoves = (tab) => (Array.isArray(frame()[tab]) ? frame()[tab] : (frame()[tab] = []));
+    const moveCells = (tab) => {
+        const box = byId(`tab-${tab}`);
+        return box ? Array.from(box.querySelectorAll(':scope > .nb-move')) : [];
+    };
 
-    // The Block lists this batch edits, read from the data each time: an Undo puts
-    // new arrays in place. own() makes the list when a first Block goes in.
+    // The Block lists the notebook edits, read from the data each time: an Undo puts
+    // new arrays in place. own() makes the list when a first Block goes in. A move's
+    // list is `blank`: the reader draws nothing for a move that has none.
     function blockSections() {
         const d = data();
         if (isSystem()) {
@@ -56,7 +77,7 @@
             list: () => d[name],
             own: () => (Array.isArray(d[name]) ? d[name] : (d[name] = [])),
         });
-        return [
+        const overview = [
             { key: 'overview', containerId: 'overview-text-subnode', title: 'Character Overview', ...field('overview') },
             { key: 'strategy', containerId: 'overview-strategy-subnode', title: 'General Strategy', ...field('strategy') },
             ...(d.extras || []).map((extra, i) => ({
@@ -65,6 +86,14 @@
                 own: () => (Array.isArray(extra.content) ? extra.content : (extra.content = [])),
             })),
         ].map(s => ({ ...s, tabEl: 'tab-overview', context: '' }));
+        const strategies = () => d.moveStrategies || (d.moveStrategies = {});
+        const moves = [...drawnFrameTabs].flatMap(tab => movesOf(tab).map(move => ({
+            key: `move-${move.id}`, containerId: `strategy-${move.id}`, title: 'Move Overview and Strategy',
+            tabEl: `tab-${tab}`, context: 'move-strategy', blank: true,
+            list: () => (d.moveStrategies || {})[move.id],
+            own: () => (Array.isArray(strategies()[move.id]) ? strategies()[move.id] : (strategies()[move.id] = [])),
+        })));
+        return [...overview, ...moves];
     }
 
     const sectionByKey = (key) => blockSections().find(s => s.key === key) || null;
@@ -108,10 +137,14 @@
     // The tab's one list of credits, as the reader builds it: every list of the tab
     // drawn in a document that loads nothing, and gathered there.
     function refreshFooter(section) {
-        const tab = byId(section.tabEl);
+        refreshTabFooter(section.tabEl);
+    }
+
+    function refreshTabFooter(tabEl) {
+        const tab = byId(tabEl);
         if (!tab) return;
         const scratch = document.implementation.createHTMLDocument('');
-        blockSections().filter(s => s.tabEl === section.tabEl).forEach(s => {
+        blockSections().filter(s => s.tabEl === tabEl).forEach(s => {
             const holder = scratch.createElement('div');
             scratch.body.appendChild(holder);
             window.drawBlockListInto(holder, s.list() || [], s.context);
@@ -123,16 +156,22 @@
     }
 
     // The whole page, through the reader's own drawing, each top-level Block of an
-    // editable list in a cell. Lists this batch does not edit lose their cells.
-    // Given the editor's data, loadPageDescriptions draws before its first wait, so
-    // the cells end there and a move's write-up, drawn later, gets none.
+    // editable list in a cell and each move's Skill Card in one. Lists the notebook
+    // does not edit lose their cells. Given the editor's data, loadPageDescriptions
+    // draws before its first wait, so the cells end there; a move's Blocks, which it
+    // draws 300ms later without them, are drawn again once it has.
     async function drawPage() {
+        for (const tab of drawnFrameTabs) await window.loadMoveSection(window.currentEditorCharId, tab, null, 'character');
         await withCells(() => window.loadPageDescriptions(window.currentEditorCharId, isSystem() ? 'system' : 'character'));
-        const boxes = blockSections().map(s => byId(s.containerId)).filter(Boolean);
+        if (drawnFrameTabs.size && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
+        const sections = blockSections();
+        const boxes = sections.map(s => byId(s.containerId)).filter(Boolean);
         document.querySelectorAll('.live-preview-pane .nb-cell').forEach(cell => {
             if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
         });
-        blockSections().forEach(bindSection);
+        drawnFrameTabs.forEach(wrapMoves);
+        sections.forEach(s => (s.blank ? drawList(s) : bindSection(s)));
+        drawnFrameTabs.forEach(tab => refreshTabFooter(`tab-${tab}`));
         foldProfile();
         showTabNow();
     }
@@ -164,14 +203,20 @@
     // One list again, as the reader draws it, for a change its cells cannot carry: a
     // first Block, the last one gone, a Block whose neighbours share its wrapper.
     function drawSection(section) {
+        if (drawList(section)) refreshFooter(section);
+    }
+
+    // drawSection without the tab's credits, for a tab whose lists are all drawn again.
+    function drawList(section) {
         const box = byId(section.containerId);
-        if (!box) return;
-        withCells(() => window.populateTextSection(section.containerId, section.title, section.list() || [], section.context));
+        if (!box) return false;
+        if (section.blank && !Array.isArray(section.list())) box.replaceChildren();
+        else withCells(() => window.populateTextSection(section.containerId, section.title, section.list() || [], section.context));
         box.querySelectorAll('.aggregated-contributors-footer').forEach(f => f.remove());
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
         if (typeof window.renderMathIfAny === 'function') window.renderMathIfAny(box);
         bindSection(section);
-        refreshFooter(section);
+        return true;
     }
 
     // An element with attributes and text, never markup.
@@ -236,9 +281,13 @@
         cells.forEach((cell, i) => { if (!window.blockFolderName(list[i])) cell.classList.remove('nb-folded'); });
     }
 
-    function addRow(className, label) {
+    // An Add Block row opens the menu of Block types; an Add Move row asks for a name.
+    function addRow(className, label, kind = 'block') {
         const row = make('div', { class: className });
-        row.appendChild(make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-add-btn', 'data-nb-add': '', 'aria-expanded': 'false' }, label));
+        const attrs = { type: 'button', class: 'btn-sys btn-sys-green nb-add-btn' };
+        if (kind === 'move') attrs['data-nb-add-move'] = '';
+        else Object.assign(attrs, { 'data-nb-add': '', 'aria-expanded': 'false' });
+        row.appendChild(make('button', attrs, label));
         return row;
     }
 
@@ -255,10 +304,12 @@
         select.value = own;
     }
 
+    const tool = (name, glyph, label) => make('button',
+        { type: 'button', class: 'btn-sys btn-sys-regular nb-tool', 'data-nb-tool': name, 'aria-label': label, 'data-tip': label }, glyph);
+    const doneButton = () => make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-done', 'data-nb-tool': 'done' }, 'Done');
+
     function openParts(section, index) {
         const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': 'This block' });
-        const tool = (name, glyph, label) => make('button',
-            { type: 'button', class: 'btn-sys btn-sys-regular nb-tool', 'data-nb-tool': name, 'aria-label': label, 'data-tip': label }, glyph);
         const pick = make('select', { class: 'editor-select nb-folder-pick', 'aria-label': 'Folder' });
         fillFolderPick(pick, section.list() || [], index);
         tools.append(
@@ -268,13 +319,13 @@
             tool('copy', '⧉', 'Copy this block below it'),
             tool('delete', '✖', 'Delete this block'),
             pick,
-            make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-done', 'data-nb-tool': 'done' }, 'Done'));
+            doneButton());
         return [tools, make('div', { id: HOST_ID, class: 'nb-cell-editor' }), addRow('nb-add-row', '+ Add Block here')];
     }
 
     function openCell(cell) {
         if (open && open.cell === cell) return;
-        if (open) closeCell();
+        closeAny();
         const section = sectionByKey(cell.dataset.nbSection);
         const index = Number(cell.dataset.nbIndex);
         const list = section && section.list();
@@ -300,6 +351,11 @@
         list[open.index] = JSON.parse(edited);
         recordChange();
         return true;
+    }
+
+    function closeAny() {
+        closeCell();
+        closeMove();
     }
 
     function closeCell() {
@@ -438,10 +494,21 @@
         if (pick) fillFolderPick(pick, open.section.list(), open.index);
     }
 
-    // Dragged by its handle, with a line where it will land, among the cells shown.
     function dragOpen(e) {
+        const { section } = open;
+        dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
+            commitOpen();
+            const list = section.own();
+            list.splice(to, 0, list.splice(from, 1)[0]);
+            window.reconcileFolderAt(list, to);
+            moveOpenCell(to);
+        });
+    }
+
+    // An open cell dragged by its handle, with a line where it will land among the
+    // cells shown. land(from, to) gets list places, `to` counted without the cell.
+    function dragCell(e, cell, peers, land) {
         e.preventDefault();
-        const { section, cell } = open;
         const handle = e.target.closest('[data-nb-tool="drag"]');
         if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
         const line = document.createElement('div');
@@ -449,7 +516,7 @@
         let slot = null;
 
         const onMove = (ev) => {
-            const shown = cellsOf(section).filter(c => c !== cell && c.getClientRects().length);
+            const shown = peers().filter(c => c !== cell && c.getClientRects().length);
             if (!shown.length) return;
             let target = shown.find(c => ev.clientY < c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2);
             if (target) {
@@ -464,15 +531,10 @@
         const onUp = () => {
             document.removeEventListener('pointermove', onMove);
             line.remove();
-            if (slot === null || !open || open.cell !== cell) return;
-            const from = open.index;
+            if (slot === null || !cell.classList.contains('nb-open')) return;
+            const from = Number(cell.dataset.nbIndex);
             const to = slot > from ? slot - 1 : slot;
-            if (to === from) return;
-            commitOpen();
-            const list = section.own();
-            list.splice(to, 0, list.splice(from, 1)[0]);
-            window.reconcileFolderAt(list, to);
-            moveOpenCell(to);
+            if (to !== from) land(from, to);
         };
         document.addEventListener('pointermove', onMove);
         document.addEventListener('pointerup', onUp, { once: true });
@@ -539,9 +601,367 @@
         if (cell) openCell(cell);
     }
 
+    // --- Moves ---
+
+    // Each Skill Card of a drawn move tab into a cell of its own.
+    function wrapMoves(tab) {
+        const box = byId(`tab-${tab}`);
+        if (!box) return;
+        box.querySelectorAll(':scope > .skill-entry-card').forEach(card => {
+            const cell = make('div', { class: 'nb-cell nb-move', tabindex: '0' });
+            card.before(cell);
+            cell.appendChild(card);
+        });
+        bindMoves(tab);
+    }
+
+    // Numbers a tab's move cells, marks each card's tabs and phases, and gives an
+    // empty tab its Add Move.
+    function bindMoves(tab) {
+        const box = byId(`tab-${tab}`);
+        if (!box) return;
+        box.querySelectorAll(':scope > .nb-add-row').forEach(row => row.remove());
+        const moves = movesOf(tab);
+        const cells = moveCells(tab);
+        if (cells.length !== moves.length) {
+            console.warn(`[Notebook] ${tab}: ${cells.length} cards for ${moves.length} moves; left as drawn.`);
+            cells.forEach(cell => cell.removeAttribute('data-nb-tab'));
+            return;
+        }
+        cells.forEach((cell, i) => {
+            cell.dataset.nbTab = tab;
+            cell.dataset.nbIndex = String(i);
+            markPlaces(cell.querySelector(':scope > .skill-entry-card'), moves[i]);
+        });
+        if (!moves.length) box.appendChild(addRow('nb-add-row nb-add-first', '+ Add Move', 'move'));
+    }
+
+    // The card's own Micro Variant tabs, timelines and phases, marked with their place
+    // in the move, so a tap on one picks the same thing in the form.
+    function markPlaces(card, move) {
+        const right = card && card.querySelector('.skill-right-col');
+        if (!right || move.noFrameData === true || !move.variants) return;
+        const walk = (node, path, wrapper) => {
+            if (node.bars) {
+                wrapper.dataset.nbLeaf = '';
+                const scroll = wrapper.querySelector(':scope > .frame-scroll-wrapper');
+                const groups = scroll ? Array.from(scroll.children).filter(el => !el.classList.contains('frame-ruler')) : [];
+                node.bars.forEach((bar, b) => {
+                    const track = groups[b] && groups[b].querySelector('.frame-bar-container');
+                    if (!track) return;
+                    track.dataset.nbBar = String(b);
+                    Array.from(track.children).forEach((el, p) => { el.dataset.nbPhase = String(p); });
+                });
+                return;
+            }
+            const keys = Object.keys(node.variants || {});
+            const tabs = wrapper.querySelector(':scope > .skill-tab-bar');
+            const views = wrapper.querySelector(':scope > .views-wrapper');
+            if (!tabs || !views) return;
+            keys.forEach((key, i) => {
+                const at = [...path, key];
+                if (tabs.children[i]) tabs.children[i].dataset.nbPath = JSON.stringify(at);
+                if (!views.children[i]) return;
+                views.children[i].dataset.nbPath = JSON.stringify(at);
+                walk(node.variants[key], at, views.children[i]);
+            });
+        };
+        walk({ variants: move.variants }, [], right);
+    }
+
+    // Which part of the form a click in the card opens, and the phase it picked: the
+    // Frame Track opens the Frame Track's fields, anything else the move's details.
+    function cardTarget(card, e) {
+        const t = e && e.target;
+        const shown = Array.from(card.querySelectorAll('[data-nb-leaf]')).find(v => !v.closest('.view-section.hidden'));
+        const hit = { part: 'details', path: shown ? JSON.parse(shown.dataset.nbPath) : null, bar: null, phase: null };
+        if (!t || !t.closest || !t.closest('.skill-right-col')) return hit;
+        hit.part = 'frames';
+        const track = t.closest('.frame-bar-container[data-nb-bar]');
+        if (!track) return hit;
+        const direct = t.closest('[data-nb-phase]');
+        const near = direct && track.contains(direct) ? direct : nearestPhase(track, e.clientX);
+        if (!near) return hit;
+        hit.path = JSON.parse(track.closest('[data-nb-leaf]').dataset.nbPath);
+        hit.bar = Number(track.dataset.nbBar);
+        hit.phase = Number(near.dataset.nbPhase);
+        return hit;
+    }
+
+    // A one-frame phase is drawn 5px wide, so a tap beside it counts.
+    function nearestPhase(track, x) {
+        let best = null;
+        let gap = Infinity;
+        track.querySelectorAll(':scope > [data-nb-phase]').forEach(el => {
+            const r = el.getBoundingClientRect();
+            const d = x < r.left ? r.left - x : Math.max(0, x - r.right);
+            if (d < gap) { gap = d; best = el; }
+        });
+        return best;
+    }
+
+    function openMove(cell, e) {
+        if (moveOpen && moveOpen.cell === cell) return;
+        closeAny();
+        const tab = cell.dataset.nbTab;
+        const index = Number(cell.dataset.nbIndex);
+        const move = movesOf(tab)[index];
+        const card = cell.querySelector(':scope > .skill-entry-card');
+        if (!move || !card) return;
+        const hit = cardTarget(card, e);
+        const parts = new Set([hit.part]);
+
+        cell.classList.add('nb-open');
+        cell.removeAttribute('tabindex');
+        const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': 'This move' });
+        tools.append(
+            tool('drag', '⠿', 'Drag this move to another place'),
+            tool('up', '▲', 'Move up'),
+            tool('down', '▼', 'Move down'),
+            tool('delete', '✖', 'Delete this move'),
+            doneButton());
+        cell.prepend(tools);
+        cell.append(make('div', { id: MOVE_HOST_ID, class: 'nb-move-fields' }), addRow('nb-add-row', '+ Add Move here', 'move'));
+        moveOpen = { cell, tab, index, parts, api: null, original: JSON.stringify(move), last: null, changed: false };
+        moveOpen.api = window.initDawEditor(MOVE_HOST_ID, move, { mode: 'cell', parts, onChange: moveChanged });
+        moveOpen.last = JSON.stringify(move);
+        pickInForm(hit);
+        markCard();
+
+        if (hit.bar === null) {
+            const first = cell.querySelector(`#${MOVE_HOST_ID} .frame-part :is(input, select, textarea)`);
+            if (first) first.focus({ preventScroll: true });
+        }
+        cell.scrollIntoView({ block: 'nearest' });
+    }
+
+    // The form on the Micro Variant and phase picked in the card.
+    function pickInForm(hit) {
+        if (hit.path && JSON.stringify(hit.path) !== JSON.stringify(moveOpen.api.view().path)) window.setDawPath(hit.path);
+        if (hit.bar !== null) {
+            moveOpen.parts.add('frames');
+            window.selectDawPhase(hit.bar, hit.phase);
+            // On the steps, so the arrow keys and Escape work from here: on the group
+            // itself when the phase is its track's only one.
+            const step = moveOpen.cell.querySelector('[data-frame-step]:not(:disabled)')
+                || moveOpen.cell.querySelector('.frame-step');
+            if (step) step.focus({ preventScroll: true });
+        }
+    }
+
+    // The form changed the open move in place: its card is drawn again from it.
+    function moveChanged() {
+        if (!moveOpen || !moveOpen.api) return;
+        const move = movesOf(moveOpen.tab)[moveOpen.index];
+        const now = JSON.stringify(move);
+        if (now !== moveOpen.last) {
+            moveOpen.last = now;
+            moveOpen.changed = true;
+            redrawMoveCard(moveOpen.cell, move, moveOpen.tab);
+            recordChange();
+        }
+        markCard();
+    }
+
+    // Only this card, keeping its Blocks below it (cells of their own) and its clip,
+    // which would start again from a new element.
+    function redrawMoveCard(cell, move, tab) {
+        const old = cell.querySelector(':scope > .skill-entry-card');
+        if (!old) return;
+        const slotId = `strategy-${move.id}`;
+        const blocks = old.querySelector(`[id="${CSS.escape(slotId)}"]`);
+        const oldMedia = old.querySelector('.skill-media-wrapper');
+        let card = null;
+        window.drawSkillCard(move, { pageId: window.currentEditorCharId, pageType: 'character', sectionType: tab }, (fresh) => {
+            old.replaceWith(fresh);
+            card = fresh;
+        });
+        const slot = card.querySelector(`[id="${CSS.escape(slotId)}"]`);
+        if (slot && blocks) slot.replaceWith(blocks);
+        markPlaces(card, move);
+        if (moveOpen && moveOpen.cell === cell) showPathInCard(card, moveOpen.api.view().path);
+        keepClip(oldMedia, card.querySelector('.skill-media-wrapper'), move);
+        if (typeof window.initLazyMedia === 'function') window.initLazyMedia(card);
+    }
+
+    // The same file in the new card: the old element moves in, still playing.
+    function keepClip(oldBox, newBox, move) {
+        const srcOf = (box) => {
+            const el = box && box.querySelector('.skill-media-img');
+            return el ? (el.getAttribute('data-lazy-src') || el.getAttribute('src')) : null;
+        };
+        const src = srcOf(newBox);
+        if (!src || src !== srcOf(oldBox)) return;
+        newBox.replaceChildren(...oldBox.childNodes);
+        // A box shaped by the file itself is measured again from the element kept.
+        const framing = move.media && move.media.framing;
+        if (!framing || framing === 'auto') window.applyMediaFraming(newBox.querySelector('.skill-media-img'), newBox, {});
+    }
+
+    // The card's own Micro Variant tabs pressed down to the path, as a reader would.
+    function showPathInCard(card, path) {
+        painting = true;
+        try {
+            for (let depth = 1; depth <= path.length; depth++) {
+                const want = JSON.stringify(path.slice(0, depth));
+                const btn = Array.from(card.querySelectorAll('.skill-tab-bar > [data-nb-path]')).find(b => b.dataset.nbPath === want);
+                if (btn && !btn.classList.contains('active')) btn.click();
+            }
+        } finally {
+            painting = false;
+        }
+    }
+
+    // The card shows the Micro Variant the form is on, with its picked phase outlined.
+    function markCard() {
+        if (!moveOpen || !moveOpen.api) return;
+        const card = moveOpen.cell.querySelector(':scope > .skill-entry-card');
+        if (!card) return;
+        const view = moveOpen.api.view();
+        showPathInCard(card, view.path);
+        card.querySelectorAll('.nb-phase-picked').forEach(el => el.classList.remove('nb-phase-picked'));
+        if (view.bar === null || view.phase === null) return;
+        const leaf = Array.from(card.querySelectorAll('[data-nb-leaf]')).find(v => v.dataset.nbPath === JSON.stringify(view.path));
+        const track = leaf && leaf.querySelector(`.frame-bar-container[data-nb-bar="${view.bar}"]`);
+        const picked = track && track.querySelector(`:scope > [data-nb-phase="${view.phase}"]`);
+        if (!picked) return;
+        picked.classList.add('nb-phase-picked');
+        // In sight inside the track's own sideways scroll, without moving the page.
+        const scroller = picked.closest('.frame-scroll-wrapper');
+        if (!scroller) return;
+        const r = picked.getBoundingClientRect();
+        const box = scroller.getBoundingClientRect();
+        if (r.left < box.left || r.right > box.right) scroller.scrollLeft += (r.left + r.width / 2) - (box.left + box.width / 2);
+    }
+
+    function closeMove() {
+        if (!moveOpen) return;
+        moveChanged();
+        const { cell, tab, index, changed, original } = moveOpen;
+        moveOpen = null;
+        cell.classList.remove('nb-open');
+        cell.setAttribute('tabindex', '0');
+        cell.querySelectorAll(':scope > .nb-tools, :scope > .nb-move-fields, :scope > .nb-add-row').forEach(el => el.remove());
+        cell.querySelectorAll('.nb-phase-picked').forEach(el => el.classList.remove('nb-phase-picked'));
+        // Opened and closed with nothing changed: the move as it was, without the
+        // blanks the form fills in when it opens.
+        if (!changed) ownMoves(tab)[index] = JSON.parse(original);
+        else if (legendChanged(tab)) drawMoveTab(tab).catch(err => console.error('[Notebook] Drawing the tab again failed:', err));
+    }
+
+    const legendChanged = (tab) => {
+        const box = byId(`tab-${tab}`);
+        return !!box && !!box.querySelector(':scope > .legend-section') !== window.movesShowLegend(movesOf(tab));
+    };
+
+    // One move tab again, as the reader draws it, for a change its cells cannot carry.
+    async function drawMoveTab(tab) {
+        await window.loadMoveSection(window.currentEditorCharId, tab, null, 'character');
+        wrapMoves(tab);
+        blockSections().filter(s => s.tabEl === `tab-${tab}`).forEach(drawList);
+        refreshTabFooter(`tab-${tab}`);
+    }
+
+    // --- The tools on the open move ---
+
+    function moveMoveBy(step) {
+        const { tab, index } = moveOpen;
+        const list = ownMoves(tab);
+        const to = index + step;
+        if (to < 0 || to >= list.length) return;
+        [list[index], list[to]] = [list[to], list[index]];
+        placeMoveCell(to);
+    }
+
+    // The open move's cell at place `to` (already true of the data), then settled.
+    function placeMoveCell(to) {
+        const { cell, tab } = moveOpen;
+        const others = moveCells(tab).filter(c => c !== cell);
+        if (to < others.length) others[to].before(cell);
+        else others[others.length - 1].after(cell);
+        moveOpen.index = to;
+        bindMoves(tab);
+        recordChange();
+        cell.scrollIntoView({ block: 'nearest' });
+    }
+
+    function dragMove(e) {
+        const { tab } = moveOpen;
+        dragCell(e, moveOpen.cell, () => moveCells(tab), (from, to) => {
+            const list = ownMoves(tab);
+            list.splice(to, 0, list.splice(from, 1)[0]);
+            placeMoveCell(to);
+        });
+    }
+
+    async function deleteMove() {
+        const { cell, tab, index } = moveOpen;
+        if (!(await window.confirmDelete('Delete this entire move (stats, frame data, and strategy)?'))) return;
+        if (!moveOpen || moveOpen.cell !== cell) return;
+        moveOpen = null;
+        const [gone] = ownMoves(tab).splice(index, 1);
+        if (gone && data().moveStrategies) delete data().moveStrategies[gone.id];
+        cell.remove();
+        if (!movesOf(tab).length || legendChanged(tab)) await drawMoveTab(tab);
+        else {
+            bindMoves(tab);
+            refreshTabFooter(`tab-${tab}`);
+        }
+        recordChange();
+    }
+
+    // Asks for the name and id as the current editor does, then adds the move after
+    // the open one, or at the end of an empty tab, and opens it.
+    async function addMoveFrom(btn) {
+        const tab = currentTab;
+        if (!isMoveTab(tab)) return;
+        const at = moveOpen && moveOpen.cell.contains(btn) ? moveOpen.index + 1 : movesOf(tab).length;
+        const meta = await window.promptForMoveId();
+        if (!meta) return;
+        closeAny();
+        ownMoves(tab).splice(at, 0, window.newMoveData(meta));
+        (data().moveStrategies || (data().moveStrategies = {}))[meta.id] = [];
+        recordChange();
+        await drawMoveTab(tab);
+        const cell = moveCells(tab)[at];
+        if (cell) openMove(cell, null);
+    }
+
+    function onOpenMoveClick(e) {
+        const t = e.target;
+        const { cell } = moveOpen;
+        const tools = cell.querySelector(':scope > .nb-tools');
+        const toolBtn = t.closest('[data-nb-tool]');
+        if (toolBtn && tools && tools.contains(toolBtn)) {
+            const name = toolBtn.getAttribute('data-nb-tool');
+            if (name === 'done') closeMove();
+            else if (name === 'up') moveMoveBy(-1);
+            else if (name === 'down') moveMoveBy(1);
+            else if (name === 'delete') deleteMove();
+            return;
+        }
+        const card = cell.querySelector(':scope > .skill-entry-card');
+        if (!card || !card.contains(t)) return;
+        // The card's own tab has already shown its view; the form follows.
+        const variantTab = t.closest('.skill-tab-bar > [data-nb-path]');
+        if (variantTab) {
+            window.setDawPath(JSON.parse(variantTab.dataset.nbPath));
+            return;
+        }
+        if (t.closest(CELL_CONTROLS)) return;
+        if (t.closest('a')) e.preventDefault();
+        const hit = cardTarget(card, e);
+        if (!moveOpen.parts.has(hit.part)) {
+            moveOpen.parts.add(hit.part);
+            moveOpen.api.redraw();
+        }
+        if (hit.bar !== null) pickInForm(hit);
+    }
+
     // --- Undo, Redo and the draft ---
 
-    const snapshot = () => JSON.stringify(data());
+    // The page's data and its frame data, as one state.
+    const snapshot = () => JSON.stringify([data(), frame()]);
 
     function paintHistory() {
         const undo = byId('btn-undo');
@@ -564,16 +984,18 @@
 
     // In place, so the page's data stays the object every other part holds.
     async function restore(state) {
-        const target = data();
-        Object.keys(target).forEach(k => delete target[k]);
-        Object.assign(target, JSON.parse(state));
+        const [desc, moves] = JSON.parse(state);
+        [[data(), desc], [frame(), moves]].forEach(([target, value]) => {
+            Object.keys(target).forEach(k => delete target[k]);
+            Object.assign(target, value);
+        });
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         await drawPage();
         paintHistory();
     }
 
     async function stepHistory(by) {
-        closeCell();
+        closeAny();
         const at = history.at + by;
         if (at < 0 || at >= history.states.length) return;
         history.at = at;
@@ -588,7 +1010,7 @@
             .filter(b => !b.classList.contains('hidden'))
             .map(b => {
                 const id = b.id.replace(/^edit-nav-/, '');
-                return { id, label: b.textContent.trim(), editable: id === 'overview' };
+                return { id, label: b.textContent.trim(), editable: id === 'overview' || isMoveTab(id) };
             });
     }
 
@@ -604,14 +1026,13 @@
     }
 
     async function showTab(id) {
-        closeCell();
+        closeAny();
         currentTab = id;
         if (!isSystem()) {
             window.currentEditorTabId = id;
             // A move tab is drawn when it is first shown, as the editor's preview does.
-            if ((window.FRAME_MOVE_CATEGORIES || []).includes(id) && !drawnFrameTabs.has(id)) {
+            if (isMoveTab(id) && !drawnFrameTabs.has(id)) {
                 drawnFrameTabs.add(id);
-                await window.loadMoveSection(window.currentEditorCharId, id, null, 'character');
                 await drawPage();
                 return;
             }
@@ -646,9 +1067,9 @@
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
-        byId('nb-pull').addEventListener('click', () => { closeCell(); window.editorPlayground.openPullPicker(); });
-        byId('nb-new').addEventListener('click', () => { closeCell(); window.editorPlayground.startNew(); });
-        byId('nb-leave').addEventListener('click', () => { closeCell(); window.editorPlayground.setNotebook(false); });
+        byId('nb-pull').addEventListener('click', () => { closeAny(); window.editorPlayground.openPullPicker(); });
+        byId('nb-new').addEventListener('click', () => { closeAny(); window.editorPlayground.startNew(); });
+        byId('nb-leave').addEventListener('click', () => { closeAny(); window.editorPlayground.setNotebook(false); });
     }
 
     // --- Pointer and keys ---
@@ -656,7 +1077,7 @@
     function onPaneClick(e) {
         const t = e.target;
         // A control that drew its form again has left the page: the click was its.
-        if (!t.isConnected) return;
+        if (painting || !t.isConnected) return;
         if (t.closest('.nb-bar')) return;
 
         const addType = t.closest('[data-nb-add-type]');
@@ -664,6 +1085,8 @@
         const addBtn = t.closest('[data-nb-add]');
         if (addBtn) { openAddMenu(addBtn); return; }
         if (addMenu && !addMenu.hidden && !addMenu.contains(t)) closeAddMenu();
+        const addMove = t.closest('[data-nb-add-move]');
+        if (addMove) { addMoveFrom(addMove); return; }
 
         if (open && open.cell.contains(t)) {
             const tool = t.closest('[data-nb-tool]');
@@ -688,13 +1111,39 @@
         if (folder) { toggleFolder(folder); return; }
 
         const cell = t.closest('.nb-cell[data-nb-section]');
+        if (moveOpen && moveOpen.cell.contains(t) && !cell) { onOpenMoveClick(e); return; }
         if (cell && !t.closest(CELL_CONTROLS)) {
             // A link in a Block is text to edit here, not a way off the page.
             if (t.closest('a')) e.preventDefault();
             openCell(cell);
             return;
         }
-        if (open && !cell) closeCell();
+        const move = !cell && t.closest('.nb-move[data-nb-tab]');
+        if (move && !t.closest(CELL_CONTROLS)) {
+            if (t.closest('a')) e.preventDefault();
+            openMove(move, e);
+            return;
+        }
+        if (!cell && !move) closeAny();
+    }
+
+    // A phase's tooltip takes a tap for itself (bindTooltip cancels the click that
+    // would follow), so a tap on a phase in a Skill Card picks it here too.
+    function onPaneTouchEnd(e) {
+        if (!e.defaultPrevented || !e.target.closest || !e.target.closest('.nb-move [data-nb-phase]')) return;
+        const touch = e.changedTouches && e.changedTouches[0];
+        onPaneClick({ target: e.target, clientX: touch ? touch.clientX : 0, preventDefault() {} });
+    }
+
+    // The card's Edit Move button would leave for the current editor: here it opens
+    // the move. Caught on the way down, before the button's own listener.
+    function onEditMoveButton(e) {
+        const btn = e.target.closest && e.target.closest('.skill-edit-move-btn');
+        const cell = btn && btn.closest('.nb-move[data-nb-tab]');
+        if (!cell) return;
+        e.stopPropagation();
+        e.preventDefault();
+        openMove(cell, null);
     }
 
     function toggleFolder(row) {
@@ -720,16 +1169,24 @@
                 if (back) back.focus();
                 return;
             }
-            if (open && open.cell.contains(e.target)) {
-                const cell = open.cell;
-                closeCell();
-                cell.focus();
+            const was = (open && open.cell.contains(e.target) && open.cell)
+                || (moveOpen && moveOpen.cell.contains(e.target) && moveOpen.cell);
+            if (was) {
+                closeAny();
+                was.focus();
             }
             return;
         }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-cell[data-nb-section]:not(.nb-open)')) {
             e.preventDefault();
             openCell(e.target);
+        } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-move[data-nb-tab]:not(.nb-open)')) {
+            e.preventDefault();
+            openMove(e.target, null);
+        } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-move [data-nb-phase]')) {
+            // A phase's tooltip makes it a Tab stop; Enter picks it, as a click does.
+            e.preventDefault();
+            onPaneClick({ target: e.target, clientX: 0, preventDefault() {} });
         }
     }
 
@@ -755,16 +1212,23 @@
             ? ((data().tabs || [])[0] || {}).tabId
             : (window.currentEditorTabId || 'overview');
         buildBar(pane);
+        pane.addEventListener('click', onEditMoveButton, true);
         pane.addEventListener('click', onPaneClick);
+        pane.addEventListener('touchend', onPaneTouchEnd);
         pane.addEventListener('keydown', onPaneKey);
         pane.addEventListener('pointerdown', (e) => {
-            if (open && e.target.closest('[data-nb-tool="drag"]') && open.cell.contains(e.target)) dragOpen(e);
+            if (!e.target.closest('[data-nb-tool="drag"]')) return;
+            if (open && open.cell.contains(e.target)) dragOpen(e);
+            else if (moveOpen && moveOpen.cell.contains(e.target)) dragMove(e);
         });
         pane.addEventListener('change', (e) => {
             if (open && e.target.matches('.nb-folder-pick') && open.cell.contains(e.target)) setOpenFolder(e.target.value);
         });
         // Leaving inside the builder's typing wait keeps the last keystrokes.
-        window.addEventListener('pagehide', () => commitOpen());
+        window.addEventListener('pagehide', () => {
+            commitOpen();
+            moveChanged();
+        });
 
         await drawPage();
         // A move tab the editor opened on shows one move; the notebook draws them all.

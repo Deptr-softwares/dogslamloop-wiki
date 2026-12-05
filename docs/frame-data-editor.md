@@ -1,10 +1,10 @@
 # The Frame Data editor
 
-The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, media and accolades, its Micro Variants, and the Frame Track, where phases are built on tracks as counted frames, estimates or seconds. Editors use it; readers see the result in the Skill Card (`docs/character-page.md`).
+The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, media and accolades, its Micro Variants, and the Frame Track, where phases are built on tracks as counted frames, estimates or seconds. Editors use it; readers see the result in the Skill Card (`docs/character-page.md`). The notebook editor runs the same form under an open move (`docs/notebook-editor.md`).
 
 ## Files
 
-- `js/editor/tabs/editor-framedata.js`: the whole editor, drawn by `initDawEditor`. The Frame Track is called the DAW in the code (`docs/glossary.md`).
+- `js/editor/tabs/editor-framedata.js`: the whole editor, drawn by `initDawEditor`. The Frame Track is called the DAW in the code (`docs/glossary.md`). Its `'cell'` mode is the notebook editor's open move.
 - `js/pages/core/skill_card.js`: the reader's Skill Card, whose scales and phase maths (`FRAME_ESTIMATES`, `phaseWeight`, `phaseSeconds`) the editor uses, so a phase measures the same in both.
 - `js/editor/tabs/editor-tabs.js`: the move strip above it and `initPerMoveEditor`, which mounts it.
 
@@ -15,19 +15,20 @@ The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, m
 
 ## Watch for
 
-- Edits here change the move in place and never pass through the Block preview, so this file saves the draft itself on a short timer.
+- Edits here change the move in place and never pass through the Block preview, so this file saves the draft itself on a short timer. In `'cell'` mode it hands every change to the notebook (`onChange`) instead, which records it for Undo and saves the draft.
+- In `'cell'` mode the form draws no timeline of its own: the notebook picks a Micro Variant and a phase from the Skill Card above it, through `window.setDawPath` and `window.selectDawPhase`, and the form steps along the track from there. It shows only the parts in `parts`, each folded to a row otherwise.
 - A Frame Track lives in a Micro Variant. A timeline stored on the move itself (`bars` beside `variants`) is never offered, since the Skill Card does not draw one.
 - A phase stores only one of its three measures: a count nothing shows is one a reviewer might trust.
 - Optional data is stored only while it holds something (accolades, a Micro Variant's media, "no frame data"), so a move ticked and unticked again is the data it was, and a submission shows no change.
 - `initDawEditor` is one closure on purpose: its family of `window.*Daw*` functions share its local variables.
-- Frame-data edits are outside UNDO (Stage D, the notebook editor).
+- Frame-data edits are outside the current editor's UNDO. The notebook editor's Undo covers them.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
 - **2026-12-05, v1.3, #333.** A new move starts with no timeline of its own, and a timeline stored on a move itself is no longer offered: the form says to add a Micro Variant, where the Skill Card draws its Frame Track. A new move used to come with one, the form showed it, and the phases an editor added there never reached the page, since the first version. 335 live moves carry that empty timeline and 5 have phases in it that readers never saw (2026-12-05); they are kept, not deleted. Claude's call.
-
+- **2026-12-05, v1.3, #333.** The notebook editor runs this form in a `'cell'` mode (no timeline of its own, a step from phase to phase, the parts folded, changes reported to the notebook) rather than a second form for the notebook, which would drift from this one. Claude's call.
 - **2026-11-22, silent release, #302.** Frame-data edits are auto-saved like Block edits, on the same short timer. UNDO for them waits for the notebook editor (owner, 2026-11-22: "Undo later").
 - **2026-11-18, v1.2, #280.** A move's accolades are chips under its stats, every one in `ACCOLADES`' order, pressed in the accolade's own colour when the move has it. Ticking one of a group that cannot all be true of one move unticks the rest.
 - **2026-11-16, v1.2, #273.** A move can have no frame data: the Frame Track and the Micro Variant tabs go away, and it is stored only when ticked.

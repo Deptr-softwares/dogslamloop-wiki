@@ -1,0 +1,120 @@
+{
+  "desc_data": {
+    "profile": {
+      "stats": [{ "label": "Archetype", "value": "Rushdown" }],
+      "image": "/medias/portraits/black_death.webp",
+      "quote": "",
+      "trivia": []
+    },
+    "playstyle": { "likes": [], "dislikes": [] },
+    "overview": [
+      { "type": "paragraph", "content": "The overview.", "align": "left" }
+    ],
+    "strategy": [],
+    "extras": [],
+    "matchups": [],
+    "counterplay": [],
+    "moveStrategies": {
+      "jab": [
+        { "type": "paragraph", "content": "Jab into grab.", "align": "left", "author": "Writer One" },
+        { "type": "paragraph", "content": "Jab beats a slow dash.", "align": "left" }
+      ],
+      "sweep": []
+    }
+  },
+  "frame_data": {
+    "m1s": [
+      {
+        "id": "jab",
+        "name": "Jab",
+        "input": "M1",
+        "type": "Basic Attack",
+        "damageType": "Melee",
+        "variant": "Standard",
+        "media": { "src": "/medias/videos/example-video5.webm", "alt": "The jab", "width": 1280, "height": 720 },
+        "stats": [
+          { "label": "Damage", "value": "3" },
+          { "label": "Startup", "value": "6f", "isHighlighted": true }
+        ],
+        "variants": {
+          "std": {
+            "label": "Standard",
+            "totalScale": 40,
+            "bars": [
+              {
+                "type": "single",
+                "headerInfo": "Hit",
+                "phases": [
+                  { "duration": 6, "styleClass": "bg-tick-start", "label": "Windup" },
+                  { "duration": 1, "styleClass": "bg-tick-active", "label": "Hit" },
+                  { "duration": 12, "styleClass": "bg-tick-recov", "label": "Endlag" }
+                ]
+              }
+            ]
+          },
+          "held": {
+            "label": "Held",
+            "totalScale": 60,
+            "bars": [
+              {
+                "type": "single",
+                "headerInfo": "Charge",
+                "phases": [
+                  { "duration": 20, "styleClass": "bg-tick-start", "label": "Charge" },
+                  { "duration": 2, "styleClass": "bg-tick-active", "label": "Release" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "sweep",
+        "name": "Sweep",
+        "input": "M1",
+        "type": "Basic Attack",
+        "damageType": "Melee",
+        "media": { "src": "", "alt": "" },
+        "stats": [{ "label": "Damage", "value": "4" }],
+        "variants": {
+          "ground": {
+            "label": "Ground",
+            "variants": {
+              "close": {
+                "label": "Close",
+                "totalScale": 30,
+                "bars": [{ "type": "single", "headerInfo": "Low", "phases": [{ "duration": 8, "styleClass": "bg-tick-start", "label": "Low" }] }]
+              },
+              "far": {
+                "label": "Far",
+                "totalScale": 30,
+                "bars": [{ "type": "single", "headerInfo": "Reach", "phases": [{ "duration": 10, "styleClass": "bg-tick-start", "label": "Reach" }] }]
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "kick",
+        "name": "Kick",
+        "input": "M1",
+        "type": "Basic Attack",
+        "damageType": "Melee"
+      }
+    ],
+    "skills": [],
+    "specials": [
+      {
+        "id": "passive",
+        "name": "Passive",
+        "input": "None",
+        "type": "Passive",
+        "damageType": "None",
+        "noFrameData": true,
+        "media": { "src": "", "alt": "" },
+        "stats": [],
+        "variants": {}
+      }
+    ]
+  }
+}
