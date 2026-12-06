@@ -167,7 +167,7 @@ window.switchEditorTab = async function(tabId) {
 window.addExtraTab = async function() {
     await window.triggerManualSync();
     if (!window.currentEditorDescData.extras) window.currentEditorDescData.extras = [];
-    window.currentEditorDescData.extras.push({ title: "New Tab", content: [] });
+    window.currentEditorDescData.extras.push(window.newEntryData('extras'));
 
     if(typeof renderFullOverviewPreview === 'function') renderFullOverviewPreview();
     initFullTabEditor(window.currentEditorCharId, 'overview', window.currentEditorDescData, window.currentEditorFrameData);
@@ -482,6 +482,42 @@ window.newMoveData = function(meta) {
 };
 
 /**
+ * A new entry for a list of named entries in desc_data: an Overview custom tab
+ * (`extras`), a matchup, a keyed section's entry or a document tab's group.
+ * @since v1.3
+ * @touches the keyed sections (character_tabs.js)
+ * @watch the notebook editor (js/editor/notebook/notebook.js) adds entries with this
+ *   too, so the two editors add the same data
+ */
+window.newEntryData = function (field) {
+    if (field === 'extras') return { title: "New Tab", content: [] };
+    if (field === 'matchups') return { opponent: "New Character", tier: "Equal", content: [], author: "" };
+    const section = window.getKeyedSectionByField(field);
+    if (section.role === 'groups') return { [section.keyField]: 'New Group', content: [] };
+    const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
+    // Only if the section has metadata: an empty field nothing reads would show as a
+    // change in review.
+    if (section.metaField) entry[section.metaField] = Object.keys(section.metaColors || {})[2] || '';
+    return entry;
+};
+
+/**
+ * The tiers a matchup's tier picker offers, and the one it shows.
+ * @since v1.3
+ * @touches MATCHUP_TIERS and resolveMatchupTier (site_data.js)
+ * @watch the notebook editor (js/editor/notebook/notebook.js) offers the same
+ */
+window.offeredMatchupTiers = function (stored) {
+    // The stored tier is resolved first: an old name ("Unwinnable") or junk would match
+    // no option, and the browser would show the first, a tier nobody set.
+    const current = window.resolveMatchupTier(stored);
+    const offered = window.MATCHUP_TIERS.some(t => t.id === current.id)
+        ? window.MATCHUP_TIERS
+        : [current, ...window.MATCHUP_TIERS];
+    return { current, offered };
+};
+
+/**
  * Adds a move to the tab: asks for its id, adds a blank move and opens it.
  */
 window.addMove = async function() {
@@ -707,9 +743,7 @@ window.loadOverviewSectionIntoEditor = function(sectionId) {
 
 window.addMatchup = async function() {
     await window.triggerManualSync();
-    window.currentEditorDescData.matchups.push({
-        opponent: "New Character", tier: "Equal", content: [], author: ""
-    });
+    window.currentEditorDescData.matchups.push(window.newEntryData('matchups'));
     initFullTabEditor(window.currentEditorCharId, 'matchups', window.currentEditorDescData, window.currentEditorFrameData);
     window.loadMatchupIntoEditor(window.currentEditorDescData.matchups.length - 1);
 };
@@ -745,13 +779,8 @@ window.addKeyedEntry = async function(tabId) {
     if (!section) return;
     await window.triggerManualSync();
 
-    const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
-    // Only if the section has metadata: an empty field nothing reads would show as a
-    // change in review.
-    if (section.metaField) entry[section.metaField] = Object.keys(section.metaColors || {})[2] || '';
-
     if (!window.currentEditorDescData[section.field]) window.currentEditorDescData[section.field] = [];
-    window.currentEditorDescData[section.field].push(entry);
+    window.currentEditorDescData[section.field].push(window.newEntryData(section.field));
 
     initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
     window.loadKeyedEntryIntoEditor(tabId, window.currentEditorDescData[section.field].length - 1);
@@ -1229,7 +1258,7 @@ window.addDocumentGroup = async function (tabId) {
     const groups = doc.groups;
     await window.triggerManualSync();
     if (!window.currentEditorDescData[groups.field]) window.currentEditorDescData[groups.field] = [];
-    window.currentEditorDescData[groups.field].push({ [groups.keyField]: 'New Group', content: [] });
+    window.currentEditorDescData[groups.field].push(window.newEntryData(groups.field));
     initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
     window.loadDocumentSectionIntoEditor(tabId, `group-${window.currentEditorDescData[groups.field].length - 1}`);
 };
@@ -1604,13 +1633,7 @@ window.loadMatchupIntoEditor = function(idx) {
     const matchup = window.currentEditorDescData.matchups[idx];
     const container = document.getElementById('matchup-editor-container');
 
-    // The offered tiers come from site_utils.js, and the stored one is resolved
-    // through it first: an old name ("Unwinnable") or junk would match no option,
-    // and the browser would show the first, a tier nobody set.
-    const currentTier = window.resolveMatchupTier(matchup.tier);
-    const offered = window.MATCHUP_TIERS.some(t => t.id === currentTier.id)
-        ? window.MATCHUP_TIERS
-        : [currentTier, ...window.MATCHUP_TIERS];
+    const { current: currentTier, offered } = window.offeredMatchupTiers(matchup.tier);
 
     let tierHTML = offered.map(t => {
         const value = window.escapeHtml(t.id);

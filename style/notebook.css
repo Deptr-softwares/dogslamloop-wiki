@@ -146,6 +146,51 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     box-shadow: inset 0 0 0 4px var(--black);
 }
 
+/* An entry's heading (a matchup's, a topic's, a group's, a custom tab's title) is the
+   reader's own, a cell of its own, and opens in place into its fields. Inside a
+   card, which clips, its outlines are drawn inside it. */
+.nb-head:not(.nb-open) { cursor: pointer; }
+.nb-head:not(.nb-open):hover,
+.nb-head:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: -2px; }
+.nb-head.nb-open {
+    display: flow-root;
+    clear: both;
+    margin: 0.5rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+.nb-head-fields { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.nb-head-field { flex: 1 1 14rem; min-width: 0; }
+.nb-head-field .editor-input { min-height: 32px; }
+.nb-head-field .manga-select-wrapper { margin-bottom: 0; }
+/* A custom tab with no title, which the reader draws no heading for. */
+.nb-head-blank {
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px dashed var(--grey-44);
+    color: var(--grey-88);
+    font-size: 0.8rem;
+}
+
+/* On a phone each entry starts as its heading alone, with a button to show the rest.
+   On a computer every entry shows in full, as readers see it. */
+.nb-entry-fold { display: none; }
+@media (max-width: 640px) {
+    .nb-entry-fold {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 32px; min-height: 32px; margin-right: 0.5rem; padding: 0;
+        vertical-align: middle;
+    }
+    .nb-entry-shut[data-nb-shape="card"] > :not(.nb-head),
+    .nb-entry-shut[data-nb-shape="list"] > section > :not(.nb-head),
+    .nb-entry-shut[data-nb-shape="list"] > section:not(:has(.nb-head)),
+    .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
+    /* A shut card is its heading alone: no rule or room kept under it. */
+    .nb-entry-shut[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+}
+
 /* A character's profile card folds into a row where the reader's page stacks it
    above the Overview (640px and under, Blocks.css), so the Blocks come first. */
 .nb-profile-row { display: none; margin-bottom: 1rem; }

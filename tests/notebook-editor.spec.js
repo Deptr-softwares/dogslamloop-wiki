@@ -98,8 +98,13 @@ function bodiesMatch(page, lists) {
         const list = pick.reduce((v, k) => v[k], d);
         const box = document.getElementById(id);
         const mine = box.cloneNode(true);
-        mine.querySelectorAll('.nb-folder, .nb-add-first').forEach(el => el.remove());
+        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-entry-fold').forEach(el => el.remove());
         mine.querySelectorAll('.nb-cell').forEach(c => c.replaceWith(...c.childNodes));
+        // A custom tab's title is a cell of its own (tests/notebook-entries.spec.js).
+        mine.querySelectorAll('.nb-head').forEach(el => {
+            Array.from(el.attributes).filter(a => a.name.startsWith('data-nb-') || a.name === 'tabindex').forEach(a => el.removeAttribute(a.name));
+            el.classList.remove('nb-head');
+        });
 
         const probe = document.createElement('div');
         probe.id = 'nb-probe';
@@ -152,14 +157,37 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
     expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 3], [true, 1], [true, 1]]);
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
 
-    // The Matchups tab as the reader draws it: no cells, and it says why.
+    // A tab the notebook does not edit yet, as the reader draws it: no cells, and it
+    // says why.
     await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'Matchups' }).click();
-    await expect(page.locator('#tab-matchups')).toBeVisible();
-    await expect(page.locator('#tab-matchups')).toContainText('A matchup note.');
-    expect(await page.locator('#tab-matchups .nb-cell').count()).toBe(0);
+    await page.locator('.nb-bar .manga-option', { hasText: 'Gallery' }).click();
+    await expect(page.locator('#tab-gallery')).toBeVisible();
+    expect(await page.locator('#tab-gallery :is(.nb-cell, .nb-head)').count()).toBe(0);
     await expect(page.locator('#nb-view-only')).toBeVisible();
     await expect(page.locator('#tab-overview')).toBeHidden();
+    // Matchups is edited here (tests/notebook-entries.spec.js).
+    await page.locator('.nb-bar .manga-select-trigger').click();
+    await page.locator('.nb-bar .manga-option', { hasText: 'Matchups' }).click();
+    await expect(page.locator('#tab-matchups .nb-head')).toHaveCount(1);
+    await expect(page.locator('#nb-view-only')).toBeHidden();
+});
+
+test('an empty General Strategy, which the reader does not draw, gets its first Block where it would be', async ({ page }) => {
+    const errors = await openNotebook(page, { ...CHARACTER, strategy: [] }, 'character');
+    await expect(page.locator('#overview-strategy-subnode')).toHaveCount(0);
+    const add = page.locator('#tab-overview > .profile-top-split + .nb-add-missing [data-nb-add]');
+    await expect(add).toHaveText('+ Add General Strategy');
+    await add.click();
+    await page.locator('.nb-add-menu [data-nb-add-type="paragraph"]').click();
+    await expect(page.locator('#overview-strategy-subnode .nb-cell.nb-open')).toHaveCount(1);
+    await openCell(page).locator('textarea').first().fill('A first strategy.');
+    await openCell(page).locator('[data-nb-tool="done"]').click();
+    await expect(page.locator('#overview-strategy-subnode')).toContainText('A first strategy.');
+    await expect(page.locator('#tab-overview .nb-add-missing')).toHaveCount(0);
+    expect(await page.evaluate(() => window.currentEditorDescData.strategy.map(b => b.content))).toEqual([['A first strategy.']]);
+    const lists = await bodiesMatch(page, [{ id: 'overview-strategy-subnode', title: 'General Strategy', ctx: '', pick: ['strategy'] }]);
+    expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 1]]);
+    expect(errors).toEqual([]);
 });
 
 // --- Opening and closing ---
@@ -347,8 +375,12 @@ test('each action gives the same page data as today\'s editor', async ({ browser
     await confirmDelete(page);
     await expect(openCell(page)).toHaveCount(0);
     await cell(page, GUIDE, 10).click();
+    // Mid-screen first: near the top, the folder list can open under the editor's
+    // sticky bar, and a click meant for it lands on the bar.
+    await openCell(page).evaluate(el => el.scrollIntoView({ block: 'center' }));
     await openCell(page).locator('.nb-tools .manga-select-trigger').click();
     await openCell(page).locator('.nb-tools .manga-option', { hasText: 'Tips' }).click();
+    await expect(openCell(page)).toHaveAttribute('data-nb-index', '9');
     await done();
 
     expect(JSON.parse(expected).tabs[0].sections[0].blocks.length, 'the old editor did all five').toBe(11);
