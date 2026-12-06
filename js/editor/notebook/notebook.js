@@ -103,7 +103,7 @@
         // A document tab's introduction (Read First), drawn only once it has a Block.
         const intros = entryKinds().filter(kind => kind.intro).map(kind => ({
             key: kind.intro.field, containerId: `${kind.tab}-intro-content`, title: '',
-            tabEl: `tab-${kind.tab}`, context: kind.tab, label: kind.intro.label,
+            tabEl: `tab-${kind.tab}`, context: kind.tab,
             redraw: () => drawEntryTab(kind), ...field(kind.intro.field),
         }));
         const strategies = () => d.moveStrategies || (d.moveStrategies = {});
@@ -1359,21 +1359,28 @@
         else if (name === 'delete') deleteEntry();
     }
 
-    // A Block list the reader draws nothing for while it is empty (a document tab's
-    // introduction) has no box to hold its Add Block, so it gets a row where the reader
-    // would draw it.
+    // A Block list the reader draws nothing for while it is empty (General Strategy, a
+    // document tab's introduction) has no box to hold its Add Block, so it gets a row
+    // where the reader would draw it.
     function markMissingLists() {
         document.querySelectorAll('.live-preview-pane .nb-add-missing').forEach(row => row.remove());
-        entryKinds().filter(kind => kind.intro).forEach(kind => {
-            const tab = byId(`tab-${kind.tab}`);
-            const section = sectionByKey(kind.intro.field);
-            if (!tab || !section || byId(section.containerId)) return;
-            const row = addRow('nb-add-row nb-add-missing', `+ Add ${section.label}`);
-            row.querySelector('button').setAttribute('data-nb-add-to', section.key);
-            const empty = tab.querySelector(':scope > .empty-tab-msg');
-            if (empty) empty.after(row);
+        if (isSystem()) return;
+        const first = (tab, selector, row) => {
+            const before = tab.querySelector(selector);
+            if (before) before.after(row);
             else tab.prepend(row);
-        });
+        };
+        [{ key: 'strategy', tab: 'overview', label: 'General Strategy', after: ':scope > .profile-top-split' }]
+            .concat(entryKinds().filter(kind => kind.intro)
+                .map(kind => ({ key: kind.intro.field, tab: kind.tab, label: kind.intro.label, after: ':scope > .empty-tab-msg' })))
+            .forEach(({ key, tab: id, label, after }) => {
+                const tab = byId(`tab-${id}`);
+                const section = sectionByKey(key);
+                if (!tab || !section || byId(section.containerId)) return;
+                const row = addRow('nb-add-row nb-add-missing', `+ Add ${label}`);
+                row.querySelector('button').setAttribute('data-nb-add-to', key);
+                first(tab, after, row);
+            });
     }
 
     // --- Undo, Redo and the draft ---

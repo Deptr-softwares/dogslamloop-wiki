@@ -172,6 +172,24 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
     await expect(page.locator('#nb-view-only')).toBeHidden();
 });
 
+test('an empty General Strategy, which the reader does not draw, gets its first Block where it would be', async ({ page }) => {
+    const errors = await openNotebook(page, { ...CHARACTER, strategy: [] }, 'character');
+    await expect(page.locator('#overview-strategy-subnode')).toHaveCount(0);
+    const add = page.locator('#tab-overview > .profile-top-split + .nb-add-missing [data-nb-add]');
+    await expect(add).toHaveText('+ Add General Strategy');
+    await add.click();
+    await page.locator('.nb-add-menu [data-nb-add-type="paragraph"]').click();
+    await expect(page.locator('#overview-strategy-subnode .nb-cell.nb-open')).toHaveCount(1);
+    await openCell(page).locator('textarea').first().fill('A first strategy.');
+    await openCell(page).locator('[data-nb-tool="done"]').click();
+    await expect(page.locator('#overview-strategy-subnode')).toContainText('A first strategy.');
+    await expect(page.locator('#tab-overview .nb-add-missing')).toHaveCount(0);
+    expect(await page.evaluate(() => window.currentEditorDescData.strategy.map(b => b.content))).toEqual([['A first strategy.']]);
+    const lists = await bodiesMatch(page, [{ id: 'overview-strategy-subnode', title: 'General Strategy', ctx: '', pick: ['strategy'] }]);
+    expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 1]]);
+    expect(errors).toEqual([]);
+});
+
 // --- Opening and closing ---
 
 test('closing a Block draws it at once with no Sync, and every other Block stays the same element', async ({ page }) => {

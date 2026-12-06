@@ -337,13 +337,13 @@ test('a new topic, group and custom tab are the ones today\'s editor adds', asyn
 test('Read First, drawn only once it has a Block, gets its first Block from where it would be', async ({ page }) => {
     const errors = await openNotebook(page);
     await showTab(page, 'Combos');
-    await page.locator('.nb-add-missing [data-nb-add]').click();
+    await page.locator('#tab-combos .nb-add-missing [data-nb-add]').click();
     await page.locator('.nb-add-menu [data-nb-add-type="paragraph"]').click();
     await expect(page.locator('#combos-intro-content .nb-cell.nb-open')).toHaveCount(1);
     await page.locator('.nb-cell.nb-open textarea').first().fill('Read this first.');
     await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
     await expect(page.locator('#tab-combos > section.combo-intro')).toContainText('Read this first.');
-    await expect(page.locator('.nb-add-missing')).toHaveCount(0);
+    await expect(page.locator('#tab-combos .nb-add-missing')).toHaveCount(0);
     expect((await desc(page)).comboIntro.map(b => b.content)).toEqual([['Read this first.']]);
 
     // A Block into an empty matchup, and the last one out of it again.
