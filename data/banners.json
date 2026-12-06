@@ -61,12 +61,13 @@
   },
   "salaryman": {
     "image": "medias/banners/salaryman.webp",
-    "overview": "Salaryman, based off of the character Kento Nanami, is an intricate and technical character, specializing in burst damage and interrupting the opponent's..."
+    "overview": "Salaryman, is an intricate and technical grappler, specializing in burst damage and interrupting the opponent's attacks with timing. Performed accurately..."
   },
   "sky_assassin": {
     "overview": "Sky Bender is defined by her air focused kit, with her second m1 allowing her to slam down any opponent that was flung high into the sky by her. Blind Rage is a..."
   },
   "star_rage": {
+    "image": "medias/banners/star_rage.webp",
     "overview": "Star Rage is an M1 Merchant reliant on true and safe combos due to having no evasive bait. She has extremely moderate neutral control with Garuda Stab Variant..."
   },
   "strongest_of_history": {
@@ -76,7 +77,8 @@
     "overview": "Switcher is a character revolving around his burst damage and his swaps. With most of his moves being close range, he's sure to do a lot of damage if an..."
   },
   "template": {
-    "overview": "To be completed"
+    "image": "medias/banners/template.webp",
+    "overview": "Template and Guide is a showcase of how to format your character pages on Dogslamloop Wiki, and also what things you can do on the wiki. It is absolutely..."
   },
   "ten_shadows": {
     "overview": "One of the more unique characters, \"Shikigami Spammer\" Ten Shadows is a hybrid between a zoner character and a rushdown, with the character heavily leaning..."

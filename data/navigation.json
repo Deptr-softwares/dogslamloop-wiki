@@ -538,7 +538,6 @@
       "id": "terminologies",
       "name": "Terminologies",
       "url": "systems/terminologies/index.html",
-      "isWip": true,
       "cms_config": {
         "pageType": "system",
         "pageId": "terminologies",
