@@ -98,8 +98,13 @@ function bodiesMatch(page, lists) {
         const list = pick.reduce((v, k) => v[k], d);
         const box = document.getElementById(id);
         const mine = box.cloneNode(true);
-        mine.querySelectorAll('.nb-folder, .nb-add-first').forEach(el => el.remove());
+        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-entry-fold').forEach(el => el.remove());
         mine.querySelectorAll('.nb-cell').forEach(c => c.replaceWith(...c.childNodes));
+        // A custom tab's title is a cell of its own (tests/notebook-entries.spec.js).
+        mine.querySelectorAll('.nb-head').forEach(el => {
+            Array.from(el.attributes).filter(a => a.name.startsWith('data-nb-') || a.name === 'tabindex').forEach(a => el.removeAttribute(a.name));
+            el.classList.remove('nb-head');
+        });
 
         const probe = document.createElement('div');
         probe.id = 'nb-probe';
@@ -152,14 +157,19 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
     expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 3], [true, 1], [true, 1]]);
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
 
-    // The Matchups tab as the reader draws it: no cells, and it says why.
+    // A tab the notebook does not edit yet, as the reader draws it: no cells, and it
+    // says why.
     await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'Matchups' }).click();
-    await expect(page.locator('#tab-matchups')).toBeVisible();
-    await expect(page.locator('#tab-matchups')).toContainText('A matchup note.');
-    expect(await page.locator('#tab-matchups .nb-cell').count()).toBe(0);
+    await page.locator('.nb-bar .manga-option', { hasText: 'Gallery' }).click();
+    await expect(page.locator('#tab-gallery')).toBeVisible();
+    expect(await page.locator('#tab-gallery :is(.nb-cell, .nb-head)').count()).toBe(0);
     await expect(page.locator('#nb-view-only')).toBeVisible();
     await expect(page.locator('#tab-overview')).toBeHidden();
+    // Matchups is edited here (tests/notebook-entries.spec.js).
+    await page.locator('.nb-bar .manga-select-trigger').click();
+    await page.locator('.nb-bar .manga-option', { hasText: 'Matchups' }).click();
+    await expect(page.locator('#tab-matchups .nb-head')).toHaveCount(1);
+    await expect(page.locator('#nb-view-only')).toBeHidden();
 });
 
 // --- Opening and closing ---

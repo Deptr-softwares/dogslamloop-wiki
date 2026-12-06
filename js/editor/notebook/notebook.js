@@ -86,6 +86,26 @@
                 own: () => (Array.isArray(extra.content) ? extra.content : (extra.content = [])),
             })),
         ].map(s => ({ ...s, tabEl: 'tab-overview', context: '' }));
+        // An entry's Blocks, in the box the reader drew for them. A custom tab's are the
+        // Overview's above.
+        const entries = entryKinds().filter(kind => kind.shape !== 'list').flatMap(kind => {
+            const units = kind.units();
+            return (kind.list() || []).map((entry, i) => {
+                const box = units[i] && kind.box(units[i]);
+                return {
+                    key: `${kind.field}-${i}`, containerId: box ? box.id : '', title: '',
+                    tabEl: `tab-${kind.tab}`, context: kind.context, redraw: () => kind.redrawBlocks(i),
+                    list: () => entry.content,
+                    own: () => (Array.isArray(entry.content) ? entry.content : (entry.content = [])),
+                };
+            });
+        });
+        // A document tab's introduction (Read First), drawn only once it has a Block.
+        const intros = entryKinds().filter(kind => kind.intro).map(kind => ({
+            key: kind.intro.field, containerId: `${kind.tab}-intro-content`, title: '',
+            tabEl: `tab-${kind.tab}`, context: kind.tab, label: kind.intro.label,
+            redraw: () => drawEntryTab(kind), ...field(kind.intro.field),
+        }));
         const strategies = () => d.moveStrategies || (d.moveStrategies = {});
         const moves = [...drawnFrameTabs].flatMap(tab => movesOf(tab).map(move => ({
             key: `move-${move.id}`, containerId: `strategy-${move.id}`, title: 'Move Overview and Strategy',
@@ -93,8 +113,91 @@
             list: () => (d.moveStrategies || {})[move.id],
             own: () => (Array.isArray(strategies()[move.id]) ? strategies()[move.id] : (strategies()[move.id] = [])),
         })));
-        return [...overview, ...moves];
+        return [...overview, ...entries, ...intros, ...moves];
     }
+
+    // The lists of named entries the notebook edits, each drawn by the reader as a
+    // heading and the Blocks under it. `shape` says where the heading is: at the top of
+    // its card (`card`), at the top of the entry's own Block list (`list`, a custom
+    // tab), or a heading of its own, with the entry's Blocks after it (`heading`, a
+    // Combos or Techs group). The words are the current editor's.
+    function entryKinds() {
+        if (isSystem()) return [];
+        const d = data();
+        const tabBox = (tab) => byId(`tab-${tab}`);
+        const under = (tab, selector) => {
+            const box = tabBox(tab);
+            return box ? Array.from(box.querySelectorAll(selector)) : [];
+        };
+        const kind = (k) => ({
+            list: () => d[k.field],
+            own: () => (Array.isArray(d[k.field]) ? d[k.field] : (d[k.field] = [])),
+            ...k,
+        });
+        const card = (k, drawEntry) => kind({
+            shape: 'card', drawEntry,
+            units: () => under(k.tab, ':scope > section.wiki-section'),
+            head: (unit) => unit.querySelector(':scope > .card-header-flex'),
+            box: (unit) => unit.querySelector(':scope > div[id]'),
+            redrawBlocks: (i) => redrawEntry(kinds.find(x => x.field === k.field), i),
+            ...k,
+        });
+        const kinds = [
+            kind({
+                field: 'extras', tab: 'overview', noun: 'Custom Tab', shape: 'list',
+                fields: [{ key: 'title', label: 'Custom Tab Name', placeholder: 'Custom Tab Name' }],
+                deleteQuestion: 'Delete this custom tab and all its contents?',
+                units: () => under('overview', ':scope > [id^="overview-extra-"]'),
+                head: (unit) => unit.querySelector(':scope > section > h3.strategy-title, :scope > .wiki-section-empty'),
+                body: (unit) => unit.querySelector(':scope > section > div'),
+                drawTab: () => {
+                    under('overview', ':scope > [id^="overview-extra-"]').forEach(el => el.remove());
+                    window.drawOverviewExtras(tabBox('overview'), d.extras);
+                },
+            }),
+            card({
+                field: 'matchups', tab: 'matchups', noun: 'Matchup', context: 'matchup',
+                fields: [
+                    { key: 'opponent', label: 'Opponent Name', placeholder: 'e.g. Gojo' },
+                    { key: 'tier', label: 'Difficulty Tier', options: (entry) => {
+                        const { current, offered } = window.offeredMatchupTiers(entry.tier);
+                        return { values: offered.map(t => t.id), value: current.id };
+                    } },
+                ],
+                deleteQuestion: 'Delete this entire matchup?',
+                drawTab: () => window.drawMatchupsTab(d),
+            }, (entry, put) => window.drawMatchupEntry(entry, put)),
+            ...window.getKeyedSections().filter(s => !s.customRenderer).map(s => card({
+                field: s.field, tab: s.tab, noun: s.entryLabel, context: s.tab,
+                fields: [{ key: s.keyField, label: `${s.entryLabel} Name`, placeholder: s.placeholder || 'e.g. Dealing with M1s' }]
+                    .concat(s.metaField ? [{ key: s.metaField, label: capital(s.metaLabel || s.metaField), options: (entry) => {
+                        const values = Object.keys(s.metaColors || {});
+                        const value = entry[s.metaField] || '';
+                        return { values: !value || values.includes(value) ? values : [value, ...values], value };
+                    } }] : []),
+                deleteQuestion: `Delete this entire ${s.entryLabel.toLowerCase()}?`,
+                drawTab: () => window.drawKeyedTab(s, d),
+            }, (entry, put) => window.drawKeyedEntry(s, entry, put))),
+            ...window.getDocumentTabIds().map(id => {
+                const { intro, groups } = window.getDocumentSections(id);
+                return kind({
+                    field: groups.field, tab: id, noun: groups.entryLabel, context: id, shape: 'heading', intro,
+                    fields: [{ key: groups.keyField, label: 'Group Title', placeholder: 'e.g. True Combos' }],
+                    deleteQuestion: 'Delete this group and everything in it?',
+                    units: () => under(id, `:scope > h3.combo-group-title, :scope > .nb-open[data-nb-unit="${groups.field}"]`),
+                    head: (unit) => unit,
+                    box: (unit) => unit.nextElementSibling,
+                    drawHead: (entry) => window.documentGroupHeading(groups, entry),
+                    drawTab: () => window.renderDocumentTab(id, d),
+                    redrawBlocks: () => drawEntryTab(kinds.find(x => x.field === groups.field)),
+                });
+            }),
+        ];
+        return kinds;
+    }
+
+    const kindByField = (field) => entryKinds().find(k => k.field === field) || null;
+    const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
     const sectionByKey = (key) => blockSections().find(s => s.key === key) || null;
     const cellsOf = (section) => {
@@ -164,16 +267,24 @@
         for (const tab of drawnFrameTabs) await window.loadMoveSection(window.currentEditorCharId, tab, null, 'character');
         await withCells(() => window.loadPageDescriptions(window.currentEditorCharId, isSystem() ? 'system' : 'character'));
         if (drawnFrameTabs.size && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
-        const sections = blockSections();
-        const boxes = sections.map(s => byId(s.containerId)).filter(Boolean);
-        document.querySelectorAll('.live-preview-pane .nb-cell').forEach(cell => {
-            if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
-        });
+        dropStrayCells(document.querySelector('.live-preview-pane'));
         drawnFrameTabs.forEach(wrapMoves);
-        sections.forEach(s => (s.blank ? drawList(s) : bindSection(s)));
+        blockSections().forEach(s => (s.blank ? drawList(s) : bindSection(s)));
         drawnFrameTabs.forEach(tab => refreshTabFooter(`tab-${tab}`));
+        entryKinds().forEach(markEntries);
+        markMissingLists();
         foldProfile();
         showTabNow();
+    }
+
+    // A Block drawn in a list the notebook does not edit (a Combo List table's notes)
+    // loses its cell.
+    function dropStrayCells(root) {
+        if (!root) return;
+        const boxes = blockSections().map(s => byId(s.containerId)).filter(Boolean);
+        root.querySelectorAll('.nb-cell:not(.nb-move)').forEach(cell => {
+            if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
+        });
     }
 
     // On a phone the reader's profile card comes first and pushes the Overview's
@@ -210,12 +321,16 @@
     function drawList(section) {
         const box = byId(section.containerId);
         if (!box) return false;
+        // An entry's list is drawn with its entry, by the reader's own function.
+        if (section.redraw) return section.redraw();
         if (section.blank && !Array.isArray(section.list())) box.replaceChildren();
         else withCells(() => window.populateTextSection(section.containerId, section.title, section.list() || [], section.context));
         box.querySelectorAll('.aggregated-contributors-footer').forEach(f => f.remove());
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
         if (typeof window.renderMathIfAny === 'function') window.renderMathIfAny(box);
         bindSection(section);
+        // A custom tab's title is drawn with its Blocks.
+        entryKinds().forEach(markEntries);
         return true;
     }
 
@@ -325,11 +440,14 @@
 
     function openCell(cell) {
         if (open && open.cell === cell) return;
-        closeAny();
         const section = sectionByKey(cell.dataset.nbSection);
         const index = Number(cell.dataset.nbIndex);
+        closeAny();
+        // Closing a heading can draw its list again (a custom tab's title is drawn
+        // with its Blocks), and the cell clicked with it.
+        if (!cell.isConnected && section) cell = cellsOf(section)[index];
         const list = section && section.list();
-        if (!list || !list[index]) return;
+        if (!cell || !list || !list[index]) return;
 
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
@@ -356,6 +474,7 @@
     function closeAny() {
         closeCell();
         closeMove();
+        closeHead();
     }
 
     function closeCell() {
@@ -507,7 +626,7 @@
 
     // An open cell dragged by its handle, with a line where it will land among the
     // cells shown. land(from, to) gets list places, `to` counted without the cell.
-    function dragCell(e, cell, peers, land) {
+    function dragCell(e, cell, peers, land, stillOpen = () => cell.classList.contains('nb-open')) {
         e.preventDefault();
         const handle = e.target.closest('[data-nb-tool="drag"]');
         if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
@@ -531,7 +650,7 @@
         const onUp = () => {
             document.removeEventListener('pointermove', onMove);
             line.remove();
-            if (slot === null || !cell.classList.contains('nb-open')) return;
+            if (slot === null || !stillOpen()) return;
             const from = Number(cell.dataset.nbIndex);
             const to = slot > from ? slot - 1 : slot;
             if (to !== from) land(from, to);
@@ -572,12 +691,14 @@
         if (first) first.focus();
     }
 
-    function addBlock(type) {
+    async function addBlock(type) {
         const row = addFor && addFor.closest('.nb-add-row');
         if (!row) return;
         const inOpen = open && open.cell.contains(row);
         const box = row.closest('.nb-section');
-        const section = inOpen ? open.section : blockSections().find(s => byId(s.containerId) === box);
+        const to = addFor.getAttribute('data-nb-add-to');
+        const section = inOpen ? open.section
+            : (to ? sectionByKey(to) : blockSections().find(s => byId(s.containerId) === box));
         closeAddMenu();
         if (!section) return;
         if (inOpen) commitOpen();
@@ -587,7 +708,11 @@
         window.reconcileFolderAt(list, at);
         recordChange();
 
-        if (list.length === 1 || list.some(b => window.blockGroupOf(b))) {
+        if (!byId(section.containerId)) {
+            // A list the reader draws only once it has a Block: the page draws it.
+            closeAny();
+            await drawPage();
+        } else if (list.length === 1 || list.some(b => window.blockGroupOf(b))) {
             if (inOpen) closeCell();
             drawSection(section);
         } else {
@@ -958,6 +1083,302 @@
         if (hit.bar !== null) pickInForm(hit);
     }
 
+    // --- Entries: a matchup, a topic, a group or a custom tab ---
+
+    // A heading open in place: { kind, index, form, head, original }.
+    let headOpen = null;
+    // Entries shown in full on a phone, where each starts as its heading alone. By the
+    // entry itself, so a moved entry keeps it.
+    const unfolded = new WeakSet();
+
+    // Marks each entry's heading as a cell, numbers the entries, draws each one's fold
+    // button, and gives an empty list its Add.
+    function markEntries(kind) {
+        const tab = byId(`tab-${kind.tab}`);
+        if (!tab) return;
+        tab.querySelectorAll(`:scope > [data-nb-entry-row="${kind.field}"]`).forEach(row => row.remove());
+        const list = kind.list() || [];
+        const units = kind.units();
+        if (units.length !== list.length) {
+            console.warn(`[Notebook] ${kind.field}: ${units.length} entries drawn for ${list.length}; left as drawn.`);
+            return;
+        }
+        units.forEach((unit, i) => {
+            unit.dataset.nbUnit = kind.field;
+            unit.dataset.nbIndex = String(i);
+            if (unit.matches('.nb-open') || unit.querySelector('.nb-head.nb-open')) return;
+            let head = kind.head(unit);
+            if (!head) {
+                // A custom tab with no title, whose list the reader draws without one.
+                head = make('div', { class: 'nb-head-blank' }, `${kind.noun} with no name`);
+                unit.prepend(head);
+            }
+            head.classList.add('nb-head');
+            head.setAttribute('tabindex', '0');
+            head.dataset.nbEntries = kind.field;
+            head.dataset.nbEntry = String(i);
+            paintFold(kind, unit, head, list[i]);
+        });
+        if (list.length) return;
+        // Where the reader would draw the first: before the Combo List and the credits.
+        const row = entryAddRow(kind, `+ Add ${kind.noun}`);
+        row.dataset.nbEntryRow = kind.field;
+        const next = tab.querySelector(':scope > .combo-list-section, :scope > .tab-contributors-footer');
+        if (next) next.before(row);
+        else tab.appendChild(row);
+    }
+
+    function entryAddRow(kind, label) {
+        const row = make('div', { class: 'nb-add-row' });
+        row.appendChild(make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-add-btn', 'data-nb-add-entry': kind.field }, label));
+        return row;
+    }
+
+    // The fold button in an entry's heading (style/notebook.css shows it, and folds,
+    // on a phone only).
+    function paintFold(kind, unit, head, entry) {
+        const body = kind.shape === 'list' ? kind.body(unit) : kind.box(unit);
+        if (!body) return;
+        unit.dataset.nbShape = kind.shape;
+        const shown = unfolded.has(entry);
+        unit.classList.toggle('nb-entry-shut', !shown);
+        let btn = head.querySelector(':scope > .nb-entry-fold');
+        if (!btn) {
+            btn = make('button', { type: 'button', class: 'btn-sys btn-sys-regular nb-entry-fold' });
+            head.prepend(btn);
+        }
+        btn.textContent = shown ? '▾' : '▸';
+        btn.setAttribute('aria-expanded', shown ? 'true' : 'false');
+        btn.setAttribute('aria-label', `${shown ? 'Fold' : 'Show'} this ${kind.noun.toLowerCase()}`);
+    }
+
+    function toggleFold(btn) {
+        const head = btn.closest('.nb-head');
+        const kind = head && kindByField(head.dataset.nbEntries);
+        const index = Number(head && head.dataset.nbEntry);
+        const entry = kind && (kind.list() || [])[index];
+        if (!entry) return;
+        if (unfolded.has(entry)) unfolded.delete(entry);
+        else unfolded.add(entry);
+        paintFold(kind, kind.units()[index], head, entry);
+    }
+
+    function findHead(kind, index) {
+        const unit = kind.units()[index];
+        if (!unit) return null;
+        return unit.matches('.nb-head') ? unit : unit.querySelector('.nb-head');
+    }
+
+    // The heading's fields: an input, or a dropdown of the values on offer.
+    function headField(field, entry) {
+        const id = `nb-head-${field.key}`;
+        const wrap = make('div', { class: 'nb-head-field' });
+        wrap.appendChild(make('label', { for: id, class: 'editor-field-label-sm' }, field.label));
+        if (field.options) {
+            const { values, value } = field.options(entry);
+            const select = make('select', { id, class: 'editor-select', 'data-nb-field': field.key });
+            values.forEach(v => select.appendChild(make('option', { value: v }, v)));
+            select.value = value;
+            wrap.appendChild(select);
+        } else {
+            wrap.appendChild(make('input', {
+                id, type: 'text', class: 'editor-input', 'data-nb-field': field.key,
+                placeholder: field.placeholder, value: entry[field.key] || '',
+            }));
+        }
+        return wrap;
+    }
+
+    function openHead(head, focusTool = null) {
+        const kind = kindByField(head.dataset.nbEntries);
+        const index = Number(head.dataset.nbEntry);
+        if (!kind || !(kind.list() || [])[index]) return;
+        closeAny();
+        // Closing what was open can draw this entry again.
+        const shown = findHead(kind, index);
+        const entry = kind.list()[index];
+        if (!shown || !entry) return;
+        unfolded.add(entry);
+        paintFold(kind, kind.units()[index], shown, entry);
+
+        const noun = kind.noun.toLowerCase();
+        const form = make('div', { class: 'nb-head nb-open', 'data-nb-entries': kind.field, 'data-nb-entry': String(index) });
+        if (shown.dataset.nbUnit) Object.assign(form.dataset, { nbUnit: kind.field, nbIndex: String(index), nbShape: kind.shape });
+        const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': `This ${noun}` });
+        tools.append(
+            tool('drag', '⠿', `Drag this ${noun} to another place`),
+            tool('up', '▲', 'Move up'),
+            tool('down', '▼', 'Move down'),
+            tool('delete', '✖', `Delete this ${noun}`),
+            doneButton());
+        const fields = make('div', { class: 'nb-head-fields' });
+        kind.fields.forEach(f => fields.appendChild(headField(f, entry)));
+        form.append(tools, fields);
+        // Under the entry's Blocks: the new one goes after the whole entry.
+        const unit = kind.units()[index];
+        const addRow = entryAddRow(kind, `+ Add ${kind.noun} here`);
+        if (kind.shape === 'heading') kind.box(unit).after(addRow);
+        else unit.appendChild(addRow);
+        shown.replaceWith(form);
+        headOpen = { kind, index, form, head: shown, addRow, original: JSON.stringify(entry) };
+
+        const target = focusTool ? form.querySelector(`[data-nb-tool="${focusTool}"]`) : form.querySelector('[data-nb-field]');
+        if (target) target.focus({ preventScroll: true });
+        form.scrollIntoView({ block: 'nearest' });
+    }
+
+    // Draws the heading again from the entry. Returns the heading shown.
+    function closeHead() {
+        if (!headOpen) return null;
+        const { kind, index, form, head, addRow, original } = headOpen;
+        headOpen = null;
+        addRow.remove();
+        const entry = (kind.list() || [])[index];
+        if (!entry || JSON.stringify(entry) === original) {
+            form.replaceWith(head);
+            return head;
+        }
+        if (kind.shape === 'card') {
+            // A new card, keeping the old one's Blocks: the box takes the new card's id,
+            // which follows the entry's name.
+            const unit = form.closest('[data-nb-unit]');
+            const oldBox = kind.box(unit);
+            let card = null;
+            kind.drawEntry({ ...entry, content: [] }, (fresh) => { unit.replaceWith(fresh); card = fresh; });
+            const freshBox = kind.box(card);
+            oldBox.id = freshBox.id;
+            freshBox.replaceWith(oldBox);
+        } else if (kind.shape === 'heading') {
+            form.replaceWith(kind.drawHead(entry));
+        } else {
+            form.replaceWith(head);
+            drawList(sectionByKey(`extra-${index}`));
+        }
+        markEntries(kind);
+        blockSections().filter(s => s.key === `${kind.field}-${index}`).forEach(bindSection);
+        recordChange();
+        return findHead(kind, index);
+    }
+
+    function onHeadInput(e) {
+        const key = e.target.getAttribute && e.target.getAttribute('data-nb-field');
+        if (!key || !headOpen || !headOpen.form.contains(e.target)) return;
+        const entry = (headOpen.kind.list() || [])[headOpen.index];
+        if (entry) entry[key] = e.target.value;
+    }
+
+    // One entry again, Blocks and all, for a change its cells cannot carry.
+    function redrawEntry(kind, index) {
+        const unit = kind.units()[index];
+        const entry = (kind.list() || [])[index];
+        if (!unit || !entry) return false;
+        let card = null;
+        withCells(() => kind.drawEntry(entry, (fresh) => { unit.replaceWith(fresh); card = fresh; }));
+        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
+        if (typeof window.renderMathIfAny === 'function') window.renderMathIfAny(card);
+        blockSections().filter(s => s.key === `${kind.field}-${index}`).forEach(bindSection);
+        markEntries(kind);
+        return true;
+    }
+
+    // An entry's tab again, as the reader draws it, after an entry is added, moved or
+    // deleted.
+    function drawEntryTab(kind) {
+        const tabEl = `tab-${kind.tab}`;
+        const box = byId(tabEl);
+        if (!box) return true;
+        withCells(() => kind.drawTab());
+        dropStrayCells(box);
+        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
+        if (typeof window.renderMathIfAny === 'function') window.renderMathIfAny(box);
+        blockSections().filter(s => s.tabEl === tabEl).forEach(bindSection);
+        entryKinds().filter(k => k.tab === kind.tab).forEach(markEntries);
+        markMissingLists();
+        refreshTabFooter(tabEl);
+        return true;
+    }
+
+    // The open entry's tab drawn again with the entry at `index`, open.
+    function reopenEntryAt(kind, index, focusTool) {
+        headOpen = null;
+        recordChange();
+        drawEntryTab(kind);
+        const head = findHead(kind, index);
+        if (head) openHead(head, focusTool);
+    }
+
+    function moveEntryBy(step) {
+        const { kind, index } = headOpen;
+        const list = kind.own();
+        const to = index + step;
+        if (to < 0 || to >= list.length) return;
+        [list[index], list[to]] = [list[to], list[index]];
+        reopenEntryAt(kind, to, step < 0 ? 'up' : 'down');
+    }
+
+    function dragEntry(e) {
+        const { kind, form } = headOpen;
+        const unit = form.closest('[data-nb-unit]');
+        dragCell(e, unit, () => kind.units(), (from, to) => {
+            const list = kind.own();
+            list.splice(to, 0, list.splice(from, 1)[0]);
+            reopenEntryAt(kind, to, 'drag');
+        }, () => !!headOpen && headOpen.form === form);
+    }
+
+    async function deleteEntry() {
+        const { kind, index, form } = headOpen;
+        if (!(await window.confirmDelete(kind.deleteQuestion))) return;
+        if (!headOpen || headOpen.form !== form) return;
+        headOpen = null;
+        kind.own().splice(index, 1);
+        recordChange();
+        drawEntryTab(kind);
+    }
+
+    // After the open entry, or at the end of an empty list, as the current editor adds
+    // it, and opened.
+    function addEntry(btn) {
+        const kind = kindByField(btn.getAttribute('data-nb-add-entry'));
+        if (!kind) return;
+        const at = headOpen && headOpen.addRow.contains(btn) ? headOpen.index + 1 : (kind.list() || []).length;
+        closeAny();
+        const entry = window.newEntryData(kind.field);
+        kind.own().splice(at, 0, entry);
+        unfolded.add(entry);
+        recordChange();
+        drawEntryTab(kind);
+        const head = findHead(kind, at);
+        if (head) openHead(head);
+    }
+
+    function onOpenHeadClick(e) {
+        const toolBtn = e.target.closest('[data-nb-tool]');
+        if (!toolBtn || !headOpen.form.querySelector(':scope > .nb-tools').contains(toolBtn)) return;
+        const name = toolBtn.getAttribute('data-nb-tool');
+        if (name === 'done') closeHead();
+        else if (name === 'up') moveEntryBy(-1);
+        else if (name === 'down') moveEntryBy(1);
+        else if (name === 'delete') deleteEntry();
+    }
+
+    // A Block list the reader draws nothing for while it is empty (a document tab's
+    // introduction) has no box to hold its Add Block, so it gets a row where the reader
+    // would draw it.
+    function markMissingLists() {
+        document.querySelectorAll('.live-preview-pane .nb-add-missing').forEach(row => row.remove());
+        entryKinds().filter(kind => kind.intro).forEach(kind => {
+            const tab = byId(`tab-${kind.tab}`);
+            const section = sectionByKey(kind.intro.field);
+            if (!tab || !section || byId(section.containerId)) return;
+            const row = addRow('nb-add-row nb-add-missing', `+ Add ${section.label}`);
+            row.querySelector('button').setAttribute('data-nb-add-to', section.key);
+            const empty = tab.querySelector(':scope > .empty-tab-msg');
+            if (empty) empty.after(row);
+            else tab.prepend(row);
+        });
+    }
+
     // --- Undo, Redo and the draft ---
 
     // The page's data and its frame data, as one state.
@@ -985,10 +1406,16 @@
     // In place, so the page's data stays the object every other part holds.
     async function restore(state) {
         const [desc, moves] = JSON.parse(state);
+        // The entries shown in full stay so by their place, as the restored ones are new.
+        const shown = entryKinds().map(k => [k.field, (k.list() || []).map(entry => unfolded.has(entry))]);
         [[data(), desc], [frame(), moves]].forEach(([target, value]) => {
             Object.keys(target).forEach(k => delete target[k]);
             Object.assign(target, value);
         });
+        shown.forEach(([field, flags]) => flags.forEach((on, i) => {
+            const entry = (data()[field] || [])[i];
+            if (on && entry) unfolded.add(entry);
+        }));
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         await drawPage();
         paintHistory();
@@ -1010,7 +1437,8 @@
             .filter(b => !b.classList.contains('hidden'))
             .map(b => {
                 const id = b.id.replace(/^edit-nav-/, '');
-                return { id, label: b.textContent.trim(), editable: id === 'overview' || isMoveTab(id) };
+                const entries = entryKinds().some(k => k.tab === id);
+                return { id, label: b.textContent.trim(), editable: entries || isMoveTab(id) };
             });
     }
 
@@ -1087,6 +1515,17 @@
         if (addMenu && !addMenu.hidden && !addMenu.contains(t)) closeAddMenu();
         const addMove = t.closest('[data-nb-add-move]');
         if (addMove) { addMoveFrom(addMove); return; }
+        const addEntryBtn = t.closest('[data-nb-add-entry]');
+        if (addEntryBtn) { addEntry(addEntryBtn); return; }
+        const fold = t.closest('.nb-entry-fold');
+        if (fold) { toggleFold(fold); return; }
+        if (headOpen && headOpen.form.contains(t)) { onOpenHeadClick(e); return; }
+        const head = t.closest('.nb-head:not(.nb-open)');
+        if (head && !t.closest(CELL_CONTROLS)) {
+            if (t.closest('a')) e.preventDefault();
+            openHead(head);
+            return;
+        }
 
         if (open && open.cell.contains(t)) {
             const tool = t.closest('[data-nb-tool]');
@@ -1169,12 +1608,22 @@
                 if (back) back.focus();
                 return;
             }
+            if (headOpen && (headOpen.form.contains(e.target) || headOpen.addRow.contains(e.target))) {
+                const head = closeHead();
+                if (head) head.focus();
+                return;
+            }
             const was = (open && open.cell.contains(e.target) && open.cell)
                 || (moveOpen && moveOpen.cell.contains(e.target) && moveOpen.cell);
             if (was) {
                 closeAny();
                 was.focus();
             }
+            return;
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-head:not(.nb-open)')) {
+            e.preventDefault();
+            openHead(e.target);
             return;
         }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-cell[data-nb-section]:not(.nb-open)')) {
@@ -1220,14 +1669,19 @@
             if (!e.target.closest('[data-nb-tool="drag"]')) return;
             if (open && open.cell.contains(e.target)) dragOpen(e);
             else if (moveOpen && moveOpen.cell.contains(e.target)) dragMove(e);
+            else if (headOpen && headOpen.form.contains(e.target)) dragEntry(e);
         });
+        pane.addEventListener('input', onHeadInput);
         pane.addEventListener('change', (e) => {
             if (open && e.target.matches('.nb-folder-pick') && open.cell.contains(e.target)) setOpenFolder(e.target.value);
+            onHeadInput(e);
         });
-        // Leaving inside the builder's typing wait keeps the last keystrokes.
+        // Leaving inside the builder's typing wait keeps the last keystrokes. A
+        // heading's fields write as they are typed.
         window.addEventListener('pagehide', () => {
             commitOpen();
             moveChanged();
+            if (headOpen && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         });
 
         await drawPage();
