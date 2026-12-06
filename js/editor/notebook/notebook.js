@@ -282,7 +282,7 @@
     function dropStrayCells(root) {
         if (!root) return;
         const boxes = blockSections().map(s => byId(s.containerId)).filter(Boolean);
-        root.querySelectorAll('.nb-cell:not(.nb-move)').forEach(cell => {
+        root.querySelectorAll('.nb-cell').forEach(cell => {
             if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
         });
     }
@@ -1255,7 +1255,6 @@
             drawList(sectionByKey(`extra-${index}`));
         }
         markEntries(kind);
-        blockSections().filter(s => s.key === `${kind.field}-${index}`).forEach(bindSection);
         recordChange();
         return findHead(kind, index);
     }
@@ -1343,9 +1342,7 @@
         if (!kind) return;
         const at = headOpen && headOpen.addRow.contains(btn) ? headOpen.index + 1 : (kind.list() || []).length;
         closeAny();
-        const entry = window.newEntryData(kind.field);
-        kind.own().splice(at, 0, entry);
-        unfolded.add(entry);
+        kind.own().splice(at, 0, window.newEntryData(kind.field));
         recordChange();
         drawEntryTab(kind);
         const head = findHead(kind, at);

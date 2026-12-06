@@ -137,7 +137,10 @@ test('every entry tab draws as the reader draws it, each heading a cell and each
         cells: ['comboGroups-0/0'],
         adds: ['+ Add Read First', '+ Add Block'],
     });
-    expect(marks.overview.heads).toEqual(['extras#0', 'extras#1']);
+    expect(marks.overview.heads).toEqual(['extras#0', 'extras#1', 'extras#2']);
+    // A custom tab with no title, which the reader draws no heading for.
+    await showTab(page, 'Overview');
+    await expect(head(page, 'extras', 2)).toHaveText(/^.?Custom Tab with no name$/);
 
     for (const tab of Object.values(tabs)) {
         const { mine, reader } = await readerAndMine(page, tab);
@@ -163,6 +166,11 @@ test('a heading opened and closed with nothing changed leaves the data and the p
     await page.keyboard.press('Enter');
     await expect(openHead(page)).toHaveCount(1);
     await openHead(page).locator('[data-nb-tool="done"]').click();
+    // A tier no longer offered (Vessel's "Even") is offered first, as it is.
+    await clickHead(page, 'matchups', 2);
+    await expect(openHead(page).locator('select[data-nb-field="tier"]')).toHaveValue('Even');
+    expect(await openHead(page).locator('select[data-nb-field="tier"] option').first().textContent()).toBe('Even');
+    await page.keyboard.press('Escape');
 
     expect(await desc(page)).toEqual(before);
     expect(await page.evaluate(() => window.__kept.every(el => el.isConnected))).toBe(true);
@@ -196,6 +204,10 @@ test('a renamed matchup is drawn again from its data, keeping its Blocks and its
     expect(await page.evaluate(() => window.__kept.every(el => el.isConnected))).toBe(true);
     const { mine, reader } = await readerAndMine(page, 'matchups');
     expect(mine).toBe(reader);
+    // The heading drawn again is a cell again.
+    await clickHead(page, 'matchups', 0);
+    await expect(openHead(page).locator('input[data-nb-field="opponent"]')).toHaveValue('Crow Charmer II');
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
 });
 
@@ -204,6 +216,9 @@ test('a topic\'s importance, a group\'s title and a custom tab\'s title open in 
     await showTab(page, 'Counterplay');
     await clickHead(page, 'counterplay', 1);
     await expect(openHead(page).locator('label', { hasText: 'Importance' })).toBeVisible();
+    // An importance not on offer is offered first, as it is.
+    await expect(openHead(page).locator('select[data-nb-field="importance"]')).toHaveValue('Sometimes');
+    expect(await openHead(page).locator('select[data-nb-field="importance"] option').first().textContent()).toBe('Sometimes');
     await openHead(page).locator('input[data-nb-field="topic"]').fill('Zoning Out');
     await pickOption(page, openHead(page), 'Situational');
     await openHead(page).locator('[data-nb-tool="done"]').click();
@@ -312,6 +327,8 @@ test('a new topic, group and custom tab are the ones today\'s editor adds', asyn
         { title: 'New Tab', content: [] },
     ]);
     expect(d.comboGroups.map(g => g.title)).toEqual(['True Combos', 'New Group', 'Mixups']);
+    // Read First's Add, made again with each tab drawn again, is there once.
+    await expect(page.locator('#tab-combos .nb-add-missing')).toHaveCount(1);
     expect(errors).toEqual([]);
 });
 
@@ -366,7 +383,7 @@ test('Undo walks back through heading edits, adds, moves and deletes to the page
     await page.locator('#editor-modal-confirm').click();
     const end = await desc(page);
     expect(end.matchups.map(m => m.opponent)).toEqual(['Sky Bender', 'Renamed', 'Vessel']);
-    expect(end.extras).toHaveLength(1);
+    expect(end.extras.map(e => e.title)).toEqual(['Neutral Notes', '']);
 
     // rename + move, add, delete, delete
     for (let i = 0; i < 4; i++) await page.locator('#btn-undo').click();
@@ -426,6 +443,13 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
     await head(page, 'matchups', 1).locator('.card-header-title').tap();
     await expect(openHead(page)).toHaveCount(1);
     expect(await shown()).toEqual([true, true, false]);
+    // What is shown stays shown through an Undo.
+    await openHead(page).locator('input[data-nb-field="opponent"]').fill('Sky Bender II');
+    await openHead(page).locator('[data-nb-tool="done"]').tap();
+    await page.locator('#btn-undo').tap();
+    await expect(page.locator('#tab-matchups > section').nth(1).locator('.card-header-title')).toHaveText('vs. Sky Bender');
+    expect(await shown()).toEqual([true, true, false]);
+    await head(page, 'matchups', 1).locator('.card-header-title').tap();
     const small = await page.evaluate(() => Array.from(document.querySelectorAll(
         '.nb-head.nb-open :is(button, input, select, .manga-select-trigger), .nb-add-row button, .nb-entry-fold'))
         .filter(el => el.getClientRects().length)
@@ -445,6 +469,9 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
     expect(await page.locator('#tab-combos > .combo-group').first().isVisible()).toBe(false);
     await showTab(page, 'Overview');
     expect(await page.locator('#overview-extra-0 > section > div').isVisible()).toBe(false);
+    // One with no title folds whole, leaving its row.
+    expect(await page.locator('#overview-extra-2 > section').isVisible()).toBe(false);
+    await expect(head(page, 'extras', 2)).toBeVisible();
     expect(errors).toEqual([]);
 });
 });

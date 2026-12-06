@@ -185,6 +185,7 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     }
     .nb-entry-shut[data-nb-shape="card"] > :not(.nb-head),
     .nb-entry-shut[data-nb-shape="list"] > section > :not(.nb-head),
+    .nb-entry-shut[data-nb-shape="list"] > section:not(:has(.nb-head)),
     .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
 }
 
