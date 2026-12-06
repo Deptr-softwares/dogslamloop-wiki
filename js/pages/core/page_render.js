@@ -1311,11 +1311,8 @@ window.renderDocumentTab = function (tabId, data) {
 };
 
 /**
- * A group's heading in a document tab: a heading, not a card, since the Combo Cards
- * under it are the sections.
+ * A document tab's group heading: not a card, as its Combo Cards are the sections.
  * @since v1.3
- * @watch the notebook editor (js/editor/notebook/) draws a renamed group's heading
- *   with this
  */
 window.documentGroupHeading = function (groups, group) {
     const h = document.createElement('h3');
@@ -1622,12 +1619,12 @@ function populateTextSection(containerId, sectionTitle, blocks, contextClass = '
     }
 }
 
+// One entry or tab at a time, so the notebook editor (js/editor/notebook/) can draw
+// one again after a change.
+
 /**
- * The Overview's custom tabs, each a titled list of Blocks, at the end of the
- * container.
+ * The Overview's custom tabs, at the end of the container.
  * @since v1.3
- * @watch the notebook editor (js/editor/notebook/) draws them again with this after
- *   one is added, moved or deleted
  */
 window.drawOverviewExtras = function (container, extras) {
     (extras || []).forEach((extraItem, index) => {
@@ -1642,12 +1639,9 @@ window.drawOverviewExtras = function (container, extras) {
 };
 
 /**
- * One matchup's card: "vs." and the opponent, the tier, then its Blocks. put(card)
- * places the card before its Blocks are drawn, since populateTextSection finds their
- * box by id.
+ * One matchup's card. put(card) places it before its Blocks are drawn, since
+ * populateTextSection finds their box by id.
  * @since v1.3
- * @touches resolveMatchupTier (site_data.js)
- * @watch the notebook editor (js/editor/notebook/) draws one matchup again with this
  */
 window.drawMatchupEntry = function (mu, put) {
     // resolveMatchupTier (site_data.js) also maps the two renamed tier words, so older
@@ -1684,10 +1678,7 @@ window.drawMatchupEntry = function (mu, put) {
     }
 };
 
-/**
- * The Matchups tab: a card per matchup, and the tab's credits.
- * @since v1.3
- */
+/** The Matchups tab. @since v1.3 */
 window.drawMatchupsTab = function (data) {
     const matchupsContainer = document.getElementById('tab-matchups');
     if (!matchupsContainer) return;
@@ -1702,12 +1693,9 @@ window.drawMatchupsTab = function (data) {
 };
 
 /**
- * One entry of a keyed section with no renderer of its own (a Counterplay or Starter
- * Guide topic): its name, its metadata label, then its Blocks. put(card) places the
- * card before its Blocks are drawn, since populateTextSection finds their box by id.
+ * One entry of a keyed tab with no renderer of its own (Counterplay, Starter Guide),
+ * placed by put(card) as drawMatchupEntry places a matchup.
  * @since v1.3
- * @touches the keyed sections (character_tabs.js)
- * @watch the notebook editor (js/editor/notebook/) draws one entry again with this
  */
 window.drawKeyedEntry = function (section, entry, put) {
     const entrySection = document.createElement('section');
@@ -1749,11 +1737,7 @@ window.drawKeyedEntry = function (section, entry, put) {
     }
 };
 
-/**
- * A keyed section's tab with no renderer of its own: a card per entry and the tab's
- * credits, or its empty message.
- * @since v1.3
- */
+/** Such a keyed tab, or its empty message. @since v1.3 */
 window.drawKeyedTab = function (section, data) {
     const container = document.getElementById(`tab-${section.tab}`);
     if (!container) return;

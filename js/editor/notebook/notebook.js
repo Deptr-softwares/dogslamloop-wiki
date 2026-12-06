@@ -4,24 +4,29 @@
  * Clicking a Block opens its form in its place (the Block editor's own, over that
  * one Block), with its tools on its top edge, and closing it draws the Block again.
  * Clicking a Skill Card keeps the card, drawn again after every change, with the
- * Frame Data form under it. Edits go straight into the page's data, so nothing
- * waits for a Sync.
+ * Frame Data form under it. An entry's heading (a matchup's, a topic's, a group's,
+ * a custom tab's) is a cell of its own, which opens into its fields. Edits go
+ * straight into the page's data, so nothing waits for a Sync.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
- *   drawBlockListInto, blockGroupOf, bindDrawnBlocks, consolidateTabContributors and
- *   window.previewBlockAnchor (page_render.js); loadMoveSection, drawSkillCard and
- *   movesShowLegend (skill_card.js); initDawEditor (editor-framedata.js);
- *   newMoveData and promptForMoveId (editor-tabs.js); initStrategyBlockBuilder,
+ *   drawBlockListInto, blockGroupOf, bindDrawnBlocks, consolidateTabContributors,
+ *   the entry and entry-tab functions (drawMatchupEntry, drawKeyedEntry,
+ *   documentGroupHeading, drawMatchupsTab, drawKeyedTab, renderDocumentTab,
+ *   drawOverviewExtras) and window.previewBlockAnchor (page_render.js);
+ *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js);
+ *   loadMoveSection, drawSkillCard and movesShowLegend (skill_card.js);
+ *   initDawEditor (editor-framedata.js); newMoveData, promptForMoveId, newEntryData
+ *   and offeredMatchupTiers (editor-tabs.js); initStrategyBlockBuilder,
  *   currentStrategyBlocks, ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js);
  *   the folder helpers (editor-folders.js); saveLocalDraft (editor-drafts.js);
  *   window.editorPlayground
- * @watch one Block or move is open at a time, and its form is the only one on the
- *   page: the Workspace's is emptied when the notebook starts, since both would own
- *   #block-list. A cell's place in its list is its data-nb-index, and the cells of
- *   a list are always in the list's order: every change that moves a Block moves
- *   its cell and calls bindSection, and every change that moves a move calls
- *   bindMoves.
+ * @watch one Block, move or heading is open at a time, and its form is the only one
+ *   on the page: the Workspace's is emptied when the notebook starts, since both
+ *   would own #block-list. A cell's place in its list is its data-nb-index, and the
+ *   cells of a list are always in the list's order: every change that moves a Block
+ *   moves its cell and calls bindSection, every change that moves a move calls
+ *   bindMoves, and every change that moves an entry draws its tab again.
  * @see docs/notebook-editor.md
  */
 (function () {
