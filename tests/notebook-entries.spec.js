@@ -46,7 +46,10 @@ async function clickHead(page, field, index) {
     const title = h.locator('.card-header-title');
     await ((await title.count()) ? title : h).click();
 }
+// Mid-screen first: near the top, the list can open under the editor's sticky bar,
+// and a click meant for it lands on the bar.
 async function pickOption(page, scope, label) {
+    await scope.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await scope.locator('.manga-select-trigger').click();
     await scope.locator('.manga-option').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
 }

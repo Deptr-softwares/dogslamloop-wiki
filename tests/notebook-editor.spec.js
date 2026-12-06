@@ -375,8 +375,12 @@ test('each action gives the same page data as today\'s editor', async ({ browser
     await confirmDelete(page);
     await expect(openCell(page)).toHaveCount(0);
     await cell(page, GUIDE, 10).click();
+    // Mid-screen first: near the top, the folder list can open under the editor's
+    // sticky bar, and a click meant for it lands on the bar.
+    await openCell(page).evaluate(el => el.scrollIntoView({ block: 'center' }));
     await openCell(page).locator('.nb-tools .manga-select-trigger').click();
     await openCell(page).locator('.nb-tools .manga-option', { hasText: 'Tips' }).click();
+    await expect(openCell(page)).toHaveAttribute('data-nb-index', '9');
     await done();
 
     expect(JSON.parse(expected).tabs[0].sections[0].blocks.length, 'the old editor did all five').toBe(11);
