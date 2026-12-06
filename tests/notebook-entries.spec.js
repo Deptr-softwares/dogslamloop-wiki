@@ -439,10 +439,14 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
     const shown = () => page.evaluate(() => Array.from(document.querySelectorAll('#tab-matchups > section'))
         .map(s => !!s.querySelector(':scope > div[id]').getClientRects().length));
     expect(await shown()).toEqual([false, false, false]);
+    // A shut card is its heading alone, with no rule under it.
+    const rule = () => head(page, 'matchups', 0).evaluate(el => getComputedStyle(el).borderBottomWidth);
+    expect(await rule()).toBe('0px');
     const fold = head(page, 'matchups', 0).locator('.nb-entry-fold');
     await expect(fold).toHaveAttribute('aria-expanded', 'false');
     await fold.tap();
     expect(await shown()).toEqual([true, false, false]);
+    expect(await rule()).toBe('1px');
     await expect(fold).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#tab-matchups video')).toBeVisible();
 

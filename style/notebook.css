@@ -187,6 +187,8 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     .nb-entry-shut[data-nb-shape="list"] > section > :not(.nb-head),
     .nb-entry-shut[data-nb-shape="list"] > section:not(:has(.nb-head)),
     .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
+    /* A shut card is its heading alone: no rule or room kept under it. */
+    .nb-entry-shut[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
 }
 
 /* A character's profile card folds into a row where the reader's page stacks it
