@@ -373,6 +373,8 @@ test('Undo walks back through heading edits, adds, moves and deletes to the page
     await showTab(page, 'Matchups');
     await clickHead(page, 'matchups', 0);
     await openHead(page).locator('input[data-nb-field="opponent"]').fill('Renamed');
+    await openHead(page).locator('[data-nb-tool="done"]').click();
+    await clickHead(page, 'matchups', 0);
     await openHead(page).locator('[data-nb-tool="down"]').click();
     await page.locator('[data-nb-add-entry="matchups"]', { hasText: 'here' }).click();
     await openHead(page).locator('[data-nb-tool="delete"]').click();
@@ -385,11 +387,13 @@ test('Undo walks back through heading edits, adds, moves and deletes to the page
     expect(end.matchups.map(m => m.opponent)).toEqual(['Sky Bender', 'Renamed', 'Vessel']);
     expect(end.extras.map(e => e.title)).toEqual(['Neutral Notes', '']);
 
-    // rename + move, add, delete, delete
+    // rename, move, add, delete, delete
     for (let i = 0; i < 4; i++) await page.locator('#btn-undo').click();
+    expect((await desc(page)).matchups.map(m => m.opponent)).toEqual(['Renamed', 'Sky Bender', 'Vessel']);
+    await page.locator('#btn-undo').click();
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(await desc(page)).toEqual(start);
-    for (let i = 0; i < 4; i++) await page.locator('#btn-redo').click();
+    for (let i = 0; i < 5; i++) await page.locator('#btn-redo').click();
     expect(await desc(page)).toEqual(end);
     await showTab(page, 'Matchups');
     const { mine, reader } = await readerAndMine(page, 'matchups');
