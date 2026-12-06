@@ -1253,15 +1253,6 @@ window.renderDocumentTab = function (tabId, data) {
         return;
     }
 
-    // Each part is a heading, not a card: the Combo Cards under it are the sections.
-    const addHeading = (text, extraClass) => {
-        const h = document.createElement('h3');
-        h.className = `section-title section-title-clean combo-section-title${extraClass ? ` ${extraClass}` : ''}`;
-        h.textContent = text;
-        container.appendChild(h);
-        return h;
-    };
-
     // Read First stays a card: it holds prose, like Overview.
     if (introBlocks && introBlocks.length) {
         const section = document.createElement('section');
@@ -1281,7 +1272,7 @@ window.renderDocumentTab = function (tabId, data) {
 
     (groupList || []).forEach((group, idx) => {
         if (!group) return;
-        addHeading(group[groups.keyField] || 'Untitled', 'combo-group-title');
+        container.appendChild(window.documentGroupHeading(groups, group));
 
         const body = document.createElement('div');
         body.className = 'combos-content combo-group';
@@ -1317,6 +1308,20 @@ window.renderDocumentTab = function (tabId, data) {
     if (typeof window.consolidateTabContributors === 'function') {
         window.consolidateTabContributors(container);
     }
+};
+
+/**
+ * A group's heading in a document tab: a heading, not a card, since the Combo Cards
+ * under it are the sections.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/) draws a renamed group's heading
+ *   with this
+ */
+window.documentGroupHeading = function (groups, group) {
+    const h = document.createElement('h3');
+    h.className = 'section-title section-title-clean combo-section-title combo-group-title';
+    h.textContent = group[groups.keyField] || 'Untitled';
+    return h;
 };
 
 /**
@@ -1616,6 +1621,159 @@ function populateTextSection(containerId, sectionTitle, blocks, contextClass = '
         `;
     }
 }
+
+/**
+ * The Overview's custom tabs, each a titled list of Blocks, at the end of the
+ * container.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/) draws them again with this after
+ *   one is added, moved or deleted
+ */
+window.drawOverviewExtras = function (container, extras) {
+    (extras || []).forEach((extraItem, index) => {
+        const extraWrapper = document.createElement('div');
+        extraWrapper.id = `overview-extra-${index}`;
+        container.appendChild(extraWrapper);
+
+        if (extraItem.content) {
+            populateTextSection(`overview-extra-${index}`, extraItem.title, extraItem.content);
+        }
+    });
+};
+
+/**
+ * One matchup's card: "vs." and the opponent, the tier, then its Blocks. put(card)
+ * places the card before its Blocks are drawn, since populateTextSection finds their
+ * box by id.
+ * @since v1.3
+ * @touches resolveMatchupTier (site_data.js)
+ * @watch the notebook editor (js/editor/notebook/) draws one matchup again with this
+ */
+window.drawMatchupEntry = function (mu, put) {
+    // resolveMatchupTier (site_data.js) also maps the two renamed tier words, so older
+    // data still renders.
+    const tier = window.resolveMatchupTier(mu.tier);
+
+    const muSection = document.createElement('section');
+    muSection.className = 'wiki-section wiki-section-clip';
+
+    // The colour comes from the tier table, never from the stored string.
+    muSection.innerHTML = `
+        <div class="card-header-flex">
+            <h3 class="card-header-title">vs. ${window.escapeHtml(mu.opponent || 'Unknown')}</h3>
+            <span class="card-tier-label" style="--scale-color: ${tier.color};">${window.escapeHtml(tier.id)}</span>
+        </div>
+    `;
+    put(muSection);
+
+    const contentWrapper = document.createElement('div');
+    contentWrapper.className = 'matchup-content';
+    contentWrapper.id = `matchup-content-${(mu.opponent || 'Unknown').replace(/\s+/g, '-')}`;
+    muSection.appendChild(contentWrapper);
+
+    if (mu.content && mu.content.length > 0) {
+        populateTextSection(contentWrapper.id, '', mu.content, 'matchup');
+
+        const injectedSection = contentWrapper.querySelector('section.wiki-section');
+        if (injectedSection) injectedSection.classList.remove('wiki-section');
+
+        const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
+        if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
+    } else {
+        contentWrapper.innerHTML = `<p class="empty-notes-msg">No notes recorded for this matchup.</p>`;
+    }
+};
+
+/**
+ * The Matchups tab: a card per matchup, and the tab's credits.
+ * @since v1.3
+ */
+window.drawMatchupsTab = function (data) {
+    const matchupsContainer = document.getElementById('tab-matchups');
+    if (!matchupsContainer) return;
+
+    matchupsContainer.innerHTML = '';
+    matchupsContainer.classList.add('vessel-content', 'space-y-6');
+
+    if (data.matchups && data.matchups.length > 0) {
+        data.matchups.forEach(mu => window.drawMatchupEntry(mu, card => matchupsContainer.appendChild(card)));
+        window.consolidateTabContributors(matchupsContainer);
+    }
+};
+
+/**
+ * One entry of a keyed section with no renderer of its own (a Counterplay or Starter
+ * Guide topic): its name, its metadata label, then its Blocks. put(card) places the
+ * card before its Blocks are drawn, since populateTextSection finds their box by id.
+ * @since v1.3
+ * @touches the keyed sections (character_tabs.js)
+ * @watch the notebook editor (js/editor/notebook/) draws one entry again with this
+ */
+window.drawKeyedEntry = function (section, entry, put) {
+    const entrySection = document.createElement('section');
+    entrySection.className = 'wiki-section wiki-section-clip';
+
+    // The meta colour comes from the section's fixed metaColors, so a contributor's
+    // value selects a colour and never supplies one.
+    const title = window.escapeHtml(entry[section.keyField] || 'Unknown');
+    let metaHTML = '';
+    if (section.metaField) {
+        const value = entry[section.metaField];
+        const colour = (section.metaColors || {})[value] || '#9ca3af';
+        metaHTML = `<span class="card-tier-label" style="--scale-color: ${colour};">${window.escapeHtml(value || '')}</span>`;
+    }
+
+    entrySection.innerHTML = `
+        <div class="card-header-flex">
+            <h3 class="card-header-title">${title}</h3>
+            ${metaHTML}
+        </div>
+    `;
+    put(entrySection);
+
+    const contentWrapper = document.createElement('div');
+    contentWrapper.className = `${section.tab}-content`;
+    contentWrapper.id = `${section.tab}-content-${(entry[section.keyField] || 'Unknown').replace(/\s+/g, '-')}`;
+    entrySection.appendChild(contentWrapper);
+
+    if (entry.content && entry.content.length > 0) {
+        populateTextSection(contentWrapper.id, '', entry.content, section.tab);
+
+        const injectedSection = contentWrapper.querySelector('section.wiki-section');
+        if (injectedSection) injectedSection.classList.remove('wiki-section');
+
+        const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
+        if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
+    } else {
+        contentWrapper.innerHTML = `<p class="empty-notes-msg">${window.escapeHtml(section.emptyEntryMessage || 'Nothing recorded yet.')}</p>`;
+    }
+};
+
+/**
+ * A keyed section's tab with no renderer of its own: a card per entry and the tab's
+ * credits, or its empty message.
+ * @since v1.3
+ */
+window.drawKeyedTab = function (section, data) {
+    const container = document.getElementById(`tab-${section.tab}`);
+    if (!container) return;
+
+    container.innerHTML = '';
+    container.classList.add('vessel-content', 'space-y-6');
+
+    const entries = data[section.field];
+    if (!entries || entries.length === 0) {
+        container.innerHTML = `
+        <div class="empty-tab-msg">
+            ${window.escapeHtml(section.emptyMessage || 'Not written yet.')}
+        </div>
+    `;
+        return;
+    }
+
+    entries.forEach(entry => window.drawKeyedEntry(section, entry, card => container.appendChild(card)));
+    window.consolidateTabContributors(container);
+};
 
 // A tab that is not mode-scoped (Gallery) is drawn once per page load, and a mode
 // switch leaves it alone. Keyed by page, so another character draws it again. The
@@ -2008,69 +2166,12 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                     populateTextSection('overview-strategy-subnode', 'General Strategy', data.strategy);
                 }
 
-                if (data.extras && data.extras.length > 0) {
-                    data.extras.forEach((extraItem, index) => {
-                        const extraWrapper = document.createElement('div');
-                        extraWrapper.id = `overview-extra-${index}`;
-                        overviewContainer.appendChild(extraWrapper);
-                        
-                        if (extraItem.content) {
-                            populateTextSection(`overview-extra-${index}`, extraItem.title, extraItem.content);
-                        }
-                    });
-                }
+                window.drawOverviewExtras(overviewContainer, data.extras);
 
                 window.consolidateTabContributors(overviewContainer);
             }
 
-            // Matchups tab.
-            const matchupsContainer = document.getElementById('tab-matchups');
-            if (matchupsContainer) {
-                matchupsContainer.innerHTML = '';
-                matchupsContainer.classList.add('vessel-content', 'space-y-6'); 
-
-                if (data.matchups && data.matchups.length > 0) {
-                    data.matchups.forEach(mu => {
-
-                        // resolveMatchupTier (site_data.js) also maps the two renamed tier words, so older
-                        // data still renders.
-                        const tier = window.resolveMatchupTier(mu.tier);
-
-                        const muSection = document.createElement('section');
-                        muSection.className = 'wiki-section wiki-section-clip';
-
-                        // The colour comes from the tier table, never from the stored string.
-                        let muHTML = `
-                            <div class="card-header-flex">
-                                <h3 class="card-header-title">vs. ${window.escapeHtml(mu.opponent || 'Unknown')}</h3>
-                                <span class="card-tier-label" style="--scale-color: ${tier.color};">${window.escapeHtml(tier.id)}</span>
-                            </div>
-                        `;
-
-                        muSection.innerHTML = muHTML;
-                        matchupsContainer.appendChild(muSection);
-
-                        const contentWrapper = document.createElement('div');
-                        contentWrapper.className = 'matchup-content';
-                        contentWrapper.id = `matchup-content-${(mu.opponent || 'Unknown').replace(/\s+/g, '-')}`;
-                        muSection.appendChild(contentWrapper);
-
-                        if (mu.content && mu.content.length > 0) {
-                            populateTextSection(contentWrapper.id, '', mu.content, 'matchup');
-
-                            const injectedSection = contentWrapper.querySelector('section.wiki-section');
-                            if (injectedSection) injectedSection.classList.remove('wiki-section');
-
-                            const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
-                            if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
-                        } else {
-                            contentWrapper.innerHTML = `<p class="empty-notes-msg">No notes recorded for this matchup.</p>`;
-                        }
-                    });
-
-                    window.consolidateTabContributors(matchupsContainer);
-                }
-            }
+            window.drawMatchupsTab(data);
 
             // Tabs that draw themselves (a rendererFn in the keyed sections), once per renderer.
             const selfRendered = new Set();
@@ -2095,65 +2196,7 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             // entries. Matchups is drawn above, because its card carries a tier colour.
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(section => !section.customRenderer)
-                .forEach(section => {
-                    const container = document.getElementById(`tab-${section.tab}`);
-                    if (!container) return;
-
-                    container.innerHTML = '';
-                    container.classList.add('vessel-content', 'space-y-6');
-
-                    const entries = data[section.field];
-                    if (!entries || entries.length === 0) {
-                        container.innerHTML = `
-                        <div class="empty-tab-msg">
-                            ${window.escapeHtml(section.emptyMessage || 'Not written yet.')}
-                        </div>
-                    `;
-                        return;
-                    }
-
-                    entries.forEach(entry => {
-                        const entrySection = document.createElement('section');
-                        entrySection.className = 'wiki-section wiki-section-clip';
-
-                        // The meta colour comes from the section's fixed metaColors, so a contributor's
-                        // value selects a colour and never supplies one.
-                        const title = window.escapeHtml(entry[section.keyField] || 'Unknown');
-                        let metaHTML = '';
-                        if (section.metaField) {
-                            const value = entry[section.metaField];
-                            const colour = (section.metaColors || {})[value] || '#9ca3af';
-                            metaHTML = `<span class="card-tier-label" style="--scale-color: ${colour};">${window.escapeHtml(value || '')}</span>`;
-                        }
-
-                        entrySection.innerHTML = `
-                            <div class="card-header-flex">
-                                <h3 class="card-header-title">${title}</h3>
-                                ${metaHTML}
-                            </div>
-                        `;
-                        container.appendChild(entrySection);
-
-                        const contentWrapper = document.createElement('div');
-                        contentWrapper.className = `${section.tab}-content`;
-                        contentWrapper.id = `${section.tab}-content-${(entry[section.keyField] || 'Unknown').replace(/\s+/g, '-')}`;
-                        entrySection.appendChild(contentWrapper);
-
-                        if (entry.content && entry.content.length > 0) {
-                            populateTextSection(contentWrapper.id, '', entry.content, section.tab);
-
-                            const injectedSection = contentWrapper.querySelector('section.wiki-section');
-                            if (injectedSection) injectedSection.classList.remove('wiki-section');
-
-                            const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
-                            if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
-                        } else {
-                            contentWrapper.innerHTML = `<p class="empty-notes-msg">${window.escapeHtml(section.emptyEntryMessage || 'Nothing recorded yet.')}</p>`;
-                        }
-                    });
-
-                    window.consolidateTabContributors(container);
-                });
+                .forEach(section => window.drawKeyedTab(section, data));
 
             // Move strategies (M1s, Skills, Specials).
             if (data.moveStrategies) {
