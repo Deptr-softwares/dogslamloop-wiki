@@ -3,6 +3,7 @@
     "overview": "Aspiring Mangaka is a deceptively demanding character that requires timing, smart use of counters and constantly keeping track of them and their enemy's exact..."
   },
   "black_death": {
+    "image": "medias/banners/black_death.webp",
     "overview": "Black Death is a big-body character that's able to control the neutral at most ranges, their tools aiding them in M1 trading, denying approaches, approaching..."
   },
   "blood_manipulator": {
@@ -20,6 +21,7 @@
     "overview": "Cursed Partners main gimmicks are fast dash moves with supreme block pressure, along with good defense via Outburst (Parry) and Rika Haymaker, allowing him to..."
   },
   "defense_attorney": {
+    "image": "medias/banners/defense_attorney.webp",
     "overview": "A strong M1-centric rushdown augmented with some of the fastest mobility in the game, Defense Attorney excels at tripping his opponents up with his blistering..."
   },
   "disaster_plants": {
@@ -87,6 +89,7 @@
     "overview": "Defined by his amazing long ranged capabilities and solid close ranged moves, True Cannon is able to do strong damage from just about any range in a fight. He..."
   },
   "vessel": {
+    "image": "medias/banners/vessel.webp",
     "overview": "Being the Rushdown template character, Vessel is an aggressive demon with short cooldowns and incredible mobility that helps the user close the distance between..."
   }
 }
