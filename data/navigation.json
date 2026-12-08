@@ -62,7 +62,7 @@
       "url": "characters/Perfection/index.html",
       "isWip": true,
       "isMissingMedia": true,
-      "archetype": "M1 Merchant",
+      "archetype": "Close In",
       "releaseDate": "V1.40",
       "cms_config": {
         "pageType": "character",
@@ -217,6 +217,7 @@
       "isWip": true,
       "isEA": true,
       "isMissingMedia": true,
+      "archetype": "In n Out",
       "cms_config": {
         "pageType": "character",
         "pageId": "hired_killer",
