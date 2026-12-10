@@ -1,4 +1,4 @@
-/* The notebook editor (js/editor/notebook/notebook.js): its bar, the page full
+/* The notebook editor (js/editor/notebook/): its bar, the page full
    width, each Block a cell, the open cell and its tools, folder rows and the Add
    Block menu. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.

@@ -10,7 +10,7 @@
  *   functions share its local variables (moveData, the active path, the selected
  *   phase). Every stored string is contributor text written into innerHTML, so it
  *   is escaped where it goes in. The notebook editor runs it in 'cell' mode
- *   (js/editor/notebook/notebook.js).
+ *   (js/editor/notebook/notebook-moves.js).
  * @see docs/frame-data-editor.md
  */
 

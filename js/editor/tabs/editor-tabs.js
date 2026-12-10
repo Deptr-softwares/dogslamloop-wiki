@@ -466,7 +466,7 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
 /**
  * A blank move with the name and id promptForMoveId asked for.
  * @since v1.3
- * @watch the notebook editor (js/editor/notebook/notebook.js) adds moves with this too
+ * @watch the notebook editor (js/editor/notebook/notebook-moves.js) adds moves with this too
  */
 window.newMoveData = function(meta) {
     return {
@@ -486,7 +486,7 @@ window.newMoveData = function(meta) {
  * (`extras`), a matchup, a keyed section's entry or a document tab's group.
  * @since v1.3
  * @touches the keyed sections (character_tabs.js)
- * @watch the notebook editor (js/editor/notebook/notebook.js) adds entries with this
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) adds entries with this
  *   too, so the two editors add the same data
  */
 window.newEntryData = function (field) {
@@ -505,7 +505,7 @@ window.newEntryData = function (field) {
  * The tiers a matchup's tier picker offers, and the one it shows.
  * @since v1.3
  * @touches MATCHUP_TIERS and resolveMatchupTier (site_data.js)
- * @watch the notebook editor (js/editor/notebook/notebook.js) offers the same
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) offers the same
  */
 window.offeredMatchupTiers = function (stored) {
     // The stored tier is resolved first: an old name ("Unwinnable") or junk would match

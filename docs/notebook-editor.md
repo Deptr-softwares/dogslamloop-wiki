@@ -4,13 +4,15 @@ The new editor, tried in the Editor Playground: "Try the new editor" on the Play
 
 ## Files
 
-- `js/editor/notebook/notebook.js`: the notebook: drawing the page with its cells, opening and closing a Block, a move or an entry's heading, the tools on the open Block (drag, up, down, copy, delete, folder, + Add Block here), on the open move (drag, up, down, delete, + Add Move here) and on the open heading (drag, up, down, delete, + Add Matchup here), folder rows, the phone fold, Undo and Redo, the tab picker and the bar.
+- `js/editor/notebook/notebook.js`: the notebook: drawing the page with its cells, opening and closing a Block, the tools on the open Block (drag, up, down, copy, delete, folder, + Add Block here), folder rows, the profile card's fold, Undo and Redo, the tab picker, the bar, and every click and key on the page, which it hands to the parts below. It makes `window.notebookParts`, the helpers it shares with them, and they add what it calls.
+- `js/editor/notebook/notebook-moves.js`: the moves: each Skill Card as a cell, the open move with the Frame Data form under it, and its tools (drag, up, down, delete, + Add Move here).
+- `js/editor/notebook/notebook-entries.js`: the entries: the kinds of entry (`entryKinds`), each heading as a cell, the open heading's fields and tools (drag, up, down, delete, + Add Matchup here), the phone fold, and the Adds for General Strategy, Read First and Technical Overview while they are empty.
 - `js/editor/tabs/editor-framedata.js`: the Frame Data form, which an open move runs in its `'cell'` mode (`docs/frame-data-editor.md`).
 - `js/pages/core/skill_card.js`: `drawSkillCard`, the reader's Skill Card for one move, which the notebook draws again after each change.
 - `js/pages/core/page_render.js`: the reader's drawing of one entry (`drawMatchupEntry`, `drawKeyedEntry`, `documentGroupHeading`) and of a whole entry tab (`drawMatchupsTab`, `drawKeyedTab`, `renderDocumentTab`, `drawOverviewExtras`), which the notebook draws again after a change.
 - `js/editor/tabs/editor-tabs.js`: `newEntryData` and `offeredMatchupTiers`, a new entry's data and the tiers a matchup offers, which the notebook and the current editor share.
 - `style/notebook.css`: its look. Loaded with it, never on a page of its own.
-- `js/editor/tools/editor-playground.js`: the switch, and loading the two files above when it is on.
+- `js/editor/tools/editor-playground.js`: the switch, and loading the notebook's files when it is on: the stylesheet and `notebook.js` first, then its parts, which read what `notebook.js` shares as they load.
 
 ## Data
 
@@ -42,6 +44,8 @@ The new editor, tried in the Editor Playground: "Try the new editor" on the Play
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-10, v1.3, #335.** The notebook is three files by job: the page and its Blocks (`notebook.js`), the moves and the entries, each part a file of its own, since one file had passed 1,500 lines (1,708). The parts share through one object, `window.notebookParts`, rather than through globals of their own, so none of their names reaches the page's shared scope. No change in what the notebook does. Claude's call.
 
 - **2026-12-06, v1.3, #334.** An entry's heading is a cell of its own: clicking it puts its fields in its place (the name, and the tier or importance), with drag, up, down, delete and Done on its top edge and + Add Matchup here (Topic, Group, Custom Tab) under the entry, and the Blocks under it stay cells of their own (the owner's pick, "The heading is a cell"). Turned down: the whole entry as one cell, with a list of its Blocks as in today's Workspace, which would lose clicking a Block. Its result shows when it closes, as a Block's does (Claude's call).
 - **2026-12-06, v1.3, #334.** On a phone each entry starts as its heading alone, with a button to show the rest; on a computer every entry shows in full, as readers see it (the owner's pick, "Fold on a phone only"). Measured on live data: Hired Killer's 23 matchups were 5,166px tall at 1400px wide and 7,061px at 390px, and folded they are 3,029px (3.6 screens at 844px, most headings on two lines). Turned down: folding everywhere, and never folding. The fold starts at 640px, where the reader's page stacks the profile card (Claude's call).

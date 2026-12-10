@@ -104,10 +104,13 @@
         window.location.reload();
     }
 
-    // Its files load only when it is switched on.
+    // Its files load only when it is switched on, its parts after the notebook
+    // itself, since they read what it shares as they load.
     async function startNotebook() {
         try {
             await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
+            await Promise.all(['js/editor/notebook/notebook-moves.js', 'js/editor/notebook/notebook-entries.js']
+                .map(window.loadSiteFile));
             await window.startNotebook();
         } catch (e) {
             console.error('[Playground] The new editor did not start:', e);
