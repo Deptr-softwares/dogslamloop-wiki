@@ -1,6 +1,7 @@
 /* The notebook editor (js/editor/notebook/): its bar, the page full
    width, each Block a cell, the open cell and its tools, folder rows, the Add
-   Block menu, entry headings, and the profile card's and Playstyle's forms. Loaded with the notebook only, when the Playground's switch is on.
+   Block menu, entry headings, the profile card's and Playstyle's forms, and the
+   Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.
    Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
    editor's card inside an open cell (editor.css).
@@ -210,6 +211,28 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
 .nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
 .nb-form-fields .portrait-focus-dot { width: 32px; height: 32px; }
+
+/* A Combo List or Tech List row is a cell, and opens with its fields in a row of
+   their own under it, inside the table. The table scrolls sideways in its box, so
+   the fields keep to the box's width (set when the row opens). Where the reader's
+   rows are cards (900px and under, Blocks.css), the fields are a card under it. */
+.combo-row[data-nb-rows]:not(.nb-open) { cursor: pointer; }
+.combo-row[data-nb-rows]:not(.nb-open):hover,
+.combo-row[data-nb-rows]:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: -2px; }
+.combo-row.nb-open { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.nb-row-form > td { padding: 0; }
+.nb-row-fields {
+    position: sticky; left: 0;
+    box-sizing: border-box;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+@media (max-width: 900px) {
+    .combo-table .nb-row-form > td { display: block; }
+    .nb-row-form { margin: -0.6rem 0 1.1rem; }
+}
 
 /* A character's profile card folds into a row where the reader's page stacks it
    above the Overview (640px and under, Blocks.css), so the Blocks come first. */

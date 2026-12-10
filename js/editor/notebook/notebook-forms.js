@@ -191,7 +191,7 @@
         return true;
     }
 
-    Object.assign(nb, {
+    nb.share({
         markForms, openForm, closeForm, onOpenFormClick, onFormClick, escapeForm, toggleProfileFold,
         openFormBox: () => (formOpen ? formOpen.box : null),
     });

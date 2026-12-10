@@ -1,19 +1,20 @@
 /**
  * The notebook editor's entries: a matchup, a Counterplay or Starter Guide topic, a
- * Combos or Techs group, a custom tab. Each entry's heading is a cell of its own,
- * which opens into its fields with the entry's tools on its top edge, and the
- * Blocks under it stay cells of the notebook (notebook.js), which loads first and
- * calls these. Also the Adds for Block lists the reader draws nothing for while
- * empty, and the phone fold.
+ * Combos or Techs group, a Combo List or Tech List table, a custom tab. Each entry's
+ * heading is a cell of its own, which opens into its fields with the entry's tools
+ * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
+ * which loads first and calls these. Also the Adds for Block lists the reader draws
+ * nothing for while empty, and the phone fold.
  * @since v1.3
  * @touches window.currentEditorDescData (written directly), drawMatchupEntry,
  *   drawKeyedEntry, documentGroupHeading, drawMatchupsTab, drawKeyedTab,
- *   renderDocumentTab and drawOverviewExtras (page_render.js), getKeyedSections,
- *   getDocumentSections and getDocumentTabIds (character_tabs.js), newEntryData and
- *   offeredMatchupTiers (editor-tabs.js), window.notebookParts
+ *   renderDocumentTab, renderComboListTable and drawOverviewExtras (page_render.js),
+ *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
+ *   newEntryData and offeredMatchupTiers (editor-tabs.js), window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
- *   found through the box the reader drew, by the entry's place in its tab.
+ *   found through the box the reader drew, by the entry's place in its tab. A table
+ *   has rows rather than Blocks (notebook-tables.js marks them).
  * @see docs/notebook-editor.md
  */
 (function () {
@@ -101,6 +102,18 @@
                     redrawBlocks: () => drawEntryTab(kinds.find(x => x.field === groups.field)),
                 });
             }),
+            // A Combo List or Tech List table: its name is its heading and its rows are
+            // cells of their own (notebook-tables.js). It holds no Blocks.
+            ...window.getDocumentTabIds().map(id => window.getDocumentSections(id).list).filter(Boolean).map(list => card({
+                field: list.field, tab: list.tab, noun: list.entryNoun, rows: list,
+                fields: [{ key: list.keyField, label: `${list.entryNoun} Name`, placeholder: 'e.g. M1 Starters' }],
+                deleteQuestion: `Delete this ${list.entryNoun.toLowerCase()} and everything in it?`,
+                units: () => under(list.tab, ':scope > .combo-list-section > section.combo-list-table'),
+                box: (unit) => unit.querySelector(':scope > .combo-table-scroll, :scope > .empty-notes-msg'),
+                // An empty list's Add goes where the reader would draw it: last, before the credits.
+                addBefore: ':scope > .tab-contributors-footer',
+                drawTab: () => window.renderDocumentTab(list.tab, d),
+            }, (entry, put) => put(window.renderComboListTable(entry || {}, { ...list, __columns: nb.tableColumns(list) })))),
         ];
         return kinds;
     }
@@ -128,6 +141,7 @@
         units.forEach((unit, i) => {
             unit.dataset.nbUnit = kind.field;
             unit.dataset.nbIndex = String(i);
+            if (kind.rows) nb.markRows(kind, unit, i);
             if (unit.matches('.nb-open') || unit.querySelector('.nb-head.nb-open')) return;
             let head = kind.head(unit);
             if (!head) {
@@ -145,7 +159,7 @@
         // Where the reader would draw the first: before the Combo List and the credits.
         const row = entryAddRow(kind, `+ Add ${kind.noun}`);
         row.dataset.nbEntryRow = kind.field;
-        const next = tab.querySelector(':scope > .combo-list-section, :scope > .tab-contributors-footer');
+        const next = tab.querySelector(kind.addBefore || ':scope > .combo-list-section, :scope > .tab-contributors-footer');
         if (next) next.before(row);
         else tab.appendChild(row);
     }
@@ -270,7 +284,10 @@
             form.replaceWith(head);
             return head;
         }
-        if (kind.shape === 'card') {
+        if (kind.rows) {
+            // A table has no Blocks to keep: drawn again whole.
+            redrawEntry(kind, index);
+        } else if (kind.shape === 'card') {
             // A new card, keeping the old one's Blocks: the box takes the new card's id,
             // which follows the entry's name.
             const unit = form.closest('[data-nb-unit]');
@@ -424,8 +441,8 @@
             });
     }
 
-    Object.assign(nb, {
-        entryKinds, markEntries, markMissingLists, drawEntryTab, openHead, closeHead, onOpenHeadClick,
+    nb.share({
+        entryKinds, kindByField, markEntries, markMissingLists, drawEntryTab, redrawEntry, openHead, closeHead, onOpenHeadClick,
         escapeHead, addEntry, toggleFold, keepFolds, dragEntry, onHeadInput,
         openHeadForm: () => (headOpen ? headOpen.form : null),
     });

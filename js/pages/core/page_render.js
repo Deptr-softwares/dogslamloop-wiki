@@ -1081,18 +1081,20 @@ function renderComboCell(row, column) {
 
 /**
  * Fills a Combo List table's body, sorted. Sorting draws the rows again rather
- * than moving nodes, so a malformed row cannot leave the table half sorted.
+ * than moving nodes, so a malformed row cannot leave the table half sorted. Each
+ * row carries its place in the saved list (`data-row`), sorted or not.
  * @since v0.15
+ * @watch the notebook editor (js/editor/notebook/) finds a row by its data-row
  */
 window.renderComboTableBody = function (tbody, rows, columns, sort) {
-    const list = (Array.isArray(rows) ? rows : []).slice();
+    const list = (Array.isArray(rows) ? rows : []).map((row, index) => ({ row, index }));
 
     if (sort && sort.column) {
         const column = columns.find(c => c.field === sort.column);
         if (column && column.sort) {
             list.sort((a, b) => {
-                const av = window.comboSortValue(a, column);
-                const bv = window.comboSortValue(b, column);
+                const av = window.comboSortValue(a.row, column);
+                const bv = window.comboSortValue(b.row, column);
                 if (av < bv) return sort.dir === 'desc' ? 1 : -1;
                 if (av > bv) return sort.dir === 'desc' ? -1 : 1;
                 return 0;
@@ -1100,7 +1102,7 @@ window.renderComboTableBody = function (tbody, rows, columns, sort) {
         }
     }
 
-    tbody.innerHTML = list.map(row => {
+    tbody.innerHTML = list.map(({ row, index }) => {
         const cells = columns.map(col => {
             const html = renderComboCell(row || {}, col);
             // Tagged rather than inferred in CSS: on mobile an empty cell is
@@ -1110,7 +1112,7 @@ window.renderComboTableBody = function (tbody, rows, columns, sort) {
             return `<td class="combo-cell combo-cell-${col.field}${empty ? ' combo-cell-is-empty' : ''}"`
                 + ` data-label="${window.escapeHtml(col.label)}">${html}</td>`;
         }).join('');
-        return `<tr class="combo-row">${cells}</tr>`;
+        return `<tr class="combo-row" data-row="${index}">${cells}</tr>`;
     }).join('');
 };
 
@@ -1179,19 +1181,6 @@ window.renderComboListTable = function (group, section) {
 
     scroller.appendChild(table);
     wrapper.appendChild(scroller);
-
-    // Prose and Combo Cards under the table, if the group has any.
-    if (Array.isArray(group.content) && group.content.length > 0) {
-        const prose = document.createElement('div');
-        prose.className = 'combos-content';
-        // Prefixed with the tab: Combos and Techs can both have a table called "5H Starters".
-        prose.id = `${section.tab}-content-${String(name).replace(/\s+/g, '-')}`;
-        wrapper.appendChild(prose);
-        populateTextSection(prose.id, '', group.content, section.tab);
-        const injected = prose.querySelector('section.wiki-section');
-        if (injected) injected.classList.remove('wiki-section');
-    }
-
     return wrapper;
 };
 

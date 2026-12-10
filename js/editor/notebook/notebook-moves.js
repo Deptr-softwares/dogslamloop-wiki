@@ -397,7 +397,7 @@
         openMove(cell, null);
     }
 
-    Object.assign(nb, {
+    nb.share({
         wrapMoves, openMove, closeMove, moveChanged, addMoveFrom, onOpenMoveClick, dragMove, onEditMoveButton,
         openMoveCell: () => (moveOpen ? moveOpen.cell : null),
         isPainting: () => painting,

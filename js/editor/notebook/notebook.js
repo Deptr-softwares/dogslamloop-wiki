@@ -5,9 +5,9 @@
  * one Block), with its tools on its top edge, and closing it draws the Block again.
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
- * key; the moves (notebook-moves.js), the entries (notebook-entries.js) and the
- * profile card and Playstyle (notebook-forms.js) are parts of their own, loaded
- * after it.
+ * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
+ * profile card and Playstyle (notebook-forms.js) and the Combo List and Tech List
+ * rows (notebook-tables.js) are parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -17,7 +17,7 @@
  *   ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js); the folder helpers
  *   (editor-folders.js); saveLocalDraft (editor-drafts.js); window.editorPlayground;
  *   window.notebookParts, which it makes and the parts add to
- * @watch one Block, move, heading or form is open at a time, and its form is the only one
+ * @watch one Block, move, heading, form or row is open at a time, and its form is the only one
  *   on the page: the Workspace's is emptied when the notebook starts, since both
  *   would own #block-list. A cell's place in its list is its data-nb-index, and the
  *   cells of a list are always in the list's order: every change that moves a Block
@@ -29,8 +29,17 @@
 (function () {
     'use strict';
 
-    // What this file and its parts share: each adds what the others call.
-    const nb = window.notebookParts = {};
+    // What this file and its parts share: each adds what the others call, through
+    // share(), which refuses a name already taken. The parts load in either order, so
+    // a name shared twice would otherwise go to whichever loaded last.
+    const nb = window.notebookParts = {
+        share(parts) {
+            Object.keys(parts).forEach(name => {
+                if (name in nb) throw new Error(`[Notebook] ${name} is shared twice.`);
+            });
+            Object.assign(nb, parts);
+        },
+    };
 
     const HOST_ID = 'nb-cell-editor';
     const HISTORY_LIMIT = 50;
@@ -87,7 +96,7 @@
         ].map(s => ({ ...s, tabEl: 'tab-overview', context: '' }));
         // An entry's Blocks, in the box the reader drew for them. A custom tab's are the
         // Overview's above.
-        const entries = nb.entryKinds().filter(kind => kind.shape !== 'list').flatMap(kind => {
+        const entries = nb.entryKinds().filter(kind => kind.shape !== 'list' && !kind.rows).flatMap(kind => {
             const units = kind.units();
             return (kind.list() || []).map((entry, i) => {
                 const box = units[i] && kind.box(units[i]);
@@ -193,8 +202,7 @@
         showTabNow();
     }
 
-    // A Block drawn in a list the notebook does not edit (a Combo List table's notes)
-    // loses its cell.
+    // A Block drawn in a list the notebook does not edit loses its cell.
     function dropStrayCells(root) {
         if (!root) return;
         const boxes = blockSections().map(s => byId(s.containerId)).filter(Boolean);
@@ -368,6 +376,7 @@
         nb.closeMove();
         nb.closeHead();
         nb.closeForm();
+        nb.closeRow();
     }
 
     function closeCell() {
@@ -766,6 +775,17 @@
         const formBox = nb.openFormBox();
         if (formBox && formBox.contains(t)) { nb.onOpenFormClick(e); return; }
         if (nb.onFormClick(e)) return;
+        const sortBy = t.closest('.combo-th-sortable');
+        if (sortBy) { nb.afterSort(sortBy); return; }
+        const addRowBtn = t.closest('[data-nb-add-row]');
+        if (addRowBtn) { nb.addTableRow(addRowBtn); return; }
+        if (nb.inOpenRow(t)) { nb.onOpenRowClick(e); return; }
+        const tableRow = t.closest('tr[data-nb-rows]:not(.nb-open)');
+        if (tableRow && !t.closest(CELL_CONTROLS)) {
+            if (t.closest('a')) e.preventDefault();
+            nb.openRow(tableRow);
+            return;
+        }
 
         if (open && open.cell.contains(t)) {
             const tool = t.closest('[data-nb-tool]');
@@ -834,7 +854,7 @@
                 if (back) back.focus();
                 return;
             }
-            if (nb.escapeHead(e.target) || nb.escapeForm(e.target)) return;
+            if (nb.escapeHead(e.target) || nb.escapeForm(e.target) || nb.escapeRow(e.target)) return;
             const moveCell = nb.openMoveCell();
             const was = (open && open.cell.contains(e.target) && open.cell)
                 || (moveCell && moveCell.contains(e.target) && moveCell);
@@ -852,6 +872,11 @@
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-nb-form]:not(.nb-open)')) {
             e.preventDefault();
             nb.openForm(e.target.dataset.nbForm);
+            return;
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-nb-rows]:not(.nb-open)')) {
+            e.preventDefault();
+            nb.openRow(e.target);
             return;
         }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-cell[data-nb-section]:not(.nb-open)')) {
@@ -890,6 +915,7 @@
             : (window.currentEditorTabId || 'overview');
         buildBar(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
+        pane.addEventListener('click', nb.beforeSort, true);
         pane.addEventListener('click', onPaneClick);
         pane.addEventListener('touchend', onPaneTouchEnd);
         pane.addEventListener('keydown', onPaneKey);
@@ -907,11 +933,12 @@
             nb.onHeadInput(e);
         });
         // Leaving inside the builder's typing wait keeps the last keystrokes. A
-        // heading's fields and the profile and Playstyle forms write as they are typed.
+        // heading's fields, the profile and Playstyle forms and a table's row write as
+        // they are typed.
         window.addEventListener('pagehide', () => {
             commitOpen();
             nb.moveChanged();
-            if ((nb.openHeadForm() || nb.openFormBox()) && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+            if ((nb.openHeadForm() || nb.openFormBox() || nb.rowIsOpen()) && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         });
 
         await drawPage();
@@ -927,7 +954,7 @@
         paintHistory();
     };
 
-    Object.assign(nb, {
+    nb.share({
         CELL_CONTROLS, byId, isSystem, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
         drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,

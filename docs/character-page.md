@@ -32,6 +32,8 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 Newest first. One entry per decision.
 
+- **2026-12-10, v1.3, #335.** Each Combo List row carries its place in the saved list (`data-row`), sorted or not, so the notebook editor can find the row a reader clicked. The table's notes (a `content` list on a Combo List table) are no longer drawn by code that could never draw them: it filled its box by id before the table was on the page. No editor writes them, and none of the 70 live tables has any. Every live character and state draws the same Combos and Techs tabs as before (56, 112 drawings, 144 rows) once `data-row` is set aside. Claude's call.
+
 - **2026-12-10, v1.3, #335.** The profile card and the Playstyle box are drawn by functions of their own (`profileCard`, `playstyleBox`), each giving the element, so the notebook editor can draw one again after an edit. Every live character and state (56: 48 profile cards, 35 Playstyles) draws the same Overview as before once whitespace is collapsed. Claude's call.
 
 - **2026-12-06, v1.3, #334.** Matchups, the keyed tabs (Counterplay, Starter Guide) and the Overview's custom tabs are drawn through functions of their own, one entry or one tab at a time (`drawMatchupEntry`, `drawKeyedEntry`, `drawMatchupsTab`, `drawKeyedTab`, `drawOverviewExtras`), and a Combos or Techs group's heading through `documentGroupHeading`, so the notebook editor can draw one entry or tab again after a change. Every live character and state (56, 336 tab drawings) draws the same as before once whitespace is collapsed, 193 of them byte for byte. Claude's call.
