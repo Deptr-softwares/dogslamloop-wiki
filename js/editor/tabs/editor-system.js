@@ -8,7 +8,8 @@
  *   and setReorderRefresh (editor-reorder.js), the Block editor
  * @watch a system page submits one delta per section, tab metadata and tier table,
  *   never the whole document: two tickets for one page each carrying a snapshot
- *   would revert each other
+ *   would revert each other. A section is compared as the page draws it, since
+ *   drawing writes an older layout name's width, alignment and row in
  * @see docs/editor.md
  */
 
@@ -275,10 +276,14 @@ window.buildSystemDeltas = function(local, cloud, pageType) {
         }
     });
 
+    // A section as the page draws it: drawing writes an older layout name's width,
+    // alignment and row into the editor's copy, which is no change of its own.
+    const asDrawn = (section) => (section ? { ...section, ...window.systemSectionLayout(section) } : null);
+
     // Tier list tabs hold tiers and a changelog, not sections: covered below.
     localSecs.forEach(({ key, section }) => {
         const before = cloudSecs.find(s => s.key === key);
-        if (differs(section, before ? before.section : null)) {
+        if (differs(asDrawn(section), asDrawn(before ? before.section : null))) {
             deltas.push({ scope: 'system_section', key, payload: section });
         }
     });

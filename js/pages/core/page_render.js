@@ -1951,7 +1951,7 @@ window.systemSectionLayout = function (section) {
  * @since v1.3
  * @touches populateTextSection, consolidateTabContributors
  * @watch a section stored with a layout name gets its width, alignment and break
- *   written in, so the editor submits them once it has drawn the page
+ *   written in, which a submission counts as no change (buildSystemDeltas)
  */
 window.drawSystemTab = function (tabContainer, tab) {
     tabContainer.innerHTML = '';
