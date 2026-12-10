@@ -37,8 +37,8 @@ async function openGallery(page, desc = DESC) {
     await seed(page, desc);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'Gallery' }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
     await expect(page.locator('#tab-gallery')).toBeVisible();
     // Uploading is the network's: the dialog, its checks and the write are real.
     await page.evaluate((src) => { window.uploadWikiMedia = async () => ({ url: src }); }, PICTURE);

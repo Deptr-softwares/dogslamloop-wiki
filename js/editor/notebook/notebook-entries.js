@@ -6,7 +6,8 @@
  * which loads first and calls these. Also the Adds for Block lists the reader draws
  * nothing for while empty, and the phone fold.
  * @since v1.3
- * @touches window.currentEditorDescData (written directly), drawMatchupEntry,
+ * @touches window.currentEditorDescData (written directly; the Gallery is the
+ *   character's on every state, isCharacterWideTab), drawMatchupEntry,
  *   drawKeyedEntry, documentGroupHeading, drawMatchupsTab, drawKeyedTab,
  *   renderDocumentTab, renderComboListTable and drawOverviewExtras (page_render.js),
  *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
@@ -24,7 +25,7 @@
 
     const nb = window.notebookParts;
     const {
-        byId, isSystem, data, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
+        byId, isSystem, data, characterData, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
         dropStrayCells, drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
     } = nb;
 
@@ -36,16 +37,21 @@
     function entryKinds() {
         if (isSystem()) return [];
         const d = data();
+        // The Gallery is the character's, the same on every state.
+        const mine = characterData();
         const tabBox = (tab) => byId(`tab-${tab}`);
         const under = (tab, selector) => {
             const box = tabBox(tab);
             return box ? Array.from(box.querySelectorAll(selector)) : [];
         };
-        const kind = (k) => ({
-            list: () => d[k.field],
-            own: () => (Array.isArray(d[k.field]) ? d[k.field] : (d[k.field] = [])),
-            ...k,
-        });
+        const kind = (k) => {
+            const from = window.isCharacterWideTab(k.tab) ? mine : d;
+            return {
+                list: () => from[k.field],
+                own: () => (Array.isArray(from[k.field]) ? from[k.field] : (from[k.field] = [])),
+                ...k,
+            };
+        };
         const card = (k, drawEntry) => kind({
             shape: 'card', drawEntry,
             units: () => under(k.tab, ':scope > section.wiki-section'),
@@ -129,11 +135,11 @@
                 head: (unit) => unit,
                 box: () => null,
                 drawHead: (entry) => window.characterGalleryCard(entry),
-                drawTab: () => window.renderCharacterGalleryTab(d),
+                drawTab: () => window.renderCharacterGalleryTab(mine),
                 // The reader draws a page's Gallery once, so the notebook draws it whenever it
                 // draws the page again.
                 drawnOnce: true,
-                add: (place) => window.openMediaItemModal({ items: () => d.gallery || [], onAdd: place }),
+                add: (place) => window.openMediaItemModal({ items: () => mine.gallery || [], onAdd: place }),
             }),
         ];
         return kinds;

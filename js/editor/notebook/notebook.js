@@ -373,6 +373,7 @@
     }
 
     function closeAny() {
+        closeBarPanel();
         closeCell();
         nb.closeMove();
         nb.closeHead();
@@ -648,8 +649,15 @@
 
     // --- Undo, Redo and the draft ---
 
-    // The page's data and its frame data, as one state.
-    const snapshot = () => JSON.stringify([data(), frame()]);
+    // The character's data and frame data, every state of it, as one step. On a page
+    // with no states the editor's views are the masters themselves.
+    const masterDesc = () => window.editorMasterDescData || data();
+    const masterFrame = () => window.editorMasterFrameData || frame();
+    const snapshot = () => JSON.stringify([masterDesc(), masterFrame()]);
+    const shownState = () => window.editorActiveMode || window.BASE_MODE_ID;
+    // The state on screen as a reader's page shows it: one with no profile card of its
+    // own shows the base kit's.
+    const shownData = () => (window.editorMasterDescData ? window.resolveModeDesc(masterDesc(), shownState()) : data());
 
     function paintHistory() {
         const undo = byId('btn-undo');
@@ -658,11 +666,12 @@
         if (redo) redo.disabled = history.at >= history.states.length - 1;
     }
 
-    function recordChange() {
+    // A step remembers the state it was made in (`state`), or the one it took away.
+    function recordChange(state = shownState()) {
         const now = snapshot();
-        if (now !== history.states[history.at]) {
+        if (now !== history.states[history.at].data) {
             history.states = history.states.slice(0, history.at + 1);
-            history.states.push(now);
+            history.states.push({ data: now, state });
             if (history.states.length > HISTORY_LIMIT) history.states.shift();
             history.at = history.states.length - 1;
         }
@@ -670,26 +679,45 @@
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
     }
 
-    // In place, so the page's data stays the object every other part holds.
-    async function restore(state) {
-        const [desc, moves] = JSON.parse(state);
+    // Showing another state is no step, but the editor makes the state's empty
+    // buckets as it opens one: the step on screen takes them in.
+    function keepSwitch() {
+        history.states[history.at] = { ...history.states[history.at], data: snapshot() };
+    }
+
+    // In place, so the character's data stays the object every other part holds, and
+    // on the state given, or the base kit if that state is gone.
+    async function restore(step, state) {
+        const [desc, moves] = JSON.parse(step.data);
         const showFolds = nb.keepFolds();
-        [[data(), desc], [frame(), moves]].forEach(([target, value]) => {
+        [[masterDesc(), desc], [masterFrame(), moves]].forEach(([target, value]) => {
             Object.keys(target).forEach(k => delete target[k]);
             Object.assign(target, value);
         });
+        // The editor's views onto a state are new objects now; the base kit's view is the
+        // character's data itself.
+        const declared = window.getCharacterModes(masterFrame()).some(m => m.id === state);
+        const target = declared ? state : window.BASE_MODE_ID;
+        if (!window.isBaseMode(target) || !window.isBaseMode(shownState())) {
+            window.editorActiveMode = target;
+            window.applyEditorModeView();
+        }
         showFolds();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         await drawPage();
+        nb.paintStates();
         paintHistory();
     }
 
+    // Undo shows the state of the step it takes back, Redo the state of the step it
+    // puts back.
     async function stepHistory(by) {
         closeAny();
         const at = history.at + by;
         if (at < 0 || at >= history.states.length) return;
+        const state = (by < 0 ? history.states[history.at] : history.states[at]).state;
         history.at = at;
-        await restore(history.states[at]);
+        await restore(history.states[at], state);
     }
 
     // --- Tabs ---
@@ -733,6 +761,33 @@
 
     // --- The bar ---
 
+    // A row under the bar for what is the page's rather than a cell's (a state's name),
+    // with Done. One at a time; Done, Escape, Enter in its field or a click elsewhere
+    // closes it, and the focus goes back to `back`.
+    let barPanel = null;
+
+    function openBarPanel(label, fill, onClose, back) {
+        closeAny();
+        const bar = document.querySelector('.nb-bar');
+        const panel = make('div', { class: 'nb-bar-panel', role: 'group', 'aria-label': label });
+        fill(panel);
+        panel.appendChild(doneButton());
+        bar.appendChild(panel);
+        barPanel = { panel, onClose, back };
+        const first = panel.querySelector('input');
+        if (first) first.focus();
+        return panel;
+    }
+
+    function closeBarPanel(refocus = false) {
+        if (!barPanel) return;
+        const { panel, onClose, back } = barPanel;
+        barPanel = null;
+        panel.remove();
+        if (onClose) onClose();
+        if (refocus && back && back.isConnected) back.focus();
+    }
+
     // Undo and Redo keep the Workspace's ids, so its Ctrl+Z and Ctrl+Y reach them.
     function buildBar(pane) {
         const bar = make('div', { class: 'nb-bar', role: 'toolbar', 'aria-label': 'Editor' });
@@ -748,7 +803,7 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
-        bar.append(title, tabs, undo, redo,
+        bar.append(title, tabs, ...nb.statePicker(), undo, redo,
             button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
             button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
             button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
@@ -769,6 +824,11 @@
         const t = e.target;
         // A control that drew its form again has left the page: the click was its.
         if (nb.isPainting() || !t.isConnected) return;
+        if (barPanel) {
+            const inPanel = barPanel.panel.contains(t);
+            if (!inPanel || t.closest('[data-nb-tool="done"]')) closeBarPanel(inPanel);
+            if (inPanel) return;
+        }
         if (t.closest('.nb-bar')) return;
 
         const addType = t.closest('[data-nb-add-type]');
@@ -865,6 +925,12 @@
     }
 
     function onPaneKey(e) {
+        if (barPanel && barPanel.panel.contains(e.target)
+            && (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('input')))) {
+            e.preventDefault();
+            closeBarPanel(true);
+            return;
+        }
         if (e.key === 'Escape') {
             if (addMenu && !addMenu.hidden) {
                 const back = addFor;
@@ -926,7 +992,15 @@
 
         // The Workspace's Block editor goes: a cell's must be the only one on the page.
         builder.innerHTML = '';
-        window.notebookEditor = { blockChanged: commitOpen };
+        // setEditorMode (editor-modes.js) hands a state it switched to over to be drawn.
+        window.notebookEditor = {
+            blockChanged: commitOpen,
+            stateChanged: async () => {
+                closeAny();
+                await drawPage();
+                nb.paintStates();
+            },
+        };
 
         currentTab = isSystem()
             ? ((data().tabs || [])[0] || {}).tabId
@@ -967,7 +1041,7 @@
         document.body.classList.add('notebook-on');
         // The page from its top: the editor's preview may have followed a Block down.
         pane.scrollTop = 0;
-        history.states = [snapshot()];
+        history.states = [{ data: snapshot(), state: shownState() }];
         history.at = 0;
         paintHistory();
     };
@@ -976,6 +1050,7 @@
         CELL_CONTROLS, byId, isSystem, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
         drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
+        keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
         shownTab: () => currentTab,
     });
 })();

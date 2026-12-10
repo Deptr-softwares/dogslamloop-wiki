@@ -109,7 +109,7 @@
     async function startNotebook() {
         try {
             await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
-            await Promise.all(['notebook-moves.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-tables.js']
+            await Promise.all(['notebook-moves.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-tables.js', 'notebook-states.js']
                 .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
             await window.startNotebook();
         } catch (e) {

@@ -7,7 +7,8 @@
  * base state the slice is the master itself.
  * @since v0.12
  * @touches window.editorMasterDescData and editorMasterFrameData, frame_data.modes,
- *   modeData, ?mode=, window.interceptedTicketData
+ *   modeData, ?mode=, window.interceptedTicketData, window.notebookEditor (the
+ *   notebook editor draws a state itself: notebook.js)
  * @watch only two paths know about states: drafts and Submit persist the
  *   masters, and scopeEditorDelta wraps each scope so a state's edit lands in
  *   modeData. An IIFE, since other files declare a top-level `esc`.
@@ -152,8 +153,13 @@
         await window.setEditorMode(id);
     };
 
-    // An ultimate replaces the whole kit, so it starts empty; an install is mostly
-    // the kit buffed, quicker as a copy. Asked first, so CANCEL changes nothing.
+    /**
+     * + STATE: asks whether the new state starts empty or as a copy of the base kit,
+     * then adds it. An ultimate replaces the whole kit, so it starts empty; an
+     * install is mostly the kit buffed, quicker as a copy. Asked first, so CANCEL
+     * changes nothing. The notebook editor's state picker calls it too.
+     * @since v1.2
+     */
     async function addStateFromBar() {
         if (declaredModes().length >= MAX_STATES) {
             window.editorAlert(TOO_MANY_STATES);
@@ -170,6 +176,7 @@
         }
         await window.addEditorMode(start);
     }
+    window.askAndAddEditorMode = addStateFromBar;
 
     window.renameEditorMode = function(label) {
         const master = window.editorMasterFrameData;
@@ -230,6 +237,13 @@
         window.applyEditorModeView();
 
         renderEditorModeBar();
+
+        // The notebook editor draws the page itself, and the Workspace stays empty.
+        if (window.notebookEditor && typeof window.notebookEditor.stateChanged === 'function') {
+            await window.notebookEditor.stateChanged();
+            if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+            return;
+        }
 
         const tabId = window.currentEditorTabId || 'overview';
 

@@ -158,16 +158,16 @@ test('a character Overview is drawn by the reader, and every tab is edited here'
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
 
     // No tab is offered as view only (tests/notebook-gallery.spec.js has the Gallery).
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await expect(page.locator('.nb-bar .manga-option').first()).toBeVisible();
-    expect(await page.locator('.nb-bar .manga-option').allTextContents()).not.toContainEqual(expect.stringContaining('view only'));
-    await page.locator('.nb-bar .manga-option', { hasText: 'Gallery' }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-option').first()).toBeVisible();
+    expect(await page.locator('#nb-tab + .manga-select-wrapper .manga-option').allTextContents()).not.toContainEqual(expect.stringContaining('view only'));
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
     await expect(page.locator('#tab-gallery')).toBeVisible();
     await expect(page.locator('#nb-view-only')).toBeHidden();
     await expect(page.locator('#tab-overview')).toBeHidden();
     // Matchups is edited here (tests/notebook-entries.spec.js).
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'Matchups' }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Matchups' }).click();
     await expect(page.locator('#tab-matchups .nb-head')).toHaveCount(1);
     await expect(page.locator('#nb-view-only')).toBeHidden();
 });
@@ -317,8 +317,8 @@ test('opening and closing a Block of every type without an edit changes nothing'
     await page.locator('.nb-folder-toggle').click();
     for (const [section, count] of [[GUIDE, 11], [TEAM, 4]]) {
         if (section === TEAM) {
-            await page.locator('.nb-bar .manga-select-trigger').click();
-            await page.locator('.nb-bar .manga-option', { hasText: 'People' }).click();
+            await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+            await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'People' }).click();
         }
         for (let i = 0; i < count; i++) {
             await clickBlock(page, section, i);
@@ -519,8 +519,8 @@ test('an empty list takes a first Block, which opens to be written in', async ({
 
 test('a Collaborator edited in a cell stays in its grid', async ({ page }) => {
     await openNotebook(page);
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'People' }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'People' }).click();
     await cell(page, TEAM, 1).click();
     await openCell(page).locator('input[data-field="name"]').fill('Card Renamed');
     await openCell(page).locator('[data-nb-tool="done"]').click();

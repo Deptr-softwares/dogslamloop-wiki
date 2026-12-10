@@ -1935,8 +1935,9 @@ window.fillProfilePager = async function (root, pageId) {
  * Draws a page's content: a system page's tabs and sections, or a character page's
  * tabs for the active mode.
  * @since v0.4
- * @touches window.currentEditorDescData (the editor's data, already narrowed to a
- *   mode), fetchCloudCharacterData, applyOptionalTabsFromPageRow, resolveModeDesc;
+ * @touches window.currentEditorDescData and editorMasterDescData (the editor's data:
+ *   the state being edited, and the character's), editorActiveMode,
+ *   fetchCloudCharacterData, applyOptionalTabsFromPageRow, resolveModeDesc;
  *   sets window.moveStrategiesDrawn and window.profilePagerFilled
  * @watch an error is only logged (the catch at the end), and the page stays empty
  */
@@ -2116,13 +2117,20 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
         }
         else {
             // The character's own data, before narrowing, for a tab that is the character's
-            // on every state (the Gallery). The editor holds it apart from the state's slice.
-            const characterData = (dataIsPreScoped && window.editorMasterDescData) || data;
+            // on every state (the Gallery). The editor holds it apart from the state's slice,
+            // and narrows from it as a reader's page does, so a state with no profile card
+            // of its own shows the base kit's in the editor too.
+            // Only the editor's own view: a past version VIEW DIFF draws is not one.
+            const master = window.editorMasterDescData;
+            const fromEditor = dataIsPreScoped && !!master
+                && (data === master || (!!master.modeData && data === master.modeData[window.editorActiveMode]));
+            const characterData = fromEditor ? window.editorMasterDescData : data;
             // Narrowed to the active mode first: an ultimate mode carries its own overview,
             // matchups and counterplay. The base mode gets the data back unchanged.
-            const activeMode = dataIsPreScoped ? null : (modeId || window.activeCharacterMode || null);
+            const activeMode = fromEditor ? window.editorActiveMode
+                : (dataIsPreScoped ? null : (modeId || window.activeCharacterMode || null));
             if (typeof window.resolveModeDesc === 'function') {
-                data = window.resolveModeDesc(data, activeMode);
+                data = window.resolveModeDesc(characterData, activeMode);
             }
 
             // Overview tab.

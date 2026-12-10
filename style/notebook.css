@@ -42,6 +42,16 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar-btn { min-height: 32px; }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
+/* The row under the bar for the page's own fields: a state's name. */
+.nb-bar-panel {
+    flex-basis: 100%;
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--grey-33);
+}
+.nb-bar-field { display: flex; flex-direction: column; gap: 0.2rem; flex: 0 1 18rem; margin: 0; }
+.nb-bar-field .editor-input { margin: 0; }
+.nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
 
 .nb-cell { cursor: pointer; }
 .nb-cell:not(.nb-open):hover > *,

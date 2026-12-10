@@ -34,8 +34,8 @@ async function openNotebook(page) {
 }
 
 async function showTab(page, label) {
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: label }).first().click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: label }).first().click();
 }
 
 const head = (page, field, index) => page.locator(`.nb-head[data-nb-entries="${field}"][data-nb-entry="${index}"]:not(.nb-open)`);

@@ -24,6 +24,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 - Every value from page data goes through `window.escapeHtml`, in text and in attributes. A CSS value is allowlisted instead (`safeBlockAlign`, `safeBlockWidth`, `safeColor`). Tests: `tests/block-fuzz-escaping.spec.js`, `tests/render-escaping.spec.js`.
 - The editor's preview calls these same functions on every keystroke. Anything a reader sets by clicking (an open accordion, a chosen tab) has to survive the repaint, through `captureNestedViewState`. Test: `tests/combo-card-sections.spec.js`, "the open tab survives the preview repaint".
 - Every file a page loads shares one global scope, so a top-level name can be used once. Test: `tests/global-scope-collisions.spec.js`.
+- In the editor, `loadPageDescriptions` narrows a state from the character's data (`editorMasterDescData`) as a reader's page does, so a state with no profile card of its own shows the base kit's, but only when the data it is given is the editor's own view of it: VIEW DIFF hands it a past version in the same place. Test: `tests/editor-compare-versions.spec.js`.
 - The character and system boot paths in `page_boot.js` differ on purpose (CLAUDE.md).
 - `loadPageDescriptions` only logs an error, and the page stays empty.
 - Five specs read `page_render.js` as text: `block-styling-coverage`, `combo-card-sections`, `render-escaping`, `sectioned-box` and `theorybox`. Renaming a function or a class they look for fails them.

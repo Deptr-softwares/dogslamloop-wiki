@@ -10,14 +10,16 @@
  *   playstyleBox and fillProfilePager (page_render.js), window.notebookParts
  * @watch the forms fill in blanks when they open (`stats`, `likes`, `dislikes`), so
  *   a form closed with nothing changed puts the data back as it was, and a page with
- *   no profile or Playstyle keeps none.
+ *   no profile or Playstyle keeps none. A state with no profile card of its own shows
+ *   the base kit's, as a reader's page does (shownData), and its form starts from a
+ *   copy of it, kept only once something changes.
  * @see docs/notebook-editor.md
  */
 (function () {
     'use strict';
 
     const nb = window.notebookParts;
-    const { CELL_CONTROLS, byId, isSystem, data, make, doneButton, hydrate, closeAny, recordChange } = nb;
+    const { CELL_CONTROLS, byId, isSystem, data, shownData, make, doneButton, hydrate, closeAny, recordChange } = nb;
 
     const HOST_ID = 'nb-form-editor';
 
@@ -28,7 +30,7 @@
             field: 'profile', label: 'Profile',
             init: (id, value, options) => window.initProfileEditor(id, value, options),
             find: () => document.querySelector('#tab-overview > .profile-top-split > .profile-card'),
-            draw: () => window.profileCard(data().profile),
+            draw: () => window.profileCard(shownData().profile),
             placeAdd: (row) => {
                 const split = document.querySelector('#tab-overview > .profile-top-split');
                 if (split) split.prepend(row);
@@ -41,7 +43,7 @@
                 const box = document.querySelector('#tab-overview .profile-text-wrapper > div > .playstyle-container');
                 return box ? box.parentElement : null;
             },
-            draw: () => window.playstyleBox(data().playstyle),
+            draw: () => window.playstyleBox(shownData().playstyle),
             placeAdd: (row) => {
                 const overview = byId('overview-text-subnode');
                 if (overview) overview.after(row);
@@ -116,8 +118,9 @@
         if (!spot) return;
         const d = data();
         const original = JSON.stringify(d[field]);
-        // A page with none gets one only once something is written in it.
-        const value = d[field] || {};
+        // A page with none gets one only once something is written in it. A state with
+        // none shows the base kit's, and starts from a copy of it.
+        const value = d[field] || JSON.parse(JSON.stringify(shownData()[field] || {}));
         if (field === 'profile') profileShown = true;
 
         const box = make('div', { class: 'nb-form nb-open', 'data-nb-form': field });

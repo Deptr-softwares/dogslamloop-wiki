@@ -33,8 +33,8 @@ async function openNotebook(page) {
 
 // Through the bar's own tab picker.
 async function showTab(page, label) {
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option').getByText(label, { exact: true }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
 }
 
 async function showMoves(page) {
