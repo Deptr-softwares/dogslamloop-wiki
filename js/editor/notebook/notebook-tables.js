@@ -94,9 +94,16 @@
         const formRow = make('tr', { class: 'nb-row-form' });
         formRow.appendChild(cell);
         shown.after(formRow);
-        // The table scrolls sideways inside its box; the fields keep to what shows.
+        // The table scrolls sideways inside its box; the fields keep to what shows, less
+        // the table's own border, or they would widen a table that fits.
         const scroller = formRow.closest('.combo-table-scroll');
-        if (scroller) fields.style.width = `${scroller.clientWidth}px`;
+        const tableEl = formRow.closest('table');
+        if (scroller && tableEl) {
+            // The cell spans every column, so what the table has beyond the inside of it is
+            // its edges: with collapsed borders, half on the table and half on the cell.
+            const edges = tableEl.getBoundingClientRect().width - cell.clientWidth;
+            fields.style.width = `${scroller.clientWidth - edges}px`;
+        }
 
         rowOpen = { kind, table, index, tr: shown, formRow, columns, original: JSON.stringify(row) };
         const draw = () => window.drawComboRowFields(host, row, { onChange: rowChanged, onRedraw: draw });

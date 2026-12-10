@@ -100,7 +100,9 @@ test('a row opens with today\'s fields under it, inside the table, and is drawn 
         document.querySelector('.nb-row-fields').getBoundingClientRect().width,
         document.querySelector('.nb-row-form').closest('.combo-table-scroll').clientWidth,
     ]);
-    expect(Math.round(widths[0])).toBe(Math.round(widths[1]));
+    // The box's width, less the table's border.
+    expect(widths[0]).toBeLessThanOrEqual(widths[1]);
+    expect(widths[0]).toBeGreaterThanOrEqual(widths[1] - 8);
 
     expect(await openRow(page).evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     await field(page, 'damage').fill('99');
@@ -112,6 +114,19 @@ test('a row opens with today\'s fields under it, inside the table, and is drawn 
     expect((await tables(page))[0].rows[1]).toEqual({ sequence: ['Dash', 'Uppercut'], damage: '99', difficulty: 'Hard', worksOn: 'All', notes: 'Second row' });
     const { mine, reader } = await readerAndMine(page, 'combos');
     expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+test('a table that fits its box still fits with a row open', async ({ page }) => {
+    const errors = await openCombos(page);
+    // A box with room to spare, as on a wide screen: the table fills it.
+    const box = page.locator('#tab-combos .combo-table-scroll').first();
+    await box.evaluate(el => { el.style.width = `${el.scrollWidth + 120}px`; });
+    const overflow = () => box.evaluate(el => el.scrollWidth - el.clientWidth);
+    expect(await overflow(), 'the table fits its box').toBeLessThanOrEqual(0);
+    await row(page, 0, 1).click();
+    await expect(rowForm(page)).toHaveCount(1);
+    expect(await overflow(), 'and still fits with a row open').toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
 });
 
@@ -177,6 +192,7 @@ test('a table a reader sorted goes back to its saved order when one of its rows 
     await table.locator('th[data-sort-field="damage"]').click();
     await expect(rowForm(page)).toHaveCount(0);
     expect((await tables(page))[0].rows[0].notes).toBe('Sorted away.');
+    await expect(page.locator('#btn-undo')).toBeEnabled();
     // Sorted by damage: 8, 10, 22. Each row keeps its saved place, and is a cell.
     await expect(table.locator('tr.combo-row')).toHaveCount(3);
     expect(await table.locator('tr.combo-row').evaluateAll(rows => rows.map(r => `${r.dataset.row}/${r.getAttribute('tabindex')}`)))
@@ -204,6 +220,20 @@ test('a column only one row fills shows on every table once that row closes', as
     expect(errors).toEqual([]);
 });
 
+test('a renamed table is drawn again as the reader draws it', async ({ page }) => {
+    const errors = await openCombos(page);
+    await clickHead(page, 0);
+    await openHead(page).locator('input[data-nb-field="starter"]').fill('Renamed Starters');
+    await openHead(page).locator('[data-nb-tool="done"]').click();
+    await expect(page.locator('#tab-combos .combo-list-table').first().locator('.card-header-title')).toHaveText('Renamed Starters');
+    const { mine, reader } = await readerAndMine(page, 'combos');
+    expect(mine).toBe(reader);
+    // Its rows are cells again.
+    await row(page, 0, 0).click();
+    await expect(rowForm(page)).toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
 // --- The same data as today's editor ---
 
 // Today's list editor in the Playground: its strip of tables, its rows and its row
@@ -219,6 +249,9 @@ async function todaysTables(page) {
     await page.locator('#combo-table-name').fill('Pressure Starters');
     await panel.locator('.combo-row-open[data-row="1"]').click();
     await rowSteps(page, dialog);
+    // The preview behind the dialog follows the typing.
+    await expect(page.locator('.live-preview-pane #tab-combos .combo-list-table').first().locator('tr.combo-row').nth(1)
+        .locator('.combo-cell-damage')).toHaveText('99');
     await page.locator('#combo-row-modal-done').click();
     await panel.locator('.combo-row-up[data-row="1"]').click();
     await panel.locator('#combo-row-add').click();

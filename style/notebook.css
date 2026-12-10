@@ -230,7 +230,6 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     outline-offset: -2px;
 }
 @media (max-width: 900px) {
-    .combo-table .nb-row-form > td { display: block; }
     .nb-row-form { margin: -0.6rem 0 1.1rem; }
 }
 
