@@ -196,6 +196,7 @@ test('up, down and drag put an item in another place, and a submission carries t
     await page.mouse.down();
     await page.mouse.move(last.x + last.width / 4, last.y + last.height / 2, { steps: 8 });
     await expect(item(page, 2)).toHaveClass(/nb-drop-before/);
+    expect(await item(page, 2).evaluate(el => getComputedStyle(el).boxShadow)).toContain('inset');
     await page.mouse.up();
     expect((await gallery(page)).map(i => i.name)).toEqual(['Wave', 'Launcher', 'Taunt']);
     await expect(openItem(page)).toHaveAttribute('data-nb-entry', '1');
@@ -222,6 +223,18 @@ test('an empty Gallery takes its first item where the reader says there is none'
     expect((await gallery(page)).map(i => i.name)).toEqual(['First']);
     const { mine, reader } = await readerAndMine(page, 'gallery');
     expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+test('a clip\'s card drawn again plays, as the reader\'s does', async ({ page }) => {
+    // No such file: what counts is that the clip is given its source once on screen.
+    const errors = await openGallery(page, { ...CHARACTER, gallery: [{ name: 'Clip', src: '/medias/videos/not-here.webm', alt: 'Clip', note: '', tags: [] }] });
+    await expect(page.locator('#tab-gallery video[data-lazy-src]')).toHaveCount(0);
+    await item(page, 0).click();
+    await openItem(page).locator('input[data-nb-field="note"]').fill('Drawn again');
+    await tool(page, 'done').click();
+    await expect(page.locator('#tab-gallery .gallery-card-note')).toHaveText('Drawn again');
+    await expect(page.locator('#tab-gallery video[data-lazy-src]')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
