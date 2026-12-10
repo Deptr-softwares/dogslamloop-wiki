@@ -161,6 +161,16 @@ test('renaming, a note, deleting and adding give the data today\'s editor gives'
     await page.close();
 });
 
+test('+ Add Media here puts the new item right after the open one', async ({ page }) => {
+    const errors = await openGallery(page);
+    await item(page, 0).click();
+    await openItem(page).locator('[data-nb-add-entry="gallery"]').click();
+    await addThroughDialog(page, 'Between');
+    await expect(openItem(page)).toHaveAttribute('data-nb-entry', '1');
+    expect((await gallery(page)).map(i => i.name)).toEqual(['Launcher', 'Between', 'Wave', 'Taunt']);
+    expect(errors).toEqual([]);
+});
+
 test('a name already in the gallery is refused, as today', async ({ page }) => {
     const errors = await openGallery(page);
     await item(page, 2).click();
@@ -200,6 +210,16 @@ test('up, down and drag put an item in another place, and a submission carries t
     await page.mouse.up();
     expect((await gallery(page)).map(i => i.name)).toEqual(['Wave', 'Launcher', 'Taunt']);
     await expect(openItem(page)).toHaveAttribute('data-nb-entry', '1');
+    await expect(page.locator('#tab-gallery .nb-drop-before, #tab-gallery .nb-drop-after')).toHaveCount(0);
+    // Dropped where it already is: nothing moves, and no mark is left behind.
+    const again = await tool(page, 'drag').boundingBox();
+    const next = await item(page, 2).boundingBox();
+    await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(next.x + next.width / 4, next.y + next.height / 2, { steps: 8 });
+    await expect(item(page, 2)).toHaveClass(/nb-drop-before/);
+    await page.mouse.up();
+    expect((await gallery(page)).map(i => i.name)).toEqual(['Wave', 'Launcher', 'Taunt']);
     await expect(page.locator('#tab-gallery .nb-drop-before, #tab-gallery .nb-drop-after')).toHaveCount(0);
     await tool(page, 'done').click();
 
