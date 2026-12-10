@@ -11,7 +11,7 @@ const path = require('path');
 
 const PAGE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-states-page.json'), 'utf8'));
 
-async function seed(page, notebook = true) {
+async function seed(page, notebook = true, p = PAGE) {
     await page.addInitScript(({ p, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
@@ -20,13 +20,13 @@ async function seed(page, notebook = true) {
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: p.desc_data, frame_data: p.frame_data,
         }));
-    }, { p: PAGE, notebook });
+    }, { p, notebook });
 }
 
-async function openNotebook(page) {
+async function openNotebook(page, p = PAGE) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await seed(page);
+    await seed(page, true, p);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
     return errors;
@@ -197,9 +197,14 @@ test('Rename this state opens its name under the bar, and the name is today\'s e
     expect(errors).toEqual([]);
 });
 
-test('the name closes on Done and on a click on the page, and Escape gives the focus back', async ({ page }) => {
-    const errors = await openNotebook(page);
-    await pickState(page, 'Awakened');
+test('the name closes on Done and on a click on the page or the bar, and Escape gives the focus back', async ({ page }) => {
+    // A state with no moves of its own, as a live state with only its own Overview is:
+    // showing it makes its empty place in the frame data, which is no step of Undo.
+    const p = JSON.parse(JSON.stringify(PAGE));
+    delete p.frame_data.modeData.install;
+    const errors = await openNotebook(page, p);
+    await pickState(page, 'Install');
+    expect(await page.evaluate(() => window.editorMasterFrameData.modeData.install)).toEqual({});
     await pickState(page, 'Rename this state');
     await page.locator('.nb-bar-panel [data-nb-tool="done"]').click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
@@ -209,6 +214,9 @@ test('the name closes on Done and on a click on the page, and Escape gives the f
     // The click went on to the page: the Block it landed on is open.
     await expect(openCell(page)).toHaveCount(1);
     await openCell(page).locator('[data-nb-tool="done"]').click();
+    await pickState(page, 'Rename this state');
+    await page.locator('.nb-bar-title').click();
+    await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
     await pickState(page, 'Rename this state');
     await page.keyboard.press('Escape');
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);

@@ -241,7 +241,6 @@
         // The notebook editor draws the page itself, and the Workspace stays empty.
         if (window.notebookEditor && typeof window.notebookEditor.stateChanged === 'function') {
             await window.notebookEditor.stateChanged();
-            if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
             return;
         }
 
