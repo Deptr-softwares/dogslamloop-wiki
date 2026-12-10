@@ -266,6 +266,15 @@ test('on a character state, the bin edits the character\'s Gallery', async ({ pa
   }));
   expect(stored).toEqual({ character: ['Launcher', 'Wave'], state: null });
   await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(2);
+
+  // The editor's first drawing of a page on a state, as when a reviewer intercepts a
+  // state's ticket: the renderer draws the Gallery once per page, so a page id it has
+  // not drawn stands in for opening one.
+  await page.evaluate(() => {
+    document.getElementById('tab-gallery').replaceChildren();
+    return window.loadPageDescriptions('another_page', 'character');
+  });
+  await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
