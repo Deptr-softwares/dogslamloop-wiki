@@ -147,7 +147,7 @@ test('the notebook draws each list as the reader does, apart from the cells', as
     expect(await page.locator('#tab-guide > .tab-contributors-footer .author-badge').allTextContents()).toEqual(['Writer One', 'Writer Two']);
 });
 
-test('a character Overview is drawn by the reader, and other tabs are view only', async ({ page }) => {
+test('a character Overview is drawn by the reader, and every tab is edited here', async ({ page }) => {
     await openNotebook(page, CHARACTER, 'character');
     const lists = await bodiesMatch(page, [
         { id: 'overview-text-subnode', title: 'Character Overview', ctx: '', pick: ['overview'] },
@@ -157,13 +157,13 @@ test('a character Overview is drawn by the reader, and other tabs are view only'
     expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 3], [true, 1], [true, 1]]);
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
 
-    // A tab the notebook does not edit yet, as the reader draws it: no cells, and it
-    // says why.
+    // No tab is offered as view only (tests/notebook-gallery.spec.js has the Gallery).
     await page.locator('.nb-bar .manga-select-trigger').click();
+    await expect(page.locator('.nb-bar .manga-option').first()).toBeVisible();
+    expect(await page.locator('.nb-bar .manga-option').allTextContents()).not.toContainEqual(expect.stringContaining('view only'));
     await page.locator('.nb-bar .manga-option', { hasText: 'Gallery' }).click();
     await expect(page.locator('#tab-gallery')).toBeVisible();
-    expect(await page.locator('#tab-gallery :is(.nb-cell, .nb-head)').count()).toBe(0);
-    await expect(page.locator('#nb-view-only')).toBeVisible();
+    await expect(page.locator('#nb-view-only')).toBeHidden();
     await expect(page.locator('#tab-overview')).toBeHidden();
     // Matchups is edited here (tests/notebook-entries.spec.js).
     await page.locator('.nb-bar .manga-select-trigger').click();

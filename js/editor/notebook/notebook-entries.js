@@ -1,6 +1,6 @@
 /**
  * The notebook editor's entries: a matchup, a Counterplay or Starter Guide topic, a
- * Combos or Techs group, a Combo List or Tech List table, a custom tab. Each entry's
+ * Combos or Techs group, a Combo List or Tech List table, a custom tab, a Gallery item. Each entry's
  * heading is a cell of its own, which opens into its fields with the entry's tools
  * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
  * which loads first and calls these. Also the Adds for Block lists the reader draws
@@ -10,7 +10,9 @@
  *   drawKeyedEntry, documentGroupHeading, drawMatchupsTab, drawKeyedTab,
  *   renderDocumentTab, renderComboListTable and drawOverviewExtras (page_render.js),
  *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
- *   newEntryData and offeredMatchupTiers (editor-tabs.js), window.notebookParts
+ *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
+ *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
+ *   window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
  *   found through the box the reader drew, by the entry's place in its tab. A table
@@ -23,7 +25,7 @@
     const nb = window.notebookParts;
     const {
         byId, isSystem, data, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
-        dropStrayCells, drawList, bindSection, refreshTabFooter, closeAny, dragCell, recordChange,
+        dropStrayCells, drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
     } = nb;
 
     // The lists of named entries the notebook edits, each drawn by the reader as a
@@ -114,6 +116,25 @@
                 addBefore: ':scope > .tab-contributors-footer',
                 drawTab: () => window.renderDocumentTab(list.tab, d),
             }, (entry, put) => put(window.renderComboListTable(entry || {}, { ...list, __columns: nb.tableColumns(list) })))),
+            // A character's Gallery: each item's card is its heading, a cell in the grid that
+            // opens into its name and note, and a new one comes through today's upload dialog.
+            kind({
+                field: 'gallery', tab: 'gallery', noun: 'Media', shape: 'item',
+                fields: [
+                    { key: 'name', label: 'Name', placeholder: 'Name' },
+                    { key: 'note', label: 'Note', placeholder: 'Note (optional)' },
+                ],
+                deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from this character's gallery?`,
+                units: () => under('gallery', ':scope > .gallery-grid > figure.gallery-card, :scope > .gallery-grid > .nb-open[data-nb-unit="gallery"]'),
+                head: (unit) => unit,
+                box: () => null,
+                drawHead: (entry) => window.characterGalleryCard(entry),
+                drawTab: () => window.renderCharacterGalleryTab(d),
+                // The reader draws a page's Gallery once, so the notebook draws it whenever it
+                // draws the page again.
+                drawnOnce: true,
+                add: (place) => window.openMediaItemModal({ items: () => d.gallery || [], onAdd: place }),
+            }),
         ];
         return kinds;
     }
@@ -264,6 +285,7 @@
         const unit = kind.units()[index];
         const addRow = entryAddRow(kind, `+ Add ${kind.noun} here`);
         if (kind.shape === 'heading') kind.box(unit).after(addRow);
+        else if (kind.shape === 'item') form.appendChild(addRow);
         else unit.appendChild(addRow);
         shown.replaceWith(form);
         headOpen = { kind, index, form, head: shown, addRow, original: JSON.stringify(entry) };
@@ -297,8 +319,10 @@
             const freshBox = kind.box(card);
             oldBox.id = freshBox.id;
             freshBox.replaceWith(oldBox);
-        } else if (kind.shape === 'heading') {
-            form.replaceWith(kind.drawHead(entry));
+        } else if (kind.shape === 'heading' || kind.shape === 'item') {
+            const fresh = kind.drawHead(entry);
+            form.replaceWith(fresh);
+            hydrate(fresh);
         } else {
             form.replaceWith(head);
             drawList(sectionByKey(`extra-${index}`));
@@ -371,12 +395,13 @@
             const list = kind.own();
             list.splice(to, 0, list.splice(from, 1)[0]);
             reopenEntryAt(kind, to, 'drag');
-        }, () => !!headOpen && headOpen.form === form);
+        }, () => !!headOpen && headOpen.form === form, kind.shape === 'item');
     }
 
     async function deleteEntry() {
         const { kind, index, form } = headOpen;
-        if (!(await window.confirmDelete(kind.deleteQuestion))) return;
+        const question = typeof kind.deleteQuestion === 'function' ? kind.deleteQuestion(kind.list()[index]) : kind.deleteQuestion;
+        if (!(await window.confirmDelete(question))) return;
         if (!headOpen || headOpen.form !== form) return;
         headOpen = null;
         kind.own().splice(index, 1);
@@ -391,7 +416,12 @@
         if (!kind) return;
         const at = headOpen && headOpen.addRow.contains(btn) ? headOpen.index + 1 : (kind.list() || []).length;
         closeAny();
-        kind.own().splice(at, 0, window.newEntryData(kind.field));
+        if (kind.add) kind.add((entry) => placeEntry(kind, at, entry));
+        else placeEntry(kind, at, window.newEntryData(kind.field));
+    }
+
+    function placeEntry(kind, at, entry) {
+        kind.own().splice(at, 0, entry);
         recordChange();
         drawEntryTab(kind);
         const head = findHead(kind, at);

@@ -1372,7 +1372,7 @@ window.renderCharacterGalleryTab = function (data) {
 
     // One fragment, one reflow.
     const fragment = document.createDocumentFragment();
-    items.forEach(item => fragment.appendChild(buildCharacterGalleryCard(item || {})));
+    items.forEach(item => fragment.appendChild(window.characterGalleryCard(item || {})));
     grid.appendChild(fragment);
     container.appendChild(grid);
 
@@ -1389,7 +1389,13 @@ function isCharacterGalleryVideo(src) {
     return ['.mp4', '.webm', '.mov', '.m4v', '.ogv'].some(ext => path.endsWith(ext));
 }
 
-function buildCharacterGalleryCard(item) {
+/**
+ * One card of a character's Gallery tab.
+ * @since v0.18
+ * @watch the notebook editor (js/editor/notebook/) draws one card again with this after
+ *   an edit
+ */
+window.characterGalleryCard = function (item) {
     const card = document.createElement('figure');
     card.className = 'gallery-card';
 
@@ -1434,7 +1440,7 @@ function buildCharacterGalleryCard(item) {
 
     card.appendChild(caption);
     return card;
-}
+};
 
 // A Combo Card, or one section of a multi-section card: they carry the same fields.
 function theoryboxCardHTML(bData, contextClass) {

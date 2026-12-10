@@ -96,7 +96,7 @@
         ].map(s => ({ ...s, tabEl: 'tab-overview', context: '' }));
         // An entry's Blocks, in the box the reader drew for them. A custom tab's are the
         // Overview's above.
-        const entries = nb.entryKinds().filter(kind => kind.shape !== 'list' && !kind.rows).flatMap(kind => {
+        const entries = nb.entryKinds().filter(kind => ['card', 'heading'].includes(kind.shape) && !kind.rows).flatMap(kind => {
             const units = kind.units();
             return (kind.list() || []).map((entry, i) => {
                 const box = units[i] && kind.box(units[i]);
@@ -196,6 +196,7 @@
         drawnFrameTabs.forEach(nb.wrapMoves);
         blockSections().forEach(s => (s.blank ? drawList(s) : bindSection(s)));
         drawnFrameTabs.forEach(tab => refreshTabFooter(`tab-${tab}`));
+        nb.entryKinds().filter(kind => kind.drawnOnce).forEach(kind => kind.drawTab());
         nb.entryKinds().forEach(nb.markEntries);
         nb.markMissingLists();
         nb.markForms();
@@ -527,31 +528,48 @@
     }
 
     // An open cell dragged by its handle, with a line where it will land among the
-    // cells shown. land(from, to) gets list places, `to` counted without the cell.
-    function dragCell(e, cell, peers, land, stillOpen = () => cell.classList.contains('nb-open')) {
+    // cells shown. land(from, to) gets list places, `to` counted without the cell. In a
+    // grid (`grid`) the pointer's row and then its side decide, and the cell it lands by
+    // is marked instead: a line there would take a place in the grid.
+    function dragCell(e, cell, peers, land, stillOpen = () => cell.classList.contains('nb-open'), grid = false) {
         e.preventDefault();
         const handle = e.target.closest('[data-nb-tool="drag"]');
         if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
         const line = document.createElement('div');
         line.className = 'nb-drop-line';
         let slot = null;
+        let marked = null;
+        const before = (ev, r) => (grid
+            ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2)
+            : ev.clientY < r.top + r.height / 2);
+        const mark = (target, after) => {
+            if (!grid) {
+                if (after) target.after(line);
+                else target.before(line);
+                return;
+            }
+            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
+            marked = target;
+            target.classList.add(after ? 'nb-drop-after' : 'nb-drop-before');
+        };
 
         const onMove = (ev) => {
             const shown = peers().filter(c => c !== cell && c.getClientRects().length);
             if (!shown.length) return;
-            let target = shown.find(c => ev.clientY < c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2);
+            let target = shown.find(c => before(ev, c.getBoundingClientRect()));
             if (target) {
-                target.before(line);
+                mark(target, false);
                 slot = Number(target.dataset.nbIndex);
             } else {
                 target = shown[shown.length - 1];
-                target.after(line);
+                mark(target, true);
                 slot = Number(target.dataset.nbIndex) + 1;
             }
         };
         const onUp = () => {
             document.removeEventListener('pointermove', onMove);
             line.remove();
+            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
             if (slot === null || !stillOpen()) return;
             const from = Number(cell.dataset.nbIndex);
             const to = slot > from ? slot - 1 : slot;

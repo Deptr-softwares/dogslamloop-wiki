@@ -1,7 +1,7 @@
 /* The notebook editor (js/editor/notebook/): its bar, the page full
    width, each Block a cell, the open cell and its tools, folder rows, the Add
-   Block menu, entry headings, the profile card's and Playstyle's forms, and the
-   Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
+   Block menu, entry headings (a Gallery item's card among them), the profile card's
+   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.
    Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
    editor's card inside an open cell (editor.css).
@@ -102,6 +102,9 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
 .nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
 .nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }
+/* In a grid (the Gallery) the item a dragged one lands beside is marked on that side. */
+.nb-drop-before { box-shadow: inset 4px 0 0 var(--accent-blue); }
+.nb-drop-after { box-shadow: inset -4px 0 0 var(--accent-blue); }
 
 .nb-folder { margin: 0.5rem 0; }
 .nb-folder-toggle {

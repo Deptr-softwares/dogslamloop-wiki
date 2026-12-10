@@ -4,7 +4,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 ## Files
 
-- `js/pages/core/page_render.js`: the page renderer. Blocks to HTML on every page that shows them, a character page's tabs, a system page's tabs and sections, the video player and video modal, the clip queue, video stills and the missing-media box. `drawMatchupEntry` and `drawKeyedEntry` draw one entry's card, `drawMatchupsTab`, `drawKeyedTab` and `renderDocumentTab` a whole entry tab, `drawOverviewExtras` the Overview's custom tabs, and `profileCard` and `playstyleBox` the profile card and the Playstyle box.
+- `js/pages/core/page_render.js`: the page renderer. Blocks to HTML on every page that shows them, a character page's tabs, a system page's tabs and sections, the video player and video modal, the clip queue, video stills and the missing-media box. `drawMatchupEntry` and `drawKeyedEntry` draw one entry's card, `drawMatchupsTab`, `drawKeyedTab` and `renderDocumentTab` a whole entry tab, `drawOverviewExtras` the Overview's custom tabs, `profileCard` and `playstyleBox` the profile card and the Playstyle box, and `characterGalleryCard` one Gallery item's card.
 - `js/pages/core/skill_card.js`: the Skill Card, each move's box with its frame data. `drawSkillCard` draws one, `loadMoveSection` a whole move tab.
 - `js/pages/core/character_modes.js`: the mode toggle for a full character's ultimate states, and a base-only character's Ultimate tab.
 - `js/utility/input_slots.js`: which input slot each move name belongs to, for colouring combo routes.

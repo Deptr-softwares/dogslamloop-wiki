@@ -44,6 +44,7 @@ function readerAndMine(page, tab) {
             box.querySelectorAll(':scope > [id^="overview-extra-"]').forEach(el => el.remove());
             window.drawOverviewExtras(box, d.extras);
         } else if (tab === 'matchups') window.drawMatchupsTab(d);
+        else if (tab === 'gallery') window.renderCharacterGalleryTab(d);
         else if (window.getDocumentSections(tab)) window.renderDocumentTab(tab, d);
         else window.drawKeyedTab(window.getKeyedSectionByTab(tab), d);
         window.applyInternalStyling();
