@@ -186,9 +186,11 @@ test('the profile\'s stats, quote, Trivia, banner cleared and crop, and the Play
     const errors = await openNotebook(page);
     await form(page, 'profile').click();
     await profileSteps(page, openForm(page), { banner: '' });
-    // The result shows when it closes, as a Block's does.
+    // The result shows when it closes, as a Block's does, format tags drawn.
     await expect(page.locator('#tab-overview .profile-card')).toHaveCount(0);
     await done(page);
+    const closed = await readerAndMine(page);
+    expect(closed.mine.card).toBe(closed.reader.card);
     await form(page, 'playstyle').click();
     await playstyleSteps(page, openForm(page));
     await done(page);
@@ -277,6 +279,8 @@ test('Undo gives back the profile and Playstyle exactly, and one open closes fir
     states.push(await desc(page));
     await form(page, 'playstyle').click();
     await openForm(page).locator('.like-inp').first().fill('Step two');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.playstyle.likes[0])).toBe('Step two');
+    await expect(openForm(page)).toHaveCount(1);
     await done(page);
     states.push(await desc(page));
     // Undo with a form open and an edit typed in it: the edit is a step of its own.
@@ -297,6 +301,25 @@ test('Undo gives back the profile and Playstyle exactly, and one open closes fir
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.profile)).toEqual(states[0].profile);
     expect(errors).toEqual([]);
 });
+
+test('leaving within the form\'s typing wait keeps what was typed', async ({ page }) => {
+    await openNotebook(page);
+    await form(page, 'profile').click();
+    await openForm(page).locator('#profile-quote-input').fill('Typed just before leaving.');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    await expect(page.locator('#tab-overview .profile-quote')).toContainText('Typed just before leaving.');
+});
+
+// Today's cards reach past the Workspace's padding; in a cell they keep inside it.
+function cardsOutside(page) {
+    return page.evaluate(() => {
+        const box = document.querySelector('.nb-form.nb-open').getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.nb-form.nb-open .block-card'))
+            .map(card => card.getBoundingClientRect())
+            .filter(r => r.left < box.left - 0.5 || r.right > box.right + 0.5).length;
+    });
+}
 
 // --- On a phone ---
 
@@ -327,6 +350,7 @@ test.describe('on a phone', () => {
                 return { page: document.documentElement.scrollWidth - window.innerWidth, pane: pane.scrollWidth - pane.clientWidth };
             });
             expect(wide, field).toEqual({ page: 0, pane: 0 });
+            expect(await cardsOutside(page), field).toBe(0);
         }
         await openForm(page).locator('.like-inp').first().fill('Tapped in');
         await openForm(page).locator('[data-nb-tool="done"]').tap();
@@ -355,6 +379,7 @@ test('on a computer the open profile card\'s form takes the row beside the Overv
     const box = await openForm(page).boundingBox();
     const split = await page.locator('#tab-overview > .profile-top-split').boundingBox();
     expect(Math.round(box.width)).toBe(Math.round(split.width));
+    expect(await cardsOutside(page)).toBe(0);
     // The Overview moves under the form, at the split's full width or its own.
     expect((await overview.boundingBox()).y).toBeGreaterThan(box.y + box.height - 1);
     await done(page);

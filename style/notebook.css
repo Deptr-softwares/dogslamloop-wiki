@@ -208,8 +208,6 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .profile-top-split > :is(.nb-form.nb-open, .nb-form-add) { flex: 1 1 100%; margin-top: 0; }
 /* The Workspace's cards reach past its padding; here they keep inside the cell. */
 .nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
-.nb-form-fields .block-card-split { min-width: min(300px, 100%); }
-.nb-form-fields :is(.btn-sys, .editor-input) { min-height: 32px; }
 .nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
 .nb-form-fields .portrait-focus-dot { width: 32px; height: 32px; }
 
