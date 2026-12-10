@@ -4,7 +4,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 
 ## Files
 
-- `js/pages/core/page_render.js`: the page renderer. Blocks to HTML on every page that shows them, a character page's tabs, a system page's tabs and sections, the video player and video modal, the clip queue, video stills and the missing-media box. `drawMatchupEntry` and `drawKeyedEntry` draw one entry's card, `drawMatchupsTab`, `drawKeyedTab` and `renderDocumentTab` a whole entry tab, and `drawOverviewExtras` the Overview's custom tabs.
+- `js/pages/core/page_render.js`: the page renderer. Blocks to HTML on every page that shows them, a character page's tabs, a system page's tabs and sections, the video player and video modal, the clip queue, video stills and the missing-media box. `drawMatchupEntry` and `drawKeyedEntry` draw one entry's card, `drawMatchupsTab`, `drawKeyedTab` and `renderDocumentTab` a whole entry tab, `drawOverviewExtras` the Overview's custom tabs, and `profileCard` and `playstyleBox` the profile card and the Playstyle box.
 - `js/pages/core/skill_card.js`: the Skill Card, each move's box with its frame data. `drawSkillCard` draws one, `loadMoveSection` a whole move tab.
 - `js/pages/core/character_modes.js`: the mode toggle for a full character's ultimate states, and a base-only character's Ultimate tab.
 - `js/utility/input_slots.js`: which input slot each move name belongs to, for colouring combo routes.
@@ -31,6 +31,8 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-10, v1.3, #335.** The profile card and the Playstyle box are drawn by functions of their own (`profileCard`, `playstyleBox`), each giving the element, so the notebook editor can draw one again after an edit. Every live character and state (56: 48 profile cards, 35 Playstyles) draws the same Overview as before once whitespace is collapsed. Claude's call.
 
 - **2026-12-06, v1.3, #334.** Matchups, the keyed tabs (Counterplay, Starter Guide) and the Overview's custom tabs are drawn through functions of their own, one entry or one tab at a time (`drawMatchupEntry`, `drawKeyedEntry`, `drawMatchupsTab`, `drawKeyedTab`, `drawOverviewExtras`), and a Combos or Techs group's heading through `documentGroupHeading`, so the notebook editor can draw one entry or tab again after a change. Every live character and state (56, 336 tab drawings) draws the same as before once whitespace is collapsed, 193 of them byte for byte. Claude's call.
 - **2026-12-05, v1.3, #333.** A move tab draws each Skill Card through `drawSkillCard`, one move at a time, and asks `movesShowLegend` whether the tab shows the Frame Data Color Legend, so the notebook editor can draw one card again after a change and know when the legend has to change. Every live move tab, in every state (292 lists, 674 moves), draws the same as before once whitespace is collapsed: moving the drawing into its own function took eight spaces of indentation out of its markup. Claude's call.

@@ -166,6 +166,21 @@ window.generatePlaystyleHTML = function(playstyle) {
 };
 
 /**
+ * The Overview's Playstyle box, under the Character Overview. Null when it has no
+ * lines.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/) draws it again with this after
+ *   an edit
+ */
+window.playstyleBox = function (playstyle) {
+    const html = window.generatePlaystyleHTML(playstyle);
+    if (!html) return null;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return box;
+};
+
+/**
  * The grids a Color Swatches Block can draw. The editor's dropdown reads this
  * list too.
  * @since v1.2
@@ -1796,6 +1811,39 @@ function triviaItemHTML(line) {
 }
 
 /**
+ * A character's profile card: portrait, stats, and the description under them.
+ * Null for a page with no profile.
+ * @since v1.3
+ * @touches desc_data.profile, profileDescriptionHTML, PORTRAIT_FOCUS_VALUES
+ * @watch the notebook editor (js/editor/notebook/) draws the card again with this
+ *   after an edit, then fills its Previous and Next (fillProfilePager)
+ */
+window.profileCard = function (profile) {
+    if (!profile) return null;
+    const statsHTML = (profile.stats || []).map(stat => `
+        <div class="profile-stat-row">
+            <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
+            <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
+        </div>`).join('');
+
+    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
+    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(profile.imageFocus) ? profile.imageFocus : null;
+    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
+    const imgHTML = profile.image
+        ? `<img src="${window.escapeHtml(profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
+        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
+
+    const card = document.createElement('aside');
+    card.className = 'wiki-section profile-card';
+    card.innerHTML = `
+            ${imgHTML}
+            <div class="profile-stats-container">${statsHTML}</div>
+            ${window.profileDescriptionHTML(profile)}
+        `;
+    return card;
+};
+
+/**
  * Quote, Trivia and Character Navigation in the profile card under a character's
  * stats. The reader page and the editor's preview both draw it here, so the two
  * cannot drift.
@@ -2089,53 +2137,20 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                 const topSplit = document.createElement('div');
                 topSplit.className = 'profile-top-split';
 
-                let profileHTML = '';
-                if (data.profile) {
-                    let statsHTML = '';
-                    if (data.profile.stats) {
-                        data.profile.stats.forEach(stat => {
-                            statsHTML += `
-                                <div class="profile-stat-row">
-                                    <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
-                                    <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
-                                </div>`;
-                        });
-                    }
-
-                    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
-                    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(data.profile.imageFocus)
-                        ? data.profile.imageFocus
-                        : null;
-                    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
-
-                    const imgHTML = data.profile.image
-                        ? `<img src="${window.escapeHtml(data.profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
-                        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
-
-                    profileHTML = `
-                        <aside class="wiki-section profile-card">
-                            ${imgHTML}
-                            <div class="profile-stats-container">${statsHTML}</div>
-                            ${window.profileDescriptionHTML(data.profile)}
-                        </aside>
-                    `;
-                }
+                const card = window.profileCard(data.profile);
 
                 const rightColumn = document.createElement('div');
                 rightColumn.className = 'profile-text-wrapper';
 
                 const overviewTextWrapper = document.createElement('div');
                 overviewTextWrapper.id = 'overview-text-subnode';
-                
+
                 rightColumn.appendChild(overviewTextWrapper);
 
-                if (data.playstyle && (data.playstyle.likes?.length > 0 || data.playstyle.dislikes?.length > 0)) {
-                     const playstyleDiv = document.createElement('div');
-                     playstyleDiv.innerHTML = window.generatePlaystyleHTML(data.playstyle);
-                     rightColumn.appendChild(playstyleDiv);
-                }
+                const playstyle = window.playstyleBox(data.playstyle);
+                if (playstyle) rightColumn.appendChild(playstyle);
 
-                topSplit.innerHTML = profileHTML;
+                if (card) topSplit.appendChild(card);
                 topSplit.appendChild(rightColumn);
                 overviewContainer.appendChild(topSplit);
                 // Kept for the Overseer's side-by-side, which waits for the

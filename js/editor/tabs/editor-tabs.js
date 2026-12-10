@@ -1778,16 +1778,16 @@ function initPerMoveEditor(moveId, statsData, strategyData) {
 
 // The Block editor's toolbar markup, minus CLEAR ALL: wiping a whole profile from
 // a button is not wanted.
-function structuredFormToolbar() {
+function structuredFormToolbar(withHistory = true) {
     return `
         <div class="strategy-toolbar-row">
             <div>
                 <button class="btn-sys btn-sys-blue" data-form-media data-tip="Open Media Manager">📁 MEDIA LIBRARY</button>
             </div>
-            <div class="strategy-toolbar-actions">
+            ${withHistory ? `<div class="strategy-toolbar-actions">
                 <button class="btn-sys btn-sys-regular" data-form-undo data-tip="Undo" disabled>⮌ UNDO</button>
                 <button class="btn-sys btn-sys-regular" data-form-redo data-tip="Redo" disabled>⮎ REDO</button>
-            </div>
+            </div>` : ''}
         </div>
     `;
 }
@@ -1847,8 +1847,17 @@ function bindStructuredFormToolbar(container, history) {
     history.bindButtons(undo, redo);
 }
 
-function initProfileEditor(containerId, profileData) {
+/**
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
+ * profileData in place. In the 'cell' mode the notebook editor uses
+ * (js/editor/notebook/), it has no Undo of its own and reports each change, after
+ * the typing wait, to options.onChange instead of drawing the preview.
+ * @since v0.4, changed v1.3
+ * @watch it fills in a missing `stats` when it opens
+ */
+function initProfileEditor(containerId, profileData, options = {}) {
     const container = document.getElementById(containerId);
+    const cell = options.mode === 'cell';
     if (!profileData) profileData = {};
     if (!profileData.stats) profileData.stats = [];
 
@@ -1867,6 +1876,7 @@ function initProfileEditor(containerId, profileData) {
         window.currentEditorDescData.profile = profileData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
+            if (cell) { options.onChange(); return; }
             // On the preview's debounce, so a typed word is one history entry.
             history.record(profileData);
             updateLivePreview();
@@ -1888,7 +1898,7 @@ function initProfileEditor(containerId, profileData) {
         });
 
         container.innerHTML = `
-            ${structuredFormToolbar()}
+            ${structuredFormToolbar(!cell)}
             <div class="block-editor-container block-editor-container-notop">
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">PORTRAIT IMAGE</span></div>
@@ -2038,8 +2048,15 @@ function initProfileEditor(containerId, profileData) {
     renderProfileForm();
 }
 
-function initPlaystyleEditor(containerId, playstyleData) {
+/**
+ * The Playstyle form (likes and dislikes), editing playstyleData in place, with the
+ * same 'cell' mode as initProfileEditor.
+ * @since v0.4, changed v1.3
+ * @watch it fills in missing `likes` and `dislikes` when it opens
+ */
+function initPlaystyleEditor(containerId, playstyleData, options = {}) {
     const container = document.getElementById(containerId);
+    const cell = options.mode === 'cell';
     if (!playstyleData) playstyleData = { likes: [], dislikes: [] };
     if (!playstyleData.likes) playstyleData.likes = [];
     if (!playstyleData.dislikes) playstyleData.dislikes = [];
@@ -2056,6 +2073,7 @@ function initPlaystyleEditor(containerId, playstyleData) {
         window.currentEditorDescData.playstyle = playstyleData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
+            if (cell) { options.onChange(); return; }
             history.record(playstyleData);
             updateLivePreview();
         }, 400);
@@ -2076,7 +2094,7 @@ function initPlaystyleEditor(containerId, playstyleData) {
             </div>`).join('');
 
         container.innerHTML = `
-            ${structuredFormToolbar()}
+            ${structuredFormToolbar(!cell)}
             <div class="block-editor-container block-editor-container-splitgrid">
                 <div class="block-card block-card-split">
                     <div class="block-header">

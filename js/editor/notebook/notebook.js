@@ -5,8 +5,9 @@
  * one Block), with its tools on its top edge, and closing it draws the Block again.
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
- * key; the moves (notebook-moves.js) and the entries (notebook-entries.js) are
- * parts of their own, loaded after it.
+ * key; the moves (notebook-moves.js), the entries (notebook-entries.js) and the
+ * profile card and Playstyle (notebook-forms.js) are parts of their own, loaded
+ * after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -16,7 +17,7 @@
  *   ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js); the folder helpers
  *   (editor-folders.js); saveLocalDraft (editor-drafts.js); window.editorPlayground;
  *   window.notebookParts, which it makes and the parts add to
- * @watch one Block, move or heading is open at a time, and its form is the only one
+ * @watch one Block, move, heading or form is open at a time, and its form is the only one
  *   on the page: the Workspace's is emptied when the notebook starts, since both
  *   would own #block-list. A cell's place in its list is its data-nb-index, and the
  *   cells of a list are always in the list's order: every change that moves a Block
@@ -188,7 +189,7 @@
         drawnFrameTabs.forEach(tab => refreshTabFooter(`tab-${tab}`));
         nb.entryKinds().forEach(nb.markEntries);
         nb.markMissingLists();
-        foldProfile();
+        nb.markForms();
         showTabNow();
     }
 
@@ -200,30 +201,6 @@
         root.querySelectorAll('.nb-cell').forEach(cell => {
             if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
         });
-    }
-
-    // On a phone the reader's profile card comes first and pushes the Overview's
-    // Blocks down a screen or more, so there it folds into a row (style/notebook.css
-    // keeps the row and the fold to that width). It is view only here.
-    let profileOpen = false;
-    function foldProfile() {
-        const card = isSystem() ? null : document.querySelector('#tab-overview .profile-card');
-        if (!card) return;
-        const toggle = make('button', { type: 'button', class: 'nb-folder-toggle nb-profile-toggle' });
-        toggle.append(
-            make('span', { class: 'nb-folder-chevron', 'aria-hidden': 'true' }),
-            make('span', { class: 'nb-folder-name' }, 'Profile card'),
-            make('span', { class: 'nb-folder-count' }, 'view only'));
-        const row = make('div', { class: 'nb-profile-row' });
-        row.appendChild(toggle);
-        card.before(row);
-        paintProfileFold(toggle, card);
-    }
-
-    function paintProfileFold(toggle, card) {
-        toggle.setAttribute('aria-expanded', profileOpen ? 'true' : 'false');
-        toggle.firstElementChild.textContent = profileOpen ? '▾' : '▸';
-        card.classList.toggle('nb-profile-folded', !profileOpen);
     }
 
     // One list again, as the reader draws it, for a change its cells cannot carry: a
@@ -390,6 +367,7 @@
         closeCell();
         nb.closeMove();
         nb.closeHead();
+        nb.closeForm();
     }
 
     function closeCell() {
@@ -785,6 +763,9 @@
             nb.openHead(head);
             return;
         }
+        const formBox = nb.openFormBox();
+        if (formBox && formBox.contains(t)) { nb.onOpenFormClick(e); return; }
+        if (nb.onFormClick(e)) return;
 
         if (open && open.cell.contains(t)) {
             const tool = t.closest('[data-nb-tool]');
@@ -799,11 +780,7 @@
         }
 
         const profile = t.closest('.nb-profile-toggle');
-        if (profile) {
-            profileOpen = !profileOpen;
-            paintProfileFold(profile, profile.parentElement.nextElementSibling);
-            return;
-        }
+        if (profile) { nb.toggleProfileFold(profile); return; }
 
         const folder = t.closest('.nb-folder');
         if (folder) { toggleFolder(folder); return; }
@@ -857,7 +834,7 @@
                 if (back) back.focus();
                 return;
             }
-            if (nb.escapeHead(e.target)) return;
+            if (nb.escapeHead(e.target) || nb.escapeForm(e.target)) return;
             const moveCell = nb.openMoveCell();
             const was = (open && open.cell.contains(e.target) && open.cell)
                 || (moveCell && moveCell.contains(e.target) && moveCell);
@@ -870,6 +847,11 @@
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-head:not(.nb-open)')) {
             e.preventDefault();
             nb.openHead(e.target);
+            return;
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-nb-form]:not(.nb-open)')) {
+            e.preventDefault();
+            nb.openForm(e.target.dataset.nbForm);
             return;
         }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-cell[data-nb-section]:not(.nb-open)')) {
@@ -925,11 +907,11 @@
             nb.onHeadInput(e);
         });
         // Leaving inside the builder's typing wait keeps the last keystrokes. A
-        // heading's fields write as they are typed.
+        // heading's fields and the profile and Playstyle forms write as they are typed.
         window.addEventListener('pagehide', () => {
             commitOpen();
             nb.moveChanged();
-            if (nb.openHeadForm() && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+            if ((nb.openHeadForm() || nb.openFormBox()) && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         });
 
         await drawPage();
@@ -948,7 +930,7 @@
     Object.assign(nb, {
         CELL_CONTROLS, byId, isSystem, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
-        drawList, bindSection, refreshTabFooter, closeAny, dragCell, recordChange,
+        drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
         shownTab: () => currentTab,
     });
 })();
