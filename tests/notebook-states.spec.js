@@ -204,7 +204,7 @@ test('the name closes on Done and on a click on the page, and Escape gives the f
     await page.locator('.nb-bar-panel [data-nb-tool="done"]').click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
     await pickState(page, 'Rename this state');
-    await page.locator('#overview-text-subnode').click();
+    await cell(page, 'overview', 0).click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
     // The click went on to the page: the Block it landed on is open.
     await expect(openCell(page)).toHaveCount(1);
