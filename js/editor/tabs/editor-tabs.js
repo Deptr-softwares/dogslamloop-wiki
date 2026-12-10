@@ -466,7 +466,7 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
 /**
  * A blank move with the name and id promptForMoveId asked for.
  * @since v1.3
- * @watch the notebook editor (js/editor/notebook/notebook.js) adds moves with this too
+ * @watch the notebook editor (js/editor/notebook/notebook-moves.js) adds moves with this too
  */
 window.newMoveData = function(meta) {
     return {
@@ -483,10 +483,11 @@ window.newMoveData = function(meta) {
 
 /**
  * A new entry for a list of named entries in desc_data: an Overview custom tab
- * (`extras`), a matchup, a keyed section's entry or a document tab's group.
+ * (`extras`), a matchup, a keyed section's entry, or a document tab's group or
+ * Combo List or Tech List table.
  * @since v1.3
  * @touches the keyed sections (character_tabs.js)
- * @watch the notebook editor (js/editor/notebook/notebook.js) adds entries with this
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) adds entries with this
  *   too, so the two editors add the same data
  */
 window.newEntryData = function (field) {
@@ -494,6 +495,7 @@ window.newEntryData = function (field) {
     if (field === 'matchups') return { opponent: "New Character", tier: "Equal", content: [], author: "" };
     const section = window.getKeyedSectionByField(field);
     if (section.role === 'groups') return { [section.keyField]: 'New Group', content: [] };
+    if (section.role === 'list') return { [section.keyField]: `New ${section.entryNoun || 'Starter'}`, rows: [] };
     const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
     // Only if the section has metadata: an empty field nothing reads would show as a
     // change in review.
@@ -505,7 +507,7 @@ window.newEntryData = function (field) {
  * The tiers a matchup's tier picker offers, and the one it shows.
  * @since v1.3
  * @touches MATCHUP_TIERS and resolveMatchupTier (site_data.js)
- * @watch the notebook editor (js/editor/notebook/notebook.js) offers the same
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) offers the same
  */
 window.offeredMatchupTiers = function (stored) {
     // The stored tier is resolved first: an old name ("Unwinnable") or junk would match
@@ -1340,7 +1342,7 @@ window.renderDocumentListEditor = function (tabId) {
     // Shared by + STARTER and the reorder bar's insert: the latter runs this, then
     // moves what it appended.
     const appendTable = () => {
-        tables.push({ [section.keyField]: `New ${noun}`, rows: [] });
+        tables.push(window.newEntryData(section.field));
         window.currentDocTableIndex = tables.length - 1;
         window.renderDocumentListEditor(tabId);
         window.renderDocumentPreview(tabId);
@@ -1434,7 +1436,7 @@ function renderDocumentListRows(tabId, section, tables) {
     const addRow = container.querySelector('#combo-row-add');
     if (addRow) {
         addRow.addEventListener('click', () => {
-            table.rows.push({ sequence: [], damage: '', difficulty: '', notes: '' });
+            table.rows.push(window.newComboRowData());
             renderDocumentListRows(tabId, section, tables);
             window.renderDocumentPreview(tabId);
             window.openDocumentRowModal(tabId, idx, table.rows.length - 1);
@@ -1443,25 +1445,27 @@ function renderDocumentListRows(tabId, section, tables) {
 }
 
 /**
- * The combo row's form, in a modal: twelve fields do not fit beside a preview.
- * @since v0.15
+ * A new Combo List or Tech List row.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/notebook-tables.js) adds rows with this
+ *   too, so the two editors add the same data
  */
-window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
-    const doc = docSections(tabId);
-    const modal = document.getElementById('combo-row-modal');
-    const fields = document.getElementById('combo-row-modal-fields');
-    if (!doc || !doc.list || !modal || !fields) return;
+window.newComboRowData = function () {
+    return { sequence: [], damage: '', difficulty: '', notes: '' };
+};
 
-    const section = doc.list;
-    const table = (window.currentEditorDescData[section.field] || [])[tableIdx];
-    const rows = table ? (table[section.rowsField] || []) : [];
-    const row = rows[rowIdx];
-    if (!row) return;
-
-    const titleEl = document.getElementById('combo-row-modal-title');
-    if (titleEl) titleEl.textContent = `EDIT ROW ${rowIdx + 1}`;
-
-    fields.innerHTML = window.comboRowFields().map(f => {
+/**
+ * A Combo List row's fields, written into host: the route with its notation styles
+ * under it, then the rest. Each edit writes into the row and calls onChange; adding
+ * or removing a notation style calls onRedraw, which draws the fields again.
+ * @since v1.3
+ * @touches comboRowFields, COMBO_DIFFICULTIES, the notation style helpers
+ *   (editor-combo-card.js)
+ * @watch today's row dialog (openDocumentRowModal) and the notebook editor's open row
+ *   (js/editor/notebook/notebook-tables.js) both draw it, so the two editors have one form
+ */
+window.drawComboRowFields = function (host, row, { onChange, onRedraw }) {
+    host.innerHTML = window.comboRowFields().map(f => {
         if (f.field === 'sequence') {
             const value = Array.isArray(row.sequence) ? row.sequence.join('\n') : '';
             // Notation styles sit under the route they are alternatives to.
@@ -1490,9 +1494,8 @@ window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
             <input type="text" class="editor-input" data-combo-field="${window.escapeHtml(f.field)}" value="${window.escapeHtml(row[f.field] || '')}"></div>`;
     }).join('');
 
-    // Live, on every keystroke: the preview behind the modal is the point, and a
-    // missed Save button would lose what was typed.
-    fields.querySelectorAll('[data-combo-field]').forEach(input => {
+    // Live, on every keystroke: a missed Save button would lose what was typed.
+    host.querySelectorAll('[data-combo-field]').forEach(input => {
         const handler = () => {
             const field = input.getAttribute('data-combo-field');
             if (field === 'sequence') {
@@ -1501,31 +1504,58 @@ window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
             } else {
                 row[field] = input.value;
             }
-            window.renderDocumentPreview(tabId);
-            const btn = document.querySelector(`.combo-row-open[data-row="${rowIdx}"]`);
-            if (btn) btn.textContent = comboRowSummary(row);
+            onChange();
         };
         input.addEventListener('input', handler);
         input.addEventListener('change', handler);
     });
 
-    // Typing writes into the row; adding or removing a style reopens the modal on
-    // the same row.
-    fields.querySelectorAll('[data-nstyle-label], [data-nstyle-route]').forEach(input => {
+    // Typing writes into the row; adding or removing a style draws the fields again.
+    host.querySelectorAll('[data-nstyle-label], [data-nstyle-route]').forEach(input => {
         input.addEventListener('input', () => {
             window.applyComboNotationInput(row, input);
-            window.renderDocumentPreview(tabId);
+            onChange();
         });
     });
-    fields.querySelectorAll('[data-nstyle-add], [data-nstyle-remove]').forEach(btn => {
+    host.querySelectorAll('[data-nstyle-add], [data-nstyle-remove]').forEach(btn => {
         btn.addEventListener('click', async () => {
             if (btn.hasAttribute('data-nstyle-remove')
                 && !(await window.confirmDelete('Delete this notation style?'))) return;
             const focusAt = window.applyComboNotationClick(row, btn);
-            window.openDocumentRowModal(tabId, tableIdx, rowIdx);
-            window.renderDocumentPreview(tabId);
-            window.focusComboNotationField(fields, focusAt);
+            onRedraw();
+            onChange();
+            window.focusComboNotationField(host, focusAt);
         });
+    });
+};
+
+/**
+ * The combo row's form, in a modal: twelve fields do not fit beside a preview.
+ * @since v0.15
+ */
+window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
+    const doc = docSections(tabId);
+    const modal = document.getElementById('combo-row-modal');
+    const fields = document.getElementById('combo-row-modal-fields');
+    if (!doc || !doc.list || !modal || !fields) return;
+
+    const section = doc.list;
+    const table = (window.currentEditorDescData[section.field] || [])[tableIdx];
+    const rows = table ? (table[section.rowsField] || []) : [];
+    const row = rows[rowIdx];
+    if (!row) return;
+
+    const titleEl = document.getElementById('combo-row-modal-title');
+    if (titleEl) titleEl.textContent = `EDIT ROW ${rowIdx + 1}`;
+
+    // The preview behind the modal is the point, so it follows every keystroke.
+    window.drawComboRowFields(fields, row, {
+        onChange: () => {
+            window.renderDocumentPreview(tabId);
+            const btn = document.querySelector(`.combo-row-open[data-row="${rowIdx}"]`);
+            if (btn) btn.textContent = comboRowSummary(row);
+        },
+        onRedraw: () => window.openDocumentRowModal(tabId, tableIdx, rowIdx),
     });
 
     // Every way of closing it (DONE, DELETE COMBO, Escape, a click outside) redraws the
@@ -1778,16 +1808,16 @@ function initPerMoveEditor(moveId, statsData, strategyData) {
 
 // The Block editor's toolbar markup, minus CLEAR ALL: wiping a whole profile from
 // a button is not wanted.
-function structuredFormToolbar() {
+function structuredFormToolbar(withHistory = true) {
     return `
         <div class="strategy-toolbar-row">
             <div>
                 <button class="btn-sys btn-sys-blue" data-form-media data-tip="Open Media Manager">📁 MEDIA LIBRARY</button>
             </div>
-            <div class="strategy-toolbar-actions">
+            ${withHistory ? `<div class="strategy-toolbar-actions">
                 <button class="btn-sys btn-sys-regular" data-form-undo data-tip="Undo" disabled>⮌ UNDO</button>
                 <button class="btn-sys btn-sys-regular" data-form-redo data-tip="Redo" disabled>⮎ REDO</button>
-            </div>
+            </div>` : ''}
         </div>
     `;
 }
@@ -1847,8 +1877,17 @@ function bindStructuredFormToolbar(container, history) {
     history.bindButtons(undo, redo);
 }
 
-function initProfileEditor(containerId, profileData) {
+/**
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
+ * profileData in place. In the 'cell' mode the notebook editor uses
+ * (js/editor/notebook/), it has no Undo of its own and reports each change, after
+ * the typing wait, to options.onChange instead of drawing the preview.
+ * @since v0.4, changed v1.3
+ * @watch it fills in a missing `stats` when it opens
+ */
+function initProfileEditor(containerId, profileData, options = {}) {
     const container = document.getElementById(containerId);
+    const cell = options.mode === 'cell';
     if (!profileData) profileData = {};
     if (!profileData.stats) profileData.stats = [];
 
@@ -1867,6 +1906,7 @@ function initProfileEditor(containerId, profileData) {
         window.currentEditorDescData.profile = profileData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
+            if (cell) { options.onChange(); return; }
             // On the preview's debounce, so a typed word is one history entry.
             history.record(profileData);
             updateLivePreview();
@@ -1888,7 +1928,7 @@ function initProfileEditor(containerId, profileData) {
         });
 
         container.innerHTML = `
-            ${structuredFormToolbar()}
+            ${structuredFormToolbar(!cell)}
             <div class="block-editor-container block-editor-container-notop">
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">PORTRAIT IMAGE</span></div>
@@ -2038,8 +2078,15 @@ function initProfileEditor(containerId, profileData) {
     renderProfileForm();
 }
 
-function initPlaystyleEditor(containerId, playstyleData) {
+/**
+ * The Playstyle form (likes and dislikes), editing playstyleData in place, with the
+ * same 'cell' mode as initProfileEditor.
+ * @since v0.4, changed v1.3
+ * @watch it fills in missing `likes` and `dislikes` when it opens
+ */
+function initPlaystyleEditor(containerId, playstyleData, options = {}) {
     const container = document.getElementById(containerId);
+    const cell = options.mode === 'cell';
     if (!playstyleData) playstyleData = { likes: [], dislikes: [] };
     if (!playstyleData.likes) playstyleData.likes = [];
     if (!playstyleData.dislikes) playstyleData.dislikes = [];
@@ -2056,6 +2103,7 @@ function initPlaystyleEditor(containerId, playstyleData) {
         window.currentEditorDescData.playstyle = playstyleData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
+            if (cell) { options.onChange(); return; }
             history.record(playstyleData);
             updateLivePreview();
         }, 400);
@@ -2076,7 +2124,7 @@ function initPlaystyleEditor(containerId, playstyleData) {
             </div>`).join('');
 
         container.innerHTML = `
-            ${structuredFormToolbar()}
+            ${structuredFormToolbar(!cell)}
             <div class="block-editor-container block-editor-container-splitgrid">
                 <div class="block-card block-card-split">
                     <div class="block-header">

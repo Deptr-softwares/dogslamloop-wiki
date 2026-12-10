@@ -166,6 +166,21 @@ window.generatePlaystyleHTML = function(playstyle) {
 };
 
 /**
+ * The Overview's Playstyle box, under the Character Overview. Null when it has no
+ * lines.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/) draws it again with this after
+ *   an edit
+ */
+window.playstyleBox = function (playstyle) {
+    const html = window.generatePlaystyleHTML(playstyle);
+    if (!html) return null;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return box;
+};
+
+/**
  * The grids a Color Swatches Block can draw. The editor's dropdown reads this
  * list too.
  * @since v1.2
@@ -1066,18 +1081,20 @@ function renderComboCell(row, column) {
 
 /**
  * Fills a Combo List table's body, sorted. Sorting draws the rows again rather
- * than moving nodes, so a malformed row cannot leave the table half sorted.
+ * than moving nodes, so a malformed row cannot leave the table half sorted. Each
+ * row carries its place in the saved list (`data-row`), sorted or not.
  * @since v0.15
+ * @watch the notebook editor (js/editor/notebook/) finds a row by its data-row
  */
 window.renderComboTableBody = function (tbody, rows, columns, sort) {
-    const list = (Array.isArray(rows) ? rows : []).slice();
+    const list = (Array.isArray(rows) ? rows : []).map((row, index) => ({ row, index }));
 
     if (sort && sort.column) {
         const column = columns.find(c => c.field === sort.column);
         if (column && column.sort) {
             list.sort((a, b) => {
-                const av = window.comboSortValue(a, column);
-                const bv = window.comboSortValue(b, column);
+                const av = window.comboSortValue(a.row, column);
+                const bv = window.comboSortValue(b.row, column);
                 if (av < bv) return sort.dir === 'desc' ? 1 : -1;
                 if (av > bv) return sort.dir === 'desc' ? -1 : 1;
                 return 0;
@@ -1085,7 +1102,7 @@ window.renderComboTableBody = function (tbody, rows, columns, sort) {
         }
     }
 
-    tbody.innerHTML = list.map(row => {
+    tbody.innerHTML = list.map(({ row, index }) => {
         const cells = columns.map(col => {
             const html = renderComboCell(row || {}, col);
             // Tagged rather than inferred in CSS: on mobile an empty cell is
@@ -1095,7 +1112,7 @@ window.renderComboTableBody = function (tbody, rows, columns, sort) {
             return `<td class="combo-cell combo-cell-${col.field}${empty ? ' combo-cell-is-empty' : ''}"`
                 + ` data-label="${window.escapeHtml(col.label)}">${html}</td>`;
         }).join('');
-        return `<tr class="combo-row">${cells}</tr>`;
+        return `<tr class="combo-row" data-row="${index}">${cells}</tr>`;
     }).join('');
 };
 
@@ -1164,19 +1181,6 @@ window.renderComboListTable = function (group, section) {
 
     scroller.appendChild(table);
     wrapper.appendChild(scroller);
-
-    // Prose and Combo Cards under the table, if the group has any.
-    if (Array.isArray(group.content) && group.content.length > 0) {
-        const prose = document.createElement('div');
-        prose.className = 'combos-content';
-        // Prefixed with the tab: Combos and Techs can both have a table called "5H Starters".
-        prose.id = `${section.tab}-content-${String(name).replace(/\s+/g, '-')}`;
-        wrapper.appendChild(prose);
-        populateTextSection(prose.id, '', group.content, section.tab);
-        const injected = prose.querySelector('section.wiki-section');
-        if (injected) injected.classList.remove('wiki-section');
-    }
-
     return wrapper;
 };
 
@@ -1368,7 +1372,7 @@ window.renderCharacterGalleryTab = function (data) {
 
     // One fragment, one reflow.
     const fragment = document.createDocumentFragment();
-    items.forEach(item => fragment.appendChild(buildCharacterGalleryCard(item || {})));
+    items.forEach(item => fragment.appendChild(window.characterGalleryCard(item || {})));
     grid.appendChild(fragment);
     container.appendChild(grid);
 
@@ -1385,7 +1389,13 @@ function isCharacterGalleryVideo(src) {
     return ['.mp4', '.webm', '.mov', '.m4v', '.ogv'].some(ext => path.endsWith(ext));
 }
 
-function buildCharacterGalleryCard(item) {
+/**
+ * One card of a character's Gallery tab.
+ * @since v0.18
+ * @watch the notebook editor (js/editor/notebook/) draws one card again with this after
+ *   an edit
+ */
+window.characterGalleryCard = function (item) {
     const card = document.createElement('figure');
     card.className = 'gallery-card';
 
@@ -1430,7 +1440,7 @@ function buildCharacterGalleryCard(item) {
 
     card.appendChild(caption);
     return card;
-}
+};
 
 // A Combo Card, or one section of a multi-section card: they carry the same fields.
 function theoryboxCardHTML(bData, contextClass) {
@@ -1796,6 +1806,39 @@ function triviaItemHTML(line) {
 }
 
 /**
+ * A character's profile card: portrait, stats, and the description under them.
+ * Null for a page with no profile.
+ * @since v1.3
+ * @touches desc_data.profile, profileDescriptionHTML, PORTRAIT_FOCUS_VALUES
+ * @watch the notebook editor (js/editor/notebook/) draws the card again with this
+ *   after an edit, then fills its Previous and Next (fillProfilePager)
+ */
+window.profileCard = function (profile) {
+    if (!profile) return null;
+    const statsHTML = (profile.stats || []).map(stat => `
+        <div class="profile-stat-row">
+            <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
+            <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
+        </div>`).join('');
+
+    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
+    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(profile.imageFocus) ? profile.imageFocus : null;
+    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
+    const imgHTML = profile.image
+        ? `<img src="${window.escapeHtml(profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
+        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
+
+    const card = document.createElement('aside');
+    card.className = 'wiki-section profile-card';
+    card.innerHTML = `
+            ${imgHTML}
+            <div class="profile-stats-container">${statsHTML}</div>
+            ${window.profileDescriptionHTML(profile)}
+        `;
+    return card;
+};
+
+/**
  * Quote, Trivia and Character Navigation in the profile card under a character's
  * stats. The reader page and the editor's preview both draw it here, so the two
  * cannot drift.
@@ -2089,53 +2132,20 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                 const topSplit = document.createElement('div');
                 topSplit.className = 'profile-top-split';
 
-                let profileHTML = '';
-                if (data.profile) {
-                    let statsHTML = '';
-                    if (data.profile.stats) {
-                        data.profile.stats.forEach(stat => {
-                            statsHTML += `
-                                <div class="profile-stat-row">
-                                    <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
-                                    <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
-                                </div>`;
-                        });
-                    }
-
-                    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
-                    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(data.profile.imageFocus)
-                        ? data.profile.imageFocus
-                        : null;
-                    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
-
-                    const imgHTML = data.profile.image
-                        ? `<img src="${window.escapeHtml(data.profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
-                        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
-
-                    profileHTML = `
-                        <aside class="wiki-section profile-card">
-                            ${imgHTML}
-                            <div class="profile-stats-container">${statsHTML}</div>
-                            ${window.profileDescriptionHTML(data.profile)}
-                        </aside>
-                    `;
-                }
+                const card = window.profileCard(data.profile);
 
                 const rightColumn = document.createElement('div');
                 rightColumn.className = 'profile-text-wrapper';
 
                 const overviewTextWrapper = document.createElement('div');
                 overviewTextWrapper.id = 'overview-text-subnode';
-                
+
                 rightColumn.appendChild(overviewTextWrapper);
 
-                if (data.playstyle && (data.playstyle.likes?.length > 0 || data.playstyle.dislikes?.length > 0)) {
-                     const playstyleDiv = document.createElement('div');
-                     playstyleDiv.innerHTML = window.generatePlaystyleHTML(data.playstyle);
-                     rightColumn.appendChild(playstyleDiv);
-                }
+                const playstyle = window.playstyleBox(data.playstyle);
+                if (playstyle) rightColumn.appendChild(playstyle);
 
-                topSplit.innerHTML = profileHTML;
+                if (card) topSplit.appendChild(card);
                 topSplit.appendChild(rightColumn);
                 overviewContainer.appendChild(topSplit);
                 // Kept for the Overseer's side-by-side, which waits for the

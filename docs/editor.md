@@ -10,7 +10,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
 - `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
 - `js/editor/core/editor-sync.js`: Sync, the live preview, VIEW DIFF and the change list.
-- `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), and the Profile and Playstyle forms.
+- `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), the Profile and Playstyle forms, and a Combo List row's fields (`drawComboRowFields`), which the row dialog and the notebook editor share.
 - `js/editor/tabs/editor-system.js`: the system page editor, and the deltas a system or tier list page sends.
 - `js/editor/tabs/editor-gallery.js`: a gallery page's bin and a character's Gallery tab.
 - `js/editor/tabs/editor-tool.js`: the tool page editor.

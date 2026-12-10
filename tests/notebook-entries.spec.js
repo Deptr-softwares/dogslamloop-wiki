@@ -8,6 +8,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { readerAndMine } = require('./helpers/notebook');
 
 const DESC = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-entries-page.json'), 'utf8'));
 
@@ -54,62 +55,6 @@ async function pickOption(page, scope, label) {
     await scope.locator('.manga-option').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
 }
 
-// The tab as the notebook drew it, without what the notebook adds, beside the
-// reader's own drawing of the same data into the same place. Media is left out: a
-// clip's source and still arrive on the page's own schedule. So is what the page's
-// later passes add: links on character names and their icons' names, once the
-// roster is in, and a Section Box's tab roles.
-function readerAndMine(page, tab) {
-    return page.evaluate((tab) => {
-        const box = document.getElementById(`tab-${tab}`);
-        const tidy = (root) => {
-            root.querySelectorAll('.nb-add-row, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
-            root.querySelectorAll('.nb-cell, a.sc-char-link').forEach(c => c.replaceWith(...c.childNodes));
-            root.querySelectorAll('.sc-linked').forEach(el => el.classList.remove('sc-linked'));
-            root.querySelectorAll('.text-icon-character').forEach(el => ['alt', 'data-tip'].forEach(a => el.removeAttribute(a)));
-            root.querySelectorAll('.sbox-tab').forEach(el => ['role', 'aria-selected', 'tabindex', 'aria-controls'].forEach(a => el.removeAttribute(a)));
-            // And a heading's measured width, set once it is laid out (site_utils.js).
-            root.querySelectorAll('[style*="--title-words"]').forEach(el => {
-                el.style.removeProperty('--title-words');
-                if (!el.getAttribute('style')) el.removeAttribute('style');
-            });
-            // A custom tab's credits join the Overview's, which this leaves out.
-            if (tab === 'overview') root.querySelectorAll('.aggregated-contributors-footer').forEach(el => el.remove());
-            root.querySelectorAll('*').forEach(el => {
-                Array.from(el.attributes).forEach(a => {
-                    if (a.name.startsWith('data-nb-') || (a.name === 'tabindex' && el.classList.contains('nb-head'))) el.removeAttribute(a.name);
-                });
-                el.classList.remove('nb-head', 'nb-section', 'nb-entry-shut', 'nb-folded');
-                if (el.getAttribute('class') === '') el.removeAttribute('class');
-            });
-            root.querySelectorAll('.wiki-media').forEach(el => el.replaceWith(document.createElement('i')));
-            return root.innerHTML.replace(/\s+/g, ' ');
-        };
-        const d = window.currentEditorDescData;
-        const mine = tab === 'overview'
-            ? Array.from(box.querySelectorAll(':scope > [id^="overview-extra-"]')).map(el => tidy(el.cloneNode(true))).join('|')
-            : tidy(box.cloneNode(true));
-        // As a reader's page draws: the current editor's marks off. The notebook's own
-        // drawing goes back afterwards, for the rest of the test.
-        const kept = Array.from(box.childNodes);
-        const prior = window.previewBlockAnchor;
-        delete window.previewBlockAnchor;
-        if (tab === 'overview') {
-            box.querySelectorAll(':scope > [id^="overview-extra-"]').forEach(el => el.remove());
-            window.drawOverviewExtras(box, d.extras);
-        } else if (tab === 'matchups') window.drawMatchupsTab(d);
-        else if (tab === 'combos') window.renderDocumentTab('combos', d);
-        else window.drawKeyedTab(window.getKeyedSectionByTab(tab), d);
-        window.applyInternalStyling();
-        if (prior) window.previewBlockAnchor = prior;
-        const reader = tab === 'overview'
-            ? Array.from(box.querySelectorAll(':scope > [id^="overview-extra-"]')).map(el => tidy(el.cloneNode(true))).join('|')
-            : tidy(box.cloneNode(true));
-        box.replaceChildren(...kept);
-        return { mine, reader };
-    }, tab);
-}
-
 // --- Drawing ---
 
 test('every entry tab draws as the reader draws it, each heading a cell and each Block a cell', async ({ page }) => {
@@ -135,8 +80,8 @@ test('every entry tab draws as the reader draws it, each heading a cell and each
     expect(marks.counterplay.heads).toEqual(['counterplay#0', 'counterplay#1']);
     expect(marks.starterGuide).toEqual({ heads: [], cells: [], adds: ['+ Add Starter Guide Topic'] });
     expect(marks.combos).toEqual({
-        heads: ['comboGroups#0', 'comboGroups#1'],
-        // The Combo List table's notes are not a list the notebook edits yet.
+        // A Combo List table's name is a heading too (tests/notebook-tables.spec.js).
+        heads: ['comboGroups#0', 'comboGroups#1', 'comboList#0'],
         cells: ['comboGroups-0/0'],
         adds: ['+ Add Read First', '+ Add Block'],
     });

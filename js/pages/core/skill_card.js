@@ -282,7 +282,7 @@ window.movesShowLegend = (moves) => moves.some(move => move.variants && move.noF
  * @since v1.3
  * @touches applyMediaFraming, bindTooltip, createPhase; leaves a strategy-<moveId>
  *   box for page_render.js to fill
- * @watch the notebook editor (js/editor/notebook/notebook.js) draws one card again
+ * @watch the notebook editor (js/editor/notebook/) draws one card again
  *   with this after each change, so the card must not depend on the cards beside it
  */
 function drawSkillCard(move, where, put) {

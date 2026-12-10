@@ -1,6 +1,7 @@
-/* The notebook editor (js/editor/notebook/notebook.js): its bar, the page full
-   width, each Block a cell, the open cell and its tools, folder rows and the Add
-   Block menu. Loaded with the notebook only, when the Playground's switch is on.
+/* The notebook editor (js/editor/notebook/): its bar, the page full
+   width, each Block a cell, the open cell and its tools, folder rows, the Add
+   Block menu, entry headings (a Gallery item's card among them), the profile card's
+   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.
    Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
    editor's card inside an open cell (editor.css).
@@ -101,6 +102,9 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
 .nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
 .nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }
+/* In a grid (the Gallery) the item a dragged one lands beside is marked on that side. */
+.nb-drop-before { box-shadow: inset 4px 0 0 var(--accent-blue); }
+.nb-drop-after { box-shadow: inset -4px 0 0 var(--accent-blue); }
 
 .nb-folder { margin: 0.5rem 0; }
 .nb-folder-toggle {
@@ -189,6 +193,47 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
     /* A shut card is its heading alone: no rule or room kept under it. */
     .nb-entry-shut[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+}
+
+/* A character's profile card and Playstyle are the reader's own, each a cell, and
+   open in place into today's form. Open, the profile card's form takes the whole
+   row beside the Overview, as does its Add. */
+.nb-form:not(.nb-open) { cursor: pointer; }
+.nb-form:not(.nb-open):hover,
+.nb-form:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: 2px; }
+.nb-form.nb-open {
+    display: flow-root;
+    margin: 0.5rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+.profile-top-split > :is(.nb-form.nb-open, .nb-form-add) { flex: 1 1 100%; margin-top: 0; }
+/* The Workspace's cards reach past its padding; here they keep inside the cell. */
+.nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
+.nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
+.nb-form-fields .portrait-focus-dot { width: 32px; height: 32px; }
+
+/* A Combo List or Tech List row is a cell, and opens with its fields in a row of
+   their own under it, inside the table. The table scrolls sideways in its box, so
+   the fields keep to the box's width (set when the row opens). Where the reader's
+   rows are cards (900px and under, Blocks.css), the fields are a card under it. */
+.combo-row[data-nb-rows]:not(.nb-open) { cursor: pointer; }
+.combo-row[data-nb-rows]:not(.nb-open):hover,
+.combo-row[data-nb-rows]:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: -2px; }
+.combo-row.nb-open { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.nb-row-form > td { padding: 0; }
+.nb-row-fields {
+    position: sticky; left: 0;
+    box-sizing: border-box;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+@media (max-width: 900px) {
+    .nb-row-form { margin: -0.6rem 0 1.1rem; }
 }
 
 /* A character's profile card folds into a row where the reader's page stacks it
