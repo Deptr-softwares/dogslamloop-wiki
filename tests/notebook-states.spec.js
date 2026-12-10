@@ -148,6 +148,7 @@ test('+ New state asks how it starts, and makes the state today\'s editor makes'
 
     const page = await browser.newPage();
     const errors = await openNotebook(page);
+    const before = await masters(page);
     await pickState(page, '+ New state');
     await expect(page.locator('#editor-custom-modal .dialog-actions button:visible')).toHaveText(['CANCEL', 'START EMPTY', 'COPY BASE KIT']);
     await page.getByRole('button', { name: 'COPY BASE KIT' }).click();
@@ -160,6 +161,11 @@ test('+ New state asks how it starts, and makes the state today\'s editor makes'
     await pickState(page, '+ New state');
     await expect(page.locator('#editor-alert-msg')).toContainText('at most four states');
     await page.locator('#editor-alert-ok').click();
+    // One step of Undo takes the new state away.
+    await page.locator('#btn-undo').click();
+    await expect(stateTrigger(page)).toHaveText('Base Kit');
+    expect(await masters(page)).toBe(before);
+    await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(errors).toEqual([]);
 });
 
