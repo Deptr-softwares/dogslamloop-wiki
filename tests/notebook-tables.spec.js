@@ -102,6 +102,7 @@ test('a row opens with today\'s fields under it, inside the table, and is drawn 
     ]);
     expect(Math.round(widths[0])).toBe(Math.round(widths[1]));
 
+    expect(await openRow(page).evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     await field(page, 'damage').fill('99');
     await expect(openRow(page).locator('.combo-cell-damage')).toHaveText('99');
     await field(page, 'sequence').fill('Dash\n\nUppercut');
@@ -114,6 +115,35 @@ test('a row opens with today\'s fields under it, inside the table, and is drawn 
     expect(errors).toEqual([]);
 });
 
+test('in a table wider than its box, the open row\'s fields stay in sight as the box scrolls', async ({ page }) => {
+    const errors = await openCombos(page);
+    // A narrow box, as on a smaller screen: the table scrolls sideways inside it.
+    await page.locator('#tab-combos .combo-table-scroll').first().evaluate(el => { el.style.width = '420px'; });
+    await row(page, 0, 1).click();
+    const at = await page.evaluate(() => {
+        const box = document.querySelector('#tab-combos .nb-row-form').closest('.combo-table-scroll');
+        box.scrollLeft = box.scrollWidth;
+        const fields = document.querySelector('.nb-row-fields').getBoundingClientRect();
+        const shown = box.getBoundingClientRect();
+        return { wider: box.scrollWidth > box.clientWidth + 50, left: fields.left - shown.left, right: shown.right - fields.right };
+    });
+    expect(at.wider).toBe(true);
+    // Within the table's border of the box's edge.
+    expect(Math.abs(at.left)).toBeLessThanOrEqual(3);
+    expect(at.right).toBeGreaterThanOrEqual(-3);
+    expect(errors).toEqual([]);
+});
+
+test('leaving with a row open keeps what was typed', async ({ page }) => {
+    await openCombos(page);
+    await row(page, 0, 1).click();
+    await field(page, 'notes').fill('Typed just before leaving.');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    // The page opens again on the tab it was left on, from the draft.
+    await page.waitForSelector('body.notebook-on .nb-bar');
+    expect(await page.evaluate(() => window.currentEditorDescData.comboList[0].rows[1].notes)).toBe('Typed just before leaving.');
+});
+
 test('opened and closed with nothing changed, the data and the page are as they were', async ({ page }) => {
     const errors = await openCombos(page);
     const before = await tables(page);
@@ -122,6 +152,7 @@ test('opened and closed with nothing changed, the data and the page are as they 
     await page.keyboard.press('Escape');
     await expect(rowForm(page)).toHaveCount(0);
     await expect(row(page, 0, 0)).toBeFocused();
+    expect(await row(page, 0, 0).evaluate(el => getComputedStyle(el).outlineStyle)).toBe('dashed');
     await page.keyboard.press('Enter');
     await expect(rowForm(page)).toHaveCount(1);
     await rowForm(page).locator('[data-nb-tool="done"]').click();
@@ -312,7 +343,9 @@ test.describe('on a phone', () => {
             const f = document.querySelector('#tab-combos .nb-row-form').getBoundingClientRect();
             return { rowBottom: r.bottom, formTop: f.top, rowLeft: r.left, formLeft: f.left, rowWidth: r.width, formWidth: f.width };
         });
-        expect(boxes.formTop).toBeGreaterThanOrEqual(boxes.rowBottom - 12);
+        // Close under the row's card, not a card's gap away.
+        expect(boxes.formTop - boxes.rowBottom).toBeGreaterThanOrEqual(-1);
+        expect(boxes.formTop - boxes.rowBottom).toBeLessThanOrEqual(12);
         expect(Math.round(boxes.formLeft)).toBe(Math.round(boxes.rowLeft));
         // The reader's card is its border and padding wider than the table it sits in.
         expect(Math.abs(boxes.formWidth - boxes.rowWidth)).toBeLessThanOrEqual(12);
