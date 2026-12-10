@@ -1777,8 +1777,7 @@ let unscopedDrawnFor = null;
 const unscopedDrawn = new Set();
 
 function modeScopedTabIsDrawable(section, pageId) {
-    const tab = (window.CHARACTER_TABS || []).find(t => t.id === section.tab);
-    if (!tab || tab.modeScoped !== false) return true;
+    if (!window.isCharacterWideTab(section.tab)) return true;
 
     if (unscopedDrawnFor !== pageId) {
         unscopedDrawnFor = pageId;
@@ -2116,6 +2115,9 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             return;
         }
         else {
+            // The character's own data, before narrowing, for a tab that is the character's
+            // on every state (the Gallery). The editor holds it apart from the state's slice.
+            const characterData = (dataIsPreScoped && window.editorMasterDescData) || data;
             // Narrowed to the active mode first: an ultimate mode carries its own overview,
             // matchups and counterplay. The base mode gets the data back unchanged.
             const activeMode = dataIsPreScoped ? null : (modeId || window.activeCharacterMode || null);
@@ -2177,13 +2179,13 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(s => s.rendererFn && typeof window[s.rendererFn] === 'function')
                 .filter(s => !drawableTabs || drawableTabs.includes(s.tab))
-                // A modeScoped: false tab (Gallery) belongs to the character. A mode's desc_data
-                // does not hold it, so drawing it again on a mode switch would blank it.
+                // A modeScoped: false tab (Gallery) belongs to the character, so it is drawn
+                // from the character's data, once.
                 .filter(s => modeScopedTabIsDrawable(s, pageId))
                 .forEach(s => {
                     if (selfRendered.has(s.rendererFn)) return;
                     selfRendered.add(s.rendererFn);
-                    window[s.rendererFn](data);
+                    window[s.rendererFn](window.isCharacterWideTab(s.tab) ? characterData : data);
                 });
 
             // Keyed tabs (Counterplay, Starter Guide): one renderer for every array of keyed

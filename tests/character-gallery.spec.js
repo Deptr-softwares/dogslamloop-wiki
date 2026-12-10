@@ -229,6 +229,46 @@ test('the editor mounts the gallery bin and its add control is clickable', async
   expect(errors).toEqual([]);
 });
 
+test('on a character state, the bin edits the character\'s Gallery', async ({ page }) => {
+  // The Gallery is the character's, not one state's: a reader sees the character's
+  // on every state, so an item written into a state's own data would never show.
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const LAUNCHER = { name: 'Launcher', src: '', alt: 'Launcher', note: '', tags: [] };
+  await page.addInitScript((item) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+      desc_data: { overview: [], gallery: [item], modeData: { shrine: { overview: [] } } },
+      frame_data: {
+        modes: [{ id: 'base', label: 'Base Kit' }, { id: 'shrine', label: 'Shrine' }],
+        m1s: [], skills: [], specials: [], modeData: { shrine: { m1s: [], skills: [], specials: [] } },
+      },
+    }));
+  }, LAUNCHER);
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.locator('#editor-mode-bar [data-mode-id="shrine"]').click();
+  await expect(page.locator('#editor-mode-bar .character-mode-chip.active')).toHaveText('Shrine');
+  await page.locator('#edit-nav-gallery').click();
+  await expect(page.locator('#char-gallery-bin-list .gallery-bin-row')).toHaveCount(1);
+
+  await page.evaluate(() => { window.uploadWikiMedia = async () => ({ url: '/medias/portraits/black_death.webp' }); });
+  await page.locator('#char-gallery-add').click();
+  await page.setInputFiles('#gallery-item-file', { name: 'wave.webp', mimeType: 'image/webp', buffer: Buffer.from('fake') });
+  await page.fill('#gallery-item-name', 'Wave');
+  await page.click('#gallery-item-confirm');
+  await expect(page.locator('#char-gallery-bin-list .gallery-bin-row')).toHaveCount(2);
+
+  const stored = await page.evaluate(() => ({
+    character: window.editorMasterDescData.gallery.map(i => i.name),
+    state: window.editorMasterDescData.modeData.shrine.gallery || null,
+  }));
+  expect(stored).toEqual({ character: ['Launcher', 'Wave'], state: null });
+  await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
 test('two items cannot share a name, because the name is the delta key', async ({ page }) => {
   await page.goto('/edit.html?char=boomcat&type=character&tab=gallery', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
