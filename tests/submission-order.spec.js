@@ -153,18 +153,36 @@ test('a renamed matchup keeps its place', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test('an add at the end, and an edit in place, send no order', async ({ page }) => {
-    // Approval already leaves them where they are, so the submission stays as it was.
+test('an add at the end and a delete send no order', async ({ page }) => {
+    // Approval already leaves the rest where it is, so the submission stays as it was.
     const errors = await open(page, ENTRIES);
     await showTab(page, 'Matchups');
     await clickHead(page, 'matchups', 2);
     await page.locator('[data-nb-add-entry="matchups"]', { hasText: 'here' }).click();
     await openHead(page).locator('[data-nb-tool="done"]').click();
+    await clickHead(page, 'matchups', 0);
+    await openHead(page).locator('[data-nb-tool="delete"]').click();
+    await page.locator('#editor-modal-confirm').click();
 
     const { scopes, applied, editor } = await submitted(page);
-    expect(opponents(editor.desc)).toEqual(['Crow Charmer', 'Sky Bender', 'Vessel', 'New Character']);
-    expect(scopes).toEqual(['matchup']);
+    expect(opponents(editor.desc)).toEqual(['Sky Bender', 'Vessel', 'New Character']);
+    expect(scopes).toEqual(['matchup', 'matchup']);
     expect(applied.desc.matchups).toEqual(editor.desc.matchups);
+    expect(errors).toEqual([]);
+});
+
+test('a list holding an entry with no name sends no order, which approval would refuse', async ({ page }) => {
+    // The page's third custom tab has no title, so nothing can name it in an order.
+    const errors = await open(page, ENTRIES);
+    expect(ENTRIES.extras.map(e => e.title)).toContain('');
+    await showTab(page, 'Overview');
+    await clickHead(page, 'extras', 0);
+    await page.locator('[data-nb-add-entry="extras"]').click();
+    await openHead(page).locator('[data-nb-tool="done"]').click();
+
+    const { scopes, editor } = await submitted(page);
+    expect(editor.desc.extras).toHaveLength(4);
+    expect(scopes).toEqual(['extra']);
     expect(errors).toEqual([]);
 });
 
