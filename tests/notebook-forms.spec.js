@@ -264,6 +264,15 @@ test('a profile card drawn again gets its Previous and Next, as the reader\'s do
     expect(errors).toEqual([]);
 });
 
+test('math in a quote is drawn when the card is drawn again, as the reader draws it', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await form(page, 'profile').click();
+    await openForm(page).locator('#profile-quote-input').fill('Two hits, $2^3$ damage.');
+    await done(page);
+    await expect(page.locator('#tab-overview .profile-quote .katex')).toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
 // --- Undo ---
 
 test('Undo gives back the profile and Playstyle exactly, and one open closes first', async ({ page }) => {
