@@ -1932,6 +1932,78 @@ window.fillProfilePager = async function (root, pageId) {
 };
 
 /**
+ * A system page section's width (a percentage), alignment and whether it starts a
+ * new row, as the page draws it. Older sections stored a layout name instead.
+ * The editors' forms read it too, so they show what the page draws.
+ * @since v1.3
+ */
+window.systemSectionLayout = function (section) {
+    if (section.width !== undefined) return { width: section.width, alignment: section.alignment, forceBreak: section.forceBreak };
+    if (section.layout === 'centered') return { width: 80, alignment: 'center', forceBreak: true };
+    if (section.layout === 'split-left') return { width: 48, alignment: 'left', forceBreak: false };
+    if (section.layout === 'split-right') return { width: 48, alignment: 'right', forceBreak: false };
+    return { width: 100, alignment: 'left', forceBreak: true };
+};
+
+/**
+ * One tab of a system page into its box: its sections side by side or in rows, each
+ * with its title and Blocks, and the tab's credits under them.
+ * @since v1.3
+ * @touches populateTextSection, consolidateTabContributors
+ * @watch a section stored with a layout name gets its width, alignment and break
+ *   written in, so the editor submits them once it has drawn the page
+ */
+window.drawSystemTab = function (tabContainer, tab) {
+    tabContainer.innerHTML = '';
+    if (!tab.sections || !tab.sections.length) {
+        tabContainer.innerHTML = '<div class="wiki-section-empty wiki-section-empty-flex">This section has not been written yet.</div>';
+        return;
+    }
+    tab.sections.forEach((section, sIdx) => {
+        const { width, alignment, forceBreak } = window.systemSectionLayout(section);
+        if (section.width === undefined) Object.assign(section, { width, alignment, forceBreak });
+
+        if (forceBreak && sIdx !== 0) {
+            const flexBreak = document.createElement('div');
+            flexBreak.className = 'flex-row-break';
+            tabContainer.appendChild(flexBreak);
+        }
+
+        const sectionNode = document.createElement('section');
+        sectionNode.className = 'wiki-section system-content-grid-section';
+        sectionNode.style.flex = `0 0 ${width}%`;
+        sectionNode.style.maxWidth = `${width}%`;
+        if (alignment === 'center') {
+            sectionNode.style.marginLeft = 'auto';
+            sectionNode.style.marginRight = 'auto';
+        } else if (alignment === 'right') {
+            sectionNode.style.marginLeft = 'auto';
+        } else if (alignment === 'left') {
+            sectionNode.style.marginRight = 'auto';
+        }
+
+        if (section.sectionTitle) {
+            sectionNode.innerHTML = `<h2 class="section-title mb-4">${window.escapeHtml(section.sectionTitle)}</h2>`;
+        }
+
+        const contentDiv = document.createElement('div');
+        contentDiv.id = `system-${tab.tabId}-sec-${sIdx}`;
+        sectionNode.appendChild(contentDiv);
+        tabContainer.appendChild(sectionNode);
+
+        populateTextSection(contentDiv.id, '', section.blocks, 'system-content');
+    });
+
+    const clearFix = document.createElement('div');
+    clearFix.className = 'flex-row-break';
+    tabContainer.appendChild(clearFix);
+
+    // After the clear-fix, so the footer sits below the floated section content rather
+    // than beside it.
+    window.consolidateTabContributors(tabContainer);
+};
+
+/**
  * Draws a page's content: a system page's tabs and sections, or a character page's
  * tabs for the active mode.
  * @since v0.4
@@ -2028,78 +2100,23 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                 mainArea.insertAdjacentHTML('afterbegin', navHTML);
             }
 
+            // Boxes of tabs an earlier draw had and the data no longer does: the editor
+            // deletes tabs, and renaming a new one changes its id.
+            const tabBoxIds = new Set(data.tabs.map(tab => `tab-${tab.tabId}`));
+            mainArea.querySelectorAll(':scope > .wiki-tab-content').forEach(box => {
+                if (!tabBoxIds.has(box.id)) box.remove();
+            });
+
             data.tabs.forEach((tab, idx) => {
                 let tabContainer = document.getElementById(`tab-${tab.tabId}`);
                 if (!tabContainer) {
                     tabContainer = document.createElement('div');
                     tabContainer.id = `tab-${tab.tabId}`;
                     tabContainer.className = 'tab-content wiki-tab-content';
-                    if (idx !== 0) tabContainer.classList.add('hidden'); 
+                    if (idx !== 0) tabContainer.classList.add('hidden');
                     mainArea.appendChild(tabContainer);
                 }
-                
-                tabContainer.innerHTML = '';
-
-                if (tab.sections && tab.sections.length > 0) {
-                    tab.sections.forEach((section, sIdx) => {
-                        
-                        let sWidth = section.width;
-                        let sAlign = section.alignment;
-                        let sBreak = section.forceBreak;
-
-                        // Older sections stored a layout name instead of a width, alignment and break.
-                        if (sWidth === undefined) {
-                            if (section.layout === 'centered') { sWidth = 80; sAlign = 'center'; sBreak = true; }
-                            else if (section.layout === 'split-left') { sWidth = 48; sAlign = 'left'; sBreak = false; }
-                            else if (section.layout === 'split-right') { sWidth = 48; sAlign = 'right'; sBreak = false; }
-                            else { sWidth = 100; sAlign = 'left'; sBreak = true; }
-                            
-                            section.width = sWidth; section.alignment = sAlign; section.forceBreak = sBreak;
-                        }
-
-                        if (sBreak && sIdx !== 0) {
-                            const flexBreak = document.createElement('div');
-                            flexBreak.className = 'flex-row-break';
-                            tabContainer.appendChild(flexBreak);
-                        }
-
-                        const sectionNode = document.createElement('section');
-                        sectionNode.className = 'wiki-section system-content-grid-section';
-
-                        sectionNode.style.flex = `0 0 ${sWidth}%`;
-                        sectionNode.style.maxWidth = `${sWidth}%`;
-
-                        if (sAlign === 'center') {
-                            sectionNode.style.marginLeft = 'auto';
-                            sectionNode.style.marginRight = 'auto';
-                        } else if (sAlign === 'right') {
-                            sectionNode.style.marginLeft = 'auto';
-                        } else if (sAlign === 'left') {
-                            sectionNode.style.marginRight = 'auto';
-                        }
-                        
-                        if (section.sectionTitle) {
-                            sectionNode.innerHTML = `<h2 class="section-title mb-4">${window.escapeHtml(section.sectionTitle)}</h2>`;
-                        }
-                        
-                        const contentDiv = document.createElement('div');
-                        contentDiv.id = `system-${tab.tabId}-sec-${sIdx}`;
-                        sectionNode.appendChild(contentDiv);
-                        tabContainer.appendChild(sectionNode);
-                        
-                        populateTextSection(contentDiv.id, '', section.blocks, 'system-content');
-                    });
-                    
-                    const clearFix = document.createElement('div');
-                    clearFix.className = 'flex-row-break';
-                    tabContainer.appendChild(clearFix);
-
-                    // After the clear-fix, so the footer sits below the
-                    // floated section content rather than beside it.
-                    window.consolidateTabContributors(tabContainer);
-                } else {
-                    tabContainer.innerHTML = `<div class="wiki-section-empty wiki-section-empty-flex">This section has not been written yet.</div>`;
-                }
+                window.drawSystemTab(tabContainer, tab);
             });
 
             if (typeof window.setupTabs === 'function') {

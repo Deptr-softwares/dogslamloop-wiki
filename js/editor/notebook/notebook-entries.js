@@ -1,6 +1,7 @@
 /**
  * The notebook editor's entries: a matchup, a Counterplay or Starter Guide topic, a
- * Combos or Techs group, a Combo List or Tech List table, a custom tab, a Gallery item. Each entry's
+ * Combos or Techs group, a Combo List or Tech List table, a custom tab, a Gallery item,
+ * a system page's section. Each entry's
  * heading is a cell of its own, which opens into its fields with the entry's tools
  * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
  * which loads first and calls these. Also the Adds for Block lists the reader draws
@@ -13,7 +14,8 @@
  *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
  *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
  *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
- *   window.notebookParts
+ *   desc_data.tabs[].sections with systemSectionLayout and drawSystemTab
+ *   (page_render.js) and newSystemSection (editor-system.js), window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
  *   found through the box the reader drew, by the entry's place in its tab. A table
@@ -35,7 +37,7 @@
     // tab), or a heading of its own, with the entry's Blocks after it (`heading`, a
     // Combos or Techs group). The words are the current editor's.
     function entryKinds() {
-        if (isSystem()) return [];
+        if (isSystem()) return sectionKinds();
         const d = data();
         // The Gallery is the character's, the same on every state.
         const mine = characterData();
@@ -145,6 +147,48 @@
         return kinds;
     }
 
+    // A system page's sections, one list per tab: each section's title is its heading,
+    // at the top of its box, and its Blocks are the notebook's (blockSections).
+    const layoutOf = (section) => window.systemSectionLayout(section);
+    const SECTION_FIELDS = [
+        { key: 'sectionTitle', label: 'Section Title (Header)', placeholder: 'Section Title' },
+        {
+            key: 'width', label: 'Width (%)', type: 'number', attrs: { min: '10', max: '100', step: '5' },
+            value: (section) => layoutOf(section).width,
+            read: (input) => parseFloat(input.value) || 100,
+        },
+        { key: 'alignment', label: 'Alignment', options: (section) => ({
+            values: ['left', 'center', 'right'], labels: ['Left', 'Center', 'Right'], value: layoutOf(section).alignment || 'left',
+        }) },
+        {
+            key: 'forceBreak', label: 'Force New Row (Cut Down)', type: 'checkbox',
+            value: (section) => !!layoutOf(section).forceBreak,
+            read: (input) => input.checked,
+        },
+    ];
+
+    function sectionKinds() {
+        return (data().tabs || []).map((tab, t) => ({
+            field: `sections-${t}`, tab: tab.tabId, noun: 'Section', shape: 'card',
+            list: () => tab.sections,
+            own: () => (Array.isArray(tab.sections) ? tab.sections : (tab.sections = [])),
+            fields: SECTION_FIELDS,
+            deleteQuestion: 'Delete this section and all its blocks?',
+            units: () => {
+                const box = byId(`tab-${tab.tabId}`);
+                return box ? Array.from(box.querySelectorAll(':scope > section.system-content-grid-section')) : [];
+            },
+            head: (unit) => unit.querySelector(':scope > h2.section-title'),
+            box: (unit) => unit.querySelector(':scope > div[id]'),
+            add: (place) => place(window.newSystemSection()),
+            // A section's width and row place the sections after it too.
+            redrawsTab: true,
+            // The sections are the page itself, so a phone shows them in full.
+            foldsOnPhone: false,
+            drawTab: () => window.drawSystemTab(byId(`tab-${tab.tabId}`), tab),
+        }));
+    }
+
     const kindByField = (field) => entryKinds().find(k => k.field === field) || null;
     const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
     // A heading open in place: { kind, index, form, head, original }.
@@ -201,7 +245,7 @@
     // on a phone only).
     function paintFold(kind, unit, head, entry) {
         const body = kind.shape === 'list' ? kind.body(unit) : kind.box(unit);
-        if (!body) return;
+        if (!body || kind.foldsOnPhone === false) return;
         unit.dataset.nbShape = kind.shape;
         const shown = unfolded.has(entry);
         unit.classList.toggle('nb-entry-shut', !shown);
@@ -242,22 +286,35 @@
         return unit.matches('.nb-head') ? unit : unit.querySelector('.nb-head');
     }
 
-    // The heading's fields: an input, or a dropdown of the values on offer.
+    // The heading's fields: an input, a dropdown of the values on offer, or a box to
+    // tick. `value` reads what is shown when the entry stores it another way, and `read`
+    // turns what was typed into what is stored.
     function headField(field, entry) {
         const id = `nb-head-${field.key}`;
         const wrap = make('div', { class: 'nb-head-field' });
+        const value = field.value ? field.value(entry) : entry[field.key];
+        if (field.type === 'checkbox') {
+            const label = make('label', { for: id, class: 'editor-field-label-sm nb-head-check' });
+            const box = make('input', { id, type: 'checkbox', 'data-nb-field': field.key });
+            box.checked = !!value;
+            label.append(box, field.label);
+            wrap.appendChild(label);
+            return wrap;
+        }
         wrap.appendChild(make('label', { for: id, class: 'editor-field-label-sm' }, field.label));
         if (field.options) {
-            const { values, value } = field.options(entry);
+            const { values, labels, value: picked } = field.options(entry);
             const select = make('select', { id, class: 'editor-select', 'data-nb-field': field.key });
-            values.forEach(v => select.appendChild(make('option', { value: v }, v)));
-            select.value = value;
+            values.forEach((v, i) => select.appendChild(make('option', { value: v }, labels ? labels[i] : v)));
+            select.value = picked;
             wrap.appendChild(select);
         } else {
-            wrap.appendChild(make('input', {
-                id, type: 'text', class: 'editor-input', 'data-nb-field': field.key,
-                placeholder: field.placeholder, value: entry[field.key] || '',
-            }));
+            const input = make('input', {
+                id, type: field.type || 'text', class: 'editor-input', 'data-nb-field': field.key, ...(field.attrs || {}),
+            });
+            if (field.placeholder) input.placeholder = field.placeholder;
+            input.value = value == null ? '' : String(value);
+            wrap.appendChild(input);
         }
         return wrap;
     }
@@ -315,6 +372,8 @@
         if (kind.rows) {
             // A table has no Blocks to keep: drawn again whole.
             redrawEntry(kind, index);
+        } else if (kind.redrawsTab) {
+            drawEntryTab(kind);
         } else if (kind.shape === 'card') {
             // A new card, keeping the old one's Blocks: the box takes the new card's id,
             // which follows the entry's name.
@@ -342,7 +401,8 @@
         const key = e.target.getAttribute && e.target.getAttribute('data-nb-field');
         if (!key || !headOpen || !headOpen.form.contains(e.target)) return;
         const entry = (headOpen.kind.list() || [])[headOpen.index];
-        if (entry) entry[key] = e.target.value;
+        const field = headOpen.kind.fields.find(f => f.key === key);
+        if (entry) entry[key] = field && field.read ? field.read(e.target) : e.target.value;
     }
 
     // One entry again, Blocks and all, for a change its cells cannot carry.

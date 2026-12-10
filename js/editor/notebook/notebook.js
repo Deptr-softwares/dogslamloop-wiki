@@ -6,8 +6,9 @@
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
- * profile card and Playstyle (notebook-forms.js) and the Combo List and Tech List
- * rows (notebook-tables.js) are parts of their own, loaded after it.
+ * profile card and Playstyle (notebook-forms.js), the Combo List and Tech List
+ * rows (notebook-tables.js), a character's states (notebook-states.js) and a system
+ * page's tabs (notebook-pages.js) are parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -200,6 +201,7 @@
         nb.entryKinds().forEach(nb.markEntries);
         nb.markMissingLists();
         nb.markForms();
+        nb.markNoTabs();
         showTabNow();
     }
 
@@ -704,7 +706,8 @@
         }
         showFolds();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
-        await drawPage();
+        // A system page's tabs may be others now.
+        await (isSystem() ? tabsChanged() : drawPage());
         nb.paintStates();
         paintHistory();
     }
@@ -744,6 +747,23 @@
         if (pick) pick.value = currentTab;
     }
 
+    // The tab dropdown's choices, from the tabs as they are now.
+    function paintTabs() {
+        const pick = byId('nb-tab');
+        if (!pick) return;
+        pick.replaceChildren(...tabChoices().map(c => make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
+        pick.value = currentTab;
+    }
+
+    // After a system page's tabs themselves changed: the dropdown again, and the page
+    // drawn with `id` shown, or the first tab when that one is gone.
+    function tabsChanged(id = currentTab) {
+        const ids = tabChoices().map(c => c.id);
+        currentTab = ids.includes(id) ? id : (ids[0] || null);
+        paintTabs();
+        return drawPage();
+    }
+
     async function showTab(id) {
         closeAny();
         currentTab = id;
@@ -761,9 +781,10 @@
 
     // --- The bar ---
 
-    // A row under the bar for what is the page's rather than a cell's (a state's name),
-    // with Done. One at a time; Done, Escape, Enter in its field or a click elsewhere
-    // closes it, and the focus goes back to `back`.
+    // A row under the bar for what is the page's rather than a cell's (a state's name, a
+    // tab's name and place), with Done. One at a time; Done, Escape, Enter in its field,
+    // a click elsewhere or on `back`, the button that opened it, closes it, and the
+    // focus goes back to `back`.
     let barPanel = null;
 
     function openBarPanel(label, fill, onClose, back) {
@@ -795,7 +816,6 @@
         const title = make('div', { class: 'nb-bar-title' });
         title.append(make('strong', {}, 'Playground'), make('span', { class: 'nb-bar-page' }, subtitle ? subtitle.textContent : ''));
         const tabs = make('select', { id: 'nb-tab', class: 'editor-select nb-tab', 'aria-label': 'Tab' });
-        tabChoices().forEach(c => tabs.appendChild(make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
         const button = (id, look, text, tip) => make('button', { type: 'button', id, class: `btn-sys ${look} nb-bar-btn`, 'data-tip': tip }, text);
         const undo = button('btn-undo', 'btn-sys-regular', '⮌', 'Undo (Ctrl+Z)');
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
@@ -803,12 +823,13 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
-        bar.append(title, tabs, ...nb.statePicker(), undo, redo,
+        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo,
             button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
             button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
             button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
             note);
         pane.prepend(bar);
+        paintTabs();
         window.initializeMangaSelects();
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
@@ -826,11 +847,16 @@
         if (nb.isPainting() || !t.isConnected) return;
         if (barPanel) {
             const inPanel = barPanel.panel.contains(t);
-            if (!inPanel || t.closest('[data-nb-tool="done"]')) closeBarPanel(inPanel);
-            if (inPanel) return;
+            // The button that opened the row shuts it.
+            const opener = !!barPanel.back && barPanel.back.contains(t);
+            if (!inPanel || t.closest('[data-nb-tool="done"]')) closeBarPanel(inPanel || opener);
+            if (inPanel || opener) return;
         }
+        if (t.closest('[data-nb-tab-edit]')) { nb.openTabPanel(); return; }
         if (t.closest('.nb-bar')) return;
 
+        // A page with no tabs has its + Add Tab on the page.
+        if (t.closest('[data-nb-add-tab]')) { nb.addTab(); return; }
         const addType = t.closest('[data-nb-add-type]');
         if (addType) { addBlock(addType.getAttribute('data-nb-add-type')); return; }
         const addBtn = t.closest('[data-nb-add]');
@@ -1051,6 +1077,6 @@
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
         drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
-        shownTab: () => currentTab,
+        shownTab: () => currentTab, paintTabs, tabsChanged,
     });
 })();
