@@ -3,8 +3,9 @@
  * characters (guides, Terminologies, the tier list's own tabs), and the deltas a
  * system or tier list page submits.
  * @since v0.4, as part of editor.js
- * @touches desc_data.tabs, indexSystemSections (submission_delta.js), reorderStripControls
- *   and setReorderRefresh (editor-reorder.js), the Block editor
+ * @touches desc_data.tabs, indexSystemSections (revision_place.js), listOrderToSend
+ *   (submission_delta.js), reorderStripControls and setReorderRefresh
+ *   (editor-reorder.js), the Block editor
  * @watch a system page submits one delta per section, tab metadata and tier table,
  *   never the whole document: two tickets for one page each carrying a snapshot
  *   would revert each other
@@ -268,15 +269,9 @@ window.buildSystemDeltas = function(local, cloud, pageType) {
     deltas.push(...changedTabDeltas);
 
     // The order of the tabs: a tab that only moved has an identical partner and
-    // would produce nothing. Sent only when the author's order differs from where
-    // approval would leave the tabs without it, so an add at the end sends none.
-    const localTabKeys = localTabs.map(t => t.tabKey);
-    const isCloudTab = (key) => cloudTabs.some(t => t.tabKey === key);
-    const withoutOrder = cloudTabs.map(t => t.tabKey).filter(k => localTabKeys.includes(k))
-        .concat(localTabKeys.filter(k => !isCloudTab(k)));
-    if (localTabKeys.join(' ') !== withoutOrder.join(' ')) {
-        deltas.push({ scope: 'system_tab_order', key: 'full', payload: localTabKeys });
-    }
+    // would produce nothing.
+    const tabOrder = window.listOrderToSend(localTabs.map(t => t.tabKey), cloudTabs.map(t => t.tabKey));
+    if (tabOrder) deltas.push({ scope: 'system_tab_order', key: 'full', payload: tabOrder });
 
     // Tier lists are not split per tier: moving a character from A to S changes two
     // tiers at once.

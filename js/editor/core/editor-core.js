@@ -6,7 +6,8 @@
  * @since v0.4, as part of editor.js
  * @touches page_data, pending_revisions, page_permissions, user_roles,
  *   site_settings, window.currentEditorDescData and currentEditorFrameData,
- *   editorMasterDescData (editor-modes.js), localStorage dsl_editor_*
+ *   editorMasterDescData (editor-modes.js), listOrderToSend (submission_delta.js),
+ *   localStorage dsl_editor_*
  * @watch the role and cooldown checks here only choose the message: RLS and
  *   check_revision_rate_limit() are the boundary, and the two must agree. An
  *   intercept whose ticket did not load is refused, never sent as a new
@@ -459,29 +460,12 @@ window.collectEditorDeltas = async function () {
         };
 
         // Order. The scans pair entries by identity, so a list whose entries only moved
-        // would report "no changes". One payload per list names the new sequence, only
-        // when it differs, keyed by the path editor-reorder.js names the strip by.
+        // would report "no changes", and an added entry lands at the end of its list.
+        // One payload per list names the sequence whenever approval would leave it
+        // otherwise, keyed by the path editor-reorder.js names the strip by.
         const scanOrder = (spec, localList, cloudList, identity) => {
-            const local = (localList || []).map(identity);
-            const cloud = (cloudList || []).map(identity);
-
-            // Only when every entry has a unique identity (combo group titles may repeat):
-            // otherwise nothing is recorded, since a lost reorder is visible and repeatable
-            // and a shuffled page is neither. applyDeltaToData refuses the same shapes.
-            const usable = (arr) => arr.length > 0
-                && arr.every(v => v !== null && v !== undefined && v !== '')
-                && new Set(arr.map(String)).size === arr.length;
-            if (!usable(local) || !usable(cloud)) return;
-
-            const l = local.map(String);
-            const c = cloud.map(String);
-
-            // Same members only: an added or removed entry is the entry scans' job.
-            if (l.length !== c.length) return;
-            if (l.join(' ') === c.join(' ')) return;
-            if ([...l].sort().join(' ') !== [...c].sort().join(' ')) return;
-
-            add('order', spec, l);
+            const order = window.listOrderToSend((localList || []).map(identity), (cloudList || []).map(identity));
+            if (order) add('order', spec, order);
         };
 
         const scanEveryOrder = () => {
@@ -507,7 +491,6 @@ window.collectEditorDeltas = async function () {
         const scanEveryTab = () => {
             (window.FRAME_MOVE_CATEGORIES || []).forEach(scanMoveTab);
             scanOverview();
-            scanEveryOrder();
             // From the vocabulary: a section missed here would never become a delta.
             (window.getKeyedSections ? window.getKeyedSections() : []).forEach(
                 s => scanKeyedList(s.field, s.keyField, s.scope));
@@ -520,6 +503,8 @@ window.collectEditorDeltas = async function () {
                     add(f.scope, 'full', local || []);
                 }
             });
+            // Last, so an order that names a new entry is applied once it is there.
+            scanEveryOrder();
         };
 
         // Every character state, not only the open one: the scans read
