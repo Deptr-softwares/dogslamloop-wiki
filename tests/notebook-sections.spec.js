@@ -169,7 +169,7 @@ test('a section opens into today\'s fields, and closing them gives today\'s data
     expect(errors).toEqual([]);
 });
 
-test('both editors\' forms show the layout the page draws, an older layout name and a missing row break too', async ({ browser }) => {
+test('today\'s form shows the layout the page draws, an older layout name and a missing row break too', async ({ browser }) => {
     // Stored without a row break, as 3 live sections are: the page draws none.
     const desc = JSON.parse(JSON.stringify(PAGE));
     delete desc.tabs[0].sections[3].forceBreak;

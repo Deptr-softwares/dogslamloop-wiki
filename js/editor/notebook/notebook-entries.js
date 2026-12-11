@@ -14,8 +14,8 @@
  *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
  *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
  *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
- *   desc_data.tabs[].sections with systemSectionLayout and drawSystemTab
- *   (page_render.js) and newSystemSection (editor-system.js), window.notebookParts
+ *   desc_data.tabs[].sections with drawSystemTab (page_render.js) and
+ *   newSystemSection (editor-system.js), window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
  *   found through the box the reader drew, by the entry's place in its tab. A table
@@ -148,23 +148,19 @@
     }
 
     // A system page's sections, one list per tab: each section's title is its heading,
-    // at the top of its box, and its Blocks are the notebook's (blockSections).
-    const layoutOf = (section) => window.systemSectionLayout(section);
+    // at the top of its box, and its Blocks are the notebook's (blockSections). Drawing
+    // the page writes an older layout name's width, alignment and row into the section
+    // (drawSystemTab), so its fields read them as stored.
     const SECTION_FIELDS = [
         { key: 'sectionTitle', label: 'Section Title (Header)', placeholder: 'Section Title' },
         {
             key: 'width', label: 'Width (%)', type: 'number', attrs: { min: '10', max: '100', step: '5' },
-            value: (section) => layoutOf(section).width,
             read: (input) => parseFloat(input.value) || 100,
         },
         { key: 'alignment', label: 'Alignment', options: (section) => ({
-            values: ['left', 'center', 'right'], labels: ['Left', 'Center', 'Right'], value: layoutOf(section).alignment || 'left',
+            values: ['left', 'center', 'right'], labels: ['Left', 'Center', 'Right'], value: section.alignment || 'left',
         }) },
-        {
-            key: 'forceBreak', label: 'Force New Row (Cut Down)', type: 'checkbox',
-            value: (section) => !!layoutOf(section).forceBreak,
-            read: (input) => input.checked,
-        },
+        { key: 'forceBreak', label: 'Force New Row (Cut Down)', type: 'checkbox', read: (input) => input.checked },
     ];
 
     function sectionKinds() {
@@ -287,12 +283,11 @@
     }
 
     // The heading's fields: an input, a dropdown of the values on offer, or a box to
-    // tick. `value` reads what is shown when the entry stores it another way, and `read`
-    // turns what was typed into what is stored.
+    // tick. `read` turns what was typed into what is stored.
     function headField(field, entry) {
         const id = `nb-head-${field.key}`;
         const wrap = make('div', { class: 'nb-head-field' });
-        const value = field.value ? field.value(entry) : entry[field.key];
+        const value = entry[field.key];
         if (field.type === 'checkbox') {
             const label = make('label', { for: id, class: 'editor-field-label-sm nb-head-check' });
             const box = make('input', { id, type: 'checkbox', 'data-nb-field': field.key });
