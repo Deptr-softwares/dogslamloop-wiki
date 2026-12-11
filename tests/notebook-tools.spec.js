@@ -23,21 +23,21 @@ const GUIDE = {
     }] }],
 };
 
-async function openNotebook(page, desc, type, ready = '.nb-bar') {
+async function openNotebook(page, desc, type, ready = '.nb-bar', frame = { m1s: [], skills: [], specials: [] }) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/rest/v1/page_data*', (route) => (route.request().url().includes('writing_guide')
         ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ desc_data: GUIDE }]) })
         : route.continue()));
-    await page.addInitScript(({ desc, type }) => {
+    await page.addInitScript(({ desc, type, frame }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
         localStorage.setItem('dsl_notebook_editor', '1');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: type, tabId: 'overview',
-            desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
+            desc_data: desc, frame_data: frame,
         }));
-    }, { desc, type });
+    }, { desc, type, frame });
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(`body.notebook-on ${ready}`);
     return errors;
@@ -165,5 +165,79 @@ test('View Diff draws the tab shown, follows the tab picked, and Exit Diff puts 
     await expect(page.locator('#diff-view-container')).toHaveCount(0);
     await expect(page.locator('#tab-people')).toBeVisible();
     await expect(page.locator('#tab-people .nb-cell[data-nb-section]').first()).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+// --- Find & Replace ---
+
+async function replaceAll(page, find, replacement) {
+    await useTool(page, 'Find & Replace');
+    await page.locator('#find-input').fill(find);
+    await page.locator('#replace-input').fill(replacement);
+    await page.locator('.find-replace-row').first().waitFor();
+    await page.locator('#find-replace-all').click();
+    await page.locator('#editor-modal-confirm').click();
+    await expect(page.locator('.site-toast-msg')).toHaveText(/^Replaced \d+ occurrence\(s\)\.$/);
+}
+const pageData = (page) => page.evaluate(() => JSON.stringify([window.editorMasterDescData, window.editorMasterFrameData]));
+const openField = (page) => page.locator('.nb-cell.nb-open .block-body textarea').first();
+
+test('Find & Replace draws the page again with its cells, as one step of Undo', async ({ page }) => {
+    const errors = await openNotebook(page, CHARACTER, 'character', '.nb-cell[data-nb-section]');
+    // Typed into an open Block: Tools closes it into the page first, or its form would
+    // write the old words back once it closed.
+    await cell(page, 'overview', 0).click();
+    await openField(page).fill('Ryu opens here.');
+    await replaceAll(page, 'Ryu', 'Vessel');
+    await page.locator('#find-replace-close').click();
+
+    await expect(cell(page, 'overview', 0)).toHaveText('Vessel opens here.');
+    // One editor on the page: the Workspace stays empty, with no second Undo.
+    await expect(page.locator('#interactive-builder')).toBeEmpty();
+    await expect(page.locator('#btn-undo')).toHaveCount(1);
+    // Another Block opened and closed keeps it.
+    await cell(page, 'overview', 2).click();
+    await page.keyboard.press('Escape');
+    const replaced = await pageData(page);
+    expect(replaced).toContain('Vessel opens here.');
+
+    await page.locator('.nb-bar #btn-undo').click();
+    await expect(cell(page, 'overview', 0)).toHaveText('Ryu opens here.');
+    expect(await pageData(page)).toBe(replaced.split('Vessel').join('Ryu'));
+    await page.locator('.nb-bar #btn-redo').click();
+    await expect(cell(page, 'overview', 0)).toHaveText('Vessel opens here.');
+    expect(await pageData(page)).toBe(replaced);
+    expect(errors).toEqual([]);
+});
+
+test("Find & Replace's own UNDO puts a state's page back, and what is typed next reaches it", async ({ page }) => {
+    const STATES = fixture('notebook-states-page.json');
+    const errors = await openNotebook(page, STATES.desc_data, 'character', '.nb-cell[data-nb-section]', STATES.frame_data);
+    await page.locator('#nb-state + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-state + .manga-select-wrapper .manga-option').getByText('Awakened', { exact: true }).click();
+    await expect(cell(page, 'overview', 0)).toHaveText('The awakened overview.');
+
+    await replaceAll(page, 'awakened overview', 'renamed overview');
+    await expect(cell(page, 'overview', 0)).toHaveText('The renamed overview.');
+    await page.locator('#find-replace-undo').click();
+    await page.locator('#find-replace-close').click();
+    await expect(cell(page, 'overview', 0)).toHaveText('The awakened overview.');
+
+    await cell(page, 'overview', 0).click();
+    await openField(page).fill('Typed after the undo.');
+    await page.keyboard.press('Escape');
+    await expect(cell(page, 'overview', 0)).toHaveText('Typed after the undo.');
+    expect(await page.evaluate(() => JSON.stringify(window.editorMasterDescData.modeData.awakened.overview[0].content)))
+        .toContain('Typed after the undo.');
+    expect(errors).toEqual([]);
+});
+
+test("Find & Replace renames a system page's tab in the tab dropdown too", async ({ page }) => {
+    const errors = await openNotebook(page, SYSTEM, 'system', '.nb-cell[data-nb-section]');
+    await replaceAll(page, 'People', 'Crew');
+    await page.locator('#find-replace-close').click();
+    expect(await page.locator('#nb-tab option').allTextContents()).toEqual(['Guide', 'Crew']);
+    await showTab(page, 'Crew');
+    await expect(page.locator('.nb-cell[data-nb-section="sys-1-0"]').first()).toBeVisible();
     expect(errors).toEqual([]);
 });

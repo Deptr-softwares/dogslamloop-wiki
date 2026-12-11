@@ -1059,6 +1059,15 @@
                 await drawPage();
                 nb.paintStates();
             },
+            // A tool changed the page (Find & Replace): one step of Undo, and the page
+            // drawn again. Nothing is open, since Tools closes it before a tool opens:
+            // an open Block's form would write its own copy back over the change.
+            dataChanged: async () => {
+                if (snapshot() === history.states[history.at].data) return;
+                recordChange();
+                // A system page's tab names are page text too.
+                await (isSystem() ? tabsChanged() : drawPage());
+            },
         };
 
         currentTab = isCharacter()
