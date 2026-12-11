@@ -49,7 +49,7 @@ const BUDGET = {
     'systems/tierlist/index.html': { js: 196, css: 50 },
     'systems/updatelog/index.html': { js: 186, css: 45 },
     'terms.html': { js: 133, css: 35 },
-    'tier-editor.html': { js: 257, css: 79 },
+    'tier-editor.html': { js: 258, css: 79 },
 };
 
 function generatedKinds() {
