@@ -339,7 +339,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
         'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
         'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
     ]);
-    // MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.
+    // No Actions: MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.
     expect(await box.locator('[data-config-tab]').allTextContents()).toEqual(['Editor', 'Page']);
     await box.getByText('Compact Blocks', { exact: true }).click();
     await box.locator('[data-config-close]').click();
@@ -377,12 +377,14 @@ test("Tour walks the new editor's own section of the Writing Guide, each step ov
         return [set('left') + 6 - part.left, set('top') + 6 - part.top, set('width') - 12 - part.width].every(n => Math.abs(n) <= 4);
     }, selector)).toBe(true);
 
+    // From a tab after the first: the cell spotlighted is one on the tab shown.
+    await showTab(page, 'Matchups');
     await useTool(page, 'Tour');
     await expect(tour.locator('.tutorial-title')).toHaveText('Editor Bar');
     await over('.nb-bar');
     await tour.locator('[data-tutorial="next"]').click();
     await expect(tour.locator('.tutorial-title')).toHaveText('Cells');
-    await over('#tab-overview .nb-cell[data-nb-section]');
+    await over('#tab-matchups .nb-cell[data-nb-section]');
     await tour.locator('[data-tutorial="next"]').click();
     await expect(tour.locator('.tutorial-title')).toHaveText('Tools');
     await over('#nb-tool-menu + .manga-select-wrapper');
