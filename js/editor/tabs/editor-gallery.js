@@ -13,8 +13,8 @@
  * @see docs/editor.md
  */
 
-// The working copy the bin draws and Submit reads, so an abandoned modal leaves
-// nothing behind.
+// The working copy the bin draws, so an abandoned modal leaves nothing behind; every
+// change is copied into the page's items, which Submit reads.
 let galleryEditorItems = [];
 
 function renderGalleryBin() {
@@ -303,8 +303,8 @@ window.buildGalleryDeltas = function(localItems, cloudItems) {
 };
 
 /**
- * The bin's items for Submit, which reads this, not the page: the fields write
- * through on every keystroke.
+ * The bin's items. Submit reads the page's items, which the bin writes through to on
+ * every change (syncGalleryPreview).
  */
 window.getGalleryEditorItems = function() {
     return galleryEditorItems;

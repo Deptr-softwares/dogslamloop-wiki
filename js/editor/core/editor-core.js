@@ -369,13 +369,17 @@ window.collectEditorDeltas = async function () {
     // A gallery: one delta per item, keyed by name, so two people adding different
     // items never collide, and approving one never carries the other.
     if (pageType === 'gallery') {
-        const localItems = (typeof window.getGalleryEditorItems === 'function'
-            ? window.getGalleryEditorItems() : []) || [];
+        // The page's own items: today's bin writes through to them on every change, and
+        // the notebook editor edits them in place.
+        const localItems = (window.currentEditorDescData && window.currentEditorDescData.items) || [];
         const cloudItems = (window.originalCloudDescData && window.originalCloudDescData.items) || [];
 
         window.buildGalleryDeltas(localItems, cloudItems).forEach(d => {
             add(d.scope, d.key, d.payload);
         });
+        // Last, so an order that names a new item is applied once it is there.
+        const order = window.listOrderToSend(localItems.map(i => i.name), cloudItems.map(i => i.name));
+        if (order) add('order', 'desc.items', order);
     }
     // A tool page: config and prose are separate scopes, since the config is the
     // owner's and the prose everyone's.

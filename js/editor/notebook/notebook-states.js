@@ -17,7 +17,7 @@
     'use strict';
 
     const nb = window.notebookParts;
-    const { byId, make, isSystem, closeAny, recordChange, keepSwitch, openBarPanel, shownState } = nb;
+    const { byId, make, isCharacter, closeAny, recordChange, keepSwitch, openBarPanel, shownState } = nb;
 
     // No state id starts with "+": the editor makes them from a word (editor-modes.js).
     const NEW = '+new';
@@ -42,7 +42,7 @@
 
     // The dropdown, for the bar to place; none on a page that is not a character's.
     function statePicker() {
-        if (isSystem()) return [];
+        if (!isCharacter()) return [];
         const select = make('select', { id: 'nb-state', class: 'editor-select nb-state', 'aria-label': 'Character state' });
         fill(select);
         select.addEventListener('change', () => pick(select.value));

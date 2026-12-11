@@ -1,13 +1,16 @@
 /**
- * The notebook editor's forms: a character's profile card and Playstyle, each the
- * reader's own drawing marked as a cell. Clicking one puts today's form in its
- * place (initProfileEditor or initPlaystyleEditor in their 'cell' mode), and Done
- * draws it again from the data. A part of the notebook (notebook.js), which loads
- * first and calls these. Also the profile card's fold on a phone.
+ * The notebook editor's forms: a character's profile card and Playstyle, and a tool
+ * page's tool, each the reader's own drawing marked as a cell. Clicking one puts
+ * today's form in its place (initProfileEditor or initPlaystyleEditor in their 'cell'
+ * mode, the Tool Setup fields), and Done draws it again from the data. A part of the
+ * notebook (notebook.js), which loads first and calls these. Also the profile card's
+ * fold on a phone.
  * @since v1.3
- * @touches window.currentEditorDescData.profile and .playstyle (written by the
- *   forms), initProfileEditor and initPlaystyleEditor (editor-tabs.js), profileCard,
- *   playstyleBox and fillProfilePager (page_render.js), window.notebookParts
+ * @touches window.currentEditorDescData.profile, .playstyle and .tool (written by the
+ *   forms), initProfileEditor and initPlaystyleEditor (editor-tabs.js),
+ *   drawToolSetupFields (editor-tool.js), profileCard, playstyleBox and
+ *   fillProfilePager (page_render.js), drawToolMount (tool_page.js),
+ *   window.notebookParts
  * @watch the forms fill in blanks when they open (`stats`, `likes`, `dislikes`), so
  *   a form closed with nothing changed puts the data back as it was, and a page with
  *   no profile or Playstyle keeps none. A state with no profile card of its own shows
@@ -19,15 +22,15 @@
     'use strict';
 
     const nb = window.notebookParts;
-    const { CELL_CONTROLS, byId, isSystem, data, shownData, make, doneButton, hydrate, closeAny, recordChange } = nb;
+    const { CELL_CONTROLS, byId, pageKind, data, shownData, make, doneButton, hydrate, closeAny, recordChange } = nb;
 
     const HOST_ID = 'nb-form-editor';
 
-    // Each form, with where the reader draws it and where its Add goes while the page
-    // has none. The words are the current editor's.
+    // Each form, with the kind of page it is on, where the reader draws it and where its
+    // Add goes while the page has none. The words are the current editor's.
     const KINDS = [
         {
-            field: 'profile', label: 'Profile',
+            field: 'profile', label: 'Profile', page: 'character',
             init: (id, value, options) => window.initProfileEditor(id, value, options),
             find: () => document.querySelector('#tab-overview > .profile-top-split > .profile-card'),
             draw: () => window.profileCard(shownData().profile),
@@ -37,7 +40,7 @@
             },
         },
         {
-            field: 'playstyle', label: 'Playstyle',
+            field: 'playstyle', label: 'Playstyle', page: 'character',
             init: (id, value, options) => window.initPlaystyleEditor(id, value, options),
             find: () => {
                 const box = document.querySelector('#tab-overview .profile-text-wrapper > div > .playstyle-container');
@@ -49,8 +52,23 @@
                 if (overview) overview.after(row);
             },
         },
+        {
+            // A tool page's tool: today's Tool Setup fields, and the tool drawn again. They
+            // write at each keystroke with no typing wait, so the form is one step of Undo
+            // when it closes, as a heading is.
+            field: 'tool', label: 'Tool', page: 'tool',
+            init: (id, value) => window.drawToolSetupFields(byId(id), value),
+            find: () => byId('tool-mount'),
+            draw: () => {
+                const mount = make('div', { id: 'tool-mount', class: 'tool-frame' });
+                window.drawToolMount(mount, window.currentEditorCharId, data().tool || {});
+                return mount;
+            },
+            // The page always draws the tool's box.
+            placeAdd: () => {},
+        },
     ];
-    const kindOf = (field) => KINDS.find(k => k.field === field) || null;
+    const kindOf = (field) => KINDS.find(k => k.field === field && k.page === pageKind()) || null;
 
     // The open form: { kind, box, value, original, opened }.
     let formOpen = null;
@@ -61,8 +79,7 @@
     // reader would draw it.
     function markForms() {
         document.querySelectorAll('#tab-overview .nb-form-add').forEach(row => row.remove());
-        if (isSystem()) return;
-        KINDS.forEach(kind => {
+        KINDS.filter(kind => kind.page === pageKind()).forEach(kind => {
             if (formOpen && formOpen.kind === kind) return;
             const el = kind.find();
             if (el) {

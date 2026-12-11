@@ -1,7 +1,7 @@
 /**
  * The notebook editor's entries: a matchup, a Counterplay or Starter Guide topic, a
  * Combos or Techs group, a Combo List or Tech List table, a custom tab, a Gallery item,
- * a system page's section. Each entry's
+ * a system page's section, a gallery page's item. Each entry's
  * heading is a cell of its own, which opens into its fields with the entry's tools
  * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
  * which loads first and calls these. Also the Adds for Block lists the reader draws
@@ -15,7 +15,8 @@
  *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
  *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
  *   desc_data.tabs[].sections with drawSystemTab (page_render.js) and
- *   newSystemSection (editor-system.js), window.notebookParts
+ *   newSystemSection (editor-system.js), desc_data.items with renderGalleryPage and
+ *   galleryInternals.buildGalleryCard (gallery.js), window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
  *   found through the box the reader drew, by the entry's place in its tab. A table
@@ -27,7 +28,7 @@
 
     const nb = window.notebookParts;
     const {
-        byId, isSystem, data, characterData, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
+        byId, pageKind, isSystem, isCharacter, data, characterData, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
         dropStrayCells, drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
     } = nb;
 
@@ -38,6 +39,8 @@
     // Combos or Techs group). The words are the current editor's.
     function entryKinds() {
         if (isSystem()) return sectionKinds();
+        if (pageKind() === 'gallery') return [galleryPageKind()];
+        if (!isCharacter()) return [];
         const d = data();
         // The Gallery is the character's, the same on every state.
         const mine = characterData();
@@ -128,10 +131,7 @@
             // opens into its name and note, and a new one comes through today's upload dialog.
             kind({
                 field: 'gallery', tab: 'gallery', noun: 'Media', shape: 'item',
-                fields: [
-                    { key: 'name', label: 'Name', placeholder: 'Name' },
-                    { key: 'note', label: 'Note', placeholder: 'Note (optional)' },
-                ],
+                fields: MEDIA_FIELDS,
                 deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from this character's gallery?`,
                 units: () => under('gallery', ':scope > .gallery-grid > figure.gallery-card, :scope > .gallery-grid > .nb-open[data-nb-unit="gallery"]'),
                 head: (unit) => unit,
@@ -146,6 +146,39 @@
         ];
         return kinds;
     }
+
+    // A media item's fields, in a character's Gallery and on a gallery page.
+    const MEDIA_FIELDS = [
+        { key: 'name', label: 'Name', placeholder: 'Name' },
+        { key: 'note', label: 'Note', placeholder: 'Note (optional)' },
+    ];
+
+    // A gallery page's items, as the character's Gallery items are, in the page's own
+    // grid, which has no tab around it. The page is drawn again after a change.
+    function galleryPageKind() {
+        const d = data();
+        const shell = () => document.querySelector('.main-content-area > .gallery-shell');
+        return {
+            field: 'items', tab: 'gallery-page', noun: 'Item', shape: 'item',
+            list: () => d.items,
+            own: () => (Array.isArray(d.items) ? d.items : (d.items = [])),
+            fields: MEDIA_FIELDS,
+            deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from the gallery?`,
+            tabBox: shell,
+            units: () => {
+                const grid = byId('gallery-grid');
+                return grid ? Array.from(grid.querySelectorAll(':scope > figure.gallery-card, :scope > .nb-open[data-nb-unit="items"]')) : [];
+            },
+            head: (unit) => unit,
+            box: () => null,
+            drawHead: (entry) => window.galleryInternals.buildGalleryCard(entry),
+            drawTab: () => window.renderGalleryPage(window.currentEditorCharId),
+            add: (place) => window.openMediaItemModal({ items: () => d.items || [], onAdd: place }),
+        };
+    }
+
+    // The element an entry tab is drawn in: its tab's box, or the kind's own.
+    const tabOf = (kind) => (kind.tabBox ? kind.tabBox() : byId(`tab-${kind.tab}`));
 
     // A system page's sections, one list per tab: each section's title is its heading,
     // at the top of its box, and its Blocks are the notebook's (blockSections). Drawing
@@ -196,7 +229,7 @@
     // Marks each entry's heading as a cell, numbers the entries, draws each one's fold
     // button, and gives an empty list its Add.
     function markEntries(kind) {
-        const tab = byId(`tab-${kind.tab}`);
+        const tab = tabOf(kind);
         if (!tab) return;
         tab.querySelectorAll(`:scope > [data-nb-entry-row="${kind.field}"]`).forEach(row => row.remove());
         const list = kind.list() || [];
@@ -418,9 +451,10 @@
     // deleted.
     function drawEntryTab(kind) {
         const tabEl = `tab-${kind.tab}`;
-        const box = byId(tabEl);
-        if (!box) return true;
+        if (!tabOf(kind)) return true;
         withCells(() => kind.drawTab());
+        // Drawn again, a gallery page is a new element.
+        const box = tabOf(kind);
         dropStrayCells(box);
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
         if (typeof window.renderMathIfAny === 'function') window.renderMathIfAny(box);
@@ -513,7 +547,7 @@
     // where the reader would draw it.
     function markMissingLists() {
         document.querySelectorAll('.live-preview-pane .nb-add-missing').forEach(row => row.remove());
-        if (isSystem()) return;
+        if (!isCharacter()) return;
         const first = (tab, selector, row) => {
             const before = tab.querySelector(selector);
             if (before) before.after(row);

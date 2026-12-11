@@ -14,7 +14,8 @@
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
  *   drawBlockListInto, blockGroupOf, bindDrawnBlocks, consolidateTabContributors
  *   and window.previewBlockAnchor (page_render.js); loadMoveSection
- *   (skill_card.js); initStrategyBlockBuilder, currentStrategyBlocks,
+ *   (skill_card.js); renderToolPage and drawToolPageBlocks (tool_page.js);
+ *   renderGalleryPage (gallery.js); initStrategyBlockBuilder, currentStrategyBlocks,
  *   ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js); the folder helpers
  *   (editor-folders.js); saveLocalDraft (editor-drafts.js); window.editorPlayground;
  *   window.notebookParts, which it makes and the parts add to
@@ -57,7 +58,10 @@
     const drawnFrameTabs = new Set();
 
     const byId = (id) => document.getElementById(id);
-    const isSystem = () => window.currentEditorPageType === 'system';
+    // 'character', 'system', 'tool' or 'gallery': the kinds the notebook opens.
+    const pageKind = () => window.currentEditorPageType || 'character';
+    const isSystem = () => pageKind() === 'system';
+    const isCharacter = () => pageKind() === 'character';
     const data = () => window.currentEditorDescData || {};
     const frame = () => window.currentEditorFrameData || {};
     const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -82,6 +86,22 @@
                 own: () => (Array.isArray(sec.blocks) ? sec.blocks : (sec.blocks = [])),
             })));
         }
+        if (pageKind() === 'tool') {
+            // A tool page's intro and notes, each drawn again as the page draws it.
+            return ['intro', 'notes'].map(key => ({
+                key, containerId: `tool-${key}`, tabEl: '', title: '', context: '',
+                list: () => d[key],
+                own: () => (Array.isArray(d[key]) ? d[key] : (d[key] = [])),
+                redraw: () => {
+                    const box = byId(`tool-${key}`);
+                    withCells(() => window.drawToolPageBlocks(box, d[key] || []));
+                    hydrate(box);
+                    bindSection(sectionByKey(key));
+                    return true;
+                },
+            }));
+        }
+        if (!isCharacter()) return [];
         const field = (name) => ({
             list: () => d[name],
             own: () => (Array.isArray(d[name]) ? d[name] : (d[name] = [])),
@@ -191,7 +211,7 @@
     // draws 300ms later without them, are drawn again once it has.
     async function drawPage() {
         for (const tab of drawnFrameTabs) await window.loadMoveSection(window.currentEditorCharId, tab, null, 'character');
-        await withCells(() => window.loadPageDescriptions(window.currentEditorCharId, isSystem() ? 'system' : 'character'));
+        await withCells(() => drawContent(window.currentEditorCharId));
         if (drawnFrameTabs.size && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
         dropStrayCells(document.querySelector('.live-preview-pane'));
         drawnFrameTabs.forEach(nb.wrapMoves);
@@ -203,6 +223,13 @@
         nb.markForms();
         nb.markNoTabs();
         showTabNow();
+    }
+
+    // The reader's own drawing of the page, by its kind.
+    function drawContent(id) {
+        if (pageKind() === 'tool') return window.renderToolPage(id);
+        if (pageKind() === 'gallery') return window.renderGalleryPage(id);
+        return window.loadPageDescriptions(id, isSystem() ? 'system' : 'character');
     }
 
     // A Block drawn in a list the notebook does not edit loses its cell.
@@ -727,6 +754,9 @@
 
     function tabChoices() {
         if (isSystem()) return (data().tabs || []).map(t => ({ id: t.tabId, label: t.tabLabel || t.tabId, editable: true }));
+        // A tool or gallery page is one page, with no tabs of its own.
+        if (pageKind() === 'tool') return [{ id: 'tool-page', label: 'Tool page', editable: true }];
+        if (pageKind() === 'gallery') return [{ id: 'gallery-page', label: 'Gallery page', editable: true }];
         return Array.from(document.querySelectorAll('#editor-tab-nav > button'))
             .filter(b => !b.classList.contains('hidden'))
             .map(b => {
@@ -767,7 +797,7 @@
     async function showTab(id) {
         closeAny();
         currentTab = id;
-        if (!isSystem()) {
+        if (isCharacter()) {
             window.currentEditorTabId = id;
             // A move tab is drawn when it is first shown, as the editor's preview does.
             if (isMoveTab(id) && !drawnFrameTabs.has(id)) {
@@ -1008,8 +1038,8 @@
      * @since v1.3
      */
     window.startNotebook = async function () {
-        if (!['character', 'system'].includes(window.currentEditorPageType || 'character')) {
-            window.editorAlert('The new editor opens character and system pages so far, so this page stays in the current editor.');
+        if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
+            window.editorAlert('The new editor opens character, system, tool and gallery pages so far, so this page stays in the current editor.');
             return;
         }
         const pane = document.querySelector('.live-preview-pane');
@@ -1028,9 +1058,9 @@
             },
         };
 
-        currentTab = isSystem()
-            ? ((data().tabs || [])[0] || {}).tabId
-            : (window.currentEditorTabId || 'overview');
+        currentTab = isCharacter()
+            ? (window.currentEditorTabId || 'overview')
+            : (tabChoices()[0] || {}).id;
         buildBar(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
         pane.addEventListener('click', nb.beforeSort, true);
@@ -1073,7 +1103,7 @@
     };
 
     nb.share({
-        CELL_CONTROLS, byId, isSystem, data, isMoveTab, movesOf, ownMoves, moveCells,
+        CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
         drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,

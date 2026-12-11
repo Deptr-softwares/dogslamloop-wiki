@@ -1,9 +1,9 @@
 /**
- * The notebook editor's tabs of a system page: a Tab button beside the tab dropdown
- * opens the shown tab's name, its place among the tabs, its delete and + Add Tab in
- * a row under the bar, and a page with no tabs gets + Add Tab where its tabs would
- * be. Its sections are entries (notebook-entries.js). A part of the notebook
- * (notebook.js), which loads first and calls these.
+ * The notebook editor's tabs of a system page (a tool or gallery page has none): a
+ * Tab button beside the tab dropdown opens the shown tab's name, its place among the
+ * tabs, its delete and + Add Tab in a row under the bar, and a page with no tabs gets
+ * + Add Tab where its tabs would be. Its sections are entries (notebook-entries.js). A
+ * part of the notebook (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches desc_data.tabs (written directly), newSystemTab and renameSystemTab
  *   (editor-system.js), confirmDelete, window.notebookParts

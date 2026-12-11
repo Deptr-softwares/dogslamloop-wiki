@@ -147,7 +147,7 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 /* The Workspace's cards reach past its padding; here they keep inside the cell. */
 .nb-move-fields .block-editor-container { margin-left: 0; margin-right: 0; }
 .nb-move-fields .btn-sys { min-height: 32px; }
-.nb-move-fields input[type="checkbox"] { width: 24px; height: 24px; }
+.nb-move-fields input[type="checkbox"], .nb-form-fields input[type="checkbox"] { width: 24px; height: 24px; }
 
 /* A phase can be a frame wide, so the form steps along its track instead. */
 .frame-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }
@@ -180,6 +180,10 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-head-field { flex: 1 1 14rem; min-width: 0; }
 .nb-head-field .editor-input { min-height: 32px; }
 .nb-head-field .manga-select-wrapper { margin-bottom: 0; }
+/* A gallery page's search would show some of its items, so their cells' places would
+   not be the list's: it is left out here. */
+body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { display: none; }
+
 /* A box to tick sits beside its words, at the height of the fields beside it. */
 .nb-head-check { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
 .nb-head-check input[type="checkbox"] { top: 0; width: 24px; height: 24px; margin: 0; flex-shrink: 0; }
