@@ -595,3 +595,39 @@ test("the panel's UNDO puts back the open section's text too", async ({ page }) 
     .toBe('typed Yuji Itadori here');
   expect(errors).toEqual([]);
 });
+
+// On a state, the editor's data is a view onto the state's part of the page. UNDO
+// puts back fresh copies of the page's parts, the states among them, so the view
+// has to be pointed at the new copy: on the old one, what is shown is the replaced
+// text and what is typed afterwards reaches no submission. A frozen page opened as
+// the Playground's draft.
+test("the panel's UNDO on a state leaves the editor writing to the page", async ({ page }) => {
+  const PAGE = require('./fixtures/notebook-states-page.json');
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript((p) => {
+    if (sessionStorage.getItem('fr-seeded')) return;
+    sessionStorage.setItem('fr-seeded', '1');
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+      desc_data: p.desc_data, frame_data: p.frame_data,
+    }));
+  }, PAGE);
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.locator('#editor-mode-bar [data-mode-id="awakened"]').click();
+  await expect(page.locator('#editor-mode-bar .character-mode-chip.active')).toHaveText('Awakened');
+  const field = page.locator('#block-list .block-card textarea.editor-textarea').first();
+  await expect(field).toHaveValue('The awakened overview.');
+
+  await replaceAllFromPanel(page, 'awakened overview', 'renamed overview');
+  await expect(field).toHaveValue('The renamed overview.');
+  await page.locator('#find-replace-undo').click();
+  await page.locator('#find-replace-close').click();
+  await expect(field).toHaveValue('The awakened overview.');
+
+  await field.fill('Typed after the undo.');
+  await page.evaluate(() => window.triggerManualSync());
+  expect(await page.evaluate(() => window.editorMasterDescData.modeData.awakened.overview[0].content))
+    .toEqual(['Typed after the undo.']);
+  expect(errors).toEqual([]);
+});

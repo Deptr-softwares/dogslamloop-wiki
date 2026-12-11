@@ -358,6 +358,8 @@
                 // Not flushed first: the open buffer holds the replaced Blocks, and a sync would
                 // put them back over the restored ones.
                 restoreInto(root, undoSnapshot);
+                // A state's view is a part the restore replaced: it points at the new one.
+                if (root === window.editorMasterDescData) window.applyEditorModeView();
                 undoSnapshot = null;
                 refreshUndoButton();
 
