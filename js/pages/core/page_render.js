@@ -2109,6 +2109,12 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
 
             data.tabs.forEach((tab, idx) => {
                 let tabContainer = document.getElementById(`tab-${tab.tabId}`);
+                // A box of the editor's own character tabs (a system tab called "combos") is
+                // not laid out as a system tab's: a new one takes its place.
+                if (tabContainer && !tabContainer.classList.contains('wiki-tab-content')) {
+                    tabContainer.remove();
+                    tabContainer = null;
+                }
                 if (!tabContainer) {
                     tabContainer = document.createElement('div');
                     tabContainer.id = `tab-${tab.tabId}`;

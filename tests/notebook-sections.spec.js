@@ -111,6 +111,30 @@ test('each tab is drawn as a reader\'s page draws it, each section\'s title a he
     expect(errors).toEqual([]);
 });
 
+// The editor's page holds boxes for a character's tabs (#tab-combos, #tab-matchups),
+// and the Writing Guide has tabs with those ids: drawn into the editor's box, a tab was
+// not laid out as a system tab is.
+test('a tab whose id is one of the editor\'s own boxes is laid out as on the reader\'s page', async ({ page }) => {
+    const desc = JSON.parse(JSON.stringify(PAGE));
+    desc.tabs[0].tabId = 'combos';
+    await page.addInitScript(({ desc }) => {
+        if (sessionStorage.getItem('nb-seeded')) return;
+        sessionStorage.setItem('nb-seeded', '1');
+        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview',
+            desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
+        }));
+    }, { desc });
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    await expect(page.locator('[id="tab-combos"]')).toHaveCount(1);
+    expect(await page.locator('#tab-combos').evaluate(el => getComputedStyle(el).display)).toBe('flex');
+    // The two halves share a row.
+    const tops = await page.locator('#tab-combos > section.system-content-grid-section').evaluateAll(els => els.slice(2).map(el => Math.round(el.getBoundingClientRect().top)));
+    expect(tops[0]).toBe(tops[1]);
+});
+
 // --- Sections ---
 
 test('a section opens into today\'s fields, and closing them gives today\'s data and redraws its tab', async ({ browser }) => {
