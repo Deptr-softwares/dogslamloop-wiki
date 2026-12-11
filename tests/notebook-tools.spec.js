@@ -76,6 +76,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         const errors = await openNotebook(page, CHARACTER, 'character');
         // The header that holds them today is hidden with the Workspace.
         await expect(page.locator('#btn-find-replace')).toBeHidden();
+        await expect(page.locator('#nb-exit-diff')).toBeHidden();
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
@@ -147,6 +148,11 @@ test('View Diff draws the tab shown, follows the tab picked, and Exit Diff puts 
     await expect(mine).toContainText('Typed before the diff');
     await expect(mine).toContainText('Getting started');
     await expect(page.locator('#diff-view-container .sbs-workspace-toggle')).toBeHidden();
+
+    // A change while it is up is drawn in it.
+    await page.locator('.nb-bar #btn-undo').click();
+    await expect(mine).not.toContainText('Typed before the diff');
+    await expect(mine).toContainText('Getting started');
 
     await showTab(page, 'People');
     await expect(mine).toContainText('Team');
