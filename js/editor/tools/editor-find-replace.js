@@ -2,7 +2,8 @@
  * Find and Replace across a whole page: every tab and every character state.
  * @since v0.15
  * @touches window.currentEditorDescData and the master desc_data (editor-modes.js),
- *   triggerManualSync (editor-sync.js), reopenEditorTab (editor-tabs.js)
+ *   triggerManualSync (editor-sync.js), reopenEditorTab (editor-tabs.js), and
+ *   window.notebookEditor.dataChanged in the notebook editor, which draws its own page
  * @watch it walks the data, not a list of Block types, so a new type is searched
  *   with no change here. What it never touches is a list of field names below:
  *   structure, links and media, credit and identity (an anchor is what in-page
@@ -293,9 +294,19 @@
     async function withFlushedData(fn) {
         if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
         const result = fn();
+        drawChange();
+        return result;
+    }
+
+    // The notebook editor (js/editor/notebook/) draws its own page and keeps its own
+    // Undo, so a change is handed to it, and the Workspace it emptied stays empty.
+    function drawChange() {
+        if (window.notebookEditor) {
+            window.notebookEditor.dataChanged();
+            return;
+        }
         if (typeof window.reopenEditorTab === 'function') window.reopenEditorTab();
         if (typeof window.updateLivePreview === 'function') window.updateLivePreview();
-        return result;
     }
 
     window.openFindReplace = async function () {
@@ -358,11 +369,12 @@
                 // Not flushed first: the open buffer holds the replaced Blocks, and a sync would
                 // put them back over the restored ones.
                 restoreInto(root, undoSnapshot);
+                // A state's view is a part the restore replaced: it points at the new one.
+                if (root === window.editorMasterDescData) window.applyEditorModeView();
                 undoSnapshot = null;
                 refreshUndoButton();
 
-                if (typeof window.reopenEditorTab === 'function') window.reopenEditorTab();
-                if (typeof window.updateLivePreview === 'function') window.updateLivePreview();
+                drawChange();
                 renderResults();
             });
         }

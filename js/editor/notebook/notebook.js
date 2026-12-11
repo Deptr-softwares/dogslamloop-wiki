@@ -7,8 +7,9 @@
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
  * profile card and Playstyle (notebook-forms.js), the Combo List and Tech List
- * rows (notebook-tables.js), a character's states (notebook-states.js) and a system
- * page's tabs (notebook-pages.js) are parts of their own, loaded after it.
+ * rows (notebook-tables.js), a character's states (notebook-states.js), a system
+ * page's tabs (notebook-pages.js) and the bar's tools (notebook-tools.js) are parts
+ * of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -223,6 +224,7 @@
         nb.markForms();
         nb.markNoTabs();
         showTabNow();
+        nb.diffFollows();
     }
 
     // The reader's own drawing of the page, by its kind.
@@ -807,6 +809,7 @@
             }
         }
         showTabNow();
+        nb.diffFollows();
     }
 
     // --- The bar ---
@@ -853,11 +856,11 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
-        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo,
+        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
             button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
             button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
             button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
-            note);
+            nb.feedbackLink(), note);
         pane.prepend(bar);
         paintTabs();
         window.initializeMangaSelects();
@@ -1055,6 +1058,15 @@
                 closeAny();
                 await drawPage();
                 nb.paintStates();
+            },
+            // A tool changed the page (Find & Replace): one step of Undo, and the page
+            // drawn again. Nothing is open, since Tools closes it before a tool opens:
+            // an open Block's form would write its own copy back over the change.
+            dataChanged: async () => {
+                if (snapshot() === history.states[history.at].data) return;
+                recordChange();
+                // A system page's tab names are page text too.
+                await (isSystem() ? tabsChanged() : drawPage());
             },
         };
 

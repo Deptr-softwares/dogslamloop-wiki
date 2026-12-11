@@ -7,9 +7,11 @@
  * @since v1.1
  * @touches localStorage dsl_editor_config, desc_data.pageConfig,
  *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
- *   popup (editor-blocks.js), window.editorConfig
+ *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
+ *   in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
- *   the switch through window.editorConfig where it exists
+ *   the switch through window.editorConfig where it exists. In the notebook editor
+ *   only what acts on its Blocks is offered (`workspaceOnly` marks one that does not)
  * @see docs/editor.md
  */
 (function () {
@@ -813,7 +815,7 @@
         { key: 'hideFolderPicker', label: 'Hide Block Folder dropdown', hint: 'Each Block no longer shows the folder dropdown menu. Put a Block in a folder by dragging it onto the folder.' },
         { key: 'formattingOnTop', label: 'Formatting on top', hint: 'Alignment, and the options beside it, sit above a Block\'s content.' },
         { key: 'compactBlocks', label: 'Compact Blocks', hint: 'Less padding and smaller text on each Block, so more of them fit on screen.' },
-        { key: 'openMinimized', label: 'Open sections minimized', hint: 'Every section opens with its Blocks minimized, the same as MINIMIZE ALL in Actions.' },
+        { key: 'openMinimized', label: 'Open sections minimized', hint: 'Every section opens with its Blocks minimized, the same as MINIMIZE ALL in Actions.', workspaceOnly: true },
     ];
 
     const PREVIEW_OPTIONS = [
@@ -851,17 +853,26 @@
         box.setAttribute('aria-labelledby', 'editor-config-title');
 
         const withPage = pageSettingsHere();
+        // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
+        // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
+        // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
+        // Playground, the notebook's one home so far, has no Conflict Check.
+        const notebook = !!window.notebookEditor;
 
         box.innerHTML = `
                 <div class="dialog-header"><h3 id="editor-config-title">CONFIG</h3></div>
                 <div class="dialog-body config-body">
                     <div class="sub-tabs config-tabs" role="tablist" aria-label="Config">
                         <button type="button" class="sub-tab is-active" role="tab" aria-selected="true" data-config-tab="editor">Editor</button>
-                        <button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>
+                        ${notebook ? '' : '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>'}
                         ${withPage ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="page">Page</button>' : ''}
                     </div>
 
-                    <div class="config-panel" data-config-panel="editor">
+                    <div class="config-panel" data-config-panel="editor">${notebook ? `
+                        <section class="config-section" data-config-section="block">
+                            <h4 class="config-section-title">Block</h4>
+                            ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
+                        </section>` : `
                         <section class="config-section" data-config-section="workspace">
                             <h4 class="config-section-title">Workspace</h4>
                             <fieldset class="config-group">
@@ -878,7 +889,7 @@
                         <section class="config-section" data-config-section="preview">
                             <h4 class="config-section-title">Preview Panel</h4>
                             ${PREVIEW_OPTIONS.map(checkbox).join('')}
-                        </section>
+                        </section>`}
                         <p class="config-footnote">Saved on this device only.</p>
                     </div>
 
@@ -911,8 +922,12 @@
         document.body.appendChild(box);
         if (withPage) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
 
-        // Built per open, so every way of closing it takes it away.
-        box.addEventListener('close', () => box.remove());
+        // Built per open, so every way of closing it takes it away. In the notebook a
+        // change on the Page tab is one step of its Undo.
+        box.addEventListener('close', () => {
+            box.remove();
+            if (notebook) window.notebookEditor.dataChanged();
+        });
         const shut = () => box.close();
 
         box.addEventListener('change', (e) => {

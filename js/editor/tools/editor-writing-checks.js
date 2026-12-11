@@ -137,9 +137,11 @@
     }
     window.writingIssues = writingIssues;
 
-    // Fields in the Workspace and the Combo Row window, less those that hold no page
-    // text: a key Find and Replace skips, and the editor's own controls.
-    const FIELD_SCOPE = '#interactive-builder, #combo-row-modal';
+    // Fields in the Workspace and the Combo Row window, and in the notebook editor
+    // whatever is open (a Block, a heading, a form, a move, a table row's fields) and
+    // the row under its bar, less those that hold no page text: a key Find and Replace
+    // skips, and the editor's own controls.
+    const FIELD_SCOPE = '#interactive-builder, #combo-row-modal, .nb-open, .nb-row-fields, .nb-bar-panel';
     const NOT_TEXT = '.cp-hex, [data-nstyle-label], .format-jump-search, .block-folder-name-input, #profile-image-input, #new-move-id';
 
     function isCheckedField(el) {

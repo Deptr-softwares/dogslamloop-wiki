@@ -40,6 +40,18 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 /* The site's dropdown fills its row; here it sits among buttons. */
 .nb-bar .manga-select-wrapper { flex: 0 1 14rem; width: auto; margin-bottom: 0; }
 .nb-bar-btn { min-height: 32px; }
+.nb-bar-btn[hidden] { display: none; }
+/* The Tools dropdown holds one word, where the tab dropdown holds a tab's name. */
+#nb-tool-menu + .manga-select-wrapper { flex-basis: 8rem; }
+.nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
+/* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
+body.notebook-on .sbs-workspace-toggle { display: none; }
+/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo
+   and the bar keeps to three rows at 390px. A name too long ends in an ellipsis. */
+@media (max-width: 640px) {
+    .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
+    #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+}
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
