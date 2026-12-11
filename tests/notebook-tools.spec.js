@@ -241,3 +241,66 @@ test("Find & Replace renames a system page's tab in the tab dropdown too", async
     await expect(page.locator('.nb-cell[data-nb-section="sys-1-0"]').first()).toBeVisible();
     expect(errors).toEqual([]);
 });
+
+// --- Writing checks ---
+
+const checkLines = (scope) => scope.locator('[data-writing-checks] .writing-check span');
+
+test('the writing checks run in a Block, a heading and a form the new editor opens, and FIX writes into the page', async ({ page }) => {
+    const errors = await openNotebook(page, CHARACTER, 'character', '.nb-cell[data-nb-section]');
+    await cell(page, 'overview', 0).click();
+    const block = page.locator('.nb-cell.nb-open');
+    await openField(page).fill('Yuji dashes in');
+    await expect(checkLines(block)).toHaveText(['"Yuji" is Vessel in game.']);
+    await block.locator('[data-writing-fix="Yuji"]').click();
+    await expect(openField(page)).toHaveValue('Vessel dashes in');
+    await expect(checkLines(block)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(cell(page, 'overview', 0)).toHaveText('Vessel dashes in');
+    await page.locator('.nb-bar #btn-undo').click();
+    await expect(cell(page, 'overview', 0)).toHaveText('The first overview paragraph.');
+
+    await page.locator('[data-nb-form="profile"]').click();
+    await page.locator('.nb-form.nb-open #profile-quote-input').fill('Said like Gojo');
+    await expect(checkLines(page.locator('.nb-form.nb-open'))).toHaveText(['"Gojo" is Honored One in game.']);
+    await page.keyboard.press('Escape');
+
+    await showTab(page, 'Matchups');
+    await page.locator('.nb-head[data-nb-entries="matchups"][data-nb-entry="0"]').click();
+    const head = page.locator('.nb-head.nb-open');
+    await head.locator('[data-nb-field="opponent"]').fill('Gojo');
+    await expect(checkLines(head)).toHaveText(['"Gojo" is Honored One in game.']);
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+});
+
+test("the writing checks run in an open move's form", async ({ page }) => {
+    const MOVES = fixture('notebook-moves-page.json');
+    const errors = await openNotebook(page, MOVES.desc_data, 'character', '.nb-cell[data-nb-section]', MOVES.frame_data);
+    await showTab(page, 'M1s');
+    const card = page.locator('.nb-move[data-nb-tab="m1s"][data-nb-index="0"]');
+    await card.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    // The stats open the move's details, its name among them.
+    await card.locator('.skill-stats-box').click();
+    await page.locator('.nb-move.nb-open .nb-move-fields [data-field="name"]').fill('Gojo Jab');
+    await expect(checkLines(page.locator('.nb-move.nb-open'))).toHaveText(['"Gojo" is Honored One in game.']);
+    expect(errors).toEqual([]);
+});
+
+test("the writing checks run in a Combo List row's fields and in a tab's name", async ({ page }) => {
+    const ENTRIES = fixture('notebook-entries-page.json');
+    let errors = await openNotebook(page, ENTRIES, 'character', '.nb-cell[data-nb-section]');
+    await showTab(page, 'Combos');
+    await page.locator('#tab-combos tr[data-nb-rows="comboList"][data-nb-table="0"][data-row="0"]').click();
+    const fields = page.locator('#tab-combos .nb-row-form');
+    await fields.locator('[data-combo-field="notes"]').fill('Only on Yuji');
+    await expect(checkLines(fields)).toHaveText(['"Yuji" is Vessel in game.']);
+    expect(errors).toEqual([]);
+
+    const system = await page.context().newPage();
+    errors = await openNotebook(system, SYSTEM, 'system', '.nb-cell[data-nb-section]');
+    await system.locator('#nb-tab-edit').click();
+    await system.locator('.nb-bar-panel [data-nb-field="tab-name"]').fill('Yuji Guide');
+    await expect(checkLines(system.locator('.nb-bar-panel'))).toHaveText(['"Yuji" is Vessel in game.']);
+    expect(errors).toEqual([]);
+});
