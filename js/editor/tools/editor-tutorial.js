@@ -9,7 +9,8 @@
  * @watch no word of the script is in this file: the steps come from the Writing
  *   Guide's "How to use the editor?" section, one per h3 heading, in the guide's
  *   order, so a heading added there is a step here. Images are skipped. A step
- *   whose target is missing on this page type is drawn centred.
+ *   whose target is missing on this page type is drawn centred. The notebook editor
+ *   reads its own section, "How to use the new editor?", with spotlights of its own
  * @see docs/editor.md
  */
 
@@ -30,6 +31,16 @@
         'workspace footer': '.add-block-toolbar',
         'preview panel': '.live-preview-pane',
     };
+    // The notebook editor (js/editor/notebook/) has a section of the guide and parts
+    // of its own.
+    const NOTEBOOK_SPOTLIGHTS = {
+        'editor bar': '.nb-bar',
+        'tabs and states': '#nb-tab + .manga-select-wrapper',
+        'cells': '.nb-cell[data-nb-section]',
+        'undo and redo': '.nb-bar #btn-undo',
+        'tools': '#nb-tool-menu + .manga-select-wrapper',
+    };
+    const notebookOn = () => !!window.notebookEditor;
 
     let steps = [];
     let at = 0;
@@ -51,7 +62,7 @@
     const blockText = (b) => (Array.isArray(b.content) ? b.content.join(' ') : String(b.content || ''));
 
     /** The guide's section, cut into steps at its own h3 headings. */
-    function buildSteps(section) {
+    function buildSteps(section, spotlights = SPOTLIGHTS) {
         const out = [];
         let current = null;
 
@@ -61,7 +72,7 @@
             if (block.type === 'heading' && (block.size === 'h3' || !block.size)) {
                 const title = stripCodes(blockText(block));
                 if (!title) continue;
-                current = { title, selector: SPOTLIGHTS[title.toLowerCase()] || null, body: [] };
+                current = { title, selector: spotlights[title.toLowerCase()] || null, body: [] };
                 out.push(current);
                 continue;
             }
@@ -108,14 +119,19 @@
             const section = ((tab && tab.sections) || []).find(s => s && pattern.test(s.sectionTitle || ''));
             if (section) return section;
         }
-        throw new Error('the Writing Guide is missing that section');
+        const missing = new Error('the Writing Guide is missing that section');
+        missing.missing = true;
+        throw missing;
     }
 
+    // Kept for the page's life: switching editors reloads the page.
     async function loadSteps() {
         if (steps.length) return steps;
 
-        const section = await loadGuideSection(/how to use the editor/i);
-        steps = buildSteps(section);
+        const section = notebookOn()
+            ? await loadGuideSection(/how to use the new editor/i)
+            : await loadGuideSection(/how to use the editor/i);
+        steps = buildSteps(section, notebookOn() ? NOTEBOOK_SPOTLIGHTS : SPOTLIGHTS);
         if (!steps.length) throw new Error('the editor section is empty');
         return steps;
     }
@@ -124,11 +140,13 @@
     function positionSpotlight() {
         const step = steps[at];
         const hole = overlay.querySelector('.tutorial-hole');
-        const target = step.selector ? document.querySelector(step.selector) : null;
+        // The first one drawn: offsetParent is null for display:none (the tab strip on a
+        // system page, a cell on a tab not shown).
+        const target = step.selector
+            ? Array.from(document.querySelectorAll(step.selector)).find(el => el.offsetParent !== null) || null
+            : null;
 
-        // offsetParent is null for display:none (the tab strip on a system page).
-        const visible = target && target.offsetParent !== null;
-        if (!visible) {
+        if (!target) {
             hole.classList.add('hidden');
             overlay.classList.add('is-centred');
             return;
@@ -209,7 +227,9 @@
         } catch (e) {
             // Silent unless asked for: on a first visit an error box in front of the editor
             // is worse than no tour, and REWATCH is owed an answer.
-            if (opts.force && typeof window.editorAlert === 'function') {
+            if (opts.force && notebookOn() && e.missing) {
+                window.editorAlert('The new editor\'s tour is not written yet. It will come from the Writing Guide\'s "How to use the new editor?" section.');
+            } else if (opts.force && typeof window.editorAlert === 'function') {
                 window.editorAlert('The tutorial could not be loaded - ' + e.message);
             } else {
                 console.warn('Editor tutorial unavailable:', e);

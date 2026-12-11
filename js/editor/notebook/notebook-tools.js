@@ -1,14 +1,15 @@
 /**
  * The notebook editor's tools: a Tools dropdown in its bar with today's Find &
- * Replace, View Diff, Manual of Style, House Style and Config, an Exit Diff button in
- * its place while the side by side is up, and a Feedback link for testers. Each tool is today's
- * own; this part opens it. A part of the notebook (notebook.js), which loads first
- * and calls these.
+ * Replace, View Diff, Manual of Style, House Style, Config and Tour, an Exit Diff
+ * button in its place while the side by side is up, and a Feedback link for testers.
+ * Each tool is today's own; this part opens it. A part of the notebook (notebook.js),
+ * which loads first and calls these.
  * @since v1.3
  * @touches toggleDiffMode, showEditorSideBySide and window.isDiffModeActive
- *   (editor-sync.js), openFindReplace (editor-find-replace.js), openStyleManual
- *   (editor-tutorial.js), openHouseStyle, openEditorConfig and PAGE_CONFIG_PAGE_TYPES
- *   (editor-config.js), window.currentSystemTabIdx, window.notebookParts
+ *   (editor-sync.js), openFindReplace (editor-find-replace.js), openStyleManual and
+ *   replayEditorTutorial (editor-tutorial.js), openHouseStyle, openEditorConfig and
+ *   PAGE_CONFIG_PAGE_TYPES (editor-config.js), window.currentSystemTabIdx,
+ *   window.notebookParts
  * @watch the dropdown is a list of actions, so it reads "Tools" again after each pick.
  *   The side by side draws the tab the current editor has open, so the notebook's tab
  *   is handed to it first (currentEditorTabId, or currentSystemTabIdx on a system page)
@@ -31,6 +32,7 @@
         { id: 'house', label: 'House Style', run: () => window.openHouseStyle(),
             here: () => window.PAGE_CONFIG_PAGE_TYPES.includes(pageKind()) },
         { id: 'config', label: 'Config', run: () => window.openEditorConfig() },
+        { id: 'tour', label: 'Tour', run: () => window.replayEditorTutorial() },
     ];
 
     // The dropdown and Exit Diff, for the bar to place after Undo and Redo.

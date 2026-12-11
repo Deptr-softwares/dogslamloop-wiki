@@ -13,15 +13,30 @@ const CHARACTER = fixture('notebook-character-page.json');
 const SYSTEM = fixture('notebook-system-page.json');
 const PAGES = fixture('notebook-tool-gallery-pages.json');
 
-const GUIDE = {
-    tabs: [{ tabId: 'basics', sections: [{
-        sectionTitle: 'Universal Rules',
-        blocks: [
-            { type: 'heading', size: 'h3', content: 'Basics' },
-            { type: 'list', items: ['Try to avoid personal and casual language'] },
-        ],
-    }] }],
+const UNIVERSAL_RULES = {
+    sectionTitle: 'Universal Rules',
+    blocks: [
+        { type: 'heading', size: 'h3', content: 'Basics' },
+        { type: 'list', items: ['Try to avoid personal and casual language'] },
+    ],
 };
+// Today's tour's section, and the new editor's, shaped like the guide's: an h3 a step.
+const TODAY_TOUR = {
+    sectionTitle: 'How to use the editor?',
+    blocks: [{ type: 'heading', size: 'h3', content: 'Workspace' }, { type: 'paragraph', content: 'Where you write.' }],
+};
+const NEW_TOUR = {
+    sectionTitle: 'How to use the new editor?',
+    blocks: [
+        { type: 'heading', size: 'h3', content: '[b]Editor Bar[/b]' },
+        { type: 'paragraph', content: 'Everything for the page as a whole.' },
+        { type: 'heading', size: 'h3', content: 'Cells' },
+        { type: 'paragraph', content: 'Click a Block to open it.' },
+        { type: 'heading', size: 'h3', content: 'Tools' },
+        { type: 'paragraph', content: 'Find & Replace, View Diff and the rest.' },
+    ],
+};
+const GUIDE = { tabs: [{ tabId: 'basics', sections: [UNIVERSAL_RULES, TODAY_TOUR, NEW_TOUR] }] };
 
 async function openNotebook(page, desc, type, ready = '.nb-bar', frame = { m1s: [], skills: [], specials: [] }) {
     const errors = [];
@@ -83,7 +98,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Config']);
+            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Config', 'Tour']);
         await expect(toolsTrigger(page)).toHaveText('Tools');
 
         await useTool(page, 'Find & Replace');
@@ -137,7 +152,7 @@ test('the Feedback link opens the Forum in a new tab', async ({ page }) => {
 test('a gallery page has no House Style to offer, as today', async ({ page }) => {
     await openNotebook(page, PAGES.gallery, 'gallery');
     expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-        .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'Config']);
+        .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'Config', 'Tour']);
 });
 
 test('View Diff draws the tab shown, follows the tab picked, and Exit Diff puts the page back with its cells', async ({ page }) => {
@@ -302,5 +317,94 @@ test("the writing checks run in a Combo List row's fields and in a tab's name", 
     await system.locator('#nb-tab-edit').click();
     await system.locator('.nb-bar-panel [data-nb-field="tab-name"]').fill('Yuji Guide');
     await expect(checkLines(system.locator('.nb-bar-panel'))).toHaveText(['"Yuji" is Vessel in game.']);
+    expect(errors).toEqual([]);
+});
+
+// --- Config ---
+
+test("Config offers what acts on the new editor's Blocks, and a change on its Page tab is one step of Undo", async ({ page }) => {
+    const errors = await openNotebook(page, CHARACTER, 'character', '.nb-cell[data-nb-section]');
+    const box = page.locator('#editor-config-modal');
+    const padding = async () => {
+        await cell(page, 'overview', 0).click();
+        const top = await page.locator('.nb-cell.nb-open #block-list .block-card').first().evaluate(el => getComputedStyle(el).paddingTop);
+        await page.keyboard.press('Escape');
+        return top;
+    };
+    const roomy = await padding();
+    await cell(page, 'overview', 0).evaluate(el => { window.keptCell = el; });
+
+    await useTool(page, 'Config');
+    expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
+        'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
+        'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
+    ]);
+    // MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.
+    expect(await box.locator('[data-config-tab]').allTextContents()).toEqual(['Editor', 'Page']);
+    await box.getByText('Compact Blocks', { exact: true }).click();
+    await box.locator('[data-config-close]').click();
+    // A setting of this device: no step, and the page not drawn again.
+    await expect(page.locator('.nb-bar #btn-undo')).toBeDisabled();
+    expect(await page.evaluate(() => window.keptCell.isConnected)).toBe(true);
+    expect(await padding()).not.toBe(roomy);
+
+    const before = await pageData(page);
+    await useTool(page, 'Config');
+    await box.locator('[data-config-tab="page"]').click();
+    await box.locator('[data-house-style]').fill('Write it short.');
+    await box.locator('[data-config-close]').click();
+    await useTool(page, 'House Style');
+    await expect(page.locator('#editor-house-style-modal')).toContainText('Write it short.');
+    await page.keyboard.press('Escape');
+    await page.locator('.nb-bar #btn-undo').click();
+    expect(await pageData(page)).toBe(before);
+    await expect(page.locator('.nb-bar #btn-undo')).toBeDisabled();
+    expect(errors).toEqual([]);
+});
+
+// --- The tour ---
+
+test("Tour walks the new editor's own section of the Writing Guide, each step over its part", async ({ page }) => {
+    const errors = await openNotebook(page, CHARACTER, 'character', '.nb-cell[data-nb-section]');
+    const tour = page.locator('#editor-tutorial');
+    // The cut-out is set to the part's box with 6px round it (its border is outside),
+    // when the step is drawn and on a scroll or resize: within a few pixels, since the
+    // page can settle a little after that. The parts are far further apart.
+    const over = (selector) => expect.poll(() => page.evaluate((selector) => {
+        const hole = document.querySelector('#editor-tutorial .tutorial-hole');
+        const part = document.querySelector(selector).getBoundingClientRect();
+        const set = (name) => parseFloat(hole.style[name]);
+        return [set('left') + 6 - part.left, set('top') + 6 - part.top, set('width') - 12 - part.width].every(n => Math.abs(n) <= 4);
+    }, selector)).toBe(true);
+
+    await useTool(page, 'Tour');
+    await expect(tour.locator('.tutorial-title')).toHaveText('Editor Bar');
+    await over('.nb-bar');
+    await tour.locator('[data-tutorial="next"]').click();
+    await expect(tour.locator('.tutorial-title')).toHaveText('Cells');
+    await over('#tab-overview .nb-cell[data-nb-section]');
+    await tour.locator('[data-tutorial="next"]').click();
+    await expect(tour.locator('.tutorial-title')).toHaveText('Tools');
+    await over('#nb-tool-menu + .manga-select-wrapper');
+    await tour.locator('[data-tutorial="next"]').click();
+    await expect(tour).toHaveCount(0);
+
+    // The Manual of Style's REWATCH TUTORIAL opens the same one.
+    await useTool(page, 'Manual of Style');
+    await page.locator('#editor-mos-modal [data-mos="rewatch"]').click();
+    await expect(tour.locator('.tutorial-title')).toHaveText('Editor Bar');
+    expect(errors).toEqual([]);
+});
+
+test("Tour says the new editor's tour is not written yet while the guide has no section for it", async ({ page }) => {
+    const errors = await openNotebook(page, CHARACTER, 'character');
+    // The guide as it is before that section is written, served over the frozen one.
+    await page.route('**/rest/v1/page_data*', (route) => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify([{ desc_data: { tabs: [{ tabId: 'basics', sections: [UNIVERSAL_RULES, TODAY_TOUR] }] } }]),
+    }));
+    await useTool(page, 'Tour');
+    await expect(page.locator('#editor-alert-modal')).toContainText("The new editor's tour is not written yet.");
+    await expect(page.locator('#editor-tutorial')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
