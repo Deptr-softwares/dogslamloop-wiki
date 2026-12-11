@@ -77,6 +77,9 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         // The header that holds them today is hidden with the Workspace.
         await expect(page.locator('#btn-find-replace')).toBeHidden();
         await expect(page.locator('#nb-exit-diff')).toBeHidden();
+        // The page itself, with no side by side over it until one is asked for.
+        await expect(page.locator('#standard-preview-container')).toBeVisible();
+        await expect(page.locator('#diff-view-container')).toHaveCount(0);
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
