@@ -44,8 +44,8 @@ async function openCombos(page) {
     await seed(page);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
-    await page.locator('.nb-bar .manga-select-trigger').click();
-    await page.locator('.nb-bar .manga-option', { hasText: 'Combos' }).first().click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Combos' }).first().click();
     await expect(page.locator('#tab-combos')).toBeVisible();
     return errors;
 }

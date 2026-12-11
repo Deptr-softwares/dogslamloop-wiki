@@ -1,0 +1,64 @@
+{
+  "tabs": [
+    {
+      "tabId": "basics",
+      "tabLabel": "Basics",
+      "sections": [
+        {
+          "sectionTitle": "Getting started",
+          "width": 100,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": [
+            { "type": "paragraph", "content": ["The first steps."], "align": "left" }
+          ]
+        },
+        {
+          "sectionTitle": "",
+          "width": 100,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": [
+            { "type": "paragraph", "content": ["A section with no title."], "align": "left" }
+          ]
+        },
+        {
+          "sectionTitle": "Left half",
+          "width": 50,
+          "alignment": "left",
+          "forceBreak": true,
+          "blocks": [
+            { "type": "paragraph", "content": ["On the left."], "align": "left" }
+          ]
+        },
+        {
+          "sectionTitle": "Right half",
+          "width": 50,
+          "alignment": "right",
+          "forceBreak": false,
+          "blocks": [
+            { "type": "paragraph", "content": ["On the right."], "align": "left" }
+          ]
+        }
+      ]
+    },
+    {
+      "tabId": "advanced",
+      "tabLabel": "Advanced",
+      "sections": [
+        {
+          "sectionTitle": "An older layout",
+          "layout": "centered",
+          "blocks": [
+            { "type": "paragraph", "content": ["Stored as a layout name."], "align": "left" }
+          ]
+        }
+      ]
+    },
+    {
+      "tabId": "empty",
+      "tabLabel": "Empty",
+      "sections": []
+    }
+  ]
+}

@@ -3,7 +3,8 @@
  * for a gallery page and for a character's Gallery tab. Not the Block editor: a
  * gallery is a flat list of named media.
  * @since v0.12
- * @touches desc_data.items (a gallery page), desc_data.gallery (the Gallery tab),
+ * @touches desc_data.items (a gallery page), desc_data.gallery (the Gallery tab, the
+ *   character's on every state: editorMasterDescData, editor-modes.js),
  *   uploadWikiMedia and openMediaLibraryPicker (editor-media.js), gallery.js's
  *   renderer for the preview
  * @watch each item submits as its own delta (scope 'gallery_item', keyed by
@@ -12,8 +13,8 @@
  * @see docs/editor.md
  */
 
-// The working copy the bin draws and Submit reads, so an abandoned modal leaves
-// nothing behind.
+// The working copy the bin draws, so an abandoned modal leaves nothing behind; every
+// change is copied into the page's items, which Submit reads.
 let galleryEditorItems = [];
 
 function renderGalleryBin() {
@@ -302,8 +303,8 @@ window.buildGalleryDeltas = function(localItems, cloudItems) {
 };
 
 /**
- * The bin's items for Submit, which reads this, not the page: the fields write
- * through on every keystroke.
+ * The bin's items. Submit reads the page's items, which the bin writes through to on
+ * every change (syncGalleryPreview).
  */
 window.getGalleryEditorItems = function() {
     return galleryEditorItems;
@@ -313,19 +314,21 @@ window.setGalleryEditorItems = function(items) {
 };
 
 
-// A character's Gallery tab: the same bin and modal. It writes into
-// window.currentEditorDescData.gallery directly, because the keyed-section scan
-// in collectEditorDeltas reads that: a working copy would edit and preview
-// cleanly and submit nothing.
+// A character's Gallery tab: the same bin and modal. It writes into the page's data
+// directly, because the keyed-section scan in collectEditorDeltas reads that: a
+// working copy would edit and preview cleanly and submit nothing. The character's
+// data, not a state's: the Gallery is the same on every state.
+const characterGalleryDesc = () => window.editorMasterDescData || window.currentEditorDescData || {};
+
 function characterGalleryItems() {
-    const desc = window.currentEditorDescData || {};
+    const desc = characterGalleryDesc();
     if (!Array.isArray(desc.gallery)) desc.gallery = [];
     return desc.gallery;
 }
 
 function syncCharacterGalleryPreview() {
     if (typeof window.renderCharacterGalleryTab === 'function') {
-        window.renderCharacterGalleryTab(window.currentEditorDescData || {});
+        window.renderCharacterGalleryTab(characterGalleryDesc());
     }
     if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
 }

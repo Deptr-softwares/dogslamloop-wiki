@@ -6,14 +6,16 @@
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
- * profile card and Playstyle (notebook-forms.js) and the Combo List and Tech List
- * rows (notebook-tables.js) are parts of their own, loaded after it.
+ * profile card and Playstyle (notebook-forms.js), the Combo List and Tech List
+ * rows (notebook-tables.js), a character's states (notebook-states.js) and a system
+ * page's tabs (notebook-pages.js) are parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
  *   drawBlockListInto, blockGroupOf, bindDrawnBlocks, consolidateTabContributors
  *   and window.previewBlockAnchor (page_render.js); loadMoveSection
- *   (skill_card.js); initStrategyBlockBuilder, currentStrategyBlocks,
+ *   (skill_card.js); renderToolPage and drawToolPageBlocks (tool_page.js);
+ *   renderGalleryPage (gallery.js); initStrategyBlockBuilder, currentStrategyBlocks,
  *   ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js); the folder helpers
  *   (editor-folders.js); saveLocalDraft (editor-drafts.js); window.editorPlayground;
  *   window.notebookParts, which it makes and the parts add to
@@ -56,7 +58,10 @@
     const drawnFrameTabs = new Set();
 
     const byId = (id) => document.getElementById(id);
-    const isSystem = () => window.currentEditorPageType === 'system';
+    // 'character', 'system', 'tool' or 'gallery': the kinds the notebook opens.
+    const pageKind = () => window.currentEditorPageType || 'character';
+    const isSystem = () => pageKind() === 'system';
+    const isCharacter = () => pageKind() === 'character';
     const data = () => window.currentEditorDescData || {};
     const frame = () => window.currentEditorFrameData || {};
     const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -81,6 +86,22 @@
                 own: () => (Array.isArray(sec.blocks) ? sec.blocks : (sec.blocks = [])),
             })));
         }
+        if (pageKind() === 'tool') {
+            // A tool page's intro and notes, each drawn again as the page draws it.
+            return ['intro', 'notes'].map(key => ({
+                key, containerId: `tool-${key}`, tabEl: '', title: '', context: '',
+                list: () => d[key],
+                own: () => (Array.isArray(d[key]) ? d[key] : (d[key] = [])),
+                redraw: () => {
+                    const box = byId(`tool-${key}`);
+                    withCells(() => window.drawToolPageBlocks(box, d[key] || []));
+                    hydrate(box);
+                    bindSection(sectionByKey(key));
+                    return true;
+                },
+            }));
+        }
+        if (!isCharacter()) return [];
         const field = (name) => ({
             list: () => d[name],
             own: () => (Array.isArray(d[name]) ? d[name] : (d[name] = [])),
@@ -190,7 +211,7 @@
     // draws 300ms later without them, are drawn again once it has.
     async function drawPage() {
         for (const tab of drawnFrameTabs) await window.loadMoveSection(window.currentEditorCharId, tab, null, 'character');
-        await withCells(() => window.loadPageDescriptions(window.currentEditorCharId, isSystem() ? 'system' : 'character'));
+        await withCells(() => drawContent(window.currentEditorCharId));
         if (drawnFrameTabs.size && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
         dropStrayCells(document.querySelector('.live-preview-pane'));
         drawnFrameTabs.forEach(nb.wrapMoves);
@@ -200,7 +221,15 @@
         nb.entryKinds().forEach(nb.markEntries);
         nb.markMissingLists();
         nb.markForms();
+        nb.markNoTabs();
         showTabNow();
+    }
+
+    // The reader's own drawing of the page, by its kind.
+    function drawContent(id) {
+        if (pageKind() === 'tool') return window.renderToolPage(id);
+        if (pageKind() === 'gallery') return window.renderGalleryPage(id);
+        return window.loadPageDescriptions(id, isSystem() ? 'system' : 'character');
     }
 
     // A Block drawn in a list the notebook does not edit loses its cell.
@@ -373,6 +402,7 @@
     }
 
     function closeAny() {
+        closeBarPanel();
         closeCell();
         nb.closeMove();
         nb.closeHead();
@@ -648,8 +678,15 @@
 
     // --- Undo, Redo and the draft ---
 
-    // The page's data and its frame data, as one state.
-    const snapshot = () => JSON.stringify([data(), frame()]);
+    // The character's data and frame data, every state of it, as one step. On a page
+    // with no states the editor's views are the masters themselves.
+    const masterDesc = () => window.editorMasterDescData || data();
+    const masterFrame = () => window.editorMasterFrameData || frame();
+    const snapshot = () => JSON.stringify([masterDesc(), masterFrame()]);
+    const shownState = () => window.editorActiveMode || window.BASE_MODE_ID;
+    // The state on screen as a reader's page shows it: one with no profile card of its
+    // own shows the base kit's.
+    const shownData = () => (window.editorMasterDescData ? window.resolveModeDesc(masterDesc(), shownState()) : data());
 
     function paintHistory() {
         const undo = byId('btn-undo');
@@ -658,11 +695,12 @@
         if (redo) redo.disabled = history.at >= history.states.length - 1;
     }
 
-    function recordChange() {
+    // A step remembers the state it was made in (`state`), or the one it took away.
+    function recordChange(state = shownState()) {
         const now = snapshot();
-        if (now !== history.states[history.at]) {
+        if (now !== history.states[history.at].data) {
             history.states = history.states.slice(0, history.at + 1);
-            history.states.push(now);
+            history.states.push({ data: now, state });
             if (history.states.length > HISTORY_LIMIT) history.states.shift();
             history.at = history.states.length - 1;
         }
@@ -670,32 +708,55 @@
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
     }
 
-    // In place, so the page's data stays the object every other part holds.
-    async function restore(state) {
-        const [desc, moves] = JSON.parse(state);
+    // Showing another state is no step, but the editor makes the state's empty
+    // buckets as it opens one: the step on screen takes them in.
+    function keepSwitch() {
+        history.states[history.at] = { ...history.states[history.at], data: snapshot() };
+    }
+
+    // In place, so the character's data stays the object every other part holds, and
+    // on the state given, or the base kit if that state is gone.
+    async function restore(step, state) {
+        const [desc, moves] = JSON.parse(step.data);
         const showFolds = nb.keepFolds();
-        [[data(), desc], [frame(), moves]].forEach(([target, value]) => {
+        [[masterDesc(), desc], [masterFrame(), moves]].forEach(([target, value]) => {
             Object.keys(target).forEach(k => delete target[k]);
             Object.assign(target, value);
         });
+        // The editor's views onto a state are new objects now; the base kit's view is the
+        // character's data itself.
+        const declared = window.getCharacterModes(masterFrame()).some(m => m.id === state);
+        const target = declared ? state : window.BASE_MODE_ID;
+        if (!window.isBaseMode(target) || !window.isBaseMode(shownState())) {
+            window.editorActiveMode = target;
+            window.applyEditorModeView();
+        }
         showFolds();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
-        await drawPage();
+        // A system page's tabs may be others now.
+        await (isSystem() ? tabsChanged() : drawPage());
+        nb.paintStates();
         paintHistory();
     }
 
+    // Undo shows the state of the step it takes back, Redo the state of the step it
+    // puts back.
     async function stepHistory(by) {
         closeAny();
         const at = history.at + by;
         if (at < 0 || at >= history.states.length) return;
+        const state = (by < 0 ? history.states[history.at] : history.states[at]).state;
         history.at = at;
-        await restore(history.states[at]);
+        await restore(history.states[at], state);
     }
 
     // --- Tabs ---
 
     function tabChoices() {
         if (isSystem()) return (data().tabs || []).map(t => ({ id: t.tabId, label: t.tabLabel || t.tabId, editable: true }));
+        // A tool or gallery page is one page, with no tabs of its own.
+        if (pageKind() === 'tool') return [{ id: 'tool-page', label: 'Tool page', editable: true }];
+        if (pageKind() === 'gallery') return [{ id: 'gallery-page', label: 'Gallery page', editable: true }];
         return Array.from(document.querySelectorAll('#editor-tab-nav > button'))
             .filter(b => !b.classList.contains('hidden'))
             .map(b => {
@@ -716,10 +777,27 @@
         if (pick) pick.value = currentTab;
     }
 
+    // The tab dropdown's choices, from the tabs as they are now.
+    function paintTabs() {
+        const pick = byId('nb-tab');
+        if (!pick) return;
+        pick.replaceChildren(...tabChoices().map(c => make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
+        pick.value = currentTab;
+    }
+
+    // After a system page's tabs themselves changed: the dropdown again, and the page
+    // drawn with `id` shown, or the first tab when that one is gone.
+    function tabsChanged(id = currentTab) {
+        const ids = tabChoices().map(c => c.id);
+        currentTab = ids.includes(id) ? id : (ids[0] || null);
+        paintTabs();
+        return drawPage();
+    }
+
     async function showTab(id) {
         closeAny();
         currentTab = id;
-        if (!isSystem()) {
+        if (isCharacter()) {
             window.currentEditorTabId = id;
             // A move tab is drawn when it is first shown, as the editor's preview does.
             if (isMoveTab(id) && !drawnFrameTabs.has(id)) {
@@ -733,6 +811,34 @@
 
     // --- The bar ---
 
+    // A row under the bar for what is the page's rather than a cell's (a state's name, a
+    // tab's name and place), with Done. One at a time; Done, Escape, Enter in its field,
+    // a click elsewhere or on `back`, the button that opened it, closes it, and the
+    // focus goes back to `back`.
+    let barPanel = null;
+
+    function openBarPanel(label, fill, onClose, back) {
+        closeAny();
+        const bar = document.querySelector('.nb-bar');
+        const panel = make('div', { class: 'nb-bar-panel', role: 'group', 'aria-label': label });
+        fill(panel);
+        panel.appendChild(doneButton());
+        bar.appendChild(panel);
+        barPanel = { panel, onClose, back };
+        const first = panel.querySelector('input');
+        if (first) first.focus();
+        return panel;
+    }
+
+    function closeBarPanel(refocus = false) {
+        if (!barPanel) return;
+        const { panel, onClose, back } = barPanel;
+        barPanel = null;
+        panel.remove();
+        if (onClose) onClose();
+        if (refocus && back && back.isConnected) back.focus();
+    }
+
     // Undo and Redo keep the Workspace's ids, so its Ctrl+Z and Ctrl+Y reach them.
     function buildBar(pane) {
         const bar = make('div', { class: 'nb-bar', role: 'toolbar', 'aria-label': 'Editor' });
@@ -740,7 +846,6 @@
         const title = make('div', { class: 'nb-bar-title' });
         title.append(make('strong', {}, 'Playground'), make('span', { class: 'nb-bar-page' }, subtitle ? subtitle.textContent : ''));
         const tabs = make('select', { id: 'nb-tab', class: 'editor-select nb-tab', 'aria-label': 'Tab' });
-        tabChoices().forEach(c => tabs.appendChild(make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
         const button = (id, look, text, tip) => make('button', { type: 'button', id, class: `btn-sys ${look} nb-bar-btn`, 'data-tip': tip }, text);
         const undo = button('btn-undo', 'btn-sys-regular', '⮌', 'Undo (Ctrl+Z)');
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
@@ -748,12 +853,13 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
-        bar.append(title, tabs, undo, redo,
+        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo,
             button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
             button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
             button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
             note);
         pane.prepend(bar);
+        paintTabs();
         window.initializeMangaSelects();
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
@@ -769,8 +875,18 @@
         const t = e.target;
         // A control that drew its form again has left the page: the click was its.
         if (nb.isPainting() || !t.isConnected) return;
+        if (barPanel) {
+            const inPanel = barPanel.panel.contains(t);
+            // The button that opened the row shuts it.
+            const opener = !!barPanel.back && barPanel.back.contains(t);
+            if (!inPanel || t.closest('[data-nb-tool="done"]')) closeBarPanel(inPanel || opener);
+            if (inPanel || opener) return;
+        }
+        if (t.closest('[data-nb-tab-edit]')) { nb.openTabPanel(); return; }
         if (t.closest('.nb-bar')) return;
 
+        // A page with no tabs has its + Add Tab on the page.
+        if (t.closest('[data-nb-add-tab]')) { nb.addTab(); return; }
         const addType = t.closest('[data-nb-add-type]');
         if (addType) { addBlock(addType.getAttribute('data-nb-add-type')); return; }
         const addBtn = t.closest('[data-nb-add]');
@@ -865,6 +981,12 @@
     }
 
     function onPaneKey(e) {
+        if (barPanel && barPanel.panel.contains(e.target)
+            && (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('input')))) {
+            e.preventDefault();
+            closeBarPanel(true);
+            return;
+        }
         if (e.key === 'Escape') {
             if (addMenu && !addMenu.hidden) {
                 const back = addFor;
@@ -916,8 +1038,8 @@
      * @since v1.3
      */
     window.startNotebook = async function () {
-        if (!['character', 'system'].includes(window.currentEditorPageType || 'character')) {
-            window.editorAlert('The new editor opens character and system pages so far, so this page stays in the current editor.');
+        if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
+            window.editorAlert('The new editor opens character, system, tool and gallery pages so far, so this page stays in the current editor.');
             return;
         }
         const pane = document.querySelector('.live-preview-pane');
@@ -926,11 +1048,19 @@
 
         // The Workspace's Block editor goes: a cell's must be the only one on the page.
         builder.innerHTML = '';
-        window.notebookEditor = { blockChanged: commitOpen };
+        // setEditorMode (editor-modes.js) hands a state it switched to over to be drawn.
+        window.notebookEditor = {
+            blockChanged: commitOpen,
+            stateChanged: async () => {
+                closeAny();
+                await drawPage();
+                nb.paintStates();
+            },
+        };
 
-        currentTab = isSystem()
-            ? ((data().tabs || [])[0] || {}).tabId
-            : (window.currentEditorTabId || 'overview');
+        currentTab = isCharacter()
+            ? (window.currentEditorTabId || 'overview')
+            : (tabChoices()[0] || {}).id;
         buildBar(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
         pane.addEventListener('click', nb.beforeSort, true);
@@ -967,15 +1097,16 @@
         document.body.classList.add('notebook-on');
         // The page from its top: the editor's preview may have followed a Block down.
         pane.scrollTop = 0;
-        history.states = [snapshot()];
+        history.states = [{ data: snapshot(), state: shownState() }];
         history.at = 0;
         paintHistory();
     };
 
     nb.share({
-        CELL_CONTROLS, byId, isSystem, data, isMoveTab, movesOf, ownMoves, moveCells,
+        CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
         drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
-        shownTab: () => currentTab,
+        keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
+        shownTab: () => currentTab, paintTabs, tabsChanged,
     });
 })();

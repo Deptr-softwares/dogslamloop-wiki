@@ -14,6 +14,31 @@
  */
 
 /**
+ * The order a submission sends for one list, or null when approval leaves the list
+ * in that order anyway: what is kept in its old order, then what is new, in the
+ * order the editor sends it (an added entry goes to the end of its list). Entries
+ * are named by identity, a move's id or a keyed entry's key. A list with an entry
+ * that has none, or two sharing one, sends nothing: applying an order refuses those.
+ * @param {Array} localIds the list in the editor, in order
+ * @param {Array} cloudIds the list as the page was loaded, in order
+ * @returns {string[]|null}
+ * @since v1.3
+ * @watch every editor that sends a list's entries one by one sends its order
+ *   through this, and after the entries, so an order naming a new entry finds it
+ */
+window.listOrderToSend = function(localIds, cloudIds) {
+    const usable = (ids) => ids.every(v => v !== null && v !== undefined && v !== '')
+        && new Set(ids.map(String)).size === ids.length;
+    if (!usable(localIds || []) || !usable(cloudIds || [])) return null;
+
+    const local = (localIds || []).map(String);
+    const cloud = (cloudIds || []).map(String);
+    const withoutOrder = cloud.filter(id => local.includes(id))
+        .concat(local.filter(id => !cloud.includes(id)));
+    return JSON.stringify(local) === JSON.stringify(withoutOrder) ? null : local;
+};
+
+/**
  * Applies one stored delta (scope, key, payload) to copies of desc_data and
  * frame_data: the review screens' preview, the merge on approval, and History's
  * replay all go through it.

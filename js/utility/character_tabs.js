@@ -219,6 +219,19 @@
     };
 
     /**
+     * Whether a tab's entries are the character's rather than one state's
+     * (`modeScoped: false`, the Gallery). A state's data does not hold them, so
+     * they are drawn and edited from the character's own data on every state.
+     * @since v1.3
+     * @watch the Ultimate tab is declared so too, but its moves are drawn per state
+     *   by loadMoveSection, which does not ask
+     */
+    window.isCharacterWideTab = function (tabId) {
+        const tab = window.CHARACTER_TABS.find(t => t.id === tabId);
+        return !!tab && tab.modeScoped === false;
+    };
+
+    /**
      * Shows or hides optional tabs' buttons and panels wherever they are drawn. The
      * strips exist before the page row loads, so a button always exists and this
      * decides whether it shows. Both id conventions: `nav-<id>` (reader, Overseer)

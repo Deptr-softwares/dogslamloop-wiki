@@ -3,11 +3,13 @@
  * characters (guides, Terminologies, the tier list's own tabs), and the deltas a
  * system or tier list page submits.
  * @since v0.4, as part of editor.js
- * @touches desc_data.tabs, indexSystemSections (submission_delta.js), reorderStripControls
+ * @touches desc_data.tabs, indexSystemSections (revision_place.js), listOrderToSend
+ *   (submission_delta.js), systemSectionLayout (page_render.js), reorderStripControls
  *   and setReorderRefresh (editor-reorder.js), the Block editor
  * @watch a system page submits one delta per section, tab metadata and tier table,
  *   never the whole document: two tickets for one page each carrying a snapshot
- *   would revert each other
+ *   would revert each other. A section is compared as the page draws it, since
+ *   drawing writes an older layout name's width, alignment and row in
  * @see docs/editor.md
  */
 
@@ -17,7 +19,7 @@ window.renderSystemEditor = function(container) {
     if (typeof window.afterDrawingApart === 'function' && window.afterDrawingApart(() => window.renderSystemEditor(container))) return;
     let descData = window.currentEditorDescData;
     if (!descData.tabs || descData.tabs.length === 0) {
-        descData.tabs = [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'New Section', layout: 'full', blocks: [] }] }];
+        descData.tabs = [{ tabId: 'overview', tabLabel: 'Overview', sections: [window.newSystemSection()] }];
     }
 
     let tabHTML = window.reorderStripControls('desc.tabs');
@@ -59,10 +61,11 @@ window.renderSystemEditor = function(container) {
     let editorArea = '';
 
     if (activeSec) {
-        // Older sections stored a layout name instead of a width.
-        let secWidth = activeSec.width !== undefined ? activeSec.width : (activeSec.layout === 'split-left' || activeSec.layout === 'split-right' ? 48 : (activeSec.layout === 'centered' ? 80 : 100));
-        let secAlign = activeSec.alignment || (activeSec.layout === 'centered' ? 'center' : (activeSec.layout === 'split-right' ? 'right' : 'left'));
-        let secBreak = activeSec.forceBreak !== undefined ? activeSec.forceBreak : (activeSec.layout === 'split-left' || activeSec.layout === 'split-right' ? false : true);
+        // As the page draws it, an older section's layout name included.
+        const layout = window.systemSectionLayout(activeSec);
+        const secWidth = layout.width;
+        const secAlign = layout.alignment || 'left';
+        const secBreak = !!layout.forceBreak;
 
         editorArea = `
             <div class="block-editor-container block-editor-container-tight">
@@ -136,10 +139,42 @@ window.switchSystemTab = function(idx) {
 };
 window.switchSystemSection = function(idx) { window.currentSystemSecIdx = idx; window.renderSystemEditor(document.getElementById('interactive-builder')); window.drawLivePreviewNow(); };
 
+/**
+ * A new system page section, as + ADD SECTION makes it. The notebook editor adds
+ * the same.
+ * @since v1.3
+ */
+window.newSystemSection = function(title = 'New Section') {
+    return { sectionTitle: title, layout: 'full', blocks: [] };
+};
+
+/**
+ * A new system page tab, as + ADD TAB makes it: a numbered id until it is named,
+ * and one section. The notebook editor adds the same.
+ * @since v1.3
+ */
+window.newSystemTab = function() {
+    return { tabId: 'tab-' + Math.floor(Math.random() * 10000), tabLabel: 'New Tab', sections: [window.newSystemSection('Introduction')] };
+};
+
+/**
+ * A system tab's new name. Its id follows the name only while the tab is new: a tab
+ * in the cloud keeps its id, since renaming it must not change what it is, or a
+ * submission would re-send every section under it. It is the DOM id too, so links
+ * to it hold. The notebook editor renames through it too.
+ * @since v1.3
+ */
+window.renameSystemTab = function(tab, label) {
+    tab.tabLabel = label;
+    const cloudTabs = (window.originalCloudDescData && window.originalCloudDescData.tabs) || [];
+    if (!cloudTabs.some(t => t && t.tabId === tab.tabId)) {
+        tab.tabId = label.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+    }
+};
+
 window.addSystemTab = async function() {
     await window.triggerManualSync();
-    let newId = 'tab-' + Math.floor(Math.random() * 10000);
-    window.currentEditorDescData.tabs.push({ tabId: newId, tabLabel: "New Tab", sections: [{ sectionTitle: "Introduction", layout: "full", blocks: [] }] });
+    window.currentEditorDescData.tabs.push(window.newSystemTab());
     window.currentSystemTabIdx = window.currentEditorDescData.tabs.length - 1;
     window.currentSystemSecIdx = 0;
     window.renderSystemEditor(document.getElementById('interactive-builder'));
@@ -157,7 +192,7 @@ window.removeSystemTab = async function(idx) {
 
 window.addSystemSection = async function() {
     await window.triggerManualSync();
-    window.currentEditorDescData.tabs[window.currentSystemTabIdx].sections.push({ sectionTitle: "New Section", layout: "full", blocks: [] });
+    window.currentEditorDescData.tabs[window.currentSystemTabIdx].sections.push(window.newSystemSection());
     window.currentSystemSecIdx = window.currentEditorDescData.tabs[window.currentSystemTabIdx].sections.length - 1;
     window.renderSystemEditor(document.getElementById('interactive-builder'));
     updateLivePreview();
@@ -175,16 +210,7 @@ window.removeSystemSection = async function(idx) {
 window.updateSystemMeta = function(field, value, isCheckbox = false, isNumber = false) {
     let tab = window.currentEditorDescData.tabs[window.currentSystemTabIdx];
     if (field === 'tabLabel') {
-        tab.tabLabel = value;
-
-        // The id follows the label only while the tab is new. A tab in the cloud keeps
-        // its id: renaming it must not change what it is, or a submission would re-send
-        // every section under it. It is the DOM id too, so links to it hold.
-        const cloudTabs = (window.originalCloudDescData && window.originalCloudDescData.tabs) || [];
-        const existsInCloud = cloudTabs.some(t => t && t.tabId === tab.tabId);
-        if (!existsInCloud) {
-            tab.tabId = value.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-        }
+        window.renameSystemTab(tab, value);
     } else {
         let parsedVal = value;
         if (isCheckbox) parsedVal = !!value;
@@ -250,10 +276,14 @@ window.buildSystemDeltas = function(local, cloud, pageType) {
         }
     });
 
+    // A section as the page draws it: drawing writes an older layout name's width,
+    // alignment and row into the editor's copy, which is no change of its own.
+    const asDrawn = (section) => (section ? { ...section, ...window.systemSectionLayout(section) } : null);
+
     // Tier list tabs hold tiers and a changelog, not sections: covered below.
     localSecs.forEach(({ key, section }) => {
         const before = cloudSecs.find(s => s.key === key);
-        if (differs(section, before ? before.section : null)) {
+        if (differs(asDrawn(section), asDrawn(before ? before.section : null))) {
             deltas.push({ scope: 'system_section', key, payload: section });
         }
     });
@@ -268,15 +298,9 @@ window.buildSystemDeltas = function(local, cloud, pageType) {
     deltas.push(...changedTabDeltas);
 
     // The order of the tabs: a tab that only moved has an identical partner and
-    // would produce nothing. Sent only when the author's order differs from where
-    // approval would leave the tabs without it, so an add at the end sends none.
-    const localTabKeys = localTabs.map(t => t.tabKey);
-    const isCloudTab = (key) => cloudTabs.some(t => t.tabKey === key);
-    const withoutOrder = cloudTabs.map(t => t.tabKey).filter(k => localTabKeys.includes(k))
-        .concat(localTabKeys.filter(k => !isCloudTab(k)));
-    if (localTabKeys.join(' ') !== withoutOrder.join(' ')) {
-        deltas.push({ scope: 'system_tab_order', key: 'full', payload: localTabKeys });
-    }
+    // would produce nothing.
+    const tabOrder = window.listOrderToSend(localTabs.map(t => t.tabKey), cloudTabs.map(t => t.tabKey));
+    if (tabOrder) deltas.push({ scope: 'system_tab_order', key: 'full', payload: tabOrder });
 
     // Tier lists are not split per tier: moving a character from A to S changes two
     // tiers at once.
