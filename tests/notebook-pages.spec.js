@@ -97,7 +97,16 @@ test('the intro and notes are edited in place, each change a step of Undo and it
     await expect(cell(page, 'notes', 0)).toHaveText('Read the result aloud.');
     expect(await sent(page)).toEqual(['intro full', 'notes full']);
 
-    for (let i = 0; i < 3; i++) await page.locator('#btn-undo').click();
+    // The last Block gone, the notes are empty again, with their + Add Block.
+    await cell(page, 'notes', 0).click();
+    await openCell(page).locator('[data-nb-tool="delete"]').click();
+    await page.locator('#editor-modal-confirm').click();
+    await expect(page.locator('#tool-notes .nb-cell')).toHaveCount(0);
+    await expect(page.locator('#tool-notes')).not.toContainText('Read the result aloud.');
+    await expect(page.locator('#tool-notes .nb-add-first')).toHaveCount(1);
+
+    // Intro, a new Block, its words, its delete.
+    for (let i = 0; i < 4; i++) await page.locator('#btn-undo').click();
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(await desc(page)).toBe(start);
     await expect(page.locator('#tool-notes .nb-add-first')).toHaveCount(1);
@@ -141,6 +150,10 @@ test('a gallery page\'s items are cells, drawn as the reader\'s grid, its search
     await expect(page.locator('#gallery-grid .gallery-card-name')).toHaveText(['Wave', 'Sit', 'Salute']);
     await expect(page.locator('#gallery-grid .gallery-card-note')).toHaveText(['A friendly wave', 'Hand to the brow']);
     await expect(item(page, 0)).toHaveAttribute('tabindex', '0');
+    // The reader's page, not today's preview of it: its intro, and its search, which is
+    // there and left out.
+    await expect(page.locator('#gallery-intro')).toHaveText('Every emote, by name.');
+    await expect(page.locator('#gallery-search')).toHaveCount(1);
     await expect(page.locator('#gallery-search')).toBeHidden();
     await expect(page.locator('#gallery-count')).toHaveText('3 total');
     await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Gallery page');
