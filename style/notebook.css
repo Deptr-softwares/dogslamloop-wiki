@@ -1,5 +1,5 @@
-/* The notebook editor (js/editor/notebook/): its bar, the page full
-   width, each Block a cell, the open cell and its tools, folder rows, the Add
+/* The notebook editor (js/editor/notebook/): its bar, the page between the site's
+   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows, the Add
    Block menu, entry headings (a Gallery item's card among them), the profile card's
    and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.
@@ -53,9 +53,23 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
+.nb-view-only[hidden] { display: none; }
 /* The Workspace's scope tip, under the bar. */
 .live-preview-pane > .editor-scope-tip { margin: 0.5rem 0.75rem 0; }
-.nb-view-only[hidden] { display: none; }
+
+/* The site's two sidebars, empty, from the width at which a reader's page shows them
+   (1024px, Layout.css), so the page's column is a reader's and its lines and the
+   Blocks beside each other fall as they will there. Not under the side by side,
+   which compares two pages across the width. */
+@media (min-width: 1024px) {
+    body.notebook-on .live-preview-pane > .main-content { display: flex; justify-content: space-between; }
+    body.notebook-on .live-preview-pane > .main-content::before,
+    body.notebook-on .live-preview-pane > .main-content::after { content: ''; flex-shrink: 0; box-sizing: border-box; }
+    body.notebook-on .live-preview-pane > .main-content::before { width: var(--sidebar-left-width); border-right: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content::after { width: var(--sidebar-right-width); border-left: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::before,
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::after { display: none; }
+}
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
    place. */
 .nb-bar-panel {

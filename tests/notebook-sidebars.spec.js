@@ -1,0 +1,87 @@
+// The new editor draws the site's two sidebars, empty, beside the page, so its column
+// is as wide as a reader's and lines and Blocks beside each other fall as they will on
+// the site. Compared with a reader's page at the same width, whose data requests are
+// answered empty here, so no live content is read; the editor's page is a frozen
+// fixture opened as the Playground's draft.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const CHARACTER = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-character-page.json'), 'utf8'));
+
+async function openNotebook(page) {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript((desc) => {
+        if (sessionStorage.getItem('nb-seeded')) return;
+        sessionStorage.setItem('nb-seeded', '1');
+        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+            desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
+        }));
+    }, CHARACTER);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    return errors;
+}
+
+const box = (page, sel) => page.locator(sel).first().evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.x), width: Math.round(r.width) };
+});
+// The empty sidebars, as drawn: each one's width, or null where there is none.
+const sidebars = (page) => page.evaluate(() => {
+    const main = document.querySelector('.live-preview-pane > .main-content');
+    const side = (which) => {
+        const cs = getComputedStyle(main, which);
+        return cs.content === 'none' || cs.display === 'none' ? null : Math.round(parseFloat(cs.width));
+    };
+    return [side('::before'), side('::after')];
+});
+
+for (const width of [1024, 1400, 1920]) {
+    test(`at ${width}px the page's column is a reader's, between the site's two sidebars drawn empty`, async ({ browser }) => {
+        const reader = await browser.newPage({ viewport: { width, height: 900 } });
+        await reader.route('**/rest/v1/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+        await reader.goto('/characters/Boomcat/index.html', { waitUntil: 'domcontentloaded' });
+        await reader.waitForSelector('.global-sidebar-left');
+        const expected = {
+            column: await box(reader, '.main-content-area'),
+            sides: [(await box(reader, '.global-sidebar-left')).width, (await box(reader, '.local-sidebar-right')).width],
+        };
+        await reader.close();
+
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const errors = await openNotebook(page);
+        expect(await box(page, '#standard-preview-container')).toEqual(expected.column);
+        expect(await sidebars(page)).toEqual(expected.sides);
+        // Empty: nothing a reader's sidebar holds.
+        await expect(page.locator('.live-preview-pane .global-sidebar-left, .live-preview-pane .local-sidebar-right')).toHaveCount(0);
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+}
+
+test('on a phone, where a reader\'s page has no sidebars, there are none', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await openNotebook(page);
+    expect(await sidebars(page)).toEqual([null, null]);
+    const scrolls = await page.evaluate(() => document.querySelector('.live-preview-pane').scrollWidth > document.querySelector('.live-preview-pane').clientWidth);
+    expect(scrolls).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+test('the side by side takes the width without them, and they are back after it', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const errors = await openNotebook(page);
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('View Diff', { exact: true }).click();
+    await expect(page.locator('#diff-view-container')).toBeVisible();
+    expect(await sidebars(page)).toEqual([null, null]);
+    await page.locator('#nb-exit-diff').click();
+    await expect(page.locator('#diff-view-container')).toHaveCount(0);
+    expect(await sidebars(page)).toEqual(await page.evaluate(() => ['--sidebar-left-width', '--sidebar-right-width']
+        .map(v => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)))));
+    expect(errors).toEqual([]);
+});
