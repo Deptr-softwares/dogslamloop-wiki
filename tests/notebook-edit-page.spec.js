@@ -102,6 +102,7 @@ for (const width of [1400, 390]) {
             document.querySelectorAll('script[src*="notebook"], link[href*="notebook"]').length])).toEqual(['undefined', 0]);
         await page.locator('#block-list textarea').first().fill('Typed in today\'s editor.');
 
+        const visits = await page.evaluate(() => history.length);
         await page.locator('#btn-editor-config').click();
         await expect(theSwitch(page)).not.toBeChecked();
         await expect(page.locator('#editor-config-modal [data-config-section="new-editor"]')).toContainText('Try the new editor');
@@ -111,6 +112,8 @@ for (const width of [1400, 390]) {
         await expect(page.locator('#editor-modal-confirm')).toBeHidden();
         await expect(cell(page, 'overview', 0)).toHaveText('Typed in today\'s editor.');
         await expect(page.locator('.editor-workspace')).toBeHidden();
+        // The switch took this visit's place, so Cancel's step back leaves the editor.
+        expect(await page.evaluate(() => history.length)).toBe(visits);
 
         await cell(page, 'overview', 0).click();
         await page.locator('.nb-cell.nb-open textarea').first().fill('Then in the new editor.');

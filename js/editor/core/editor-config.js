@@ -114,8 +114,10 @@
         // Drafts is older than it.
         if (!window.editorPlayground && !ticket) next.searchParams.set('loadDraft', 'true');
         next.searchParams.delete('draftKey');
+        // In place of this visit, so Cancel's step back leaves the editor rather than
+        // opening it again in the editor just left.
         if (next.toString() === window.location.href) window.location.reload();
-        else window.location.href = next.toString();
+        else window.location.replace(next.toString());
         return true;
     }
 
