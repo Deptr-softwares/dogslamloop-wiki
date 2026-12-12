@@ -427,8 +427,8 @@
         open = null;
         closeAddMenu();
         cell.classList.remove('nb-open');
+        // notebook.css reads the width only with a place, so the place is what goes.
         delete cell.dataset.nbPlace;
-        cell.style.removeProperty('--nb-open-width');
         cell.setAttribute('tabindex', '0');
         redrawCell(section, index, cell);
     }
