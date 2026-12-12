@@ -6,6 +6,7 @@
  * @since v0.4, as part of editor.js
  * @touches page_data, pending_revisions, page_permissions, user_roles,
  *   site_settings, window.currentEditorDescData and currentEditorFrameData,
+ *   currentEditorPageName (the new editor's bar),
  *   editorMasterDescData (editor-modes.js), listOrderToSend (submission_delta.js),
  *   localStorage dsl_editor_*
  * @watch the role and cooldown checks here only choose the message: RLS and
@@ -882,6 +883,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         window.currentEditorTabId = tabId;
         window.currentEditorCharId = pageId;
+        // The new editor's bar shows it.
+        window.currentEditorPageName = exactCharName;
 
         // applyEditorModeView points these at the active state; the masters here would
         // send every edit into the base kit.

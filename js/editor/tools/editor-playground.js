@@ -49,8 +49,6 @@
         // The blank page has no row to fetch.
         blankPage: params.get('page') === BLANK_ID,
         draft: pulling ? null : draft,
-        openPullPicker,
-        startNew,
     };
 
     const byId = (id) => document.getElementById(id);

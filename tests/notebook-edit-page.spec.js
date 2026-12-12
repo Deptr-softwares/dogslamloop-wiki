@@ -19,6 +19,8 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(({ desc, frame, ticket, notebook }) => {
+        // Cancel's step back reaches the blank page the test started on.
+        if (location.protocol === 'about:') return;
         if (!sessionStorage.getItem('nb-seeded')) {
             sessionStorage.setItem('nb-seeded', '1');
             if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
@@ -34,6 +36,8 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                 const orig = lib.createClient.bind(lib);
                 lib.createClient = (...args) => {
                     const client = orig(...args);
+                    // Nothing reaches the live database: reads and writes are answered here.
+                    client.rpc = async () => ({ data: null, error: null });
                     client.auth.getSession = async () => ({
                         data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
                     });
@@ -190,8 +194,10 @@ test('the Playground turns it on in Config too, and its banner has no switch of 
     await page.locator('#btn-editor-config').click();
     await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
     await newEditor(page);
-    await expect(page.locator('#nb-pull')).toBeVisible();
-    await expect(page.locator('#nb-new')).toBeVisible();
+    // Its header's own buttons, as edit.html's: Drafts and Save stay hidden here.
+    await expect(page.locator('.nb-bar-title')).toHaveText('PlaygroundA blank character page.');
+    expect(await page.locator('.nb-bar > button:visible, .nb-bar > a:visible').allTextContents())
+        .toEqual(['Tab…', '⮌', '⮎', 'Cancel', 'New', 'Pull', 'Feedback']);
     expect(errors).toEqual([]);
 });
 
@@ -200,3 +206,104 @@ test('the Tier List stays in today\'s editor with the switch on, and says so', a
     await expect(page.locator('#editor-alert-msg')).toHaveText('The Tier List is edited in the current editor, so it stays open there.');
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
 });
+
+// --- The bar on edit.html ---
+
+const PAGES = fixture('notebook-tool-gallery-pages.json');
+
+// The bar's rows: a control starts a new row once it is below every one before it.
+const barRows = (page) => page.evaluate(() => {
+    const boxes = Array.from(document.querySelector('.nb-bar').children)
+        .filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    let rows = 0;
+    let bottom = -Infinity;
+    boxes.forEach(box => {
+        if (box.top >= bottom - 1) rows++;
+        bottom = Math.max(bottom, box.bottom);
+    });
+    return rows;
+});
+
+for (const [width, rows] of [[1400, 1], [390, 3]]) {
+    test(`at ${width}px the bar has today's Cancel, Drafts, Save and Submit, in ${rows} row${rows > 1 ? 's' : ''}, each one reachable`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const errors = await openEditPage(page, { notebook: true });
+        await newEditor(page);
+        const bar = page.locator('.nb-bar');
+        await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
+        expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
+            .toEqual(['⮌', '⮎', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
+        // Sync is left behind with the header: nothing waits for one here.
+        await expect(page.locator('#btn-sync')).toBeHidden();
+        expect(await barRows(page)).toBeLessThanOrEqual(rows);
+        const covered = await page.evaluate(() => Array.from(document.querySelector('.nb-bar').children)
+            .filter(el => el.checkVisibility())
+            .filter(el => {
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return !(hit && el.contains(hit));
+            })
+            .map(el => el.id || el.className));
+        expect(covered).toEqual([]);
+
+        // Save keeps what the open Block holds, which goes into the page first.
+        await cell(page, 'overview', 0).click();
+        await page.locator('.nb-cell.nb-open textarea').first().fill('Kept by Save.');
+        await page.locator('#btn-save').click();
+        await expect(page.locator('#btn-save')).toHaveText('Saved!');
+        await expect(page.locator('.nb-cell.nb-open')).toHaveCount(0);
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('wiki_save_testchar')).desc_data.overview[0].content))
+            .toEqual(['Kept by Save.']);
+
+        await page.locator('#btn-drafts').click();
+        await expect(page.locator('#draft-manager-modal')).toBeVisible();
+        await expect(page.locator('#draft-list-container')).toContainText('SAVED');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#draft-manager-modal')).toBeHidden();
+
+        await page.locator('#btn-cancel').click();
+        await expect.poll(() => page.url()).not.toContain('edit.html');
+        expect(errors).toEqual([]);
+    });
+}
+
+// What one Submit sends, with the QA box answered as an editor would.
+async function submitted(page) {
+    await page.locator('#submit-payload-btn').click();
+    await page.locator('#qa-changelog').fill('Fixed the opening line.');
+    await page.locator('#btn-qa-confirm').click();
+    await page.waitForFunction(() => window.__inserted.length > 0, null, { timeout: 15000 });
+    return page.evaluate(() => window.__inserted.map(r => ({
+        page_id: r.page_id, scope: r.target_scope, key: r.target_key, is_delta: r.is_delta, payload: r.delta_payload,
+    })));
+}
+
+const KINDS = [
+    { name: 'a character page', type: 'character', desc: CHARACTER, list: 'overview', index: 0 },
+    // Its first Block is a heading: the first one written in a textarea is the next.
+    { name: 'a system page', type: 'system', desc: SYSTEM, list: 'sys-0-0', index: 1 },
+    { name: 'a tool page', type: 'tool', desc: PAGES.tool, list: 'intro', index: 0 },
+];
+for (const kind of KINDS) {
+    test(`on ${kind.name} Submit sends what today's editor sends for the same edit, with the open Block's words in`, async ({ browser }) => {
+        test.setTimeout(120000);
+        const today = await browser.newPage();
+        await openEditPage(today, { desc: kind.desc, type: kind.type });
+        await todaysEditor(today);
+        await today.locator('#block-list textarea').first().fill('Sent from either editor.');
+        const expected = await submitted(today);
+        expect(expected.length).toBeGreaterThan(0);
+        await today.close();
+
+        const page = await browser.newPage();
+        const errors = await openEditPage(page, { desc: kind.desc, type: kind.type, notebook: true });
+        await newEditor(page);
+        await cell(page, kind.list, kind.index).click();
+        await page.locator('.nb-cell.nb-open textarea').first().fill('Sent from either editor.');
+        // Left open: Submit closes it into the page first.
+        expect(await submitted(page)).toEqual(expected);
+        await expect(page.locator('#submit-payload-btn')).toHaveText('UPDATE SUBMISSION');
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+}

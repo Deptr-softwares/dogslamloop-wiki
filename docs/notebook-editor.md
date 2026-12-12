@@ -23,7 +23,7 @@ The new editor: "Try the new editor" in Config's Editor tab turns it on for that
 - `style/notebook.css`: its look. Loaded with it, never on a page of its own.
 - `js/editor/core/editor-config.js`: the switch, "Try the new editor" in Config's Editor tab (`window.editorConfig.newEditor`).
 - `js/editor/core/editor-core.js`: loading the notebook's files once the editor has booted with the switch on (`startNewEditor`): the stylesheet and `notebook.js` first, then its parts, which read what `notebook.js` shares as they load.
-- `js/editor/tools/editor-playground.js`: the Playground's Pull and New, which its bar has in place of edit.html's buttons.
+- `js/editor/tools/editor-playground.js`: the Playground's New and Pull, which the bar holds where edit.html has Drafts, Save and Submit.
 
 ## Data
 
@@ -32,6 +32,7 @@ The new editor: "Try the new editor" in Config's Editor tab turns it on for that
 
 ## Watch for
 
+- The bar's page buttons are the Workspace header's own, moved into it with their handlers and ids (`PAGE_BUTTONS` in `notebook.js`): Cancel, Drafts, Save and Submit on edit.html, and the Playground's New and Pull. What is open is closed into the page before any of them acts (a listener on the bar's capture phase), so Submit and Save read it. Sync stays behind in the hidden header.
 - The switch opens the page again from an auto-save of what is on screen, written just before, with `?loadDraft=true` so the editor does not ask which to load, and without `?draftKey=`, whose Saved version is older. A submission keeps no draft (`saveLocalDraft`), so on one the switch asks first.
 - One Block editor at a time. An open cell runs the Workspace's own Block editor over its one Block (`initStrategyBlockBuilder` in `'cell'` mode), and both would own `#block-list`, so the notebook empties the Workspace when it starts and opens one Block at a time.
 - While the notebook is on, `updateLivePreview` hands the open Block to the notebook (`window.notebookEditor.blockChanged`), and a sync of the Block buffer only saves the draft: the buffer holds one Block, never a section.
@@ -76,6 +77,7 @@ The new editor: "Try the new editor" in Config's Editor tab turns it on for that
 Newest first. One entry per decision.
 
 - **2026-12-12, v1.3, #338.** The new editor is turned on in Config's Editor tab, "Try the new editor", on edit.html and in the Playground, one switch per browser, and today's editor stays the default (the owner's pick, "Try new editor in config."; Claude had suggested a switch on edit.html's banner). Turned down: the new editor by default with a way back, and the new editor only. The Playground's banner button and the bar's Current editor go, since Config turns it on and off (Claude's calls).
+- **2026-12-12, v1.3, #338.** On edit.html the bar has Cancel, Drafts, Save and Submit, each a button as in today's header (the owner's pick, "Every button, as today"; Claude had suggested Save and Drafts in Tools). They are the header's own buttons, so Submit's checks and UPDATE SUBMISSION on a submission are today's. Sync is left out, since nothing waits for one. Measured: the bar keeps to one row at 1400px and three at 390px, as in the Playground, so the fourth row the owner allowed for is not needed. The bar's title is the page's name, with "Submission" and whose it is on one; no HUB link, since Cancel leaves the editor. Claude's calls.
 - **2026-12-12, v1.3, #338.** Switching opens the page again from an auto-save of what is on screen, without asking which to load; on a submission, which keeps no draft, it asks first. Claude's calls.
 - **2026-12-12, v1.3, #338.** Today's editor is removed after v1.4, once D-3f is done, and the DAW names go with it (the owner's answer, "After v1.4"). Turned down: removing it right after this batch, before testers have used the new one. Measured: 75 spec files (743 tests) drive today's Workspace.
 - **2026-12-12, v1.3, #338.** The Tier List stays in the current editor, and the new editor says so (the owner's pick, "Leave it in today's editor"); its builder goes with the current editor. Turned down: sending edit.html's tier list to the tier editor, and porting it. Measured: the page has no `page_data` row, and its Edit button has opened the tier editor since 2026-08-14.
