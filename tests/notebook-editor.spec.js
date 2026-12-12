@@ -296,6 +296,20 @@ test('a notebook that cannot start says so and switches itself off', async ({ pa
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
 });
 
+test('a Block whose first field is a dropdown opens with focus in it, so Escape closes it', async ({ page }) => {
+    const desc = { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'Notes', layout: 'full', blocks: [
+        { type: 'divider', style: 'solid', padding: 'normal' },
+        { type: 'paragraph', content: ['After the line.'], align: 'left' },
+    ] }] }] };
+    await openNotebook(page, desc);
+    await cell(page, 'sys-0-0', 0).click();
+    await expect(cell(page, 'sys-0-0', 0)).toHaveClass(/nb-open/);
+    expect(await page.evaluate(() => !!document.activeElement.closest('.nb-cell.nb-open'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(openCell(page)).toHaveCount(0);
+    await expect(cell(page, 'sys-0-0', 0)).toBeFocused();
+});
+
 test('Escape and a click elsewhere close the open Block, and a click on another opens that one', async ({ page }) => {
     await openNotebook(page);
     await cell(page, GUIDE, 0).click();

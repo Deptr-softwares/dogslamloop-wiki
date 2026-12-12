@@ -390,7 +390,11 @@
         window.initStrategyBlockBuilder(HOST_ID, [list[index]], { mode: 'cell' });
         open = { cell, section, index };
 
-        const first = cell.querySelector(`#${HOST_ID} .block-body input, #${HOST_ID} .block-body textarea, #${HOST_ID} .block-body select`);
+        // The first field a person can reach: a dropdown's own <select> is hidden behind
+        // the site's trigger (initializeMangaSelects), and focus sent to it stays on the
+        // page, where Escape no longer reaches the open Block.
+        const first = Array.from(cell.querySelectorAll(`#${HOST_ID} .block-body :is(input, textarea, select, .manga-select-trigger)`))
+            .find(el => el.checkVisibility());
         if (first) first.focus({ preventScroll: true });
         cell.scrollIntoView({ block: 'nearest' });
     }
