@@ -233,6 +233,9 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
         expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
             .toEqual(['⮌', '⮎', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
+        // The header's buttons take the bar's size, Undo's.
+        const heights = await bar.locator(':scope > button:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
+        expect(new Set(heights).size).toBe(1);
         // Sync is left behind with the header: nothing waits for one here.
         await expect(page.locator('#btn-sync')).toBeHidden();
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
