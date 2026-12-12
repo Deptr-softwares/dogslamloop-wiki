@@ -7,7 +7,7 @@ function readerAndMine(page, tab) {
     return page.evaluate((tab) => {
         const box = document.getElementById(`tab-${tab}`);
         const tidy = (root) => {
-            root.querySelectorAll('.nb-add-row, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
+            root.querySelectorAll('.nb-add-row, .nb-add-tile, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
             root.querySelectorAll('.nb-cell, a.sc-char-link').forEach(c => c.replaceWith(...c.childNodes));
             root.querySelectorAll('.sc-linked').forEach(el => el.classList.remove('sc-linked'));
             root.querySelectorAll('.text-icon-character').forEach(el => ['alt', 'data-tip'].forEach(a => el.removeAttribute(a)));

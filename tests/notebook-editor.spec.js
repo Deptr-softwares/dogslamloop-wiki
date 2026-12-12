@@ -85,8 +85,7 @@ test('the switch opens the new editor, its files load only then, and the draft c
     await openCell(page).locator('textarea').first().fill('Written in the notebook.');
     await openCell(page).locator('[data-nb-tool="done"]').click();
 
-    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('Config', { exact: true }).click();
+    await page.locator('.nb-bar #btn-editor-config').click();
     await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
     await page.waitForFunction(() => window.currentEditorDescData && document.querySelector('#block-list textarea'));
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);

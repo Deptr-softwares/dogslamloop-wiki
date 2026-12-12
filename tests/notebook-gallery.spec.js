@@ -171,6 +171,20 @@ test('+ Add Media here puts the new item right after the open one', async ({ pag
     expect(errors).toEqual([]);
 });
 
+test('the grid always ends with + Add Media, which adds the new item last', async ({ page }) => {
+    const errors = await openGallery(page);
+    // With nothing open: the most basic thing to do is never behind an item.
+    await expect(openItem(page)).toHaveCount(0);
+    const tile = page.locator('#tab-gallery .gallery-grid > :last-child');
+    await expect(tile).toHaveClass('nb-add-tile');
+    await expect(tile).toBeVisible();
+    await tile.locator('[data-nb-add-entry="gallery"]').click();
+    await addThroughDialog(page, 'Last');
+    expect((await gallery(page)).map(i => i.name)).toEqual(['Launcher', 'Wave', 'Taunt', 'Last']);
+    await expect(page.locator('#tab-gallery .gallery-grid > :last-child')).toHaveClass('nb-add-tile');
+    expect(errors).toEqual([]);
+});
+
 test('a name already in the gallery is refused, as today', async ({ page }) => {
     const errors = await openGallery(page);
     await item(page, 2).click();

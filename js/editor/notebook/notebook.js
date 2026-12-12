@@ -878,11 +878,11 @@
         if (refocus && back && back.isConnected) back.focus();
     }
 
-    // The page's own buttons are the Workspace header's, moved into the bar with their
-    // handlers and their ids: Cancel, Drafts, Save and Submit on edit.html, and the
-    // Playground's New and Pull (Drafts and Save stay hidden there). Sync stays
-    // behind, since nothing waits for one here, and the tools are in Tools.
-    const PAGE_BUTTONS = ['btn-cancel', 'btn-drafts', 'btn-save', 'btn-playground-new', 'submit-payload-btn'];
+    // The Workspace header's own buttons, moved into the bar with their handlers and
+    // their ids: Config, then the page's Cancel, Drafts, Save and Submit on edit.html,
+    // and the Playground's New and Pull (Drafts and Save stay hidden there). Sync stays
+    // behind, since nothing waits for one here, and the other tools are in Tools.
+    const PAGE_BUTTONS = ['btn-editor-config', 'btn-cancel', 'btn-drafts', 'btn-save', 'btn-playground-new', 'submit-payload-btn'];
 
     // The page's name, or the Playground's own title, and on a submission whose it is.
     function barTitle() {
@@ -925,7 +925,7 @@
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
         // Before the button's own handler: what is open goes into the page first, so
-        // Submit, Save and Pull read it.
+        // Submit, Save and Pull read it, and Config's Page tab is not written over.
         bar.addEventListener('click', (e) => {
             if (pageButtons.some(b => b.contains(e.target))) closeAny();
         }, true);
