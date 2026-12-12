@@ -51,6 +51,7 @@
     "overview": "Monkey Kid is a standard overpowered character with safe combos, the best special in the game and the best damage output. This character can only be accessed..."
   },
   "perfection": {
+    "image": "medias/banners/perfection.webp",
     "overview": "Perfection can adapt to situations with his R special by changing his M1s, dashes, moves and ult moves. While not being weak, Perfection still lacks some better..."
   },
   "puppet_master": {
@@ -77,6 +78,7 @@
     "overview": "Intentionally overpowered boss character that can utterly curbstomp any of the vanilla cast in a 1v1. However, Heian Sukuna isn't playable outside of..."
   },
   "switcher": {
+    "image": "medias/banners/switcher.webp",
     "overview": "Switcher is a character revolving around his burst damage and his swaps. With most of his moves being close range, he's sure to do a lot of damage if an..."
   },
   "template": {

@@ -510,6 +510,16 @@
         "pageId": "forum_rules",
         "editRole": "open"
       }
+    },
+    {
+      "id": "Dogslamloop:Review",
+      "name": "Dogslamloop:Review",
+      "url": "systems/dogslamloopreview/index.html",
+      "cms_config": {
+        "pageType": "system",
+        "pageId": "dogslamloopreview",
+        "editRole": "open"
+      }
     }
   ],
   "Guides": [
