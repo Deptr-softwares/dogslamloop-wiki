@@ -907,15 +907,17 @@
         // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
         // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
         // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
-        // Playground, the notebook's one home so far, has no Conflict Check.
+        // Playground has no queue to check for conflicts.
         const notebook = !!window.notebookEditor;
+        const blockActions = !notebook;
+        const conflictCheck = !window.editorPlayground;
 
         box.innerHTML = `
                 <div class="dialog-header"><h3 id="editor-config-title">CONFIG</h3></div>
                 <div class="dialog-body config-body">
                     <div class="sub-tabs config-tabs" role="tablist" aria-label="Config">
                         <button type="button" class="sub-tab is-active" role="tab" aria-selected="true" data-config-tab="editor">Editor</button>
-                        ${notebook ? '' : '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>'}
+                        ${blockActions || conflictCheck ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>' : ''}
                         ${withPage ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="page">Page</button>' : ''}
                     </div>
 
@@ -954,7 +956,7 @@
                         <p class="config-footnote">Saved on this device only.</p>
                     </div>
 
-                    <div class="config-panel hidden" data-config-panel="actions">
+                    <div class="config-panel hidden" data-config-panel="actions">${blockActions ? `
                         <fieldset class="config-group">
                             <legend class="config-option-label">Blocks</legend>
                             <span class="config-option-hint">For the Blocks in the section on screen.</span>
@@ -963,7 +965,7 @@
                                 <button type="button" class="btn-sys btn-sys-regular" data-config-action="maximize">MAXIMIZE ALL</button>
                             </div>
                             <p class="config-option-hint config-action-note" data-config-note aria-live="polite"></p>
-                        </fieldset>${window.editorPlayground ? '' : `
+                        </fieldset>` : ''}${conflictCheck ? `
                         <fieldset class="config-group">
                             <legend class="config-option-label">Edit Conflict Check</legend>
                             <span class="config-option-hint">Compares your unsent edits with this page's submissions waiting for review, and lists the ones that change the same part. It shows who and when, never what they wrote.</span>
@@ -971,7 +973,7 @@
                                 <button type="button" class="btn-sys btn-sys-regular" data-conflict-run>CHECK FOR CONFLICTS</button>
                             </div>
                             <div class="config-conflict-result" data-conflict-result aria-live="polite"></div>
-                        </fieldset>`}
+                        </fieldset>` : ''}
                     </div>
 
                     ${withPage ? pagePanelHTML() : ''}

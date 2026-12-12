@@ -883,6 +883,9 @@
         bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
             ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
+        // The hidden Workspace held it, and Submit sends every tab here too.
+        const tip = byId('editor-scope-tip');
+        if (tip) bar.after(tip);
         paintTabs();
         window.initializeMangaSelects();
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
@@ -1127,11 +1130,17 @@
         await drawPage();
         // A move tab the editor opened on shows one move; the notebook draws them all.
         await showTab(currentTab);
-        // Shown once drawn, so a failure leaves the Playground's own message on a page
-        // that still looks like the editor.
+        // Shown once drawn, so a failure leaves the editor's own message on a page that
+        // still looks like the editor.
         document.body.classList.add('notebook-on');
-        // The page from its top: the editor's preview may have followed a Block down.
-        pane.scrollTop = 0;
+        // The page from its top, since the editor's preview may have followed a Block
+        // down, or from the move a Skill Card's Edit Move opened (?move=), under the bar.
+        const moveId = new URLSearchParams(window.location.search).get('move');
+        const moveBox = moveId && pane.querySelector(`#strategy-${CSS.escape(moveId)}`);
+        const moveCell = moveBox && moveBox.closest('.nb-move');
+        pane.scrollTop = moveCell
+            ? pane.scrollTop + moveCell.getBoundingClientRect().top - pane.querySelector('.nb-bar').getBoundingClientRect().bottom
+            : 0;
         history.states = [{ data: snapshot(), state: shownState() }];
         history.at = 0;
         paintHistory();

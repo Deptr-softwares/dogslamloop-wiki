@@ -906,6 +906,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const moveStrats = editDesc ? editDesc.moveStrategies?.[moveId] : null;
             initPerMoveEditor(moveId, moveStats, moveStrats);
             setTimeout(() => {
+                // The new editor puts the move under its bar itself, and this would scroll
+                // after it when it starts within the wait.
+                if (window.editorConfig && window.editorConfig.newEditor()) return;
                 const previewCard = document.querySelector(`.live-preview-pane #strategy-${CSS.escape(String(moveId))}`);
                 if (previewCard) previewCard.scrollIntoView({ behavior: window.scrollMotion(), block: 'center' });
             }, 300);

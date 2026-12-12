@@ -13,12 +13,13 @@ const SYSTEM = fixture('notebook-system-page.json');
 const NO_MOVES = { m1s: [], skills: [], specials: [] };
 
 // A signed-in editor on a page served from `desc`. `ticket` is what a .single() read
-// of one submission returns; `notebook` the switch at the start, seeded once per test
-// so a reload keeps what the page itself stored.
-async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = 'character', ticket = null, notebook = false, query = '' } = {}) {
+// of one submission returns, `openRows` what a query for the editor's open ones
+// returns, `scopes` the Conflict Check's answer; `notebook` the switch at the start,
+// seeded once per test so a reload keeps what the page itself stored.
+async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = 'character', tab = 'overview', ticket = null, openRows = [], scopes = [], notebook = false, query = '' } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ desc, frame, ticket, notebook }) => {
+    await page.addInitScript(({ desc, frame, ticket, openRows, scopes, notebook }) => {
         // Cancel's step back reaches the blank page the test started on.
         if (location.protocol === 'about:') return;
         if (!sessionStorage.getItem('nb-seeded')) {
@@ -37,7 +38,7 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                 lib.createClient = (...args) => {
                     const client = orig(...args);
                     // Nothing reaches the live database: reads and writes are answered here.
-                    client.rpc = async () => ({ data: null, error: null });
+                    client.rpc = async (name) => ({ data: name === 'get_open_submission_scopes' ? scopes : null, error: null });
                     client.auth.getSession = async () => ({
                         data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
                     });
@@ -53,7 +54,7 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                                 select() { return c; }, eq() { return c; }, in() { return c; },
                                 order() { return c; }, limit() { return c; },
                                 single: async () => ({ data: ticket, error: ticket ? null : { message: 'not found' } }),
-                                then: (resolve) => resolve({ data: [], error: null }),
+                                then: (resolve) => resolve({ data: openRows, error: null }),
                                 insert: (rows) => {
                                     window.__inserted.push(...[].concat(rows));
                                     return { select: async () => ({ data: [].concat(rows).map(r => ({
@@ -80,8 +81,8 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                 lib.__patched = true;
             },
         });
-    }, { desc, frame, ticket, notebook });
-    await page.goto(`/edit.html?page=testchar&type=${type}&tab=overview${query}`, { waitUntil: 'domcontentloaded' });
+    }, { desc, frame, ticket, openRows, scopes, notebook });
+    await page.goto(`/edit.html?page=testchar&type=${type}&tab=${tab}${query}`, { waitUntil: 'domcontentloaded' });
     return errors;
 }
 
@@ -310,3 +311,159 @@ for (const kind of KINDS) {
         await page.close();
     });
 }
+
+// --- What edit.html opens ---
+
+const STATES = fixture('notebook-states-page.json');
+const MOVES = fixture('notebook-moves-page.json');
+const submittedDesc = () => {
+    const desc = JSON.parse(JSON.stringify(CHARACTER));
+    desc.overview[0].content = 'The submitted version.';
+    return desc;
+};
+const TICKET = {
+    id: 'rev-1', page_id: 'testchar', author_id: 'u-1', author_name: 'Someone', status: 'pending',
+    is_delta: false, desc_data: submittedDesc(), frame_data: NO_MOVES, qa_metadata: {},
+};
+
+test('a submission opens in the new editor with its changes, and UPDATE SUBMISSION sends what changed to it', async ({ page }) => {
+    const errors = await openEditPage(page, { ticket: TICKET, notebook: true, query: '&editTicket=rev-1' });
+    await newEditor(page);
+    await expect(page.locator('.nb-bar-title')).toHaveText('SubmissionTestchar, by Someone');
+    await expect(cell(page, 'overview', 0)).toHaveText('The submitted version.');
+    await expect(page.locator('#submit-payload-btn')).toHaveText('UPDATE SUBMISSION');
+
+    await cell(page, 'overview', 0).click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('Changed again.');
+    await page.locator('#submit-payload-btn').click();
+    await page.locator('#qa-changelog').fill('Fixed the opening line.');
+    await expect(page.locator('#btn-qa-confirm')).toHaveText('UPDATE SUBMISSION');
+    await page.locator('#btn-qa-confirm').click();
+    await page.waitForFunction(() => window.__updated.length > 0, null, { timeout: 15000 });
+    const updated = await page.evaluate(() => window.__updated);
+    expect(updated.map(u => u.val)).toEqual(['rev-1']);
+    expect(JSON.stringify(updated[0].payload)).toContain('Changed again.');
+    expect(await page.evaluate(() => window.__inserted.length)).toBe(0);
+    expect(errors).toEqual([]);
+});
+
+test('with a submission waiting on the page, EDIT MY SUBMISSION opens it in the new editor', async ({ page }) => {
+    const openRows = [{ id: 'rev-1', author_id: 'u-1', created_at: new Date().toISOString(), status: 'pending' }];
+    const errors = await openEditPage(page, { ticket: TICKET, openRows, notebook: true });
+    await expect(page.locator('#editor-modal-text')).toContainText('You already have a submission waiting for review on this page');
+    await Promise.all([page.waitForEvent('load'), page.locator('#editor-modal-confirm').click()]);
+    await newEditor(page);
+    expect(page.url()).toContain('editTicket=rev-1');
+    await expect(cell(page, 'overview', 0)).toHaveText('The submitted version.');
+    expect(errors).toEqual([]);
+});
+
+test('after a reload the editor asks about the auto-save, and the new editor opens what was picked', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = await openEditPage(page, { notebook: true });
+    await newEditor(page);
+    await cell(page, 'overview', 0).click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('Kept in the auto-save.');
+    await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-modal-text')).toContainText('An unsaved local draft was found');
+    await page.locator('#editor-modal-confirm').click();
+    await newEditor(page);
+    await expect(cell(page, 'overview', 0)).toHaveText('Kept in the auto-save.');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-modal-text')).toContainText('An unsaved local draft was found');
+    await page.locator('#editor-modal-cancel').click();
+    await newEditor(page);
+    await expect(cell(page, 'overview', 0)).toHaveText('The first overview paragraph.');
+    expect(errors).toEqual([]);
+});
+
+test('Drafts opens a Saved version in the new editor', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = await openEditPage(page, { notebook: true });
+    await newEditor(page);
+    await cell(page, 'overview', 0).click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('The version I saved.');
+    await page.locator('#btn-save').click();
+    await expect(page.locator('#btn-save')).toHaveText('Saved!');
+    await cell(page, 'overview', 0).click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('Typed after saving.');
+    await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
+
+    await page.locator('#btn-drafts').click();
+    await page.locator('[data-draft-resume="wiki_save_testchar"]').click();
+    await expect(page.locator('#editor-modal-text')).toContainText('Open the version you saved?');
+    await Promise.all([page.waitForEvent('load'), page.locator('#editor-modal-confirm').click()]);
+    await newEditor(page);
+    await expect(cell(page, 'overview', 0)).toHaveText('The version I saved.');
+    expect(errors).toEqual([]);
+});
+
+test('a link to a state opens the new editor on it', async ({ page }) => {
+    const errors = await openEditPage(page, { desc: STATES.desc_data, frame: STATES.frame_data, notebook: true, query: '&mode=awakened' });
+    await newEditor(page);
+    expect(await page.evaluate(() => window.editorActiveMode)).toBe('awakened');
+    await expect(cell(page, 'overview', 0)).toHaveText('The awakened overview.');
+    expect(errors).toEqual([]);
+});
+
+test('a Skill Card\'s Edit Move link opens the new editor on that move, under the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 600 });
+    const errors = await openEditPage(page, { desc: MOVES.desc_data, frame: MOVES.frame_data, tab: 'm1s', notebook: true, query: '&move=kick' });
+    await page.waitForSelector('body.notebook-on .nb-move[data-nb-tab="m1s"]', { timeout: 45000 });
+    await expect(page.locator('.nb-move[data-nb-tab="m1s"]')).toHaveCount(3);
+    const kick = page.locator('.nb-move[data-nb-tab="m1s"]').filter({ has: page.locator('#strategy-kick') });
+    const top = await kick.evaluate(el => el.getBoundingClientRect().top);
+    const barBottom = await page.locator('.nb-bar').evaluate(el => el.getBoundingClientRect().bottom);
+    expect(Math.abs(top - barBottom)).toBeLessThanOrEqual(2);
+    expect(errors).toEqual([]);
+});
+
+test('the scope tip shows under the bar, and its × hides it for good', async ({ page }) => {
+    const errors = await openEditPage(page, { notebook: true });
+    await newEditor(page);
+    const tip = page.locator('.nb-bar + #editor-scope-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('One submission covers every tab.');
+    await tip.locator('#btn-dismiss-tip').click();
+    await expect(page.locator('#editor-scope-tip')).toBeHidden();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-modal-text')).toBeHidden();
+    await newEditor(page);
+    await expect(page.locator('#editor-scope-tip')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('Config\'s Actions tab on edit.html has the Edit Conflict Check alone, and it reads the new editor\'s edits', async ({ page }) => {
+    const scopes = [{ revision_id: 'rev-9', author_name: 'Another', created_at: new Date().toISOString(), is_mine: false, scope: 'overview', key: 'full' }];
+    const errors = await openEditPage(page, { notebook: true, scopes });
+    await newEditor(page);
+    await cell(page, 'overview', 0).click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('A clashing edit.');
+    await useTool(page, 'Config');
+    const box = page.locator('#editor-config-modal');
+    expect(await box.locator('[data-config-tab]').allTextContents()).toEqual(['Editor', 'Actions', 'Page']);
+    await box.locator('[data-config-tab="actions"]').click();
+    await expect(box.locator('[data-config-action]')).toHaveCount(0);
+    await box.locator('[data-conflict-run]').click();
+    await expect(box.locator('[data-conflict-result]')).toContainText('This submission changes the same part as your edits');
+    await expect(box.locator('[data-conflict-result]')).toContainText('Another');
+    expect(errors).toEqual([]);
+});
+
+test.describe('on a first visit', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('the editor\'s notice shows over the new editor, and the page is there once it is read', async ({ page }) => {
+        const errors = await openEditPage(page, { notebook: true });
+        await expect(page.getByText('BEFORE YOU EDIT')).toBeVisible();
+        await page.locator('[data-notice-dismiss]').click();
+        await expect(page.getByText('BEFORE YOU EDIT')).toBeHidden();
+        await newEditor(page);
+        await cell(page, 'overview', 0).click();
+        await expect(page.locator('.nb-cell.nb-open')).toHaveCount(1);
+        expect(errors).toEqual([]);
+    });
+});
