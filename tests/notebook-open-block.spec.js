@@ -277,6 +277,13 @@ test('a centred Block opens in the middle at its width, and a narrow one at no l
     const open = await rectOf(page.locator('.nb-cell.nb-open'));
     expect(Math.abs(open.x - centred.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(open.width - centred.width)).toBeLessThanOrEqual(2);
+    // Made full width, it opens across the column next time.
+    const column = await rectOf(page.locator('#standard-preview-container .nb-cell[data-nb-index="2"]'));
+    await page.locator('.nb-cell.nb-open [data-field="width"]').fill('100%');
+    await page.locator('.nb-cell.nb-open .nb-done').click();
+    await page.locator('.nb-cell[data-nb-index="0"] img').click();
+    const wide = await rectOf(page.locator('.nb-cell.nb-open'));
+    expect(Math.abs(wide.width - column.width)).toBeLessThanOrEqual(2);
     await page.keyboard.press('Escape');
 
     const narrow = await rectOf(page.locator('.nb-cell[data-nb-index="1"] img'));

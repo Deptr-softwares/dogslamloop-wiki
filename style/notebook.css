@@ -115,7 +115,7 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
    side if it floats, its width, the middle or an end; never under 360px or the
    column's width. One that is not placed is a box of its own (flow-root) beside a
    float, as its text was, and goes under the float where 360px does not fit. */
-.nb-cell.nb-open[data-nb-place] { width: max(var(--nb-open-width), min(360px, 100%)); }
+.nb-cell.nb-open[data-nb-place] { width: var(--nb-open-width); }
 .nb-cell.nb-open[data-nb-place="right"] { float: right; margin: 0 0 1rem 1rem; }
 .nb-cell.nb-open[data-nb-place="left"] { float: left; margin: 0 1rem 1rem 0; }
 .nb-cell.nb-open[data-nb-place="center"] { margin-inline: auto; }

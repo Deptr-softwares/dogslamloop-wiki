@@ -438,15 +438,12 @@
     // than its list, and its width as a share of the list. notebook.css lays the open
     // cell out from these. A Block drawn only as wide as its content (a combo, a short
     // list) opens across its list.
+    // A closed cell has no box of its own, so it is as wide as its list's content.
     function markPlace(cell, block) {
-        const list = cell.parentElement;
         const drawn = Array.from(cell.children).filter(el => el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
             .filter(({ r }) => r.width > 0);
-        if (!list || !drawn.length) return;
-        const cs = getComputedStyle(list);
-        const outer = list.getBoundingClientRect();
-        const from = outer.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
-        const to = outer.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+        if (!drawn.length) return;
+        const { left: from, right: to } = cell.getBoundingClientRect();
         const left = Math.min(...drawn.map(d => d.r.left));
         const right = Math.max(...drawn.map(d => d.r.right));
         const share = (right - left) / (to - from);
