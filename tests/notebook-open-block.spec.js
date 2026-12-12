@@ -21,6 +21,8 @@ async function openEveryBlock(page, width = 1400) {
             const b = JSON.parse(JSON.stringify(window.BLOCK_TYPES[type].template));
             b.type = type;
             if (type === 'paragraph') b.content = [LONG, '', LONG, '', LONG, '', LONG, '', LONG];
+            // Full width: a narrower Block opens at its own width, where the rows wrap.
+            if ('width' in b) b.width = '100%';
             return b;
         });
         sessionStorage.setItem('nb-seeded', '1');
@@ -214,4 +216,87 @@ test.describe('on a phone', () => {
         }
         expect(errors).toEqual([]);
     });
+});
+
+// --- Opening in its place ---
+
+// A system page of the given Blocks, as the Playground's draft.
+async function openPage(page, blocks, width = 1400) {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript((blocks) => {
+        if (sessionStorage.getItem('nb-seeded')) return;
+        sessionStorage.setItem('nb-seeded', '1');
+        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},
+            desc_data: { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'Starter', layout: 'full', blocks }] }] },
+        }));
+    }, blocks);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    // Attached: a cell holding only a floated picture has no height of its own.
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]', { state: 'attached' });
+    await page.waitForFunction(() => document.querySelector('.nb-cell img') && document.querySelector('.nb-cell img').complete);
+    return errors;
+}
+const picture = (align, width) => ({ type: 'image', src: '/medias/portraits/boomcat.webp', alt: 'Boomcat', caption: '', align, width });
+const text = { type: 'paragraph', content: [`${LONG} ${LONG} ${LONG} ${LONG}`], align: 'left' };
+const rectOf = (locator) => locator.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, right: r.right, bottom: r.bottom };
+});
+// The paragraph's first line, which a float beside it shortens.
+const firstLine = (page) => page.locator('.nb-cell[data-nb-index="1"] p').evaluate(p => {
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const line = range.getClientRects()[0];
+    return { y: line.y, right: line.right };
+});
+
+test('a floated Block opens where the page drew it, at its width, and the text beside it stays', async ({ page }) => {
+    const errors = await openPage(page, [picture('right', '50%'), text]);
+    const img = await rectOf(page.locator('.nb-cell[data-nb-index="0"] img'));
+    const before = await firstLine(page);
+    expect(before.right).toBeLessThanOrEqual(img.x);
+
+    await page.locator('.nb-cell[data-nb-index="0"] img').click();
+    const box = await rectOf(page.locator('.nb-cell.nb-open'));
+    expect(Math.abs(box.x - img.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.width - img.width)).toBeLessThanOrEqual(2);
+    const after = await firstLine(page);
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(2);
+    expect(after.right).toBeLessThanOrEqual(box.x);
+    expect(errors).toEqual([]);
+});
+
+test('a centred Block opens in the middle at its width, and a narrow one at no less than 360px', async ({ page }) => {
+    const errors = await openPage(page, [picture('center', '75%'), picture('right', '25%'), text]);
+    const centred = await rectOf(page.locator('.nb-cell[data-nb-index="0"] img'));
+    await page.locator('.nb-cell[data-nb-index="0"] img').click();
+    const open = await rectOf(page.locator('.nb-cell.nb-open'));
+    expect(Math.abs(open.x - centred.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(open.width - centred.width)).toBeLessThanOrEqual(2);
+    await page.keyboard.press('Escape');
+
+    const narrow = await rectOf(page.locator('.nb-cell[data-nb-index="1"] img'));
+    expect(narrow.width).toBeLessThan(360);
+    await page.locator('.nb-cell[data-nb-index="1"] img').click();
+    const opened = await rectOf(page.locator('.nb-cell.nb-open'));
+    expect(Math.round(opened.width)).toBe(360);
+    expect(Math.abs(opened.right - narrow.right)).toBeLessThanOrEqual(2);
+    expect(errors).toEqual([]);
+});
+
+test('the text beside a float opens beside it, not under it', async ({ page }) => {
+    const errors = await openPage(page, [picture('right', '50%'), text]);
+    const img = await rectOf(page.locator('.nb-cell[data-nb-index="0"] img'));
+    const before = await firstLine(page);
+    // On its text: the paragraph's box runs on under the picture.
+    await page.locator('.nb-cell[data-nb-index="1"] p').click({ position: { x: 10, y: 10 } });
+    const box = await rectOf(page.locator('.nb-cell.nb-open'));
+    expect(Math.abs(box.y - before.y)).toBeLessThanOrEqual(24);
+    expect(box.y).toBeLessThan(img.bottom);
+    expect(box.right).toBeLessThanOrEqual(img.x);
+    expect(errors).toEqual([]);
 });

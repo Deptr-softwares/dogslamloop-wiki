@@ -267,16 +267,8 @@ test('a button in an open Block that draws its form again leaves the Block open'
     expect((await guideBlocks(page))[1].rows.length).toBe(rows + 1);
 });
 
-test('an open Block clears the picture beside it', async ({ page }) => {
-    await openNotebook(page);
-    await expect.poll(() => cell(page, GUIDE, 2).locator('img').evaluate(img => img.complete && img.naturalHeight > 0)).toBe(true);
-    await cell(page, GUIDE, 3).locator('p').click();
-    await expect(openCell(page)).toHaveCount(1);
-    // Both measured after opening, which can scroll the page.
-    const picture = await cell(page, GUIDE, 2).locator('img').boundingBox();
-    const box = await openCell(page).boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
-});
+// An open Block beside a picture stays beside it, where the page drew it:
+// tests/notebook-open-block.spec.js.
 
 test('leaving within the typing wait keeps what was typed', async ({ page }) => {
     await openNotebook(page);

@@ -7,9 +7,10 @@
    editor's card inside an open cell (editor.css).
    Watch: a closed cell draws no box of its own (no padding, border, margin or
    position, and no new block formatting context), so a floated picture and the
-   margins between Blocks fall as on the reader's page. An open cell clears floats,
-   so its fields never sit under a picture. The open Block is laid out by order over
-   the Block editor's markup, whose wrappers are display: contents.
+   margins between Blocks fall as on the reader's page. An open cell keeps the place
+   the page drew its Block in, a float's side and width among them. The open Block is
+   laid out by order over the Block editor's markup, whose wrappers are display:
+   contents.
    See: docs/notebook-editor.md */
 
 @layer site {
@@ -101,13 +102,24 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-cell.nb-folded { display: none; }
 .nb-cell.nb-open {
     display: flow-root;
-    clear: both;
+    box-sizing: border-box;
+    min-width: min(360px, 100%);
     cursor: auto;
     margin: 1rem 0;
     padding: 0.6rem;
     background: var(--theme-bg-secondary, var(--grey-0a));
     outline: 2px solid var(--accent-blue);
 }
+
+/* An open Block keeps the place the page drew it in (markPlace, notebook.js): its
+   side if it floats, its width, the middle or an end; never under 360px or the
+   column's width. One that is not placed is a box of its own (flow-root) beside a
+   float, as its text was, and goes under the float where 360px does not fit. */
+.nb-cell.nb-open[data-nb-place] { width: max(var(--nb-open-width), min(360px, 100%)); }
+.nb-cell.nb-open[data-nb-place="right"] { float: right; margin: 0 0 1rem 1rem; }
+.nb-cell.nb-open[data-nb-place="left"] { float: left; margin: 0 1rem 1rem 0; }
+.nb-cell.nb-open[data-nb-place="center"] { margin-inline: auto; }
+.nb-cell.nb-open[data-nb-place="end"] { margin-left: auto; }
 
 .nb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; }
 .nb-tool { min-width: 32px; min-height: 32px; padding: 0 0.4rem; }

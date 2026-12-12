@@ -384,6 +384,7 @@
         const list = section && section.list();
         if (!cell || !list || !list[index]) return;
 
+        markPlace(cell, list[index]);
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
         cell.replaceChildren(...openParts(section, index));
@@ -426,8 +427,39 @@
         open = null;
         closeAddMenu();
         cell.classList.remove('nb-open');
+        delete cell.dataset.nbPlace;
+        cell.style.removeProperty('--nb-open-width');
         cell.setAttribute('tabindex', '0');
         redrawCell(section, index, cell);
+    }
+
+    // Where the page drew the Block, read before it opens, so it opens there: its side
+    // if it floats, or the middle or an end if its own width setting makes it narrower
+    // than its list, and its width as a share of the list. notebook.css lays the open
+    // cell out from these. A Block drawn only as wide as its content (a combo, a short
+    // list) opens across its list.
+    function markPlace(cell, block) {
+        const list = cell.parentElement;
+        const drawn = Array.from(cell.children).filter(el => el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.width > 0);
+        if (!list || !drawn.length) return;
+        const cs = getComputedStyle(list);
+        const outer = list.getBoundingClientRect();
+        const from = outer.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+        const to = outer.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+        const left = Math.min(...drawn.map(d => d.r.left));
+        const right = Math.max(...drawn.map(d => d.r.right));
+        const share = (right - left) / (to - from);
+        let place = drawn.map(d => getComputedStyle(d.el).float).find(f => f === 'left' || f === 'right');
+        if (!place && block.width && share < 0.98) {
+            const before = left - from;
+            const after = to - right;
+            if (Math.abs(before - after) < 4) place = 'center';
+            else place = before < after ? 'start' : 'end';
+        }
+        if (!place) return;
+        cell.dataset.nbPlace = place;
+        cell.style.setProperty('--nb-open-width', `${(Math.min(share, 1) * 100).toFixed(2)}%`);
     }
 
     // Only this cell, unless the Block shares a wrapper with its neighbours.
