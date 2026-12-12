@@ -1,11 +1,11 @@
 /**
- * The Config panel, in three parts. Editor: settings saved per device, one JSON
- * object in localStorage, most of them a class on <body> that editor.css does
- * the rest for. Actions: mass minimize and maximize, and the Edit Conflict
- * Check. Page: settings that belong to the page and travel with it through
- * review (desc_data.pageConfig).
+ * The Config panel, in three parts. Editor: the switch to the new editor, and
+ * settings saved per device, one JSON object in localStorage, most of them a class
+ * on <body> that editor.css does the rest for. Actions: mass minimize and maximize,
+ * and the Edit Conflict Check. Page: settings that belong to the page and travel
+ * with it through review (desc_data.pageConfig).
  * @since v1.1
- * @touches localStorage dsl_editor_config, desc_data.pageConfig,
+ * @touches localStorage dsl_editor_config and dsl_notebook_editor, desc_data.pageConfig,
  *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
  *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
  *   in the notebook editor
@@ -77,7 +77,56 @@
         apply();
     }
 
-    window.editorConfig = { get, set, DEFAULTS };
+    // The switch to the new editor (js/editor/notebook/), in a key of its own: the
+    // editor's boot reads it to decide which editor starts.
+    const NEW_EDITOR_KEY = 'dsl_notebook_editor';
+
+    function newEditor() {
+        try {
+            return window.localStorage.getItem(NEW_EDITOR_KEY) === '1';
+        } catch (e) {
+            // Blocked storage: today's editor, which needs nothing kept.
+            return false;
+        }
+    }
+
+    // Throws where storage is blocked.
+    function storeNewEditor(on) {
+        if (on) window.localStorage.setItem(NEW_EDITOR_KEY, '1');
+        else window.localStorage.removeItem(NEW_EDITOR_KEY);
+    }
+
+    // The page opens again in the other editor, from a draft of what is on screen.
+    // A submission keeps no draft (saveLocalDraft), so its unsent changes would go.
+    async function switchEditor(on) {
+        const ticket = !!window.activeEditTicketId;
+        if (ticket && !(await window.customConfirm('Switching editors opens this submission again as the review queue has it, so changes not yet sent with UPDATE SUBMISSION are lost.', 'SWITCH', true))) return false;
+        if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
+        if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        try {
+            storeNewEditor(on);
+        } catch (e) {
+            window.editorAlert('This browser blocked the switch, so the editor stays as it is.');
+            return false;
+        }
+        const next = new URL(window.location.href);
+        // The auto-save just written, without asking; a Saved version opened from
+        // Drafts is older than it.
+        if (!window.editorPlayground && !ticket) next.searchParams.set('loadDraft', 'true');
+        next.searchParams.delete('draftKey');
+        if (next.toString() === window.location.href) window.location.reload();
+        else window.location.href = next.toString();
+        return true;
+    }
+
+    window.editorConfig = {
+        get, set, DEFAULTS, newEditor,
+        // A new editor that failed to start is switched off, or every reload would
+        // fail the same way.
+        turnOffNewEditor() {
+            try { storeNewEditor(false); } catch (err) { /* blocked storage never held it on */ }
+        },
+    };
 
     // Sticky top elements. At the defaults nothing here runs: the header and the tab
     // strip sit above #interactive-builder, which scrolls. Otherwise the whole
@@ -868,7 +917,17 @@
                         ${withPage ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="page">Page</button>' : ''}
                     </div>
 
-                    <div class="config-panel" data-config-panel="editor">${notebook ? `
+                    <div class="config-panel" data-config-panel="editor">
+                        <section class="config-section" data-config-section="new-editor">
+                            <h4 class="config-section-title">New editor</h4>
+                            <label class="config-option">
+                                <input type="checkbox" data-config-switch ${newEditor() ? 'checked' : ''}>
+                                <span class="config-option-text">
+                                    <span class="config-option-label">Try the new editor</span>
+                                    <span class="config-option-hint">The page as readers see it, where clicking a Block opens it in its place. The page opens again when this changes.</span>
+                                </span>
+                            </label>
+                        </section>${notebook ? `
                         <section class="config-section" data-config-section="block">
                             <h4 class="config-section-title">Block</h4>
                             ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
@@ -930,7 +989,16 @@
         });
         const shut = () => box.close();
 
-        box.addEventListener('change', (e) => {
+        box.addEventListener('change', async (e) => {
+            const toggle = e.target.closest('[data-config-switch]');
+            if (toggle) {
+                toggle.disabled = true;
+                if (!(await switchEditor(toggle.checked))) {
+                    toggle.checked = !toggle.checked;
+                    toggle.disabled = false;
+                }
+                return;
+            }
             const input = e.target.closest('[data-config-key]');
             if (!input) return;
             const key = input.getAttribute('data-config-key');

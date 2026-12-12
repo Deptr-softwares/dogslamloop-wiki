@@ -5,7 +5,7 @@ edit.html: where editors write a page and send it for review. The header and its
 ## Files
 
 - `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
-- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page).
+- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch to the new editor (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
 - `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
@@ -15,7 +15,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tabs/editor-gallery.js`: a gallery page's bin and a character's Gallery tab.
 - `js/editor/tabs/editor-tool.js`: the tool page editor.
 - `js/editor/tools/editor-previews.js`: the preview of the Overview, Matchups and keyed sections.
-- `js/editor/tools/editor-playground.js`: the Editor Playground, and its switch to the notebook editor (`docs/notebook-editor.md`).
+- `js/editor/tools/editor-playground.js`: the Editor Playground.
 - `js/pages/tools/editor_playground.js`: the Playground's own page in the Tools menu, which opens it.
 - `js/editor/tools/editor-notices.js`: the first-visit notices.
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.

@@ -336,7 +336,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
 
     await useTool(page, 'Config');
     expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
-        'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
+        'Try the new editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
         'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
     ]);
     // No Actions: MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.

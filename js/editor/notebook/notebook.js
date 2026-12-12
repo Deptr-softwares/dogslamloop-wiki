@@ -1,5 +1,6 @@
 /**
- * The notebook editor, tried in the Editor Playground: the page drawn full width
+ * The notebook editor, the new editor that Config's switch turns on in edit.html
+ * and the Editor Playground: the page drawn full width
  * by the reader's own renderer, each Block and each move's Skill Card a cell.
  * Clicking a Block opens its form in its place (the Block editor's own, over that
  * one Block), with its tools on its top edge, and closing it draws the Block again.
@@ -856,20 +857,23 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
-        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
+        const playground = window.editorPlayground;
+        const pageButtons = playground ? [
             button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
             button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
-            button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
-            nb.feedbackLink(), note);
+        ] : [];
+        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
+            ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
         paintTabs();
         window.initializeMangaSelects();
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
-        byId('nb-pull').addEventListener('click', () => { closeAny(); window.editorPlayground.openPullPicker(); });
-        byId('nb-new').addEventListener('click', () => { closeAny(); window.editorPlayground.startNew(); });
-        byId('nb-leave').addEventListener('click', () => { closeAny(); window.editorPlayground.setNotebook(false); });
+        if (playground) {
+            byId('nb-pull').addEventListener('click', () => { closeAny(); playground.openPullPicker(); });
+            byId('nb-new').addEventListener('click', () => { closeAny(); playground.startNew(); });
+        }
     }
 
     // --- Pointer and keys ---
@@ -1037,12 +1041,12 @@
 
     /**
      * Starts the notebook on the page the editor has open. Called by the
-     * Playground (editor-playground.js) once the editor has booted.
+     * editor's boot (startNewEditor, editor-core.js) when Config's switch is on.
      * @since v1.3
      */
     window.startNotebook = async function () {
         if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
-            window.editorAlert('The new editor opens character, system, tool and gallery pages so far, so this page stays in the current editor.');
+            window.editorAlert('The Tier List is edited in the current editor, so it stays open there.');
             return;
         }
         const pane = document.querySelector('.live-preview-pane');

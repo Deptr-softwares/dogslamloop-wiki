@@ -1,4 +1,4 @@
-// The notebook editor, tried in the Editor Playground behind a switch: the page
+// The notebook editor, tried in the Editor Playground behind Config's switch: the page
 // drawn by the reader's own renderer with each Block a cell, a cell opened in
 // place into the Block editor's own form, and the result drawn when it closes,
 // with no Sync. The pages are frozen fixtures opened as the Playground's draft
@@ -62,17 +62,20 @@ async function confirmDelete(page) {
 
 // --- The switch ---
 
+// Config's switch, which edit.html has too (tests/notebook-edit-page.spec.js).
+const theSwitch = (page) => page.locator('#editor-config-modal [data-config-switch]');
+
 test('the switch opens the new editor, its files load only then, and the draft carries over', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await seed(page, { desc: SYSTEM, type: 'system', notebook: false });
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
-    const button = page.locator('#btn-try-notebook');
-    await expect(button).toBeVisible();
+    await page.waitForFunction(() => window.currentEditorDescData && document.querySelector('#block-list textarea'));
     expect(await page.evaluate(() => [typeof window.startNotebook,
         document.querySelectorAll('script[src*="notebook"], link[href*="notebook"]').length])).toEqual(['undefined', 0]);
 
-    await Promise.all([page.waitForEvent('load'), button.click()]);
+    await page.locator('#btn-editor-config').click();
+    await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
     expect(await page.evaluate(() => typeof window.startNotebook)).toBe('function');
     await expect(page.locator('.editor-workspace')).toBeHidden();
@@ -82,8 +85,10 @@ test('the switch opens the new editor, its files load only then, and the draft c
     await openCell(page).locator('textarea').first().fill('Written in the notebook.');
     await openCell(page).locator('[data-nb-tool="done"]').click();
 
-    await Promise.all([page.waitForEvent('load'), page.locator('#nb-leave').click()]);
-    await expect(page.locator('#btn-try-notebook')).toBeVisible();
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('Config', { exact: true }).click();
+    await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
+    await page.waitForFunction(() => window.currentEditorDescData && document.querySelector('#block-list textarea'));
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
     await expect(page.locator('.live-preview-pane')).toContainText('Written in the notebook.');
     expect(errors).toEqual([]);

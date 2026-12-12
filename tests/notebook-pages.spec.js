@@ -220,20 +220,7 @@ test('items move, are added after one and deleted, and a submission carries thei
     expect(errors).toEqual([]);
 });
 
-test('a page the notebook does not open yet stays in the current editor and says so', async ({ page }) => {
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('nb-seeded')) return;
-        sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
-        localStorage.setItem('dsl_playground', JSON.stringify({
-            timestamp: Date.now(), charId: 'playground', pageType: 'tierlist', tabId: 'overview',
-            desc_data: { tabs: [{ id: 'overall', label: 'Overall', tiers: [], changelog: [] }] }, frame_data: {},
-        }));
-    });
-    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#editor-alert-msg')).toHaveText('The new editor opens character, system, tool and gallery pages so far, so this page stays in the current editor.');
-    expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
-});
+// The Tier List, which stays in the current editor: tests/notebook-edit-page.spec.js.
 
 // --- Phones ---
 
