@@ -3,9 +3,8 @@
  * sent anywhere, open to anyone. It starts as a blank character page, and Submit
  * becomes Pull, which copies any page's data in to edit.
  * @since v1.1
- * @touches window.editorPlayground, localStorage (its one draft, and
- *   dsl_notebook_editor, the switch to the notebook editor, whose files it loads
- *   when on), data/navigation.json
+ * @touches window.editorPlayground, localStorage (its one draft),
+ *   data/navigation.json
  * @watch what it cannot do is switched off where it happens: editor-core.js never
  *   wires Submit, editor-media.js refuses uploads, editor-config.js leaves out the
  *   Conflict Check, editor-drafts.js keeps its one draft apart from the page's.
@@ -45,24 +44,11 @@
     ['char', 'editTicket', 'loadDraft', 'draftKey', 'mode'].forEach(name => params.delete(name));
     window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
 
-    // Try the new editor: the notebook (js/editor/notebook/), on this device.
-    const NOTEBOOK_KEY = 'dsl_notebook_editor';
-    let notebookOn = false;
-    try {
-        notebookOn = localStorage.getItem(NOTEBOOK_KEY) === '1';
-    } catch (e) {
-        // Blocked storage: the current editor, which needs nothing kept.
-        notebookOn = false;
-    }
-
     window.editorPlayground = {
         draftKey: DRAFT_KEY,
         // The blank page has no row to fetch.
         blankPage: params.get('page') === BLANK_ID,
         draft: pulling ? null : draft,
-        setNotebook,
-        openPullPicker,
-        startNew,
     };
 
     const byId = (id) => document.getElementById(id);
@@ -81,43 +67,7 @@
             small: true,
             className: 'playground-banner',
         });
-        const tryNew = document.createElement('button');
-        tryNew.type = 'button';
-        tryNew.id = 'btn-try-notebook';
-        tryNew.className = 'btn-sys btn-sys-blue';
-        tryNew.textContent = 'Try the new editor';
-        tryNew.addEventListener('click', () => setNotebook(true));
-        banner.querySelector('.site-banner-body').appendChild(tryNew);
         header.insertAdjacentElement('afterend', banner);
-    }
-
-    // The page opens again from the draft, so what is on screen goes into it first.
-    async function setNotebook(on) {
-        if (on && typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-        try {
-            if (on) localStorage.setItem(NOTEBOOK_KEY, '1');
-            else localStorage.removeItem(NOTEBOOK_KEY);
-        } catch (e) {
-            window.editorAlert('This browser blocked the switch, so the editor stays as it is.');
-            return;
-        }
-        window.location.reload();
-    }
-
-    // Its files load only when it is switched on, its parts after the notebook
-    // itself, since they read what it shares as they load.
-    async function startNotebook() {
-        try {
-            await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
-            await Promise.all(['notebook-moves.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js']
-                .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
-            await window.startNotebook();
-        } catch (e) {
-            console.error('[Playground] The new editor did not start:', e);
-            // Off again, or every reload would fail the same way.
-            try { localStorage.removeItem(NOTEBOOK_KEY); } catch (err) { /* reported below either way */ }
-            window.editorAlert('The new editor could not start, so it is switched off. Reload the page for the current editor.');
-        }
     }
 
     const pullBtn = byId('submit-payload-btn');
@@ -292,6 +242,5 @@
                 ? 'A blank character page.'
                 : `A copy of ${await pageName(id)}.`;
         }
-        if (notebookOn) await startNotebook();
     };
 })();

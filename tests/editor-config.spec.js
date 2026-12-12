@@ -126,10 +126,11 @@ test('Config opens from the Workspace Header, closes, and a setting survives a r
 
 // Owner, 2026-10-19: "The editor part of the Config should be splitted into 3
 // parts: Workspace, Block, and Preview Panel."
-test('the Editor tab is three sections, Workspace, Block and Preview Panel, each with its own settings', async ({ page }) => {
+// The switch to the new editor comes first (tests/notebook-edit-page.spec.js).
+test('the Editor tab is the new editor\'s switch, then Workspace, Block and Preview Panel, each with its own settings', async ({ page }) => {
   await boot(page);
   await page.click('#btn-editor-config');
-  await expect(page.locator('#editor-config-modal .config-section-title')).toHaveText(['Workspace', 'Block', 'Preview Panel']);
+  await expect(page.locator('#editor-config-modal .config-section-title')).toHaveText(['New editor', 'Workspace', 'Block', 'Preview Panel']);
 
   const labels = (name) => page.locator(`[data-config-section="${name}"] .config-option-label`).allTextContents();
   expect(await labels('workspace')).toEqual(['Sticky top elements', 'Workspace Header', 'Page navigation buttons',

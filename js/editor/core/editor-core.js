@@ -6,6 +6,7 @@
  * @since v0.4, as part of editor.js
  * @touches page_data, pending_revisions, page_permissions, user_roles,
  *   site_settings, window.currentEditorDescData and currentEditorFrameData,
+ *   currentEditorPageName (the new editor's bar),
  *   editorMasterDescData (editor-modes.js), listOrderToSend (submission_delta.js),
  *   localStorage dsl_editor_*
  * @watch the role and cooldown checks here only choose the message: RLS and
@@ -551,6 +552,27 @@ window.collectEditorDeltas = async function () {
     return deltas;
 };
 
+/**
+ * Starts the new editor (js/editor/notebook/) on the page the editor has open,
+ * when Config's switch is on. Its files load only then: the stylesheet and
+ * notebook.js first, then its parts, which read what notebook.js shares as they
+ * load.
+ * @since v1.3
+ * @touches window.loadSiteFile, window.startNotebook (notebook.js), the switch
+ *   (window.editorConfig, editor-config.js)
+ */
+async function startNewEditor() {
+    try {
+        await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
+        await Promise.all(['notebook-moves.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js']
+            .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
+        await window.startNotebook();
+    } catch (e) {
+        console.error('[Editor] The new editor did not start:', e);
+        window.editorConfig.turnOffNewEditor();
+        window.editorAlert('The new editor could not start, so it is switched off. Reload the page for the current editor.');
+    }
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -861,6 +883,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         window.currentEditorTabId = tabId;
         window.currentEditorCharId = pageId;
+        // The new editor's bar shows it.
+        window.currentEditorPageName = exactCharName;
 
         // applyEditorModeView points these at the active state; the masters here would
         // send every edit into the base kit.
@@ -882,6 +906,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const moveStrats = editDesc ? editDesc.moveStrategies?.[moveId] : null;
             initPerMoveEditor(moveId, moveStats, moveStrats);
             setTimeout(() => {
+                // The new editor puts the move under its bar itself, and this would scroll
+                // after it when it starts within the wait.
+                if (window.editorConfig && window.editorConfig.newEditor()) return;
                 const previewCard = document.querySelector(`.live-preview-pane #strategy-${CSS.escape(String(moveId))}`);
                 if (previewCard) previewCard.scrollIntoView({ behavior: window.scrollMotion(), block: 'center' });
             }, 300);
@@ -890,6 +917,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (window.editorPlayground && typeof window.playgroundBooted === 'function') await window.playgroundBooted();
+        if (window.editorConfig && window.editorConfig.newEditor()) await startNewEditor();
 
     } catch (error) {
         console.error("Editor failed to initialize context:", error);

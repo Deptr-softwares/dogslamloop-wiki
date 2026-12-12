@@ -53,6 +53,8 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
+/* The Workspace's scope tip, under the bar. */
+.live-preview-pane > .editor-scope-tip { margin: 0.5rem 0.75rem 0; }
 .nb-view-only[hidden] { display: none; }
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
    place. */

@@ -1,5 +1,6 @@
 /**
- * The notebook editor, tried in the Editor Playground: the page drawn full width
+ * The notebook editor, the new editor that Config's switch turns on in edit.html
+ * and the Editor Playground: the page drawn full width
  * by the reader's own renderer, each Block and each move's Skill Card a cell.
  * Clicking a Block opens its form in its place (the Block editor's own, over that
  * one Block), with its tools on its top edge, and closing it draws the Block again.
@@ -19,6 +20,8 @@
  *   renderGalleryPage (gallery.js); initStrategyBlockBuilder, currentStrategyBlocks,
  *   ADD_BLOCK_GROUPS and blockSummary (editor-blocks.js); the folder helpers
  *   (editor-folders.js); saveLocalDraft (editor-drafts.js); window.editorPlayground;
+ *   the Workspace header's page buttons (edit.html), window.currentEditorPageName
+ *   and interceptedTicketData (editor-core.js);
  *   window.notebookParts, which it makes and the parts add to
  * @watch one Block, move, heading, form or row is open at a time, and its form is the only one
  *   on the page: the Workspace's is emptied when the notebook starts, since both
@@ -842,12 +845,31 @@
         if (refocus && back && back.isConnected) back.focus();
     }
 
+    // The page's own buttons are the Workspace header's, moved into the bar with their
+    // handlers and their ids: Cancel, Drafts, Save and Submit on edit.html, and the
+    // Playground's New and Pull (Drafts and Save stay hidden there). Sync stays
+    // behind, since nothing waits for one here, and the tools are in Tools.
+    const PAGE_BUTTONS = ['btn-cancel', 'btn-drafts', 'btn-save', 'btn-playground-new', 'submit-payload-btn'];
+
+    // The page's name, or the Playground's own title, and on a submission whose it is.
+    function barTitle() {
+        const title = make('div', { class: 'nb-bar-title' });
+        const ticket = window.interceptedTicketData;
+        if (window.editorPlayground) {
+            const subtitle = byId('editor-subtitle');
+            title.append(make('strong', {}, 'Playground'), make('span', { class: 'nb-bar-page' }, subtitle ? subtitle.textContent : ''));
+        } else if (ticket) {
+            title.append(make('strong', {}, 'Submission'), make('span', { class: 'nb-bar-page' }, `${window.currentEditorPageName}, by ${ticket.author_name}`));
+        } else {
+            title.append(make('strong', {}, 'Editing'), make('span', { class: 'nb-bar-page' }, window.currentEditorPageName));
+        }
+        return title;
+    }
+
     // Undo and Redo keep the Workspace's ids, so its Ctrl+Z and Ctrl+Y reach them.
     function buildBar(pane) {
         const bar = make('div', { class: 'nb-bar', role: 'toolbar', 'aria-label': 'Editor' });
-        const subtitle = byId('editor-subtitle');
-        const title = make('div', { class: 'nb-bar-title' });
-        title.append(make('strong', {}, 'Playground'), make('span', { class: 'nb-bar-page' }, subtitle ? subtitle.textContent : ''));
+        const title = barTitle();
         const tabs = make('select', { id: 'nb-tab', class: 'editor-select nb-tab', 'aria-label': 'Tab' });
         const button = (id, look, text, tip) => make('button', { type: 'button', id, class: `btn-sys ${look} nb-bar-btn`, 'data-tip': tip }, text);
         const undo = button('btn-undo', 'btn-sys-regular', '⮌', 'Undo (Ctrl+Z)');
@@ -856,20 +878,24 @@
         redo.setAttribute('aria-label', 'Redo');
         const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
         note.hidden = true;
+        const pageButtons = PAGE_BUTTONS.map(byId).filter(Boolean);
+        pageButtons.forEach(b => b.classList.add('nb-bar-btn'));
         bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
-            button('nb-pull', 'btn-sys-blue', 'Pull', 'Copy any page into the Playground'),
-            button('nb-new', 'btn-sys-red', 'New', 'Clear the Playground and start from a blank page'),
-            button('nb-leave', 'btn-sys-regular', 'Current editor', 'Back to the current editor'),
-            nb.feedbackLink(), note);
+            ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
+        // The hidden Workspace held it, and Submit sends every tab here too.
+        const tip = byId('editor-scope-tip');
+        if (tip) bar.after(tip);
         paintTabs();
         window.initializeMangaSelects();
         byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
-        byId('nb-pull').addEventListener('click', () => { closeAny(); window.editorPlayground.openPullPicker(); });
-        byId('nb-new').addEventListener('click', () => { closeAny(); window.editorPlayground.startNew(); });
-        byId('nb-leave').addEventListener('click', () => { closeAny(); window.editorPlayground.setNotebook(false); });
+        // Before the button's own handler: what is open goes into the page first, so
+        // Submit, Save and Pull read it.
+        bar.addEventListener('click', (e) => {
+            if (pageButtons.some(b => b.contains(e.target))) closeAny();
+        }, true);
     }
 
     // --- Pointer and keys ---
@@ -1037,12 +1063,12 @@
 
     /**
      * Starts the notebook on the page the editor has open. Called by the
-     * Playground (editor-playground.js) once the editor has booted.
+     * editor's boot (startNewEditor, editor-core.js) when Config's switch is on.
      * @since v1.3
      */
     window.startNotebook = async function () {
         if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
-            window.editorAlert('The new editor opens character, system, tool and gallery pages so far, so this page stays in the current editor.');
+            window.editorAlert('The Tier List is edited in the current editor, so it stays open there.');
             return;
         }
         const pane = document.querySelector('.live-preview-pane');
@@ -1104,11 +1130,17 @@
         await drawPage();
         // A move tab the editor opened on shows one move; the notebook draws them all.
         await showTab(currentTab);
-        // Shown once drawn, so a failure leaves the Playground's own message on a page
-        // that still looks like the editor.
+        // Shown once drawn, so a failure leaves the editor's own message on a page that
+        // still looks like the editor.
         document.body.classList.add('notebook-on');
-        // The page from its top: the editor's preview may have followed a Block down.
-        pane.scrollTop = 0;
+        // The page from its top, since the editor's preview may have followed a Block
+        // down, or from the move a Skill Card's Edit Move opened (?move=), under the bar.
+        const moveId = new URLSearchParams(window.location.search).get('move');
+        const moveBox = moveId && pane.querySelector(`#strategy-${CSS.escape(moveId)}`);
+        const moveCell = moveBox && moveBox.closest('.nb-move');
+        pane.scrollTop = moveCell
+            ? pane.scrollTop + moveCell.getBoundingClientRect().top - pane.querySelector('.nb-bar').getBoundingClientRect().bottom
+            : 0;
         history.states = [{ data: snapshot(), state: shownState() }];
         history.at = 0;
         paintHistory();
