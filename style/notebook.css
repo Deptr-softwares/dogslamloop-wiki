@@ -8,7 +8,8 @@
    Watch: a closed cell draws no box of its own (no padding, border, margin or
    position, and no new block formatting context), so a floated picture and the
    margins between Blocks fall as on the reader's page. An open cell clears floats,
-   so its fields never sit under a picture.
+   so its fields never sit under a picture. The open Block is laid out by order over
+   the Block editor's markup, whose wrappers are display: contents.
    See: docs/notebook-editor.md */
 
 @layer site {
@@ -129,6 +130,51 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-cell-editor #block-list:not(:has(> .accordion-back-banner)) > .block-card > .block-header
     :is(.drag-handle, .block-folder-picker, .block-card-summary, .block-actions) { display: none; }
 .nb-cell-editor:not(:has(.accordion-back-banner)) .add-block-menu-wrapper { display: none; }
+
+/* The open Block at its top level is one box: its tools, type, folder and Done in
+   the first row; alignment, formatting and the Media Library in the second; the
+   Block's own one-line fields; then what it holds, in the page's own type, a little
+   smaller than the page draws it. Laid out by `order` over the Block editor's own
+   markup, whose wrappers give up their boxes (display: contents) and keep their
+   elements, so its handlers on #block-list still find each card; Tab follows the
+   markup rather than the rows. */
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+}
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) :is(
+    .nb-tools, .nb-cell-editor, #block-list, #block-list > .block-card, .block-card > .block-header,
+    .block-header > .block-type-row, .block-card > .block-body:not(.minimized), .block-body > .editor-row,
+    .block-body > .editor-row > div, .nb-cell-editor > .add-block-toolbar) { display: contents; }
+/* The rows end where a full-width nothing starts one. */
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::before,
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::after { content: ''; flex-basis: 100%; height: 0; }
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+    > .nb-tools > .nb-tool { order: 1; }
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; flex: 0 1 12rem; margin: 0; }
+    > .nb-tools > .manga-select-wrapper { order: 3; }
+    > .nb-tools > .nb-done { order: 4; }
+    &::before { order: 5; }
+    .block-body > .editor-row > div > .align-group { order: 6; flex: 0 0 auto; width: auto; margin: 0; }
+    .align-group > .align-btn { flex: 0 0 2.5rem; min-height: 28px; }
+    .add-block-toolbar > .format-toolbar { order: 7; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .add-block-toolbar > .add-block-footer-actions { order: 8; margin-left: auto; }
+    &::after { order: 9; }
+    .block-body > *, .block-body > .editor-row > *, .block-body > .editor-row > div > * { order: 10; flex: 1 1 14rem; min-width: 0; margin: 0; }
+    .block-body > .editor-row > div > .block-field-label-sm { flex: 0 0 auto; }
+    .block-body > div:not(.editor-row) { order: 15; flex-basis: 100%; }
+    .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row,
+        .accordion-inner-block-wrapper, .sbox-editor-sections) { order: 20; flex-basis: 100%; }
+    .block-body > :is(textarea.editor-textarea, .block-heading-input) {
+        font-family: inherit; font-size: 0.9375rem; line-height: 1.6;
+    }
+    .block-body > textarea.editor-textarea { min-height: 6rem; max-height: none; }
+    .block-body > .block-heading-input { font-size: 1.2rem; font-weight: bold; }
+    /* A group inside the form keeps its label and loses its box: one box. */
+    .block-body > .nstyle-editor { border: none; padding: 0; margin: 0; }
+    > .nb-add-row { order: 30; flex-basis: 100%; }
+    /* The pickers opened upward from the foot of the Workspace; on top they open down. */
+    .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
+}
 
 .nb-add-row { margin-top: 0.5rem; }
 .nb-add-btn { min-height: 32px; }
