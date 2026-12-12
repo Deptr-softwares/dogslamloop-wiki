@@ -182,6 +182,17 @@ test('the grid always ends with + Add Media, which adds the new item last', asyn
     await addThroughDialog(page, 'Last');
     expect((await gallery(page)).map(i => i.name)).toEqual(['Launcher', 'Wave', 'Taunt', 'Last']);
     await expect(page.locator('#tab-gallery .gallery-grid > :last-child')).toHaveClass('nb-add-tile');
+    // Items opened and closed, changed or not, and the tab shown again: still one.
+    await item(page, 0).click();
+    await openItem(page).locator('[data-nb-tool="done"]').click();
+    await item(page, 1).click();
+    await openItem(page).locator('[data-nb-field="note"]').fill('A new note');
+    await openItem(page).locator('[data-nb-tool="done"]').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Overview' }).click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
+    await expect(page.locator('#tab-gallery .nb-add-tile')).toHaveCount(1);
     expect(errors).toEqual([]);
 });
 
