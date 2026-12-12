@@ -461,12 +461,6 @@
     "h": 1000,
     "etag": "\"701cb9147fcc4ad3ae8c03ada79e0758\""
   },
-  "Charles_Despair_Downslam_Tech_ntskellys.webm": {
-    "still": "medias/stills/47e039cfad8ef883.webp",
-    "w": 1000,
-    "h": 1000,
-    "etag": "\"99475d04a16ac04b5c8231a51a7359eb\""
-  },
   "Charles_Despair_M1_Tech_ntskellys.webm": {
     "still": "medias/stills/bdc62d2e3ec1f808.webp",
     "w": 1000,
@@ -2722,6 +2716,12 @@
     "w": 1920,
     "h": 1008,
     "etag": "\"0df146902ef9ac0cb61f4bb98febfa3f\""
+  },
+  "despair downslam.webm": {
+    "still": "medias/stills/8ce84789b254add3.webp",
+    "w": 686,
+    "h": 524,
+    "etag": "\"e5da8b985e4c1da5b0c259004e4743f8\""
   },
   "downslam (gojo).webm": {
     "still": "medias/stills/ca94248d0835ebe6.webp",
