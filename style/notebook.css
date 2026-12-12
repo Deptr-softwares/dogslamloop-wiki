@@ -1,5 +1,5 @@
-/* The notebook editor (js/editor/notebook/): its bar, the page full
-   width, each Block a cell, the open cell and its tools, folder rows, the Add
+/* The notebook editor (js/editor/notebook/): its bar, the page between the site's
+   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows, the Add
    Block menu, entry headings (a Gallery item's card among them), the profile card's
    and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
    Since v1.3.
@@ -7,8 +7,10 @@
    editor's card inside an open cell (editor.css).
    Watch: a closed cell draws no box of its own (no padding, border, margin or
    position, and no new block formatting context), so a floated picture and the
-   margins between Blocks fall as on the reader's page. An open cell clears floats,
-   so its fields never sit under a picture.
+   margins between Blocks fall as on the reader's page. An open cell keeps the place
+   the page drew its Block in, a float's side and width among them. The open Block is
+   laid out by order over the Block editor's markup, whose wrappers are display:
+   contents.
    See: docs/notebook-editor.md */
 
 @layer site {
@@ -46,16 +48,32 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
-/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo
-   and the bar keeps to three rows at 390px. A name too long ends in an ellipsis. */
+/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo,
+   and the buttons some padding, so the bar keeps to three rows at 390px. A name too
+   long ends in an ellipsis. */
 @media (max-width: 640px) {
     .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+    .nb-bar > .nb-bar-btn { padding-inline: 0.5rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
+.nb-view-only[hidden] { display: none; }
 /* The Workspace's scope tip, under the bar. */
 .live-preview-pane > .editor-scope-tip { margin: 0.5rem 0.75rem 0; }
-.nb-view-only[hidden] { display: none; }
+
+/* The site's two sidebars, empty, from the width at which a reader's page shows them
+   (1024px, Layout.css), so the page's column is a reader's and its lines and the
+   Blocks beside each other fall as they will there. Not under the side by side,
+   which compares two pages across the width. */
+@media (min-width: 1024px) {
+    body.notebook-on .live-preview-pane > .main-content { display: flex; justify-content: space-between; }
+    body.notebook-on .live-preview-pane > .main-content::before,
+    body.notebook-on .live-preview-pane > .main-content::after { content: ''; flex-shrink: 0; box-sizing: border-box; }
+    body.notebook-on .live-preview-pane > .main-content::before { width: var(--sidebar-left-width); border-right: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content::after { width: var(--sidebar-right-width); border-left: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::before,
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::after { display: none; }
+}
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
    place. */
 .nb-bar-panel {
@@ -86,13 +104,24 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-cell.nb-folded { display: none; }
 .nb-cell.nb-open {
     display: flow-root;
-    clear: both;
+    box-sizing: border-box;
+    min-width: min(360px, 100%);
     cursor: auto;
     margin: 1rem 0;
     padding: 0.6rem;
     background: var(--theme-bg-secondary, var(--grey-0a));
     outline: 2px solid var(--accent-blue);
 }
+
+/* An open Block keeps the place the page drew it in (markPlace, notebook.js): its
+   side if it floats, its width, the middle or an end; never under 360px or the
+   column's width. One that is not placed is a box of its own (flow-root) beside a
+   float, as its text was, and goes under the float where 360px does not fit. */
+.nb-cell.nb-open[data-nb-place] { width: var(--nb-open-width); }
+.nb-cell.nb-open[data-nb-place="right"] { float: right; margin: 0 0 1rem 1rem; }
+.nb-cell.nb-open[data-nb-place="left"] { float: left; margin: 0 1rem 1rem 0; }
+.nb-cell.nb-open[data-nb-place="center"] { margin-inline: auto; }
+.nb-cell.nb-open[data-nb-place="end"] { margin-left: auto; }
 
 .nb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; }
 .nb-tool { min-width: 32px; min-height: 32px; padding: 0 0.4rem; }
@@ -116,12 +145,71 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     :is(.drag-handle, .block-folder-picker, .block-card-summary, .block-actions) { display: none; }
 .nb-cell-editor:not(:has(.accordion-back-banner)) .add-block-menu-wrapper { display: none; }
 
-.nb-add-row { margin-top: 0.5rem; }
-.nb-add-btn { min-height: 32px; }
+/* The open Block at its top level is one box: its tools, type, folder and Done in
+   the first row; alignment, formatting and the Media Library in the second; the
+   Block's own one-line fields; then what it holds, in the page's own type, a little
+   smaller than the page draws it. Laid out by `order` over the Block editor's own
+   markup, whose wrappers give up their boxes (display: contents) and keep their
+   elements, so its handlers on #block-list still find each card; Tab follows the
+   markup rather than the rows. */
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+}
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) :is(
+    .nb-tools, .nb-cell-editor, #block-list, #block-list > .block-card, .block-card > .block-header,
+    .block-header > .block-type-row, .block-card > .block-body:not(.minimized), .block-body > .editor-row,
+    .block-body > .editor-row > div, .nb-cell-editor > .add-block-toolbar) { display: contents; }
+/* The rows end where a full-width nothing starts one. */
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::before,
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::after { content: ''; flex-basis: 100%; height: 0; }
+.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+    > .nb-tools > .nb-tool { order: 1; }
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; flex: 0 1 12rem; margin: 0; }
+    > .nb-tools > .manga-select-wrapper { order: 3; }
+    > .nb-tools > .nb-done { order: 4; }
+    &::before { order: 5; }
+    .block-body > .editor-row > div > .align-group { order: 6; flex: 0 0 auto; width: auto; margin: 0; }
+    .align-group > .align-btn { flex: 0 0 2.5rem; min-height: 28px; }
+    .add-block-toolbar > .format-toolbar { order: 7; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .add-block-toolbar > .add-block-footer-actions { order: 8; margin-left: auto; }
+    &::after { order: 9; }
+    .block-body > *, .block-body > .editor-row > *, .block-body > .editor-row > div > * { order: 10; flex: 1 1 14rem; min-width: 0; margin: 0; }
+    .block-body > .editor-row > div > .block-field-label-sm { flex: 0 0 auto; }
+    .block-body > div:not(.editor-row) { order: 15; flex-basis: 100%; }
+    .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row,
+        .accordion-inner-block-wrapper, .sbox-editor-sections) { order: 20; flex-basis: 100%; }
+    .block-body > textarea.editor-textarea {
+        font-family: inherit; font-size: 0.9375rem; line-height: 1.6; min-height: 6rem; max-height: none;
+    }
+    /* A heading's text a little under the size its Block draws it (h2, h3, h4). */
+    .block-body > .block-heading-input { font-family: inherit; font-size: 1.0625rem; font-weight: 600; }
+    .block-body:has([data-field="size"] option[value="h2"]:checked) > .block-heading-input { font-size: 1.375rem; }
+    .block-body:has([data-field="size"] option[value="h4"]:checked) > .block-heading-input { font-size: 0.9375rem; }
+    /* A group inside the form keeps its label and loses its box: one box. */
+    .block-body > .nstyle-editor { border: none; padding: 0; margin: 0; }
+    > .nb-add-row { order: 30; flex-basis: 100%; }
+    /* The pickers opened upward from the foot of the Workspace; on top they open down. */
+    .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
+}
+
+/* Every Add is a button in the middle of a line across its list, and one that adds
+   something bigger than a Block (an entry, a move, a section, a profile, a tab, an
+   empty list) draws a bolder line. The Block menu opens over the page under it. */
+.nb-add-row { display: flex; align-items: center; gap: 0.75rem; position: relative; margin: 0.6rem 0; }
+.nb-add-row::before, .nb-add-row::after { content: ''; flex: 1 1 0; border-top: 1px dashed var(--grey-44); }
+.nb-add-row:is(.nb-add-missing, :has(> :is([data-nb-add-entry], [data-nb-add-move], [data-nb-add-form], [data-nb-add-tab])))::before,
+.nb-add-row:is(.nb-add-missing, :has(> :is([data-nb-add-entry], [data-nb-add-move], [data-nb-add-form], [data-nb-add-tab])))::after {
+    border-top: 2px solid var(--accent-blue);
+}
+.nb-add-btn { min-height: 32px; flex: 0 0 auto; }
+/* A grid of items (a Gallery) ends with its Add as an item of its own. */
+.nb-add-tile { display: flex; align-items: center; justify-content: center; min-height: 8rem; border: 1px dashed var(--grey-44); }
 .nb-add-menu {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem;
-    margin-top: 0.4rem; padding: 0.6rem;
+    position: absolute; top: calc(100% + 0.25rem); left: 0; right: 0; z-index: 25;
+    padding: 0.6rem;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
+    box-shadow: 4px 4px 0 var(--manga-shadow);
 }
 .nb-add-menu[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }

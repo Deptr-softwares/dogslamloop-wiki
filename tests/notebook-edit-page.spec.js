@@ -124,7 +124,7 @@ for (const width of [1400, 390]) {
         await page.locator('.nb-cell.nb-open textarea').first().fill('Then in the new editor.');
         await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
 
-        await useTool(page, 'Config');
+        await page.locator('.nb-bar #btn-editor-config').click();
         await expect(theSwitch(page)).toBeChecked();
         await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
         await todaysEditor(page);
@@ -198,7 +198,7 @@ test('the Playground turns it on in Config too, and its banner has no switch of 
     // Its header's own buttons, as edit.html's: Drafts and Save stay hidden here.
     await expect(page.locator('.nb-bar-title')).toHaveText('PlaygroundA blank character page.');
     expect(await page.locator('.nb-bar > button:visible, .nb-bar > a:visible').allTextContents())
-        .toEqual(['Tab…', '⮌', '⮎', 'Cancel', 'New', 'Pull', 'Feedback']);
+        .toEqual(['Tab…', '⮌', '⮎', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
     expect(errors).toEqual([]);
 });
 
@@ -233,7 +233,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         const bar = page.locator('.nb-bar');
         await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
         expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
-            .toEqual(['⮌', '⮎', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
+            .toEqual(['⮌', '⮎', 'Config', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
         // The header's buttons take the bar's size, Undo's.
         const heights = await bar.locator(':scope > button:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
         expect(new Set(heights).size).toBe(1);
@@ -442,7 +442,7 @@ test('Config\'s Actions tab on edit.html has the Edit Conflict Check alone, and 
     await newEditor(page);
     await cell(page, 'overview', 0).click();
     await page.locator('.nb-cell.nb-open textarea').first().fill('A clashing edit.');
-    await useTool(page, 'Config');
+    await page.locator('.nb-bar #btn-editor-config').click();
     const box = page.locator('#editor-config-modal');
     expect(await box.locator('[data-config-tab]').allTextContents()).toEqual(['Editor', 'Actions', 'Page']);
     await box.locator('[data-config-tab="actions"]').click();

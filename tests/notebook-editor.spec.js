@@ -85,8 +85,7 @@ test('the switch opens the new editor, its files load only then, and the draft c
     await openCell(page).locator('textarea').first().fill('Written in the notebook.');
     await openCell(page).locator('[data-nb-tool="done"]').click();
 
-    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('Config', { exact: true }).click();
+    await page.locator('.nb-bar #btn-editor-config').click();
     await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
     await page.waitForFunction(() => window.currentEditorDescData && document.querySelector('#block-list textarea'));
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
@@ -267,16 +266,8 @@ test('a button in an open Block that draws its form again leaves the Block open'
     expect((await guideBlocks(page))[1].rows.length).toBe(rows + 1);
 });
 
-test('an open Block clears the picture beside it', async ({ page }) => {
-    await openNotebook(page);
-    await expect.poll(() => cell(page, GUIDE, 2).locator('img').evaluate(img => img.complete && img.naturalHeight > 0)).toBe(true);
-    await cell(page, GUIDE, 3).locator('p').click();
-    await expect(openCell(page)).toHaveCount(1);
-    // Both measured after opening, which can scroll the page.
-    const picture = await cell(page, GUIDE, 2).locator('img').boundingBox();
-    const box = await openCell(page).boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
-});
+// An open Block beside a picture stays beside it, where the page drew it:
+// tests/notebook-open-block.spec.js.
 
 test('leaving within the typing wait keeps what was typed', async ({ page }) => {
     await openNotebook(page);
@@ -294,6 +285,20 @@ test('a notebook that cannot start says so and switches itself off', async ({ pa
     await expect(page.locator('#editor-alert-msg')).toHaveText('The new editor could not start, so it is switched off. Reload the page for the current editor.');
     expect(await page.evaluate(() => localStorage.getItem('dsl_notebook_editor'))).toBeNull();
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
+});
+
+test('a Block whose first field is a dropdown opens with focus in it, so Escape closes it', async ({ page }) => {
+    const desc = { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'Notes', layout: 'full', blocks: [
+        { type: 'divider', style: 'solid', padding: 'normal' },
+        { type: 'paragraph', content: ['After the line.'], align: 'left' },
+    ] }] }] };
+    await openNotebook(page, desc);
+    await cell(page, 'sys-0-0', 0).click();
+    await expect(cell(page, 'sys-0-0', 0)).toHaveClass(/nb-open/);
+    expect(await page.evaluate(() => !!document.activeElement.closest('.nb-cell.nb-open'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(openCell(page)).toHaveCount(0);
+    await expect(cell(page, 'sys-0-0', 0)).toBeFocused();
 });
 
 test('Escape and a click elsewhere close the open Block, and a click on another opens that one', async ({ page }) => {

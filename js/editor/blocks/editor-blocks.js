@@ -1140,9 +1140,9 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
 }
 
 // Textarea sizing, in one place for typing and for rendering: grow to fit, then
-// stop at the cap and scroll. A field inside a shut Block (display:none) cannot
-// be measured, so it is skipped and the expand handler sizes it.
-const EDITOR_TEXTAREA_MAX_PX = 260;
+// stop at the field's own max-height and scroll. A field inside a shut Block
+// (display:none) cannot be measured, so it is skipped and the expand handler
+// sizes it.
 
 // The nearest ancestor that scrolls, to put its position back after measuring.
 function scrollableAncestorOf(el) {
@@ -1163,15 +1163,17 @@ function measureAndSize(ta) {
     const keepTop = scroller ? scroller.scrollTop : 0;
 
     ta.style.height = 'auto';
-    const wanted = ta.scrollHeight;
-    ta.style.height = Math.min(wanted, EDITOR_TEXTAREA_MAX_PX) + 'px';
-    ta.style.overflowY = wanted > EDITOR_TEXTAREA_MAX_PX ? 'auto' : 'hidden';
+    // scrollHeight leaves out the border the height counts.
+    const wanted = ta.scrollHeight + ta.offsetHeight - ta.clientHeight;
+    const cap = parseFloat(getComputedStyle(ta).maxHeight) || Infinity;
+    ta.style.height = Math.min(wanted, cap) + 'px';
+    ta.style.overflowY = wanted > cap ? 'auto' : 'hidden';
 
     if (scroller && scroller.scrollTop !== keepTop) scroller.scrollTop = keepTop;
 }
 
 /**
- * Sizes one textarea to its content, up to EDITOR_TEXTAREA_MAX_PX.
+ * Sizes one textarea to its content, up to its max-height.
  * @since v0.16
  */
 window.autoSizeEditorTextarea = function (ta) {
