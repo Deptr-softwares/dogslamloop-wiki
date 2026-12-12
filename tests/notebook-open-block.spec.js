@@ -90,6 +90,8 @@ const layout = (page) => page.evaluate(() => {
         boxes,
         typeTop: tops([open.querySelector('.block-type-row > .manga-select-wrapper')])[0],
         doneTop: tops([open.querySelector('.nb-done')])[0],
+        doneBottom: rect(open.querySelector('.nb-done')).bottom,
+        secondRowTop: Math.min(...tops([...open.querySelectorAll('.align-group, .format-toolbar, #btn-media-library')])),
     };
 });
 
@@ -102,6 +104,7 @@ test('every Block type opens as one box, with every control in two rows above it
         expect(l.rows, types[i]).toBe(2);
         expect(l.boxes, types[i]).toEqual([]);
         expect(Math.abs(l.typeTop - l.doneTop), `${types[i]}: the type sits in the tools' row`).toBeLessThanOrEqual(4);
+        expect(l.secondRowTop, `${types[i]}: alignment, formatting and Media Library under it`).toBeGreaterThanOrEqual(l.doneBottom);
         if (l.fieldsTop !== null) expect(l.fieldsTop, types[i]).toBeGreaterThanOrEqual(l.controlsBottom);
         if (l.heldTop !== null) {
             expect(l.heldTop, types[i]).toBeGreaterThanOrEqual(l.controlsBottom);
@@ -127,6 +130,7 @@ test('what a Block holds is in the page\'s own type, a little smaller, and grows
     }));
     expect(typed.family).toBe(drawn.family);
     expect(typed.size).toBeGreaterThanOrEqual(15);
+    expect(typed.size).toBeGreaterThanOrEqual(drawn.size * 0.85);
     expect(typed.size).toBeLessThan(drawn.size);
     // Nine lines of text: past the Workspace's 260px, all of it in sight.
     expect(typed.height).toBeGreaterThan(260);
@@ -136,14 +140,21 @@ test('what a Block holds is in the page\'s own type, a little smaller, and grows
     expect(await field.evaluate(ta => ta.scrollHeight > ta.clientHeight + 1)).toBe(false);
     await page.keyboard.press('Escape');
 
-    const heading = await cell(page, at('heading')).locator('h3').first().evaluate(h => parseFloat(getComputedStyle(h).fontSize));
-    await openBlock(page, at('heading'));
-    const input = await page.locator('.nb-cell.nb-open .block-heading-input').evaluate(el => ({
-        family: getComputedStyle(el).fontFamily, size: parseFloat(getComputedStyle(el).fontSize),
-    }));
-    expect(input.family).toBe(drawn.family);
-    expect(input.size).toBeGreaterThanOrEqual(15);
-    expect(input.size).toBeLessThan(heading);
+    // A heading's text a little under each size its Block draws, picked in its form.
+    const sizes = { h2: 'Main Section (H2)', h3: 'Subsection (H3)', h4: 'Minor (H4)' };
+    for (const [size, label] of Object.entries(sizes)) {
+        await openBlock(page, at('heading'));
+        await page.locator('.nb-cell.nb-open [data-field="size"] + .manga-select-wrapper .manga-select-trigger').click();
+        await page.locator('.nb-cell.nb-open [data-field="size"] + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
+        const input = await page.locator('.nb-cell.nb-open .block-heading-input').evaluate(el => ({
+            family: getComputedStyle(el).fontFamily, size: parseFloat(getComputedStyle(el).fontSize),
+        }));
+        await page.locator('.nb-cell.nb-open .nb-done').click();
+        const heading = await cell(page, at('heading')).locator(size).evaluate(h => parseFloat(getComputedStyle(h).fontSize));
+        expect(input.family, size).toBe(drawn.family);
+        expect(input.size, size).toBeGreaterThanOrEqual(heading * 0.85);
+        expect(input.size, size).toBeLessThan(heading);
+    }
     expect(errors).toEqual([]);
 });
 

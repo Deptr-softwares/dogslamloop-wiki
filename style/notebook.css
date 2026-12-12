@@ -164,11 +164,13 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     .block-body > div:not(.editor-row) { order: 15; flex-basis: 100%; }
     .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row,
         .accordion-inner-block-wrapper, .sbox-editor-sections) { order: 20; flex-basis: 100%; }
-    .block-body > :is(textarea.editor-textarea, .block-heading-input) {
-        font-family: inherit; font-size: 0.9375rem; line-height: 1.6;
+    .block-body > textarea.editor-textarea {
+        font-family: inherit; font-size: 0.9375rem; line-height: 1.6; min-height: 6rem; max-height: none;
     }
-    .block-body > textarea.editor-textarea { min-height: 6rem; max-height: none; }
-    .block-body > .block-heading-input { font-size: 1.2rem; font-weight: bold; }
+    /* A heading's text a little under the size its Block draws it (h2, h3, h4). */
+    .block-body > .block-heading-input { font-family: inherit; font-size: 1.0625rem; font-weight: 600; }
+    .block-body:has([data-field="size"] option[value="h2"]:checked) > .block-heading-input { font-size: 1.375rem; }
+    .block-body:has([data-field="size"] option[value="h4"]:checked) > .block-heading-input { font-size: 0.9375rem; }
     /* A group inside the form keeps its label and loses its box: one box. */
     .block-body > .nstyle-editor { border: none; padding: 0; margin: 0; }
     > .nb-add-row { order: 30; flex-basis: 100%; }
