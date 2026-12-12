@@ -127,6 +127,29 @@ for (const width of [1400, 390]) {
     });
 }
 
+test('a Saved version opened from Drafts switches with what was typed after it, not as it was saved', async ({ page }) => {
+    test.setTimeout(90000);
+    const saved = JSON.parse(JSON.stringify(CHARACTER));
+    saved.overview[0].content = 'The saved version.';
+    await page.addInitScript((saved) => {
+        if (sessionStorage.getItem('saved-seeded')) return;
+        sessionStorage.setItem('saved-seeded', '1');
+        localStorage.setItem('wiki_save_testchar', JSON.stringify({
+            timestamp: Date.now(), charId: 'testchar', tabId: 'overview', desc_data: saved,
+            frame_data: { m1s: [], skills: [], specials: [] },
+        }));
+    }, saved);
+    const errors = await openEditPage(page, { query: '&loadDraft=true&draftKey=wiki_save_testchar' });
+    await todaysEditor(page);
+    await expect(page.locator('#block-list textarea').first()).toHaveValue('The saved version.');
+    await page.locator('#block-list textarea').first().fill('Typed after opening it.');
+    await page.locator('#btn-editor-config').click();
+    await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
+    await newEditor(page);
+    await expect(cell(page, 'overview', 0)).toHaveText('Typed after opening it.');
+    expect(errors).toEqual([]);
+});
+
 test('on a submission the switch asks first, and keeping it leaves the editor as it is', async ({ page }) => {
     const ticket = {
         id: 'rev-1', author_id: 'u-1', author_name: 'Someone', status: 'pending', is_delta: false,

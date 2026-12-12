@@ -101,8 +101,8 @@
     async function switchEditor(on) {
         const ticket = !!window.activeEditTicketId;
         if (ticket && !(await window.customConfirm('Switching editors opens this submission again as the review queue has it, so changes not yet sent with UPDATE SUBMISSION are lost.', 'SWITCH', true))) return false;
+        // Sync writes the auto-save, in either editor.
         if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-        if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         try {
             storeNewEditor(on);
         } catch (e) {
