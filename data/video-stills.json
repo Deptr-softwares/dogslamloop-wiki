@@ -2657,11 +2657,11 @@
     "h": 708,
     "etag": "\"1d60997993ec5b4893943ba2c78608d6\""
   },
-  "arrogancedeflecttoji.webm": {
-    "still": "medias/stills/db646f098bada527.webp",
+  "arrogancedeflect.webm": {
+    "still": "medias/stills/7168fe6b8f51f4c1.webp",
     "w": 1920,
     "h": 1080,
-    "etag": "\"a984247af45180cc4a73cb6061b60e43\""
+    "etag": "\"59995154d4fde54bf15a5b8eebece834\""
   },
   "barrage stack 1.webm": {
     "still": "medias/stills/44c13c7d14f82a85.webp",
@@ -2716,6 +2716,18 @@
     "w": 1920,
     "h": 1008,
     "etag": "\"0df146902ef9ac0cb61f4bb98febfa3f\""
+  },
+  "delirious.webm": {
+    "still": "medias/stills/b517c20946ccdb17.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"342d49815aff1e947769711c9acb618a\""
+  },
+  "deliriousmomentum.webm": {
+    "still": "medias/stills/6635ea4a2cd588f5.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8ae84653f1b6228b9942a992dde3bab9\""
   },
   "despair downslam.webm": {
     "still": "medias/stills/8ce84789b254add3.webp",
@@ -2807,11 +2819,29 @@
     "h": 1080,
     "etag": "\"66f90f7bb50ba25b59f6b11b06a23de7\""
   },
+  "furusblessingdownslam.webm": {
+    "still": "medias/stills/188487a3b1772191.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2fac1248d5a15fac07154d6b9828b829\""
+  },
+  "furusblessinguppercut.webm": {
+    "still": "medias/stills/19883c00939d3cc1.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7530258544c12fb5b39f28237a78ddfc\""
+  },
   "grounded def response 1 spike 75.webm": {
     "still": "medias/stills/39188b7c1d8b5e8f.webp",
     "w": 1280,
     "h": 716,
     "etag": "\"cd70621fadd46961e979ac55ad83186b\""
+  },
+  "headshot.webm": {
+    "still": "medias/stills/b27162c113273bf4.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"14850c82f5cd9d04a63de82bd77932fb\""
   },
   "heavenlyrestrictiontoji.webm": {
     "still": "medias/stills/bc6903c674c1a1f5.webp",
@@ -2831,12 +2861,6 @@
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
   },
-  "isohsskdoubledownslamtoji.webm": {
-    "still": "medias/stills/b6cb16c64c819580.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"f99333746ecbcee7b07090dcc01557a3\""
-  },
   "lapse blue.webm": {
     "still": "medias/stills/746519e6c02d543e.webp",
     "w": 360,
@@ -2848,6 +2872,18 @@
     "w": 360,
     "h": 360,
     "etag": "\"0680eb25c20f66837a40a27987564304\""
+  },
+  "megumibloodeagle.webm": {
+    "still": "medias/stills/46cfca4f23ce861e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"e6cd00777d888b32276ac04018503470\""
+  },
+  "nueflight.webm": {
+    "still": "medias/stills/94af9aea7233222f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2ab7fc7f1b0e441106713d72df39cad0\""
   },
   "orb-catch-blood-manipulator.webm": {
     "still": "medias/stills/e969b7fa3a6e12d9.webp",
@@ -2866,6 +2902,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"54c823f5213d34a2e8c365203e53b438\""
+  },
+  "physicalprowess.webm": {
+    "still": "medias/stills/5e01f285f2ad35fd.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"0f46ffab45a59836eac40c7eec1ac2c7\""
   },
   "plane emission.webm": {
     "still": "medias/stills/216777fb1bed30a7.webp",
@@ -2896,6 +2938,36 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"b1dad37a0b9fbe147865d3c41fe89c65\""
+  },
+  "rabbitboost.webm": {
+    "still": "medias/stills/9b83be4087044511.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7f3a0f4cd6c86876e71093cdb4fbbdbb\""
+  },
+  "rabbitcatch.webm": {
+    "still": "medias/stills/98698c1895db085a.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"631067ac4ec76199497fbddc7dcadb31\""
+  },
+  "rabbitextend.webm": {
+    "still": "medias/stills/65d7376f99929868.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"3bde356311d879654c5face19fb81cf4\""
+  },
+  "rabbitjuggle_compressed.webm": {
+    "still": "medias/stills/ad59ae53cd777f2d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"73faca45922fd662059899bfe435882e\""
+  },
+  "rabbitslam.webm": {
+    "still": "medias/stills/2d1f450e5f377b5f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"77fb77b5c3af67ed146bb3083725293d\""
   },
   "rapid punches.webm": {
     "still": "medias/stills/dc063daf24496f17.webp",
@@ -2945,6 +3017,12 @@
     "h": 910,
     "etag": "\"90a2b2ab87c1fdd84065abab2471506e\""
   },
+  "samsara.webm": {
+    "still": "medias/stills/12f26fe0668f08bd.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6ee43dd650afd11032ebd157fcf311b9\""
+  },
   "second m1 (gojo).webm": {
     "still": "medias/stills/97f65907282dd316.webp",
     "w": 360,
@@ -2993,6 +3071,12 @@
     "h": 1920,
     "etag": "\"4ee3dda24474621da8d59989d0bf364c\""
   },
+  "toadfrontdash.webm": {
+    "still": "medias/stills/18dfd0d627a10d2b.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"55d98af3d54963f410bbd12e0bd8780c\""
+  },
   "tojiarrogance.webm": {
     "still": "medias/stills/10f49264255cf3fd.webp",
     "w": 1920,
@@ -3040,5 +3124,11 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"911a2c9da7c93b085b22baa222c25e59\""
+  },
+  "withrage.webm": {
+    "still": "medias/stills/8fa5b80e89c69131.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"b24c7c68b576f66ec683caf3cbbea12d\""
   }
 }
