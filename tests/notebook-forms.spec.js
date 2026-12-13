@@ -175,6 +175,135 @@ test('opened and closed with nothing changed, the data and the page are as they 
     expect(errors).toEqual([]);
 });
 
+// --- Playstyle's lines ---
+
+const LONG_LIKE = 'Combos that end in a wall splat and loop back into pressure from the corner, for as long as the opponent is stuck there';
+const LINES = { ...CHARACTER, playstyle: { likes: ['Pressure', LONG_LIKE], dislikes: ['Waiting'] } };
+const lines = (box) => box.evaluate(b => Array.from(b.querySelectorAll('.like-inp, .dislike-inp')).map(f => {
+    const cs = getComputedStyle(f);
+    return {
+        tag: f.tagName,
+        family: cs.fontFamily,
+        size: cs.fontSize,
+        cut: f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1,
+        // It sizes itself, so it has no grip to drag.
+        resize: cs.resize,
+        rows: Math.round((f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight)),
+    };
+}));
+// The font a reader's page draws Playstyle's text in, and the lines' own, in each look.
+const fontsByLook = (page, selector) => page.evaluate((selector) => {
+    const html = document.documentElement;
+    const read = () => Array.from(document.querySelectorAll(selector)).map(el => `${getComputedStyle(el).fontFamily} ${getComputedStyle(el).fontSize}`);
+    const fonts = { default: read() };
+    html.classList.add('look-classic');
+    fonts.classic = read();
+    html.classList.remove('look-classic');
+    return { default: [...new Set(fonts.default)], classic: [...new Set(fonts.classic)] };
+}, selector);
+
+test('Playstyle opens with the format toolbar over its lines and no Media Library, the lines wrapping in the page\'s own type', async ({ page }) => {
+    const errors = await openNotebook(page, LINES);
+    const reader = await fontsByLook(page, '#tab-overview .playstyle-item-text');
+    expect(reader.default).toHaveLength(1);
+    expect(reader.classic).toHaveLength(1);
+    // So the check below can tell the looks apart.
+    expect(reader.default).not.toEqual(reader.classic);
+    await form(page, 'playstyle').click();
+    const box = openForm(page);
+    await expect(box.locator('[data-form-media]')).toHaveCount(0);
+    const toolbar = box.locator('.format-toolbar');
+    await expect(toolbar).toBeVisible();
+    const toolbarBottom = await toolbar.evaluate(el => el.getBoundingClientRect().bottom);
+    const firstTop = await box.locator('.like-inp').first().evaluate(el => el.getBoundingClientRect().top);
+    expect(toolbarBottom).toBeLessThanOrEqual(firstTop);
+    // One row of buttons, and the colour picker opens down from it, over the lines.
+    const tops = await toolbar.evaluate(el => [...new Set(Array.from(el.children).filter(c => c.checkVisibility()).map(c => Math.round(c.getBoundingClientRect().top)))]);
+    expect(tops).toHaveLength(1);
+    await toolbar.locator('#btn-format-color').click();
+    const popup = toolbar.locator('#format-color-popup');
+    await expect(popup).toBeVisible();
+    expect(await popup.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(toolbarBottom);
+    await toolbar.locator('#btn-format-color').click();
+    await expect(popup).toBeHidden();
+
+    const drawn = await lines(box);
+    expect(drawn.map(l => l.tag)).toEqual(['TEXTAREA', 'TEXTAREA', 'TEXTAREA']);
+    expect(drawn.filter(l => l.cut)).toEqual([]);
+    expect([...new Set(drawn.map(l => l.resize))]).toEqual(['none']);
+    expect(await fontsByLook(page, '.nb-form.nb-open :is(.like-inp, .dislike-inp)')).toEqual(reader);
+    expect(drawn[0].rows).toBe(1);
+    expect(drawn[1].rows).toBeGreaterThan(1);
+
+    // B on words picked in the second line wraps them there.
+    const second = box.locator('.like-inp').nth(1);
+    await second.click();
+    await page.keyboard.press('Control+Home');
+    for (let i = 0; i < 'Combos'.length; i++) await page.keyboard.press('Shift+ArrowRight');
+    await toolbar.locator('.format-btn[data-tag="b"]').click();
+    await expect(second).toHaveValue(`[b]Combos[/b]${LONG_LIKE.slice('Combos'.length)}`);
+    // And the hotkey, in the first.
+    await box.locator('.like-inp').first().click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+i');
+    await expect(box.locator('.like-inp').first()).toHaveValue('[i]Pressure[/i]');
+    await done(page);
+    expect((await desc(page)).playstyle.likes).toEqual(['[i]Pressure[/i]', `[b]Combos[/b]${LONG_LIKE.slice('Combos'.length)}`]);
+    await expect(page.locator('#tab-overview .playstyle-col.likes .sc-b')).toHaveText('Combos');
+    expect(errors).toEqual([]);
+});
+
+test('Enter in a Playstyle line adds a line under it, and a pasted break becomes a space', async ({ page }) => {
+    const errors = await openNotebook(page, LINES);
+    await form(page, 'playstyle').click();
+    const box = openForm(page);
+    await box.locator('.like-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(box.locator('.like-inp')).toHaveCount(3);
+    await expect(box.locator('.like-inp').nth(1)).toBeFocused();
+    await page.keyboard.type('Reads');
+    await page.keyboard.insertText(' and\nmix-ups\n');
+    await expect(box.locator('.like-inp').nth(1)).toHaveValue('Reads and mix-ups ');
+    await page.keyboard.type('|');
+    await expect(box.locator('.like-inp').nth(1)).toHaveValue('Reads and mix-ups |');
+
+    await box.locator('.dislike-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Zoning');
+    await done(page);
+    const d = await desc(page);
+    expect(d.playstyle).toEqual({ likes: ['Pressure', 'Reads and mix-ups |', LONG_LIKE], dislikes: ['Waiting', 'Zoning'] });
+    expect(errors).toEqual([]);
+});
+
+test('today\'s editor\'s Playstyle lines wrap too, and it keeps its Media Library', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await seed(page, LINES, false);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.locator('#overview-nav-playstyle').click();
+    const box = page.locator('#playstyle-editor-target');
+    await expect(box.locator('[data-form-media]')).toBeVisible();
+    await expect(box.locator('.format-toolbar')).toHaveCount(0);
+    const drawn = await lines(box);
+    expect(drawn.map(l => l.tag)).toEqual(['TEXTAREA', 'TEXTAREA', 'TEXTAREA']);
+    expect(drawn.filter(l => l.cut)).toEqual([]);
+    expect(drawn[0].rows).toBe(1);
+    expect(drawn[1].rows).toBeGreaterThan(1);
+    expect([...new Set(drawn.map(l => l.resize))]).toEqual(['none']);
+    // A line grows as it is typed in.
+    await box.locator('.dislike-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(` ${LONG_LIKE}`);
+    await expect.poll(async () => (await lines(box))[2].rows).toBeGreaterThan(1);
+    expect((await lines(box))[2].cut).toBe(false);
+    await page.keyboard.press('Enter');
+    await expect(box.locator('.dislike-inp')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
 // --- The same data as today's editor ---
 
 test('the profile\'s stats, quote, Trivia, banner cleared and crop, and the Playstyle\'s lines, are the data today\'s editor gives', async ({ browser }) => {

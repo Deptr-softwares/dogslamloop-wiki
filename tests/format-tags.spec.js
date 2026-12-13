@@ -48,11 +48,10 @@ test('the stripper takes every tag out, in any case', () => {
 
 test('the toolbar offers every tag, and only tags', () => {
   const tags = Object.keys(loadTable().FORMAT_TAGS).sort();
-  const blocks = read('js/editor/blocks/editor-blocks.js');
   const toolbar = read('js/editor/blocks/editor-format-toolbar.js');
   // A button that wraps the selection, the colour and link popups, and the icon picker.
   const offered = new Set([
-    ...[...blocks.matchAll(/data-tag="(\w+)"/g)].map(m => m[1]),
+    ...[...toolbar.matchAll(/data-tag="(\w+)"/g)].map(m => m[1]),
     ...[...toolbar.matchAll(/applyFormat\('(\w+)'/g)].map(m => m[1]),
     ...[...toolbar.matchAll(/insertTag\(`\[(\w+)=/g)].map(m => m[1]),
   ]);

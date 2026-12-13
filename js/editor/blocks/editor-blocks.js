@@ -314,100 +314,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         <div id="block-list" class="block-editor-container block-editor-container-blocklist"></div>
 
         <div class="add-block-toolbar">
-            <div class="format-toolbar" data-tip="Highlight text in a block, then click to apply styling">
-                <button class="format-btn" data-tag="b" data-tip="Bold">B</button>
-                <button class="format-btn format-btn-italic" data-tag="i" data-tip="Italic">I</button>
-                <button class="format-btn format-btn-underline" data-tag="u" data-tip="Underline">U</button>
-                <button class="format-btn format-btn-strikethrough" data-tag="s" data-tip="Strikethrough">S</button>
-                <button class="format-btn format-btn-code" data-tag="code" data-tip="Inline Code" aria-label="Inline Code">&lt;&gt;</button>
-                <button class="format-btn" data-tag="url" data-tip="Turn text into a link" aria-label="Turn text into a link">🔗</button>
-                <!-- A link to another section of THIS page. Separate from the
-                     link button because the thing being chosen is different: a
-                     URL is typed, a section is picked from what exists. Typing
-                     the anchor by hand means knowing the slug rule, which no
-                     contributor should have to. -->
-                <div class="format-jump-wrapper">
-                    <button class="format-btn format-btn-jump" id="btn-format-jump"
-                            data-tip="Link to a section on this page" aria-label="Link to a section on this page">⚓</button>
-                    <div id="format-jump-popup" class="format-jump-popup hidden">
-                        <div class="format-jump-label">Link to a section</div>
-                        <input type="text" id="format-jump-search" class="format-jump-search"
-                               placeholder="Search sections…" autocomplete="off">
-                        <div id="format-jump-list" class="format-jump-list"></div>
-                    </div>
-                </div>
-                <!-- Mini icons in text (v1.2): the owner's accolade icons and
-                     the characters' roster icons, picked here rather than
-                     typed as [icon=...]. -->
-                <div class="format-jump-wrapper">
-                    <button class="format-btn format-btn-icon" id="btn-format-icon"
-                            data-tip="Put an icon in the text" aria-label="Put an icon in the text">🖼</button>
-                    <div id="format-icon-popup" class="format-jump-popup format-icon-popup hidden">
-                        <div class="format-jump-label">Put an icon in the text</div>
-                        <input type="text" id="format-icon-search" class="format-jump-search"
-                               placeholder="Search icons…" autocomplete="off">
-                        <div id="format-icon-list" class="format-jump-list"></div>
-                    </div>
-                </div>
-                <!-- The two shortcodes v0.14 added to js/pages/core/format_tags.js.
-                     They rendered on the page from the day they shipped and
-                     had no way to be typed except by hand, which is the same
-                     as not existing for most contributors. -->
-                <button class="format-btn format-btn-kbd" data-tag="kbd" data-tip="Key or input, e.g. M1" aria-label="Key or input, e.g. M1">⌨</button>
-                <button class="format-btn format-btn-noauto" data-tag="noauto" data-tip="Stop automatic colouring here, for when a character name is just a word" aria-label="Stop automatic colouring here, for when a character name is just a word">🚫</button>
-                <button class="format-btn format-btn-outline" data-tag="outline" data-tip="White outline around the text"><span class="sc-outline">A</span></button>
-
-                <div class="format-color-wrapper">
-                    <button class="format-btn format-btn-color-trigger" id="btn-format-color" data-tip="Apply Color to Highlighted Text" aria-label="Apply Color to Highlighted Text">
-                        <div class="format-color-swatch-icon"></div> 🎨
-                    </button>
-                    <div id="format-color-popup" class="format-color-popup hidden">
-                        <!-- Only the swatches scroll. The custom picker below
-                             is pinned, because it used to be inside the
-                             scrolling region: the popup caps at 320px, the
-                             ~45 preset swatches already fill that, and the
-                             surface and the USE button sat under the fold.
-                             Opening the picker showed nothing but swatches. -->
-                        <!-- Gradients sit SECOND: Basic is what contributors
-                             reach for constantly and keeps the top, and a
-                             specialty tool one row down is still the first
-                             thing anybody scanning this popup sees.
-                             Not a workaround - the clipping that made the top
-                             row unclickable is fixed in keepColorPopupOnScreen
-                             below, so any position would work. -->
-                        <div class="format-color-presets-scroll">
-                        <div data-recent-slot></div>
-                        ${colorPresetsHTML(gradientPresetsHTML())}
-                        </div>
-                        <!-- A saturation/brightness surface and a hue slider,
-                             replacing <input type="color">. That input opens
-                             the OPERATING SYSTEM's colour dialog on top of the
-                             wiki - a different palette, a different set of
-                             conventions, and on some platforms a modal that
-                             steals the selection the toolbar is about to wrap.
-                             Owner's call, 2026-08-13. -->
-                        <!-- Its own class, not .format-color-popup-label: that
-                             one labels a SWATCH GROUP, and there are exactly
-                             three of those. Reusing it made the picker read as
-                             a fourth palette. -->
-                        <div class="cp-label">Custom</div>
-                        <div class="cp-surface" id="cp-surface">
-                            <div class="cp-thumb" id="cp-surface-thumb"></div>
-                        </div>
-                        <div class="cp-hue" id="cp-hue" role="slider" tabindex="0"
-                             aria-label="Hue" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0">
-                            <div class="cp-thumb cp-hue-thumb" id="cp-hue-thumb"></div>
-                        </div>
-                        <div class="format-color-custom-row">
-                            <span class="cp-preview" id="cp-preview"></span>
-                            <input type="text" id="cp-hex" class="cp-hex" value="#ffffff"
-                                   maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex colour">
-                            <button type="button" class="btn-sys btn-sys-green cp-apply" id="cp-apply">USE</button>
-                        </div>
-                        ${gradientBuilderHTML()}
-                    </div>
-                </div>
-            </div>
+            ${window.formatToolbarHTML()}
 
             <!-- Stacked, ADD BLOCK on top (owner, 2026-10-19). -->
             <div class="add-block-footer-actions">
@@ -906,12 +813,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     });
 
     blockList.addEventListener('input', (e) => {
-        if (wrappingCell(e.target) && e.target.value.includes('\n')) {
-            // A textarea's value has \n for every break, so the caret's place holds.
-            const at = e.target.selectionStart;
-            e.target.value = e.target.value.replace(/\n/g, ' ');
-            e.target.setSelectionRange(at, at);
-        }
+        if (wrappingCell(e.target)) window.keepFieldOneLine(e.target);
         if (e.target.classList.contains('editor-textarea')) {
             window.autoSizeEditorTextarea(e.target);
         }
@@ -1193,6 +1095,19 @@ function measureAndSize(ta) {
 window.autoSizeEditorTextarea = function (ta) {
     if (!ta || ta.offsetParent === null) return;
     measureAndSize(ta);
+};
+
+/**
+ * A field that wraps but holds one line (a table cell, a Playstyle line): a break
+ * typed or pasted in becomes a space, and the caret stays where it was.
+ * @since v1.3
+ */
+window.keepFieldOneLine = function (field) {
+    if (!field.value.includes('\n')) return;
+    // A textarea's value has one \n for every break, so the caret's place holds.
+    const at = field.selectionStart;
+    field.value = field.value.replace(/\n/g, ' ');
+    field.setSelectionRange(at, at);
 };
 
 window.autoSizeEditorTextareasIn = function (root) {

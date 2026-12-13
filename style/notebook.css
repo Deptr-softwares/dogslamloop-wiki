@@ -357,6 +357,12 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
 .nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
 .nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
 .nb-form-fields .portrait-focus-dot { width: 32px; height: 32px; }
+/* Playstyle's lines in the page's own type, at the size the reader's lists draw
+   them, under the format toolbar, whose pickers open down from it. */
+.nb-form-fields .playstyle-line { font-family: inherit; font-size: 0.8rem; line-height: 1.4; }
+.playstyle-format-row { margin-bottom: 0.5rem; }
+.playstyle-format-row > .format-toolbar { display: flex; flex-wrap: wrap; }
+.playstyle-format-row .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
 
 /* A Combo List or Tech List row is a cell, and opens with its fields in a row of
    their own under it, inside the table. The table scrolls sideways in its box, so
@@ -393,4 +399,11 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
     .nb-cell.nb-open { margin: 0.75rem 0; padding: 0.4rem; }
 }
 
+}
+
+@layer dogslamloop {
+html:not(.look-classic) {
+/* Playstyle's lines in the face the Default look draws its lists in (Blocks.css). */
+.nb-form-fields .playstyle-line { font-family: var(--text-mono); }
+}
 }
