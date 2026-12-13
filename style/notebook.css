@@ -165,12 +165,17 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::after { content: ''; flex-basis: 100%; height: 0; }
 .nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
     > .nb-tools > .nb-tool { order: 1; }
-    .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; flex: 0 1 12rem; margin: 0; }
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; margin: 0; }
     > .nb-tools > .manga-select-wrapper { order: 3; }
+    /* The row breaks at their narrower size and they grow into what is left, so in a
+       column beside the profile card Done still fits in the first row. */
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label), > .nb-tools > .manga-select-wrapper { flex: 1 1 8rem; max-width: 12rem; }
     > .nb-tools > .nb-done { order: 4; }
     &::before { order: 5; }
     .block-body > .editor-row > div > .align-group { order: 6; flex: 0 0 auto; width: auto; margin: 0; }
-    .align-group > .align-btn { flex: 0 0 2.5rem; min-height: 28px; }
+    /* A width, not a flex-basis: Firefox sizes the group from its buttons' widths and
+       not their bases, and the formatting buttons would draw over the ones past it. */
+    .align-group > .align-btn { flex: none; width: 2.5rem; min-height: 28px; }
     .add-block-toolbar > .format-toolbar { order: 7; display: flex; flex-wrap: wrap; gap: 0.25rem; }
     .add-block-toolbar > .add-block-footer-actions { order: 8; margin-left: auto; }
     &::after { order: 9; }

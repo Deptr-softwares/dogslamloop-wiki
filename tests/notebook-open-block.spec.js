@@ -5,6 +5,8 @@
 // frozen page made of their own templates, as the Playground's draft, so no live
 // content is read.
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 
 const LONG = 'Locust Guy, the antithesis of a balanced design, is the simplest M1 Merchant that JJS has to offer in terms of everything: combo game, neutral engagement, strategy, techs, and more.';
 
@@ -94,7 +96,26 @@ const layout = (page) => page.evaluate(() => {
         doneTop: tops([open.querySelector('.nb-done')])[0],
         doneBottom: rect(open.querySelector('.nb-done')).bottom,
         secondRowTop: Math.min(...tops([...open.querySelectorAll('.align-group, .format-toolbar, #btn-media-library')])),
+        overlaps: overlapping(),
+        folderTop: tops([open.querySelector(':scope > .nb-tools > .manga-select-wrapper')])[0],
     };
+    // Every pair of controls drawn over each other, by name. Each alignment button on
+    // its own: its group's box can be narrower than the buttons.
+    function overlapping() {
+        const named = Array.from(open.querySelectorAll(
+            ':scope > .nb-tools > *, .block-type-row > .manga-select-wrapper, .align-btn, .format-toolbar > *, #btn-media-library',
+        )).filter(shown);
+        const name = (el) => el.getAttribute('aria-label') || el.getAttribute('data-tip') || el.textContent.trim() || el.className;
+        const pairs = [];
+        named.forEach((a, i) => named.slice(i + 1).forEach(b => {
+            const x = rect(a);
+            const y = rect(b);
+            const across = Math.min(x.right, y.right) - Math.max(x.left, y.left);
+            const down = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+            if (across > 1 && down > 1) pairs.push(`${name(a)} / ${name(b)}`);
+        }));
+        return pairs;
+    }
 });
 
 test('every Block type opens as one box, with every control in two rows above its own fields and what it holds', async ({ page }) => {
@@ -104,6 +125,7 @@ test('every Block type opens as one box, with every control in two rows above it
         await openBlock(page, i);
         const l = await layout(page);
         expect(l.rows, types[i]).toBe(2);
+        expect(l.overlaps, types[i]).toEqual([]);
         expect(l.boxes, types[i]).toEqual([]);
         expect(Math.abs(l.typeTop - l.doneTop), `${types[i]}: the type sits in the tools' row`).toBeLessThanOrEqual(4);
         expect(l.secondRowTop, `${types[i]}: alignment, formatting and Media Library under it`).toBeGreaterThanOrEqual(l.doneBottom);
@@ -115,6 +137,40 @@ test('every Block type opens as one box, with every control in two rows above it
         await page.keyboard.press('Escape');
         await expect(page.locator('.nb-cell.nb-open'), `${types[i]} closes on Escape`).toHaveCount(0);
     }
+    expect(errors).toEqual([]);
+});
+
+// The Overview's paragraph beside the profile card, where a laptop's column is about
+// 600px: the first row still holds Done, and no control covers another. The second
+// row's controls wrap where it is full.
+test('beside the profile card an open Block keeps its first row, and no control covers another', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.setViewportSize({ width: 1536, height: 900 });
+    const desc = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-character-page.json'), 'utf8'));
+    await page.addInitScript((desc) => {
+        if (sessionStorage.getItem('nb-seeded')) return;
+        sessionStorage.setItem('nb-seeded', '1');
+        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+            desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
+        }));
+    }, desc);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    const paragraph = page.locator('.nb-cell[data-nb-section="overview"][data-nb-index="0"]');
+    await paragraph.click();
+    await expect(paragraph).toHaveClass(/nb-open/);
+    const width = await paragraph.evaluate(el => el.getBoundingClientRect().width);
+    const card = await page.locator('#tab-overview .profile-card').evaluate(el => el.getBoundingClientRect().right);
+    expect(await paragraph.evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThan(card);
+    expect(width).toBeLessThan(640);
+
+    const l = await layout(page);
+    expect(l.overlaps).toEqual([]);
+    expect(l.secondRowTop, 'alignment, formatting and Media Library under it').toBeGreaterThanOrEqual(l.doneBottom);
+    expect(Math.abs(l.folderTop - l.doneTop), 'the folder sits in the tools\' row').toBeLessThanOrEqual(4);
+    expect(Math.abs(l.typeTop - l.doneTop), 'the type sits in the tools\' row').toBeLessThanOrEqual(4);
     expect(errors).toEqual([]);
 });
 
