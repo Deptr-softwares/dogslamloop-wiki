@@ -142,7 +142,7 @@
     // the row under its bar, less those that hold no page text: a key Find and Replace
     // skips, and the editor's own controls.
     const FIELD_SCOPE = '#interactive-builder, #combo-row-modal, .nb-open, .nb-row-fields, .nb-bar-panel';
-    const NOT_TEXT = '.cp-hex, [data-nstyle-label], .format-jump-search, .block-folder-name-input, #profile-image-input, #new-move-id';
+    const NOT_TEXT = '.cp-hex, [data-nstyle-label], .format-jump-search, .block-folder-name-input, #profile-image-input, .nb-profile-panel input, #new-move-id';
 
     function isCheckedField(el) {
         if (!el || !el.matches || !el.matches('textarea, input[type="text"]')) return false;
@@ -154,8 +154,11 @@
     const boxOf = new WeakMap(); // field -> its line
     const fieldOf = new WeakMap(); // line -> its field
 
-    // A table cell's line goes under the table's buttons, so typing never moves them.
+    // A table cell's line goes under the table's buttons, so typing never moves them,
+    // and a line of the new editor's profile card under its row, after its "-".
     function anchorFor(field) {
+        const row = field.closest('.nb-open .profile-stat-row, .nb-profile-line');
+        if (row) return row;
         const table = field.closest('.block-table-wrapper');
         if (!table) return field;
         const actions = table.nextElementSibling;

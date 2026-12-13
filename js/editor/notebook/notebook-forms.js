@@ -1,13 +1,13 @@
 /**
  * The notebook editor's forms: a character's profile card and Playstyle, and a tool
- * page's tool, each the reader's own drawing marked as a cell. Clicking one puts
- * today's form in its place (initProfileEditor or initPlaystyleEditor in their 'cell'
- * mode, the Tool Setup fields), and Done draws it again from the data. A part of the
- * notebook (notebook.js), which loads first and calls these. Also the profile card's
- * fold on a phone.
+ * page's tool, each the reader's own drawing marked as a cell. Clicking one puts its
+ * form in its place (the card with fields over its text, notebook-profile.js; today's
+ * initPlaystyleEditor in its 'cell' mode; the Tool Setup fields), and Done draws it
+ * again from the data. A part of the notebook (notebook.js), which loads first and
+ * calls these. Also the profile card's fold on a phone.
  * @since v1.3
  * @touches window.currentEditorDescData.profile, .playstyle and .tool (written by the
- *   forms), initProfileEditor and initPlaystyleEditor (editor-tabs.js),
+ *   forms), initProfileCard (notebook-profile.js), initPlaystyleEditor (editor-tabs.js),
  *   drawToolSetupFields (editor-tool.js), profileCard, playstyleBox and
  *   fillProfilePager (page_render.js), drawToolMount (tool_page.js),
  *   window.notebookParts
@@ -30,8 +30,10 @@
     // Add goes while the page has none. The words are the current editor's.
     const KINDS = [
         {
-            field: 'profile', label: 'Profile', page: 'character',
-            init: (id, value, options) => window.initProfileEditor(id, value, options),
+            // Open, it is the reader's own card box, with fields over its text
+            // (notebook-profile.js), so it keeps the card's width and place.
+            field: 'profile', label: 'Profile', page: 'character', boxClass: 'wiki-section profile-card',
+            init: (id, value) => nb.initProfileCard(byId(id), value),
             find: () => document.querySelector('#tab-overview > .profile-top-split > .profile-card'),
             draw: () => window.profileCard(shownData().profile),
             placeAdd: (row) => {
@@ -140,7 +142,7 @@
         const value = d[field] || JSON.parse(JSON.stringify(shownData()[field] || {}));
         if (field === 'profile') profileShown = true;
 
-        const box = make('div', { class: 'nb-form nb-open', 'data-nb-form': field });
+        const box = make('div', { class: `nb-form nb-open${kind.boxClass ? ` ${kind.boxClass}` : ''}`, 'data-nb-form': field });
         const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': `The ${kind.label.toLowerCase()}` });
         tools.append(doneButton());
         box.append(tools, make('div', { id: HOST_ID, class: 'nb-form-fields' }));
@@ -148,7 +150,8 @@
         kind.init(HOST_ID, value, { mode: 'cell', onChange: formChanged });
         formOpen = { kind, box, value, original, opened: JSON.stringify(value) };
 
-        const first = box.querySelector(`#${HOST_ID} :is(input, textarea)`);
+        // The first one shown: the profile card's portrait panel starts shut.
+        const first = Array.from(box.querySelectorAll(`#${HOST_ID} :is(input, textarea)`)).find(el => el.checkVisibility());
         if (first) first.focus({ preventScroll: true });
         box.scrollIntoView({ block: 'nearest' });
     }

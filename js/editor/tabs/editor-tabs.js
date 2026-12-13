@@ -1878,16 +1878,21 @@ function bindStructuredFormToolbar(container, history) {
 }
 
 /**
+ * The banner's hint, in today's Profile form and on the new editor's open card
+ * (notebook-profile.js).
+ * @since v1.3
+ */
+window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.';
+
+/**
  * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
- * profileData in place. In the 'cell' mode the notebook editor uses
- * (js/editor/notebook/), it has no Undo of its own and reports each change, after
- * the typing wait, to options.onChange instead of drawing the preview.
- * @since v0.4, changed v1.3
+ * profileData in place. The new editor has a form of its own, on the card
+ * (notebook-profile.js), which writes the same data.
+ * @since v0.4
  * @watch it fills in a missing `stats` when it opens
  */
-function initProfileEditor(containerId, profileData, options = {}) {
+function initProfileEditor(containerId, profileData) {
     const container = document.getElementById(containerId);
-    const cell = options.mode === 'cell';
     if (!profileData) profileData = {};
     if (!profileData.stats) profileData.stats = [];
 
@@ -1906,7 +1911,6 @@ function initProfileEditor(containerId, profileData, options = {}) {
         window.currentEditorDescData.profile = profileData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
-            if (cell) { options.onChange(); return; }
             // On the preview's debounce, so a typed word is one history entry.
             history.record(profileData);
             updateLivePreview();
@@ -1928,7 +1932,7 @@ function initProfileEditor(containerId, profileData, options = {}) {
         });
 
         container.innerHTML = `
-            ${structuredFormToolbar(!cell)}
+            ${structuredFormToolbar()}
             <div class="block-editor-container block-editor-container-notop">
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">PORTRAIT IMAGE</span></div>
@@ -1963,7 +1967,7 @@ function initProfileEditor(containerId, profileData, options = {}) {
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">BANNER</span></div>
                     <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image URL from the Media Library">
-                    <p class="config-option-hint">Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.</p>
+                    <p class="config-option-hint">${window.escapeHtml(window.PROFILE_BANNER_HINT)}</p>
                     <div class="profile-banner-preview" id="profile-banner-preview">
                         ${profileData.banner
                             ? `<img src="${window.escapeHtml(profileData.banner)}" alt="Banner preview" id="profile-banner-img">`
@@ -2079,9 +2083,11 @@ function initProfileEditor(containerId, profileData, options = {}) {
 }
 
 /**
- * The Playstyle form (likes and dislikes), editing playstyleData in place, with the
- * same 'cell' mode as initProfileEditor, where the format toolbar takes the Media
- * Library's place over the lines.
+ * The Playstyle form (likes and dislikes), editing playstyleData in place. In the
+ * 'cell' mode the notebook editor uses (js/editor/notebook/), it has no Undo of its
+ * own, reports each change, after the typing wait, to options.onChange instead of
+ * drawing the preview, and the format toolbar takes the Media Library's place over
+ * the lines.
  * @since v0.4, changed v1.3
  * @watch it fills in missing `likes` and `dislikes` when it opens. A line holds no
  *   break: Enter adds a line under it, and keepFieldOneLine (editor-blocks.js) turns

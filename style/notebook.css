@@ -227,13 +227,14 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-add-btn { min-height: 32px; flex: 0 0 auto; }
 /* A grid of items (a Gallery) ends with its Add as an item of its own. */
 .nb-add-tile { display: flex; align-items: center; justify-content: center; min-height: 8rem; border: 1px dashed var(--grey-44); }
-.nb-add-menu {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem;
+/* The Block menu and the open profile card's portrait panel, over the page. */
+:is(.nb-add-menu, .nb-profile-panel) {
     position: absolute; top: calc(100% + 0.25rem); left: 0; right: 0; z-index: 25;
     padding: 0.6rem;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
+.nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
 .nb-add-menu[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
 .nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
@@ -339,20 +340,42 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
 }
 
 /* A character's profile card and Playstyle are the reader's own, each a cell, and
-   open in place into today's form. Open, the profile card's form takes the whole
-   row beside the Overview, as does its Add. */
+   open in place. Playstyle opens into today's form, in a box of the editor's; the
+   profile card stays the reader's own card box (Blocks.css sizes it), so it keeps
+   its width and place, and its Add takes the whole row beside the Overview. */
 .nb-form:not(.nb-open) { cursor: pointer; }
 .nb-form:not(.nb-open):hover,
 .nb-form:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: 2px; }
-.nb-form.nb-open {
+.nb-form.nb-open { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.nb-form.nb-open:not(.profile-card) {
     display: flow-root;
     margin: 0.5rem 0;
     padding: 0.6rem;
     background: var(--theme-bg-secondary, var(--grey-0a));
-    outline: 2px solid var(--accent-blue);
-    outline-offset: -2px;
 }
-.profile-top-split > :is(.nb-form.nb-open, .nb-form-add) { flex: 1 1 100%; margin-top: 0; }
+.profile-top-split > .nb-form-add { flex: 1 1 100%; margin-top: 0; }
+/* On the open card, a field over each piece of its text takes that text's own type
+   (the card's rules reach it through the same classes, which beat these), and is
+   at least a finger's height. The panel for the portrait's image and crop opens
+   over the stats under it. */
+.nb-form.nb-open.profile-card > .nb-tools { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+:where(.nb-profile-field) {
+    display: block; width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 2px 0;
+    border: none; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--grey-44);
+    color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-transform: inherit;
+    resize: none; overflow: hidden;
+}
+.nb-profile-field:focus { outline: 1px solid var(--accent-blue); outline-offset: 1px; }
+.nb-profile-portrait-wrap { position: relative; }
+.nb-profile-portrait { display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; }
+.nb-profile-panel { display: flex; flex-direction: column; gap: 0.4rem; top: 100%; }
+.nb-profile-panel[hidden] { display: none; }
+.nb-profile-line { display: flex; gap: 0.4rem; align-items: flex-start; }
+.nb-profile-del { flex: none; min-width: 24px; min-height: 24px; padding: 0 0.4rem; align-self: flex-start; }
+.nb-profile-add { min-height: 28px; margin-top: 0.4rem; }
+.nb-profile-banner { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px dashed var(--grey-33); }
+.nb-profile-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0.25rem; }
+.nb-profile-banner-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--grey-33); }
 /* The Workspace's cards reach past its padding; here they keep inside the cell. */
 .nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
 .nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
@@ -405,5 +428,7 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
 html:not(.look-classic) {
 /* Playstyle's lines in the face the Default look draws its lists in (Blocks.css). */
 .nb-form-fields .playstyle-line { font-family: var(--text-mono); }
+/* A stat's value at the right end of its row, where the Default look draws it. */
+.nb-form.nb-open.profile-card .profile-stat-val { text-align: right; }
 }
 }

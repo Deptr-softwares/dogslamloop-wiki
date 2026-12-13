@@ -297,17 +297,17 @@ test('a state with no profile card of its own shows the base kit\'s, and gets it
     const errors = await openNotebook(page);
     await pickState(page, 'Install');
     await expect(page.locator('[data-nb-add-form="profile"]')).toHaveCount(0);
-    const card = page.locator('#tab-overview .profile-card[data-nb-form="profile"]');
+    const card = page.locator('#tab-overview .profile-card[data-nb-form="profile"]:not(.nb-open)');
     await expect(card.locator('.profile-stat-val')).toHaveText(['Rushdown']);
     const own = () => page.evaluate(() => window.editorMasterDescData.modeData.install.profile || null);
 
     await card.click();
-    await expect(page.locator('.nb-form.nb-open input[value="Rushdown"]')).toHaveCount(1);
+    await expect(page.locator('.nb-form.nb-open .profile-stat-val')).toHaveValue('Rushdown');
     await page.locator('.nb-form.nb-open [data-nb-tool="done"]').click();
     expect(await own()).toBe(null);
 
     await card.click();
-    await page.locator('.nb-form.nb-open input[value="Rushdown"]').fill('Grappler');
+    await page.locator('.nb-form.nb-open .profile-stat-val').fill('Grappler');
     await page.locator('.nb-form.nb-open [data-nb-tool="done"]').click();
     const made = await own();
     expect(made.stats).toEqual([{ label: 'Archetype', value: 'Grappler' }]);
