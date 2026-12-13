@@ -263,8 +263,9 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
    of their own: a pointer over one of those outlines that Block alone. */
 .nb-move:not(.nb-open):hover:has(.nb-cell:hover) > * { outline: none; }
 
-/* The Frame Data form under an open move: its parts fold to a row each. */
-.nb-move-fields { margin-top: 0.75rem; }
+/* The Frame Data form in an open move's card, under its media and Frame Track and
+   above its Blocks, as a row of the card: its parts fold to a row each. */
+.nb-move-fields { padding: 0.25rem 1.5rem 0.75rem; border-top: 2px solid var(--border-color); }
 .frame-part-toggle {
     display: flex; align-items: center; gap: 0.5rem;
     width: 100%; min-height: 32px; margin-top: 0.5rem; padding: 0.3rem 0.6rem;
@@ -278,6 +279,10 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-move-fields .block-editor-container { margin-left: 0; margin-right: 0; }
 .nb-move-fields .btn-sys { min-height: 32px; }
 .nb-move-fields input[type="checkbox"], .nb-form-fields input[type="checkbox"] { width: 24px; height: 24px; }
+/* Inside the card's padding a timeline's name and scale go above its buttons where
+   the row is too narrow for both. */
+.nb-move-fields .daw-container-header-row { flex-wrap: wrap; gap: 0.5rem; }
+.nb-move-fields .daw-container-header-meta { flex: 1 1 14rem; width: auto; }
 
 /* A phase can be a frame wide, so the form steps along its track instead. */
 .frame-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }
@@ -427,6 +432,7 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
     .nb-bar { padding: 0.35rem 0.5rem; gap: 0.3rem; }
     .nb-bar-page { display: none; }
     .nb-cell.nb-open { margin: 0.75rem 0; padding: 0.4rem; }
+    .nb-move-fields { padding: 0.25rem 0.75rem 0.75rem; }
 }
 
 }

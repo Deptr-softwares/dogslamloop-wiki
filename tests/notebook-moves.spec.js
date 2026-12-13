@@ -10,7 +10,7 @@ const path = require('path');
 
 const PAGE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-moves-page.json'), 'utf8'));
 
-async function seed(page, notebook = true) {
+async function seed(page, notebook = true, desc = PAGE) {
     await page.addInitScript(({ p, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
@@ -19,13 +19,13 @@ async function seed(page, notebook = true) {
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: p.desc_data, frame_data: p.frame_data,
         }));
-    }, { p: PAGE, notebook });
+    }, { p: desc, notebook });
 }
 
-async function openNotebook(page) {
+async function openNotebook(page, desc = PAGE) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await seed(page);
+    await seed(page, true, desc);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
     return errors;
@@ -148,6 +148,69 @@ test('an edit shows in the open Skill Card at once, with no Sync, and every othe
     await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
     await expect(openMove(page).locator('.frame-step-count')).toBeVisible();
     expect(await smallControls(page)).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+// Jab with a Strategy long enough that fields after it would open screens away.
+const LONG_STRATEGY = JSON.parse(JSON.stringify(PAGE));
+LONG_STRATEGY.desc_data.moveStrategies.jab = Array.from({ length: 12 }, (_, i) => ({
+    type: 'paragraph', content: `Strategy line ${i + 1}, long enough to take a line of its own on the card.`, align: 'left',
+}));
+
+// Where the open move's fields are: in its card, how far under its body, whether
+// above its Blocks and as wide as the card, and the card's rows in order.
+const fieldsPlace = (page) => openMove(page).evaluate(cell => {
+    const card = cell.querySelector(':scope > .skill-entry-card');
+    const fields = cell.querySelector('.nb-move-fields');
+    const body = card.querySelector(':scope > .skill-entry-body').getBoundingClientRect();
+    const strategy = card.querySelector('[id="strategy-jab"]');
+    const f = fields.getBoundingClientRect();
+    return {
+        rows: Array.from(card.children).map(el => (el === strategy ? 'blocks' : el.className.split(' ')[0])),
+        gap: Math.round(f.top - body.bottom),
+        aboveBlocks: f.bottom <= strategy.getBoundingClientRect().top + 0.5,
+        wide: Math.abs(f.width - card.clientWidth) <= 1,
+        blocksTall: Math.round(strategy.getBoundingClientRect().height),
+    };
+});
+
+test('an open move\'s fields are under its media and Frame Track, above a long Strategy, and keep the focus as the card is drawn again', async ({ page }) => {
+    const errors = await openNotebook(page, LONG_STRATEGY);
+    await showTab(page, 'M1s');
+    await expect(page.locator('#tab-m1s .nb-cell[data-nb-section="move-jab"]')).toHaveCount(12);
+    await move(page, 'm1s', 0).locator('[data-nb-phase="1"]').first().click();
+    const opened = await fieldsPlace(page);
+    expect(opened.blocksTall, 'the Strategy really is long').toBeGreaterThan(400);
+    expect(opened).toMatchObject({ rows: ['skill-entry-header', 'skill-entry-body', 'nb-move-fields', 'blocks'], aboveBlocks: true, wide: true });
+    expect(opened.gap).toBeGreaterThanOrEqual(0);
+    expect(opened.gap).toBeLessThanOrEqual(2);
+    // A click on the form's own text is the form's, not a click on the card.
+    await openMove(page).locator('.nb-move-fields .frame-step').evaluate(el => { window.formSeen = el; });
+    await openMove(page).locator('.nb-move-fields .frame-step-count').click();
+    expect(await page.evaluate(() => window.formSeen.isConnected)).toBe(true);
+
+    // Each key typed draws the card again; the field keeps the focus and the keys.
+    const label = openMove(page).locator('#daw-variant-label');
+    await label.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' Quick');
+    await expect(label).toBeFocused();
+    await expect(label).toHaveValue('Standard Quick');
+    await expect(openMove(page).locator('.skill-tab-bar > [data-nb-path]').first()).toHaveText('Standard Quick');
+    expect((await fieldsPlace(page)).rows).toEqual(['skill-entry-header', 'skill-entry-body', 'nb-move-fields', 'blocks']);
+
+    // With no frame data the Strategy is drawn in the Frame Track's place, and the
+    // fields stay under the body; ticked off again, the Strategy closes the card.
+    const noFrames = openMove(page).locator('#move-no-frame-data');
+    if (!(await noFrames.isVisible())) await openMove(page).locator('[data-frame-part="details"]').click();
+    await noFrames.check();
+    await expect(openMove(page).locator('.skill-right-col [id="strategy-jab"]')).toHaveCount(1);
+    expect((await fieldsPlace(page)).rows).toEqual(['skill-entry-header', 'skill-entry-body', 'nb-move-fields']);
+    await noFrames.uncheck();
+    expect((await fieldsPlace(page)).rows).toEqual(['skill-entry-header', 'skill-entry-body', 'nb-move-fields', 'blocks']);
+    await expect(openMove(page).locator('[id="strategy-jab"] .nb-cell')).toHaveCount(12);
+    await done(page);
+    await expect(page.locator('.nb-move-fields')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
