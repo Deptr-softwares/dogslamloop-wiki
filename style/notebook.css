@@ -231,9 +231,9 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-add-btn { min-height: 32px; flex: 0 0 auto; }
 /* A grid of items (a Gallery) ends with its Add as an item of its own. */
 .nb-add-tile { display: flex; align-items: center; justify-content: center; min-height: 8rem; border: 1px dashed var(--grey-44); }
-/* The Block menu, the open profile card's portrait panel and an open move's list of
-   accolades to add, over the page. */
-:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu) {
+/* The Block menu, the open profile card's portrait panel, and an open move's list of
+   accolades to add and its media panel, over the page. */
+:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel) {
     position: absolute; top: calc(100% + 0.25rem); left: 0; right: 0; z-index: 25;
     padding: 0.6rem;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
@@ -299,6 +299,22 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-accolade-menu { top: auto; left: 1rem; right: 1rem; margin-top: 0.25rem; display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 16rem; overflow-y: auto; }
 .nb-accolade-menu[hidden] { display: none; }
 .accolade-chip.nb-accolade-pick { min-height: 32px; color: var(--accolade-color, var(--text-primary)); border-color: var(--accolade-color, var(--border-color)); }
+/* Its stats are typed over in place, each with its Highlight toggle and "-", the
+   name and value as tall as the taller (so the name's lift is dropped, or its line
+   would sit lower). A Media button sits on its media, and a click on the media opens
+   the panel under it too. */
+.nb-move.nb-open .stat-row { gap: 0.4rem; }
+.nb-move.nb-open .stat-row > .nb-move-field:is(.stat-label, .stat-value) { flex: 1 1 0; width: auto; min-width: 2rem; }
+.nb-move.nb-open .stat-row > .nb-move-field.stat-label { margin-top: 0; }
+:is(.nb-move-stat-mark, .nb-move-stat-del) { flex: none; min-width: 24px; min-height: 24px; padding: 0 0.4rem; }
+.nb-move-stat-add { min-height: 28px; margin-top: 0.5rem; }
+.nb-move-media { position: relative; width: 100%; margin-bottom: 1rem; }
+.nb-move-media > .skill-media-wrapper { margin-bottom: 0; cursor: pointer; }
+.nb-move-media-open { position: absolute; top: 0.4rem; left: 0.4rem; z-index: 2; min-height: 28px; }
+.nb-move-media-panel { display: flex; flex-direction: column; gap: 0.4rem; }
+.nb-move-media-panel[hidden] { display: none; }
+.nb-move-media-shapes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.nb-move-media-shape { min-height: 28px; }
 
 /* A phase can be a frame wide, so the form steps along its track instead. */
 .frame-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }

@@ -1,8 +1,9 @@
 /**
  * The notebook editor's moves: each move's Skill Card is a cell. Clicking it keeps
- * the card, drawn again after every change, with its name and metadata typed over in
- * place (notebook-move-card.js), the Frame Data form inside it under its media and
- * Frame Track, above its Blocks, and the move's tools on its top edge. A part of the
+ * the card, drawn again after every change, with its name, metadata, accolades,
+ * stats and media edited in place (notebook-move-card.js), the Frame Track's fields
+ * inside it under its media and Frame Track, above its Blocks, and the move's tools
+ * on its top edge. A part of the
  * notebook (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches window.currentEditorFrameData and the moves' Blocks in moveStrategies
@@ -100,12 +101,12 @@
         walk({ variants: move.variants }, [], right);
     }
 
-    // Which part of the form a click in the card opens, and the phase it picked: the
-    // Frame Track opens the Frame Track's fields, anything else the move's details.
+    // Whether a click in the card opens the Frame Track's fields, and the phase it
+    // picked: the rest of the card is edited where it is (notebook-move-card.js).
     function cardTarget(card, e) {
         const t = e && e.target;
         const shown = Array.from(card.querySelectorAll('[data-nb-leaf]')).find(v => !v.closest('.view-section.hidden'));
-        const hit = { part: 'details', path: shown ? JSON.parse(shown.dataset.nbPath) : null, bar: null, phase: null };
+        const hit = { part: 'card', path: shown ? JSON.parse(shown.dataset.nbPath) : null, bar: null, phase: null };
         if (!t || !t.closest || !t.closest('.skill-right-col')) return hit;
         hit.part = 'frames';
         const track = t.closest('.frame-bar-container[data-nb-bar]');
@@ -140,7 +141,7 @@
         const card = cell.querySelector(':scope > .skill-entry-card');
         if (!move || !card) return;
         const hit = cardTarget(card, e);
-        const parts = new Set([hit.part]);
+        const parts = new Set(hit.part === 'frames' ? ['frames'] : []);
         const typedAt = nb.moveFieldFor(card, e);
 
         cell.classList.add('nb-open');
@@ -164,7 +165,7 @@
         dressOpenCard(typedAt);
 
         if (!typedAt && hit.bar === null) {
-            const first = cell.querySelector(`#${MOVE_HOST_ID} .frame-part :is(input, select, textarea)`);
+            const first = cell.querySelector(`#${MOVE_HOST_ID} .frame-part :is(input:not([type="checkbox"]), select, textarea)`);
             if (first) first.focus({ preventScroll: true });
         }
         cell.scrollIntoView({ block: 'nearest' });
@@ -173,7 +174,7 @@
     // The open card's own fields, put in each time it is drawn.
     function dressOpenCard(focus = null) {
         const card = moveOpen.cell.querySelector(':scope > .skill-entry-card');
-        if (card) nb.dressMoveCard(card, movesOf(moveOpen.tab)[moveOpen.index], { typed: moveTyped, drawn: moveChanged, focus });
+        if (card) nb.dressMoveCard(card, movesOf(moveOpen.tab)[moveOpen.index], { changed: moveChangedInPlace, redraw: moveChanged, focus });
     }
 
     // The form on the Micro Variant and phase picked in the card.
@@ -190,9 +191,9 @@
         }
     }
 
-    // A field on the card changed the move: nothing is drawn again, so the field
-    // keeps the focus.
-    function moveTyped() {
+    // The card changed the move where it is (a field typed in, the media): nothing is
+    // drawn again, so the field keeps the focus.
+    function moveChangedInPlace() {
         if (!moveOpen) return;
         const now = JSON.stringify(movesOf(moveOpen.tab)[moveOpen.index]);
         if (now === moveOpen.last) return;
@@ -422,8 +423,8 @@
         if (t.closest(CELL_CONTROLS)) return;
         if (t.closest('a')) e.preventDefault();
         const hit = cardTarget(card, e);
-        if (!moveOpen.parts.has(hit.part)) {
-            moveOpen.parts.add(hit.part);
+        if (hit.part === 'frames' && !moveOpen.parts.has('frames')) {
+            moveOpen.parts.add('frames');
             moveOpen.api.redraw();
         }
         if (hit.bar !== null) pickInForm(hit);

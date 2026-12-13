@@ -1098,6 +1098,17 @@ window.autoSizeEditorTextarea = function (ta) {
 };
 
 /**
+ * Sizes fields that sit side by side, each to its own text, then all to the tallest,
+ * so their lines meet. Their row must not stretch them, or each measures the row.
+ * @since v1.3
+ */
+window.autoSizeTogether = function (fields) {
+    fields.forEach(window.autoSizeEditorTextarea);
+    const tallest = Math.max(0, ...fields.map(el => el.offsetHeight));
+    if (tallest > 0) fields.forEach(el => { el.style.height = `${tallest}px`; });
+};
+
+/**
  * A field that wraps but holds one line (a table cell, a Playstyle line): a break
  * typed or pasted in becomes a space, and the caret stays where it was.
  * @since v1.3

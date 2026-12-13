@@ -9,8 +9,9 @@
  * @touches the profile it is handed (desc_data.profile, written in place, and put in
  *   window.currentEditorDescData at the first change), PORTRAIT_FOCUS_VALUES
  *   (site_media.js), fillProfilePager (page_render.js), openMediaLibraryPicker
- *   (editor-media.js), autoSizeEditorTextarea and keepFieldOneLine (editor-blocks.js),
- *   confirmDelete, PROFILE_BANNER_HINT (editor-tabs.js), window.notebookParts
+ *   (editor-media.js), autoSizeEditorTextarea, autoSizeTogether and keepFieldOneLine
+ *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT (editor-tabs.js),
+ *   window.notebookParts
  * @watch it writes what today's form writes (initProfileEditor, editor-tabs.js): an
  *   empty quote, speaker, Trivia or banner is no field, a new stat is "New Stat" and
  *   "Value", and Trivia keeps no blank line. It takes no step for Undo while open: the
@@ -58,14 +59,8 @@
         };
         const button = (cls, text, label) => make('button', { type: 'button', class: `btn-sys ${cls}`, 'aria-label': label }, text);
         const size = (root) => root.querySelectorAll('textarea.nb-profile-field').forEach(window.autoSizeEditorTextarea);
-        // A stat's name and value, each sized to its own text, then both to the taller,
-        // so their lines meet.
-        const sizeStat = (row) => {
-            const pair = Array.from(row.querySelectorAll('textarea.nb-profile-field'));
-            pair.forEach(window.autoSizeEditorTextarea);
-            const tallest = Math.max(...pair.map(el => el.offsetHeight));
-            if (tallest > 0) pair.forEach(el => { el.style.height = `${tallest}px`; });
-        };
+        // A stat's name and value as tall as the taller, so their lines meet.
+        const sizeStat = (row) => window.autoSizeTogether(Array.from(row.querySelectorAll('textarea.nb-profile-field')));
         // One line, as today's one-line fields: Enter adds no break.
         const oneLine = (el) => el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.isComposing) e.preventDefault();

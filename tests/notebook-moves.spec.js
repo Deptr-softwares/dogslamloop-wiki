@@ -1,7 +1,8 @@
 // The notebook editor's move tabs: each move's Skill Card a cell, opened in place
-// with the card kept and drawn again after every change, the Frame Data form under
-// it showing the part that was clicked, a thin phase picked with the step buttons,
-// and Undo over the frame data and the Blocks together. A frozen page opened as the
+// with the card kept and drawn again after every change, its name, metadata,
+// accolades, stats and media edited on the card, the Frame Track's fields in the card
+// under its track, a thin phase picked with the step buttons, and Undo over the frame
+// data and the Blocks together. A frozen page opened as the
 // Playground's draft (its blank page id, which it never fetches), so no live content
 // is read; its clip is a file in the repo, which the dev server serves.
 const { test, expect } = require('@playwright/test');
@@ -125,10 +126,10 @@ test('an edit shows in the open Skill Card at once, with no Sync, and every othe
     await expect(openMove(page)).toHaveAttribute('data-nb-index', '0');
     await openMove(page).locator('.skill-media-img').evaluate(el => { window.clipSeen = el; });
 
-    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
-    await expect(openMove(page).locator('.stat-value').first()).toHaveText('5');
-    await openMove(page).locator('.stat-inp[data-idx="1"][data-field="label"]').fill('Start');
-    await expect(openMove(page).locator('.stat-label').nth(1)).toHaveText('Start');
+    await openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]').fill('5');
+    await expect(openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]')).toHaveValue('5');
+    await openMove(page).locator('[data-nb-stat="1"][data-nb-part="label"]').fill('Start');
+    await expect(openMove(page).locator('[data-nb-stat="1"][data-nb-part="label"]')).toHaveValue('Start');
 
     const kept = await page.evaluate(() => {
         const others = Array.from(document.querySelectorAll('#tab-m1s *'))
@@ -143,9 +144,9 @@ test('an edit shows in the open Skill Card at once, with no Sync, and every othe
     });
     expect(kept).toEqual({ others: true, blocks: 2, clip: true, syncs: 0, stats: ['Damage=5', 'Start=6f'] });
 
-    // With both parts open and a phase picked, no control is under 24px but the phases.
+    // With the Frame Track's fields open and a phase picked, no control on the card or
+    // in them is under 24px but the phases.
     await openMove(page).locator('[data-nb-phase="0"]').first().click();
-    await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
     await expect(openMove(page).locator('.frame-step-count')).toBeVisible();
     expect(await smallControls(page)).toEqual([]);
     expect(errors).toEqual([]);
@@ -201,8 +202,7 @@ test('an open move\'s fields are under its media and Frame Track, above a long S
 
     // With no frame data the Strategy is drawn in the Frame Track's place, and the
     // fields stay under the body; ticked off again, the Strategy closes the card.
-    const noFrames = openMove(page).locator('#move-no-frame-data');
-    if (!(await noFrames.isVisible())) await openMove(page).locator('[data-frame-part="details"]').click();
+    const noFrames = openMove(page).locator('.nb-move-fields #move-no-frame-data');
     await noFrames.check();
     await expect(openMove(page).locator('.skill-right-col [id="strategy-jab"]')).toHaveCount(1);
     expect((await fieldsPlace(page)).rows).toEqual(['skill-entry-header', 'skill-entry-body', 'nb-move-fields']);
@@ -218,7 +218,8 @@ test('a typed media address is measured, and the draft keeps its size', async ({
     await openNotebook(page);
     await showMoves(page);
     await move(page, 'm1s', 1).locator('.skill-stats-box').click();
-    await openMove(page).locator('.meta-inp[data-field="media.src"]').fill('/medias/portraits/black_death.webp');
+    await openMove(page).locator('.nb-move-media-open').click();
+    await openMove(page).locator('.nb-move-media-address').fill('/medias/portraits/black_death.webp');
     await expect(openMove(page).locator('.skill-media-img')).toHaveAttribute('src', '/medias/portraits/black_death.webp');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).frame_data.m1s[1].media.width)).toBeGreaterThan(0);
 });
@@ -231,8 +232,8 @@ test('the Frame Track opens its own fields on the phase clicked, and the steps m
     await jab.locator('[data-nb-phase="1"]').first().click();
     const fields = openMove(page);
     await expect(fields.locator('[data-frame-part="frames"]')).toHaveAttribute('aria-expanded', 'true');
-    await expect(fields.locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'false');
-    await expect(fields.locator('[data-frame-part-body="details"]')).toHaveCount(0);
+    // The Frame Track's fields are the form's only part; the rest is on the card.
+    await expect(fields.locator('[data-frame-part]')).toHaveCount(1);
     // No timeline of the form's own: the card's is the one.
     await expect(fields.locator('.daw-track, .daw-phase-block')).toHaveCount(0);
     await expect(fields.locator('.frame-step-count')).toHaveText('Phase 2 of 3');
@@ -274,15 +275,17 @@ test('the Frame Track opens its own fields on the phase clicked, and the steps m
     await expect(fields.locator('.skill-tab-bar > .active')).toHaveText('Held');
     await expect(fields.locator('.nb-phase-picked')).toHaveAttribute('style', /width: 40%/);
 
-    // The folded part is a tap away.
-    await fields.locator('[data-frame-part="details"]').click();
-    await expect(fields.locator('.stat-inp').first()).toBeVisible();
+    // Folded, the part is a tap away.
+    await fields.locator('[data-frame-part="frames"]').click();
+    await expect(fields.locator('.frame-step-count')).toHaveCount(0);
+    await fields.locator('[data-frame-part="frames"]').click();
+    await expect(fields.locator('.frame-step-count')).toBeVisible();
     await done(page);
     await expect(openMove(page)).toHaveCount(0);
 
-    // The move's stats open Move details, with the Frame Track folded.
-    await jab.locator('.skill-stats-box').click();
-    await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+    // A click on a stat opens the move on that stat, with the Frame Track's fields folded.
+    await jab.locator('.skill-stats-box .stat-label').first().click();
+    await expect(openMove(page).locator('[data-nb-stat="0"][data-nb-part="label"]')).toBeFocused();
     await expect(openMove(page).locator('[data-frame-part="frames"]')).toHaveAttribute('aria-expanded', 'false');
     await done(page);
 
@@ -493,6 +496,176 @@ test('the name, metadata and accolades typed on the card are the data today\'s e
     await page.close();
 });
 
+const pickFromLibrary = (page, url) => page.evaluate((url) => {
+    window.openMediaLibraryPicker = (onPick) => onPick(url, { name: url.split('/').pop() });
+}, url);
+
+test('a move\'s stats are typed over on its card in their type, with Highlight, "-" and + Stat, each name and value one height', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    const jab = move(page, 'm1s', 0);
+    await centre(jab.locator('.skill-stats-box'));
+    const types = { label: await typeOf(jab.locator('.stat-label').first()), value: await typeOf(jab.locator('.stat-value').first()) };
+    const colourOf = (locator) => locator.evaluate(el => getComputedStyle(el).color);
+    const plain = await colourOf(jab.locator('.stat-value').first());
+    const red = await colourOf(jab.locator('.stat-value').nth(1));
+    expect(red, 'Startup is highlighted on the page').not.toBe(plain);
+
+    await jab.locator('.stat-value').first().click();
+    const card = openMove(page);
+    const field = (i, part) => card.locator(`[data-nb-stat="${i}"][data-nb-part="${part}"]`);
+    await expect(field(0, 'value')).toBeFocused();
+    expect(await typeOf(field(0, 'label'))).toBe(types.label);
+    expect(await typeOf(field(0, 'value'))).toBe(types.value);
+    expect([await colourOf(field(0, 'value')), await colourOf(field(1, 'value'))]).toEqual([plain, red]);
+    // A name and its value start and end together, also when the value wraps.
+    const meet = () => card.locator('.stat-row:not(.stat-row-empty)').evaluateAll(rows => rows.map(row => {
+        const [a, b] = Array.from(row.querySelectorAll('.nb-move-field')).map(el => el.getBoundingClientRect());
+        return Math.abs(a.top - b.top) < 0.5 && Math.abs(a.height - b.height) < 0.5;
+    }));
+    expect(await meet()).toEqual([true, true]);
+    await field(0, 'value').fill('3 on hit, 5 on a counter hit, and more against a wall');
+    expect(await field(0, 'value').evaluate(el => el.offsetHeight)).toBeGreaterThan(await field(1, 'value').evaluate(el => el.offsetHeight));
+    expect(await meet()).toEqual([true, true]);
+    // Opened again with the long value, its fields are sized from the start.
+    await done(page);
+    await jab.locator('.skill-title').click();
+    expect(await meet()).toEqual([true, true]);
+    expect(await card.locator('.stat-row .nb-move-field').evaluateAll(els => els.filter(el => el.scrollHeight > el.clientHeight + 1).map(el => el.value))).toEqual([]);
+    await field(0, 'value').fill('5');
+    expect(await meet()).toEqual([true, true]);
+
+    // Highlight draws the value in red, and the toggle keeps the focus.
+    const mark = card.locator('.nb-move-stat-mark[data-nb-stat="0"]');
+    await expect(mark).toHaveAttribute('aria-pressed', 'false');
+    await mark.click();
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark).toBeFocused();
+    expect(await colourOf(field(0, 'value'))).toBe(red);
+
+    await card.locator('.nb-move-stat-del[data-nb-stat="1"]').click();
+    await confirmDelete(page);
+    await expect(card.locator('.stat-row:not(.stat-row-empty)')).toHaveCount(1);
+    await expect(card.locator('.nb-move-stat-add')).toBeFocused();
+    // A new stat's name is picked, so what is typed replaces it.
+    await card.locator('.nb-move-stat-add').click();
+    await expect(field(1, 'label')).toBeFocused();
+    await page.keyboard.type('Range');
+    await expect(field(1, 'label')).toHaveValue('Range');
+    await done(page);
+    expect(await page.evaluate(() => window.currentEditorFrameData.m1s[0].stats))
+        .toEqual([{ label: 'Damage', value: '5', isHighlighted: true }, { label: 'Range', value: 'Value' }]);
+    await expect(jab.locator('.stat-row')).toHaveCount(2);
+    await expect(jab.locator('.nb-move-field')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('a click on a move\'s media opens its panel, and its address, alt text, Media Library and box shape change the card in place', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    const jab = move(page, 'm1s', 0);
+    await jab.locator('.skill-title').click();
+    const card = openMove(page);
+    const panel = card.locator('.nb-move-media-panel');
+    // The clip's own button opens it in the player, and not the panel, even for a
+    // moment.
+    await panel.evaluate(el => el.addEventListener('focusin', () => { window.panelFocused = true; }));
+    await card.locator('.skill-media-wrapper .wiki-clip-open').click();
+    await expect(page.locator('#wiki-video-modal')).toBeVisible();
+    await expect(panel).toBeHidden();
+    await page.locator('#wiki-video-modal [data-dialog-close]').click();
+    await expect(page.locator('#wiki-video-modal')).toBeHidden();
+    expect(await page.evaluate(() => window.panelFocused || false)).toBe(false);
+    await done(page);
+
+    // A click on the media, on a shut card, opens the move on the panel.
+    const box = await jab.locator('.skill-media-wrapper').boundingBox();
+    await page.mouse.click(box.x + 30, box.y + box.height / 2);
+    await expect(panel).toBeVisible();
+    const address = panel.locator('.nb-move-media-address');
+    await expect(address).toBeFocused();
+    await expect(address).toHaveValue('/medias/videos/example-video5.webm');
+
+    // Typed, the box shows it at once; nothing else is drawn again, and the panel
+    // keeps the focus.
+    await card.locator('.skill-entry-body').evaluate(el => { window.bodySeen = el; });
+    await address.fill('/medias/portraits/black_death.webp');
+    // At once, not after the address is measured.
+    expect(await card.locator('.skill-media-wrapper .skill-media-img').evaluate(el => el.getAttribute('src'))).toBe('/medias/portraits/black_death.webp');
+    await expect(address).toBeFocused();
+    expect(await page.evaluate(() => window.bodySeen.isConnected)).toBe(true);
+    await panel.locator('.nb-move-media-alt').fill('Black Death');
+    await expect(card.locator('.skill-media-img')).toHaveAttribute('alt', 'Black Death');
+    await panel.locator('[data-nb-shape="square"]').click();
+    await expect(card.locator('.skill-media-wrapper')).toHaveClass(/is-square/);
+    expect(await panel.locator('[data-nb-shape]').evaluateAll(els => els.map(el => `${el.dataset.nbShape}=${el.getAttribute('aria-pressed')}`)))
+        .toEqual(['auto=false', 'wide=false', 'square=true', 'tall=false']);
+    await pickFromLibrary(page, '/medias/portraits/vessel.webp');
+    await panel.locator('.nb-move-media-pick').click();
+    await expect(address).toHaveValue('/medias/portraits/vessel.webp');
+    await expect(card.locator('.skill-media-img')).toHaveAttribute('src', '/medias/portraits/vessel.webp');
+
+    // Escape puts the panel away and leaves the move open.
+    await address.focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(card.locator('.nb-move-media-open')).toBeFocused();
+    await expect(card).toHaveCount(1);
+    await done(page);
+    const media = await page.evaluate(() => window.currentEditorFrameData.m1s[0].media);
+    expect([media.src, media.alt, media.framing]).toEqual(['/medias/portraits/vessel.webp', 'Black Death', 'square']);
+    await expect(jab.locator('.skill-media-wrapper')).toHaveClass(/is-square/);
+    expect(errors).toEqual([]);
+});
+
+test('the stats, media and No frame data edited on the card are the data today\'s editor gives', async ({ browser }) => {
+    test.setTimeout(60000);
+    const sized = (page) => expect.poll(() => page.evaluate(() => window.currentEditorFrameData.m1s[0].media.width), { timeout: 15000 }).toBeGreaterThan(0);
+    const old = await browser.newPage();
+    await seed(old, false);
+    await old.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await old.locator('#edit-nav-m1s').click();
+    await old.locator('#move-nav-jab').click();
+    const form = old.locator('#daw-editor-target');
+    await form.locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
+    await form.locator('.stat-highlight[data-idx="0"]').check();
+    await form.locator('.btn-del-stat[data-idx="1"]').click();
+    await confirmDelete(old);
+    await form.locator('#btn-add-movestat').click();
+    await form.locator('.stat-inp[data-idx="1"][data-field="label"]').fill('Range');
+    await form.locator('.meta-inp[data-field="media.src"]').fill('/medias/portraits/black_death.webp');
+    await form.locator('.meta-inp[data-field="media.alt"]').fill('Black Death');
+    await form.locator('#move-media-framing').evaluate(el => { el.value = 'square'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await form.locator('#move-no-frame-data').check();
+    await sized(old);
+    await old.evaluate(() => window.triggerManualSync());
+    const expected = await frameData(old);
+    await old.close();
+
+    const page = await browser.newPage();
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 0).locator('.skill-title').click();
+    const card = openMove(page);
+    await card.locator('[data-nb-stat="0"][data-nb-part="value"]').fill('5');
+    await card.locator('.nb-move-stat-mark[data-nb-stat="0"]').click();
+    await card.locator('.nb-move-stat-del[data-nb-stat="1"]').click();
+    await confirmDelete(page);
+    await card.locator('.nb-move-stat-add').click();
+    await card.locator('[data-nb-stat="1"][data-nb-part="label"]').fill('Range');
+    await card.locator('.nb-move-media-open').click();
+    await card.locator('.nb-move-media-address').fill('/medias/portraits/black_death.webp');
+    await card.locator('.nb-move-media-alt').fill('Black Death');
+    await card.locator('[data-nb-shape="square"]').click();
+    await card.locator('[data-frame-part="frames"]').click();
+    await card.locator('.nb-move-fields #move-no-frame-data').check();
+    await sized(page);
+    await done(page);
+    expect(JSON.parse(expected).m1s[0].noFrameData, 'today\'s editor did them all').toBe(true);
+    expect(await frameData(page)).toBe(expected);
+    await page.close();
+});
+
 // --- The tools on the open move ---
 
 test('each action gives the same frame data as today\'s editor', async ({ browser }) => {
@@ -525,7 +698,7 @@ test('each action gives the same frame data as today\'s editor', async ({ browse
     await openNotebook(page);
     await showMoves(page);
     await move(page, 'm1s', 0).locator('.skill-stats-box').click();
-    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('5');
+    await openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]').fill('5');
     await openMove(page).locator('[data-nb-phase="1"]').first().click();
     await openMove(page).locator('#insp-duration').fill('3');
     await openMove(page).locator('#insp-duration').press('Tab');
@@ -604,7 +777,7 @@ test('Undo and Redo give back the frame data and the Blocks exactly, mixed, and 
     await showMoves(page);
     const states = [await pageState(page)];
     await move(page, 'm1s', 0).locator('.skill-stats-box').click();
-    await openMove(page).locator('.stat-inp[data-idx="0"][data-field="value"]').fill('9');
+    await openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]').fill('9');
     states.push(await pageState(page));
     await done(page);
     await page.locator('.nb-cell[data-nb-section="move-jab"][data-nb-index="0"]').click();
@@ -667,8 +840,7 @@ test.describe('on a phone', () => {
         await openMove(page).locator('[data-frame-step="1"]').tap();
         await expect(openMove(page).locator('.frame-step-count')).toHaveText('Phase 2 of 3');
 
-        // Both parts open (the title opened Move details), so every field is measured.
-        await expect(openMove(page).locator('[data-frame-part="details"]')).toHaveAttribute('aria-expanded', 'true');
+        // Every control on the card and in the Frame Track's fields is measured.
         expect(await smallControls(page)).toEqual([]);
         const wide = await page.evaluate(() => {
             const pane = document.querySelector('.live-preview-pane');
