@@ -82,6 +82,66 @@ test('a disabled button does not react', async ({ page }) => {
   expect(off.size).toMatch(/, 0% 100%/);
 });
 
+// How bright each edge of a button is drawn: the brightest pixel across the edge,
+// 3px either side of it, at a point along it away from the cut corner. Read from a
+// screenshot at the screen's own pixels, decoded in the page.
+async function edgeBrightness(page, id, dpr) {
+  const b = await page.locator(`#${id}`).boundingBox();
+  const pad = 4;
+  const shot = await page.screenshot({
+    clip: { x: b.x - pad, y: b.y - pad, width: b.width + pad * 2, height: b.height + pad * 2 }, scale: 'device',
+  });
+  return page.evaluate(async ({ b64, dpr, pad, w, h }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const g = canvas.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const lum = (x, y) => Math.max(...g.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data.slice(0, 3));
+    const across = (at, along) => {
+      let best = 0;
+      for (let d = -3; d <= 3; d += 1 / dpr) best = Math.max(best, along(at + d));
+      return best;
+    };
+    const x = pad + w * 0.3;
+    const y = pad + h / 2;
+    return {
+      top: across(pad, (yy) => lum(x, yy)),
+      left: across(pad, (xx) => lum(xx, y)),
+    };
+  }, { b64: shot.toString('base64'), dpr, pad, w: b.width, h: b.height });
+}
+
+// The cut corner's clip cuts nothing off the border's top and left edges, wherever
+// the button lands between screen pixels: each edge is as bright as the same
+// button drawn with no clip at all.
+test('the corner\'s clip cuts nothing off the border, wherever on the pixel grid it lands', async ({ browser }) => {
+  for (const dpr of [1, 1.25]) {
+    const context = await browser.newContext({ deviceScaleFactor: dpr });
+    const page = await context.newPage();
+    await stage(page);
+    for (const offset of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) {
+      await page.evaluate((offset) => {
+        const host = document.getElementById('zzq-buttons');
+        host.style.top = `${40 + offset}px`;
+        host.style.left = `${40 + offset}px`;
+      }, offset);
+      const clipped = await edgeBrightness(page, 'zzq-red', dpr);
+      await page.locator('#zzq-red').evaluate(el => { el.style.clipPath = 'none'; });
+      const bare = await edgeBrightness(page, 'zzq-red', dpr);
+      await page.locator('#zzq-red').evaluate(el => { el.style.clipPath = ''; });
+      const where = `at ${dpr}x, ${offset}px past the grid`;
+      expect(bare.top, `the border is drawn ${where}`).toBeGreaterThan(150);
+      expect(clipped.top, `the top edge ${where}`).toBeGreaterThanOrEqual(bare.top - 4);
+      expect(clipped.left, `the left edge ${where}`).toBeGreaterThanOrEqual(bare.left - 4);
+    }
+    await context.close();
+  }
+});
+
 // --- THE BLUE VARIANT ON A CHARACTER'S PAGE ---
 //
 // Owner, 2026-10-20: "I think .btn-sys should have a blue color variant ... so

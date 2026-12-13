@@ -298,16 +298,25 @@ test('the writing checks run in a Block, a heading and a form the new editor ope
     expect(errors).toEqual([]);
 });
 
-test("the writing checks run in an open move's form", async ({ page }) => {
+test("the writing checks run on an open move's card and in its form", async ({ page }) => {
     const MOVES = fixture('notebook-moves-page.json');
     const errors = await openNotebook(page, MOVES.desc_data, 'character', '.nb-cell[data-nb-section]', MOVES.frame_data);
     await showTab(page, 'M1s');
     const card = page.locator('.nb-move[data-nb-tab="m1s"][data-nb-index="0"]');
     await card.evaluate(el => el.scrollIntoView({ block: 'center' }));
-    // The stats open the move's details, its name among them.
-    await card.locator('.skill-stats-box').click();
-    await page.locator('.nb-move.nb-open .nb-move-fields [data-field="name"]').fill('Gojo Jab');
-    await expect(checkLines(page.locator('.nb-move.nb-open'))).toHaveText(['"Gojo" is Honored One in game.']);
+    // The name and the metadata are typed on the card; each line goes under the
+    // title or the metadata line, not inside them.
+    await card.locator('.skill-title').click();
+    const open = page.locator('.nb-move.nb-open');
+    await open.locator('.nb-move-name').fill('Gojo Jab');
+    await expect(checkLines(open)).toHaveText(['"Gojo" is Honored One in game.']);
+    await expect(open.locator('.skill-title + .writing-checks')).toHaveCount(1);
+    await open.locator('[data-nb-meta="type"]').fill('Yuji Strike');
+    await expect(open.locator('.skill-subtitle + .writing-checks')).toContainText('"Yuji" is Vessel in game.');
+    // The form's own fields are checked too: a Micro Variant's name.
+    await open.locator('[data-nb-phase="0"]').first().click();
+    await open.locator('#daw-variant-label').fill('Gojo Style');
+    await expect(open.locator('.nb-move-fields')).toContainText('"Gojo" is Honored One in game.');
     expect(errors).toEqual([]);
 });
 

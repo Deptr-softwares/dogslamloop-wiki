@@ -64,13 +64,45 @@ function toggleAccolade(moveData, id) {
     else delete moveData.accolades;
 }
 
+// One timer per media object, so the move's and a Micro Variant's do not cancel each
+// other.
+const dimensionTimers = new WeakMap();
+
+/**
+ * A media's real size, so a Skill Card picks its box shape before the file loads:
+ * cleared the moment its address changes, since a stale size would frame the box for
+ * the previous file, and written once the new address has stayed 600ms (each try is a
+ * network request) and the file measures; then measured() is called.
+ * @since v0.12, changed v1.3
+ * @watch the notebook editor's open move calls it from its media panel
+ *   (notebook-move-card.js) as well as this form
+ */
+window.captureMediaDimensions = function (media, src, measured) {
+    media.width = null;
+    media.height = null;
+
+    clearTimeout(dimensionTimers.get(media));
+    if (!src || typeof window.measureMediaSource !== 'function') return;
+
+    dimensionTimers.set(media, setTimeout(async () => {
+        const size = await window.measureMediaSource(src).catch(() => null);
+        // The field may have moved on while the network was busy.
+        if (!size || media.src !== src) return;
+        media.width = size.width;
+        media.height = size.height;
+        if (measured) measured();
+    }, 600));
+};
+
 /**
  * Draws the Frame Data editor for `moveData` into `containerId`.
  * @param {{mode?: 'cell', parts?: Set<string>, onChange?: Function}} [options]
  *   'cell' is the notebook editor's open move: the Frame Track is the reader's
- *   Skill Card above the form, so the form draws no timeline of its own, steps
- *   through a track's phases instead, shows only the parts in `parts` ('details',
- *   'frames') and reports every change to onChange rather than saving the draft.
+ *   Skill Card above the form, and its name, metadata, accolades, media and stats
+ *   are edited on that card (notebook-move-card.js), so the form is the Frame
+ *   Track's fields alone, folded unless `parts` holds 'frames'. It draws no
+ *   timeline of its own, steps through a track's phases instead, and reports every
+ *   change to onChange rather than saving the draft.
  * @returns {{view: Function, redraw: Function}|undefined} the Micro Variant path and
  *   phase on show, and a redraw
  * @watch in 'cell' mode a phase is picked from outside, through window.setDawPath
@@ -84,7 +116,7 @@ function initDawEditor(containerId, moveData, options = {}) {
     }
 
     const cell = options.mode === 'cell';
-    const parts = options.parts || new Set(['details', 'frames']);
+    const parts = options.parts || new Set(['frames']);
     const changed = () => (cell ? options.onChange() : saveFrameDraftSoon());
     if (!draftSavingContainers.has(container)) {
         draftSavingContainers.add(container);
@@ -116,6 +148,16 @@ function initDawEditor(containerId, moveData, options = {}) {
     function renderDaw() {
         // Every stored string below is contributor text, escaped where it goes in: a
         // reviewer opening a ticket here is who a crafted value would run as.
+        // For a passive or anything else with nothing to measure. The tracks are kept,
+        // only not drawn, so a tick by mistake costs nothing. In 'cell' mode it heads
+        // the Frame Track's fields.
+        const noFramesRow = `
+                    <div class="editor-row mt-2">
+                        <div>
+                            <label class="editor-checkbox-label"><input type="checkbox" id="move-no-frame-data" ${moveData.noFrameData === true ? 'checked' : ''}> No frame data</label>
+                            <p class="daw-no-frames-hint">For a move with nothing to measure, like a passive. Its Skill Card shows the description where the Frame Track would be.</p>
+                        </div>
+                    </div>`;
         let metaHtml = `
             <div class="block-editor-container block-editor-container-tight">
                 <div class="block-card">
@@ -148,15 +190,7 @@ function initDawEditor(containerId, moveData, options = {}) {
                             </select>
                         </div>
                     </div>
-                    <!-- For a passive or anything else with nothing to measure
-                         (owner, 2026-11-16). The tracks are kept, only not
-                         drawn, so a tick by mistake costs nothing. -->
-                    <div class="editor-row mt-2">
-                        <div>
-                            <label class="editor-checkbox-label"><input type="checkbox" id="move-no-frame-data" ${moveData.noFrameData === true ? 'checked' : ''}> No frame data</label>
-                            <p class="daw-no-frames-hint">For a move with nothing to measure, like a passive. Its Skill Card shows the description where the Frame Track would be.</p>
-                        </div>
-                    </div>
+                    ${noFramesRow}
                     <!-- The badges under the move's name on its Skill Card
                          (owner's Kanban card "Skill Card accolades", v1.2). -->
                     <div class="editor-row mt-2">
@@ -514,7 +548,7 @@ function initDawEditor(containerId, moveData, options = {}) {
             + `<span class="frame-part-chevron" aria-hidden="true">${parts.has(id) ? '▾' : '▸'}</span>${label}</button>`
             + (parts.has(id) ? `<div class="frame-part" data-frame-part-body="${id}">${html}</div>` : '');
         container.innerHTML = cell
-            ? part('details', 'Move details and stats', metaHtml + statsCard) + part('frames', 'Frame Track', variantTabsHtml + dawHtml)
+            ? part('frames', 'Frame Track', noFramesRow + variantTabsHtml + dawHtml)
             : metaHtml + statsCard + variantTabsHtml + dawHtml;
         bindDawEvents(container, currentObj);
 
@@ -532,26 +566,9 @@ function initDawEditor(containerId, moveData, options = {}) {
         drawnOnce = true;
     }
 
-    // Dimensions are cleared the moment the src changes and written once the new one
-    // measures: stale ones would frame the box for the previous file. One timer per
-    // media object, so the move's and a Micro Variant's do not cancel each other.
-    const dimensionTimers = new WeakMap();
-    function captureMediaDimensions(media, src) {
-        media.width = null;
-        media.height = null;
-
-        clearTimeout(dimensionTimers.get(media));
-        if (!src || typeof window.measureMediaSource !== 'function') return;
-
-        dimensionTimers.set(media, setTimeout(async () => {
-            const size = await window.measureMediaSource(src).catch(() => null);
-            // The field may have moved on while the network was busy.
-            if (!size || media.src !== src) return;
-            media.width = size.width;
-            media.height = size.height;
-            if (cell) options.onChange();
-        }, 600));
-    }
+    const captureMediaDimensions = (media, src) => window.captureMediaDimensions(media, src, () => {
+        if (cell) options.onChange();
+    });
 
     function bindDawEvents(container, currentObj) {
         // Variant paths come from stored keys, so they ride in data- attributes, never an

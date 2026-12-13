@@ -155,9 +155,10 @@
     const fieldOf = new WeakMap(); // line -> its field
 
     // A table cell's line goes under the table's buttons, so typing never moves them,
-    // and a line of the new editor's profile card under its row, after its "-".
+    // a line of the new editor's profile card under its row, after its "-", and an
+    // open move's name or metadata under its title or its metadata line.
     function anchorFor(field) {
-        const row = field.closest('.nb-open .profile-stat-row, .nb-profile-line');
+        const row = field.closest('.nb-open .profile-stat-row, .nb-profile-line, .nb-open .skill-title, .nb-open .skill-subtitle');
         if (row) return row;
         const table = field.closest('.block-table-wrapper');
         if (!table) return field;

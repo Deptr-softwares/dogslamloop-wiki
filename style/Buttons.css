@@ -24,8 +24,10 @@ button {
    keyboard user keeps the focus ring. */
 /* The look: a cut top-right corner, a hover fill from the left, a hard shadow, a
    faint tint, a lift on hover and a nudge on a press. The corner's clip-path runs
-   past the edges along the cut, so one diagonal cuts the button and its shadow. A
-   colour tier sets --sys-edge, --sys-fill and --sys-text, the colour of its words. */
+   past the edges along the cut, so one diagonal cuts the button and its shadow,
+   and 1px past the top and left, so it never cuts a border snapped to the pixel
+   grid. A colour tier sets --sys-edge, --sys-fill and --sys-text, the colour of its
+   words. */
 /* Registered, so a hover can change a button's colour gradually: an unregistered
    custom property jumps. The initial values are .btn-sys's own. */
 @property --sys-edge { syntax: '<color>'; inherits: true; initial-value: #555; }
@@ -226,7 +228,7 @@ html:not(.look-classic) {
     text-transform: uppercase;
     background: linear-gradient(225deg, transparent calc(50% - 0.75px), var(--sys-edge) calc(50% - 0.75px), var(--sys-edge) calc(50% + 0.75px), transparent calc(50% + 0.75px)) right top / var(--sys-cut) var(--sys-cut) no-repeat border-box, linear-gradient(var(--sys-fill), var(--sys-fill)) left top / 0% 100% no-repeat border-box, color-mix(in srgb, var(--sys-edge) 9%, var(--bg-main, #0d1117));
     box-shadow: 3px 3px 0 var(--manga-shadow, var(--black));
-    clip-path: polygon(0 0, calc(100% - var(--sys-cut)) 0, calc(100% + 6px) calc(var(--sys-cut) + 6px), calc(100% + 6px) calc(100% + 6px), 0 calc(100% + 6px));
+    clip-path: polygon(-1px -1px, calc(100% - var(--sys-cut) - 1px) -1px, calc(100% + 6px) calc(var(--sys-cut) + 6px), calc(100% + 6px) calc(100% + 6px), -1px calc(100% + 6px));
 }
 .btn-sys:where(.btn-sys:is(:hover, :active):not(:disabled), .btn-sys.dock-action-btn, .btn-sys.dock-action-btn:is(:hover, :active):not(:disabled)) {
     color: var(--sys-text);

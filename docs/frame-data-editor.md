@@ -16,7 +16,7 @@ The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, m
 ## Watch for
 
 - Edits here change the move in place and never pass through the Block preview, so this file saves the draft itself on a short timer. In `'cell'` mode it hands every change to the notebook (`onChange`) instead, which records it for Undo and saves the draft.
-- In `'cell'` mode the form draws no timeline of its own: the notebook picks a Micro Variant and a phase from the Skill Card above it, through `window.setDawPath` and `window.selectDawPhase`, and the form steps along the track from there. It shows only the parts in `parts`, each folded to a row otherwise.
+- In `'cell'` mode the form draws no timeline of its own: the notebook picks a Micro Variant and a phase from the Skill Card above it, through `window.setDawPath` and `window.selectDawPhase`, and the form steps along the track from there. It is the Frame Track's fields alone, with No frame data at their head, folded to a row unless `parts` holds `'frames'`: the move's name, metadata, accolades, stats and media are edited on the card (`notebook-move-card.js`). `captureMediaDimensions`, which measures a new media address, is shared with the card's media panel.
 - A Frame Track lives in a Micro Variant. A timeline stored on the move itself (`bars` beside `variants`) is never offered, since the Skill Card does not draw one.
 - A phase stores only one of its three measures: a count nothing shows is one a reviewer might trust.
 - Optional data is stored only while it holds something (accolades, a Micro Variant's media, "no frame data"), so a move ticked and unticked again is the data it was, and a submission shows no change.

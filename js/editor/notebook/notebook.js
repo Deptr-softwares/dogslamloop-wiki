@@ -6,7 +6,8 @@
  * one Block), with its tools on its top edge, and closing it draws the Block again.
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
- * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
+ * key; the moves (notebook-moves.js) and the open move's card (notebook-move-card.js),
+ * the entries (notebook-entries.js), the
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
  * character's states (notebook-states.js), a system page's tabs (notebook-pages.js)

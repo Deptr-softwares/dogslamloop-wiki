@@ -266,6 +266,23 @@ function skillMediaHTML(media) {
 }
 
 /**
+ * Draws media into a Skill Card's media box, in place: the file, the box's shape for
+ * it, and its lazy loading.
+ * @since v1.3
+ * @watch the notebook editor's open move draws the box with this as its media is
+ *   typed, so the card is not drawn again under the field
+ */
+window.drawSkillMedia = function (wrapper, media) {
+    wrapper.innerHTML = skillMediaHTML(media);
+    wrapper.classList.toggle('skill-media-wrapper-empty', !media?.src);
+    wrapper.classList.remove('is-square', 'is-tall');
+    if (typeof window.applyMediaFraming === 'function') {
+        window.applyMediaFraming(wrapper.querySelector('.skill-media-img'), wrapper, media);
+    }
+    if (typeof window.initLazyMedia === 'function') window.initLazyMedia(wrapper);
+};
+
+/**
  * Whether a move tab shows the Frame Data Color Legend above these moves. A move
  * an editor marked "No frame data" (a passive, a dash variant) has nothing the
  * legend explains, whatever old tracks it still stores.
@@ -393,14 +410,7 @@ function drawSkillCard(move, where, put) {
         // Same file as before: left alone, so a video is not restarted.
         if (src === shownSrc) return;
         shownSrc = src;
-
-        mediaWrapper.innerHTML = skillMediaHTML(media);
-        mediaWrapper.classList.toggle('skill-media-wrapper-empty', !src);
-        mediaWrapper.classList.remove('is-square', 'is-tall');
-        if (typeof window.applyMediaFraming === 'function') {
-            window.applyMediaFraming(mediaWrapper.querySelector('.skill-media-img'), mediaWrapper, media);
-        }
-        if (typeof window.initLazyMedia === 'function') window.initLazyMedia(mediaWrapper);
+        window.drawSkillMedia(mediaWrapper, media);
     }
 
     // The Frame Track: rows of Micro Variant tabs, down to the timelines.
