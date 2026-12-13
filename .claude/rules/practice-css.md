@@ -19,7 +19,7 @@ paths:
 - A colour test reads the computed colour and checks that the variable behind it reached the browser. Never the class that should cause it.
 - "Nothing visible changed" is shown with a computed-style snapshot: every element's computed style on each page kind, in both looks, before and after. Sort the property names, and leave custom properties out: load order reorders them, and one new `:root` token changes every element. `npm run snapshot` does it.
 - A difference the snapshot finds only in its specimen markup is a real change to the cascade. It is harmless only where no page draws that element, or no page that draws it loads the sheets this one does. Check each one before calling it that.
-- A declaration is dead only where taking it out was tried on an element it applies to, in the state it names. A check that never holds that element in hover, or a page that never draws it, proves nothing about it.
+- A declaration is dead only where taking it out was tried on an element it applies to, in the state it names, on a platform that draws what it is about. A check that never holds that element in hover, or a page that never draws it, proves nothing about it, and Windows' headless Chromium gives a scrollbar no width, so a rule about scrollbars cannot be tried there.
 
 ## What happened
 
@@ -38,6 +38,7 @@ paths:
 
 - 2026-12-04 (#328): the snapshot stopped comparing a page at the first element that was a different thing in the two trees. The dock's new SETTINGS word comes before `<main>`, so the first run against the last merge read three differences a page and never reached the tabs, the legend or History. It now lists an element added, taken out or given other classes, pairs up what it can, and carries on from where the two trees agree again.
 - 2026-12-04 (#328): `.loading-msg-error` (red) sat above `.loading-msg` (grey) in `Layout.css`. The two tie and are always used together, so every failed load's line had been grey since 2026-07-31. Found when the home page's error lines took the class; it now comes after the base (`tests/load-errors.spec.js`).
+- 2026-12-13 (#341): the new editor's open table had `table-layout: fixed` and `overflow: hidden` on its fields taken out, after mutation probes in Chromium and Firefox on Windows showed no change. CI on Linux then drew a cell one line short (259px of text in a 239px field) on every try, and passed with them back. Windows' headless Chromium draws scrollbars with no width (a scrolling pane's `clientWidth` is its `offsetWidth` there), the likeliest reason the probes saw nothing; what Linux draws differently was not traced further.
 
 ## How it is checked
 

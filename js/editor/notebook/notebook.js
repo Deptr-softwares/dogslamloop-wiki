@@ -7,10 +7,10 @@
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js), the entries (notebook-entries.js), the
- * profile card and Playstyle (notebook-forms.js), the Combo List and Tech List
- * rows (notebook-tables.js), a character's states (notebook-states.js), a system
- * page's tabs (notebook-pages.js) and the bar's tools (notebook-tools.js) are parts
- * of their own, loaded after it.
+ * profile card and Playstyle (notebook-forms.js), the open profile card
+ * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
+ * character's states (notebook-states.js), a system page's tabs (notebook-pages.js)
+ * and the bar's tools (notebook-tools.js) are parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,

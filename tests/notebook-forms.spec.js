@@ -82,7 +82,7 @@ function readerAndMine(page) {
     });
 }
 
-// The same steps in either editor: it is the same form.
+// The same edits in today's form and on the new editor's card.
 async function profileSteps(page, box, { banner }) {
     const stats = await box.locator('.stat-label').count();
     await box.locator('#btn-add-stat').click();
@@ -93,6 +93,45 @@ async function profileSteps(page, box, { banner }) {
     await box.locator('#profile-quote-input').fill('A new [i]line[/i].');
     await box.locator('#profile-trivia-input').fill('One\n\nTwo | more');
     await box.locator('#profile-banner-input').fill(banner);
+    await box.locator('.portrait-focus-dot[data-focus="right bottom"]').click();
+}
+
+// The Media Library hands back this address, as if it had been picked there. It
+// opening is checked on its own, below.
+const pickFromLibrary = (page, url) => page.evaluate((url) => {
+    window.openMediaLibraryPicker = (onPick) => onPick(url, { name: url.split('/').pop() });
+}, url);
+
+async function cardSteps(page, box, { banner }) {
+    const stats = await box.locator('.profile-stat-label').count();
+    await box.locator('.nb-profile-add', { hasText: '+ Stat' }).click();
+    await box.locator('.profile-stat-val').last().fill('Fast');
+    await box.locator('.profile-stat-row .nb-profile-del').first().click();
+    await confirmDelete(page);
+    await expect(box.locator('.profile-stat-label')).toHaveCount(stats);
+    await box.locator('[aria-label="Quote"]').fill('A new [i]line[/i].');
+    // Today's Trivia box takes "One", a blank line and "Two | more": here each is a
+    // line of its own, Enter adding the next.
+    const lines = box.locator('.profile-trivia textarea');
+    while (await lines.count()) {
+        const written = (await lines.first().inputValue()).trim();
+        await box.locator('.profile-trivia .nb-profile-del').first().click();
+        if (written) await confirmDelete(page);
+    }
+    await box.locator('.nb-profile-add', { hasText: '+ Trivia' }).click();
+    await page.keyboard.type('One');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Two | more');
+    await expect(lines).toHaveCount(3);
+    if (banner) {
+        await pickFromLibrary(page, banner);
+        await box.locator('.nb-profile-banner-change').click();
+    } else if (await box.locator('.nb-profile-banner-remove').count()) {
+        await box.locator('.nb-profile-banner-remove').click();
+        await confirmDelete(page);
+    }
+    await box.locator('.nb-profile-portrait').click();
     await box.locator('.portrait-focus-dot[data-focus="right bottom"]').click();
 }
 
@@ -132,13 +171,13 @@ test('the profile card and Playstyle draw as the reader draws them, each a cell,
     expect(start.mine.card).toContain('profile-trivia');
     expect(start.mine).toEqual(start.reader);
 
-    // Today's form in its place, with its Media Library and without its UNDO.
+    // The card's own form in its place, and no UNDO or Media Library button of its own.
     await form(page, 'profile').click();
-    await expect(page.locator('#tab-overview .profile-card')).toHaveCount(0);
-    await expect(openForm(page).locator('#profile-image-input')).toHaveValue(RICH.profile.image);
-    await expect(openForm(page).locator('#profile-image-input')).toBeFocused();
-    await expect(openForm(page).locator('[data-form-media]')).toBeVisible();
-    await expect(openForm(page).locator('[data-form-undo], [data-form-redo]')).toHaveCount(0);
+    await expect(page.locator('#tab-overview .profile-card:not(.nb-open)')).toHaveCount(0);
+    await expect(openForm(page)).toHaveClass(/profile-card/);
+    await expect(openForm(page).locator('.profile-stat-label').first()).toHaveValue('Archetype');
+    await expect(openForm(page).locator('.profile-stat-label').first()).toBeFocused();
+    await expect(openForm(page).locator('[data-form-media], [data-form-undo], [data-form-redo]')).toHaveCount(0);
     await done(page);
     await form(page, 'playstyle').click();
     await expect(openForm(page).locator('.like-inp')).toHaveCount(2);
@@ -160,7 +199,7 @@ test('opened and closed with nothing changed, the data and the page are as they 
     await expect(openForm(page)).toHaveCount(0);
     await expect(form(page, 'profile')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(openForm(page).locator('#profile-image-input')).toBeVisible();
+    await expect(openForm(page).locator('[aria-label="Quote"]')).toBeFocused();
     await done(page);
     await form(page, 'playstyle').click();
     // A click elsewhere closes it too.
@@ -175,6 +214,350 @@ test('opened and closed with nothing changed, the data and the page are as they 
     expect(errors).toEqual([]);
 });
 
+// --- The open profile card ---
+
+// Each piece of text the card draws, beside the field that stands for it when open:
+// its font, the edge its text lines up on, and its top from the portrait's foot.
+const CARD_TEXT = [
+    ['stat label', '.profile-stat-label'],
+    ['stat value', '.profile-stat-val'],
+    ['quote', '.profile-quote blockquote p', '[aria-label="Quote"]'],
+    ['speaker', '.profile-quote figcaption p', '[aria-label="Who says it"]'],
+    ['trivia', '.profile-trivia li', '.profile-trivia textarea'],
+];
+const cardText = (page, open) => page.evaluate(({ CARD_TEXT, open }) => {
+    // Where the first line of text starts and ends: a reader's element through a Range
+    // over its text, a field from its alignment and its text's measured width.
+    const canvas = document.createElement('canvas').getContext('2d');
+    const firstLine = (el, cs, r) => {
+        if (!el.matches('textarea, input')) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const line = range.getClientRects()[0] || r;
+            return [line.left, line.right];
+        }
+        canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const width = canvas.measureText(el.value.split('\n')[0]).width;
+        const inner = [r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), r.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth)];
+        return cs.textAlign === 'right' || cs.textAlign === 'end' ? [inner[1] - width, inner[1]] : [inner[0], inner[0] + width];
+    };
+    const card = document.querySelector(open ? '.nb-form.nb-open.profile-card' : '#tab-overview .profile-card:not(.nb-open)');
+    const portrait = card.querySelector('.profile-portrait').getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    const pieces = {};
+    CARD_TEXT.forEach(([name, text, field]) => {
+        pieces[name] = Array.from(card.querySelectorAll(open && field ? field : text)).map(el => {
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            const [from, to] = firstLine(el, cs, r);
+            const right = cs.textAlign === 'right' || cs.textAlign === 'end';
+            // Open, a stat ends in its "-". Where its row puts the value at the row's end
+            // (the Default look), the value's text ends against its "-".
+            const del = open && el.nextElementSibling && el.nextElementSibling.matches('.nb-profile-del') ? el.nextElementSibling : null;
+            const atEnd = getComputedStyle(el.parentElement).justifyContent === 'space-between' && name === 'stat value';
+            return {
+                font: `${cs.fontFamily} ${cs.fontSize} ${cs.fontWeight} ${cs.fontStyle}`,
+                againstDel: del && atEnd ? Math.round(del.getBoundingClientRect().left - to) : null,
+                edge: Math.round(right || atEnd ? box.right - to : from - box.left),
+                top: Math.round(r.top - portrait.bottom),
+            };
+        });
+    });
+    // Its layout box: the Default look lifts a card under the pointer by a transform.
+    return { width: card.offsetWidth, left: card.offsetLeft, pieces };
+}, { CARD_TEXT, open });
+
+test('the open card is the reader\'s card, its width and place, with each field over its text in that text\'s type', async ({ page }) => {
+    const errors = await openNotebook(page);
+    for (const look of ['default', 'classic']) {
+        await page.evaluate((classic) => document.documentElement.classList.toggle('look-classic', classic), look === 'classic');
+        const reader = await cardText(page, false);
+        await form(page, 'profile').click();
+        const mine = await cardText(page, true);
+        expect(mine.width, look).toBe(reader.width);
+        expect(mine.left, look).toBe(reader.left);
+        for (const [name] of CARD_TEXT) {
+            expect(mine.pieces[name].length, `${look} ${name}`).toBe(reader.pieces[name].length);
+            mine.pieces[name].forEach((m, i) => {
+                const r = reader.pieces[name][i];
+                expect(m.font, `${look} ${name} ${i}`).toBe(r.font);
+                if (m.againstDel !== null) expect(m.againstDel, `${look} ${name} ${i} against its "-"`).toBeLessThanOrEqual(6);
+                else expect(Math.abs(m.edge - r.edge), `${look} ${name} ${i} edge`).toBeLessThanOrEqual(6);
+            });
+        }
+        // Above the first + Stat, each stat's row starts where the card drew it.
+        expect(Math.abs(mine.pieces['stat label'][0].top - reader.pieces['stat label'][0].top), look).toBeLessThanOrEqual(4);
+        // No field's text cut off, a stat of two lines among them.
+        expect(await openForm(page).evaluate(card => Array.from(card.querySelectorAll('.nb-profile-field'))
+            .filter(f => f.scrollHeight > f.clientHeight + 1).map(f => f.value)), look).toEqual([]);
+        await done(page);
+    }
+    expect(errors).toEqual([]);
+});
+
+test('the portrait\'s panel sets the image from its address or the Media Library, and its crop, and Escape puts it away', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await form(page, 'profile').click();
+    const card = openForm(page);
+    const panel = card.locator('.nb-profile-panel');
+    await expect(panel).toBeHidden();
+    await card.locator('.nb-profile-portrait').click();
+    await expect(panel).toBeVisible();
+    const address = panel.locator('[aria-label="Image address"]');
+    await expect(address).toBeFocused();
+    await expect(address).toHaveValue(RICH.profile.image);
+
+    // The real Media Library opens for a pick; closed with none, nothing changes.
+    await panel.locator('.nb-profile-pick').click();
+    await expect(page.locator('#media-modal-overlay')).toBeVisible();
+    await page.evaluate(() => window.closeMediaLibrary());
+    await expect(page.locator('#media-modal-overlay')).toBeHidden();
+    expect((await desc(page)).profile.image).toBe(RICH.profile.image);
+
+    await address.fill('/medias/portraits/vessel.webp');
+    await expect(card.locator('.nb-profile-portrait img.profile-portrait')).toHaveAttribute('src', '/medias/portraits/vessel.webp');
+    await pickFromLibrary(page, '/medias/portraits/boomcat.webp');
+    await panel.locator('.nb-profile-pick').click();
+    await expect(address).toHaveValue('/medias/portraits/boomcat.webp');
+    await panel.locator('.portrait-focus-dot[data-focus="left bottom"]').click();
+    await expect(panel.locator('.portrait-focus-dot.active')).toHaveAttribute('data-focus', 'left bottom');
+    expect(await card.locator('img.profile-portrait').evaluate(img => getComputedStyle(img).objectPosition)).toBe('0% 100%');
+
+    // Escape puts the panel away and leaves the card open; a click elsewhere on the card does too.
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(card).toBeVisible();
+    await expect(card.locator('.nb-profile-portrait')).toBeFocused();
+    await card.locator('.nb-profile-portrait').click();
+    await expect(panel).toBeVisible();
+    await card.locator('.nb-profile-banner .config-option-hint').click();
+    await expect(panel).toBeHidden();
+
+    // An image emptied draws the card's empty square.
+    await card.locator('.nb-profile-portrait').click();
+    await address.fill('');
+    await expect(card.locator('.nb-profile-portrait .profile-portrait-missing')).toBeVisible();
+    await address.fill('/medias/portraits/boomcat.webp');
+    await done(page);
+    const d = await desc(page);
+    expect(d.profile.image).toBe('/medias/portraits/boomcat.webp');
+    expect(d.profile.imageFocus).toBe('left bottom');
+    await expect(page.locator('#tab-overview img.profile-portrait')).toHaveAttribute('src', '/medias/portraits/boomcat.webp');
+    expect(errors).toEqual([]);
+});
+
+test('the banner row changes and removes the banner, and Previous and Next are drawn and cannot be edited', async ({ page }) => {
+    const errors = await openNotebook(page);
+    // A character with someone on either side, read from the site's own list.
+    const id = await page.evaluate(async () => {
+        const nav = await window.fetchJson(`${window.getRootPath()}data/navigation.json`, { cache: true });
+        const shown = (nav.Characters || []).filter(c => c.published !== false && !c.isHidden && !c.isBaseOnly);
+        return shown.length > 2 ? shown[1].cms_config.pageId : null;
+    });
+    expect(id, 'the site lists characters to page between').not.toBeNull();
+    await page.evaluate((id) => { window.currentEditorCharId = id; }, id);
+    await form(page, 'profile').click();
+    const card = openForm(page);
+    const row = card.locator('.nb-profile-banner');
+    await expect(row.locator('.nb-profile-banner-img')).toHaveAttribute('src', RICH.profile.banner);
+    await expect(row.locator('.config-option-hint')).toHaveText(await page.evaluate(() => window.PROFILE_BANNER_HINT));
+    await row.locator('.nb-profile-banner-remove').click();
+    await confirmDelete(page);
+    await expect(row).toContainText('No banner yet');
+    await expect(row.locator('.nb-profile-banner-remove')).toHaveCount(0);
+    expect('banner' in (await desc(page)).profile).toBe(false);
+    await pickFromLibrary(page, ' /medias/banners/vessel.webp ');
+    await row.locator('.nb-profile-banner-change').click();
+    await expect(row.locator('.nb-profile-banner-img')).toHaveAttribute('src', '/medias/banners/vessel.webp');
+
+    const pager = card.locator('[data-profile-pager]');
+    await expect(pager.locator('.profile-pager-link')).toHaveCount(2);
+    expect(await pager.evaluate(el => el.inert)).toBe(true);
+    const url = page.url();
+    await pager.locator('.profile-pager-link').first().click({ force: true });
+    await expect(card).toBeVisible();
+    expect(page.url()).toBe(url);
+    await done(page);
+    expect((await desc(page)).profile.banner).toBe('/medias/banners/vessel.webp');
+    expect(errors).toEqual([]);
+});
+
+test('a stat holds one line, the quote keeps its breaks, and Enter in a Trivia line adds a line under it', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await form(page, 'profile').click();
+    const card = openForm(page);
+    const label = card.locator('.profile-stat-label').first();
+    await label.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText(' and\nmore');
+    await expect(label).toHaveValue('Archetype and more');
+    const quote = card.locator('[aria-label="Quote"]');
+    await quote.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Again.');
+    await card.locator('.profile-trivia textarea').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(card.locator('.profile-trivia textarea')).toHaveCount(3);
+    await expect(card.locator('.profile-trivia textarea').nth(1)).toBeFocused();
+    await page.keyboard.type('In between');
+    await done(page);
+    const d = await desc(page);
+    expect(d.profile.stats[0].label).toBe('Archetype and more');
+    expect(d.profile.quote).toBe('Hold [b]block[/b].\nAgain.');
+    expect(d.profile.trivia).toEqual(['Label | The detail', 'In between', 'A plain fact']);
+
+    // Every line taken out, the card has no Trivia, as today's form leaves it.
+    await form(page, 'profile').click();
+    for (let left = 3; left > 0; left--) {
+        await card.locator('.profile-trivia .nb-profile-del').first().click();
+        await confirmDelete(page);
+    }
+    await done(page);
+    expect('trivia' in (await desc(page)).profile).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+test('a profile begun from + Add Profile is in the draft while its card is open', async ({ page }) => {
+    await openNotebook(page, NONE);
+    await page.locator('[data-nb-add-form="profile"]').click();
+    await openForm(page).locator('[aria-label="Quote"]').fill('Kept on leaving.');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
+    await expect(page.locator('#tab-overview .profile-quote')).toContainText('Kept on leaving.');
+});
+
+// --- Playstyle's lines ---
+
+const LONG_LIKE = 'Combos that end in a wall splat and loop back into pressure from the corner, for as long as the opponent is stuck there';
+const LINES = { ...CHARACTER, playstyle: { likes: ['Pressure', LONG_LIKE], dislikes: ['Waiting'] } };
+const lines = (box) => box.evaluate(b => Array.from(b.querySelectorAll('.like-inp, .dislike-inp')).map(f => {
+    const cs = getComputedStyle(f);
+    return {
+        tag: f.tagName,
+        family: cs.fontFamily,
+        size: cs.fontSize,
+        cut: f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1,
+        // It sizes itself, so it has no grip to drag.
+        resize: cs.resize,
+        rows: Math.round((f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight)),
+    };
+}));
+// The font a reader's page draws Playstyle's text in, and the lines' own, in each look.
+const fontsByLook = (page, selector) => page.evaluate((selector) => {
+    const html = document.documentElement;
+    const read = () => Array.from(document.querySelectorAll(selector)).map(el => `${getComputedStyle(el).fontFamily} ${getComputedStyle(el).fontSize}`);
+    const fonts = { default: read() };
+    html.classList.add('look-classic');
+    fonts.classic = read();
+    html.classList.remove('look-classic');
+    return { default: [...new Set(fonts.default)], classic: [...new Set(fonts.classic)] };
+}, selector);
+
+test('Playstyle opens with the format toolbar over its lines and no Media Library, the lines wrapping in the page\'s own type', async ({ page }) => {
+    const errors = await openNotebook(page, LINES);
+    const reader = await fontsByLook(page, '#tab-overview .playstyle-item-text');
+    expect(reader.default).toHaveLength(1);
+    expect(reader.classic).toHaveLength(1);
+    // So the check below can tell the looks apart.
+    expect(reader.default).not.toEqual(reader.classic);
+    await form(page, 'playstyle').click();
+    const box = openForm(page);
+    await expect(box.locator('[data-form-media]')).toHaveCount(0);
+    const toolbar = box.locator('.format-toolbar');
+    await expect(toolbar).toBeVisible();
+    const toolbarBottom = await toolbar.evaluate(el => el.getBoundingClientRect().bottom);
+    const firstTop = await box.locator('.like-inp').first().evaluate(el => el.getBoundingClientRect().top);
+    expect(toolbarBottom).toBeLessThanOrEqual(firstTop);
+    // One row of buttons, and the colour picker opens down from it, over the lines.
+    const tops = await toolbar.evaluate(el => [...new Set(Array.from(el.children).filter(c => c.checkVisibility()).map(c => Math.round(c.getBoundingClientRect().top)))]);
+    expect(tops).toHaveLength(1);
+    await toolbar.locator('#btn-format-color').click();
+    const popup = toolbar.locator('#format-color-popup');
+    await expect(popup).toBeVisible();
+    expect(await popup.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(toolbarBottom);
+    await toolbar.locator('#btn-format-color').click();
+    await expect(popup).toBeHidden();
+
+    const drawn = await lines(box);
+    expect(drawn.map(l => l.tag)).toEqual(['TEXTAREA', 'TEXTAREA', 'TEXTAREA']);
+    expect(drawn.filter(l => l.cut)).toEqual([]);
+    expect([...new Set(drawn.map(l => l.resize))]).toEqual(['none']);
+    expect(await fontsByLook(page, '.nb-form.nb-open :is(.like-inp, .dislike-inp)')).toEqual(reader);
+    expect(drawn[0].rows).toBe(1);
+    expect(drawn[1].rows).toBeGreaterThan(1);
+
+    // B on words picked in the second line wraps them there.
+    const second = box.locator('.like-inp').nth(1);
+    await second.click();
+    await page.keyboard.press('Control+Home');
+    for (let i = 0; i < 'Combos'.length; i++) await page.keyboard.press('Shift+ArrowRight');
+    await toolbar.locator('.format-btn[data-tag="b"]').click();
+    await expect(second).toHaveValue(`[b]Combos[/b]${LONG_LIKE.slice('Combos'.length)}`);
+    // And the hotkey, in the first.
+    await box.locator('.like-inp').first().click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+i');
+    await expect(box.locator('.like-inp').first()).toHaveValue('[i]Pressure[/i]');
+    await done(page);
+    expect((await desc(page)).playstyle.likes).toEqual(['[i]Pressure[/i]', `[b]Combos[/b]${LONG_LIKE.slice('Combos'.length)}`]);
+    await expect(page.locator('#tab-overview .playstyle-col.likes .sc-b')).toHaveText('Combos');
+    expect(errors).toEqual([]);
+});
+
+test('Enter in a Playstyle line adds a line under it, and a pasted break becomes a space', async ({ page }) => {
+    const errors = await openNotebook(page, LINES);
+    await form(page, 'playstyle').click();
+    const box = openForm(page);
+    await box.locator('.like-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(box.locator('.like-inp')).toHaveCount(3);
+    await expect(box.locator('.like-inp').nth(1)).toBeFocused();
+    await page.keyboard.type('Reads');
+    await page.keyboard.insertText(' and\nmix-ups\n');
+    await expect(box.locator('.like-inp').nth(1)).toHaveValue('Reads and mix-ups ');
+    await page.keyboard.type('|');
+    await expect(box.locator('.like-inp').nth(1)).toHaveValue('Reads and mix-ups |');
+
+    await box.locator('.dislike-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Zoning');
+    await done(page);
+    const d = await desc(page);
+    expect(d.playstyle).toEqual({ likes: ['Pressure', 'Reads and mix-ups |', LONG_LIKE], dislikes: ['Waiting', 'Zoning'] });
+    expect(errors).toEqual([]);
+});
+
+test('today\'s editor\'s Playstyle lines wrap too, and it keeps its Media Library', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await seed(page, LINES, false);
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.locator('#overview-nav-playstyle').click();
+    const box = page.locator('#playstyle-editor-target');
+    await expect(box.locator('[data-form-media]')).toBeVisible();
+    await expect(box.locator('.format-toolbar')).toHaveCount(0);
+    const drawn = await lines(box);
+    expect(drawn.map(l => l.tag)).toEqual(['TEXTAREA', 'TEXTAREA', 'TEXTAREA']);
+    expect(drawn.filter(l => l.cut)).toEqual([]);
+    expect(drawn[0].rows).toBe(1);
+    expect(drawn[1].rows).toBeGreaterThan(1);
+    expect([...new Set(drawn.map(l => l.resize))]).toEqual(['none']);
+    // A line grows as it is typed in.
+    await box.locator('.dislike-inp').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(` ${LONG_LIKE}`);
+    await expect.poll(async () => (await lines(box))[2].rows).toBeGreaterThan(1);
+    expect((await lines(box))[2].cut).toBe(false);
+    await page.keyboard.press('Enter');
+    await expect(box.locator('.dislike-inp')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
 // --- The same data as today's editor ---
 
 test('the profile\'s stats, quote, Trivia, banner cleared and crop, and the Playstyle\'s lines, are the data today\'s editor gives', async ({ browser }) => {
@@ -185,9 +568,9 @@ test('the profile\'s stats, quote, Trivia, banner cleared and crop, and the Play
     const page = await browser.newPage();
     const errors = await openNotebook(page);
     await form(page, 'profile').click();
-    await profileSteps(page, openForm(page), { banner: '' });
+    await cardSteps(page, openForm(page), { banner: '' });
     // The result shows when it closes, as a Block's does, format tags drawn.
-    await expect(page.locator('#tab-overview .profile-card')).toHaveCount(0);
+    await expect(page.locator('#tab-overview .profile-card:not(.nb-open)')).toHaveCount(0);
     await done(page);
     const closed = await readerAndMine(page);
     expect(closed.mine.card).toBe(closed.reader.card);
@@ -224,7 +607,7 @@ test('a page with neither gets + Add Profile and + Add Playstyle where the reade
     await expect(page.locator('#btn-undo')).toBeDisabled();
 
     await addProfile.click();
-    await profileSteps(page, openForm(page), { banner: '/medias/banners/black_death.webp' });
+    await cardSteps(page, openForm(page), { banner: '/medias/banners/black_death.webp' });
     await done(page);
     await addPlaystyle.click();
     await playstyleSteps(page, openForm(page));
@@ -249,7 +632,7 @@ test('a profile card drawn again gets its Previous and Next, as the reader\'s do
     expect(id, 'the site lists characters to page between').not.toBeNull();
     await page.evaluate((id) => { window.currentEditorCharId = id; }, id);
     await form(page, 'profile').click();
-    await openForm(page).locator('#profile-quote-input').fill('Paged.');
+    await openForm(page).locator('[aria-label="Quote"]').fill('Paged.');
     await done(page);
     await expect(page.locator('#tab-overview .profile-card .profile-pager-link')).toHaveCount(2);
     const readers = await page.evaluate(async (id) => {
@@ -267,7 +650,7 @@ test('a profile card drawn again gets its Previous and Next, as the reader\'s do
 test('math in a quote is drawn when the card is drawn again, as the reader draws it', async ({ page }) => {
     const errors = await openNotebook(page);
     await form(page, 'profile').click();
-    await openForm(page).locator('#profile-quote-input').fill('Two hits, $2^3$ damage.');
+    await openForm(page).locator('[aria-label="Quote"]').fill('Two hits, $2^3$ damage.');
     await done(page);
     await expect(page.locator('#tab-overview .profile-quote .katex')).toHaveCount(1);
     expect(errors).toEqual([]);
@@ -279,12 +662,15 @@ test('Undo gives back the profile and Playstyle exactly, and one open closes fir
     const errors = await openNotebook(page);
     const states = [await desc(page)];
     await form(page, 'profile').click();
-    await openForm(page).locator('#profile-quote-input').fill('Step one.');
-    // A step for Undo, and in the draft, while the form is still open.
-    await expect(page.locator('#btn-undo')).toBeEnabled();
-    await expect(openForm(page)).toHaveCount(1);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.profile.quote)).toBe('Step one.');
+    await openForm(page).locator('[aria-label="Quote"]').fill('Step one.');
+    await openForm(page).locator('.profile-stat-val').first().fill('Step one too');
+    // The card is one step for Undo, taken when it closes, as a heading is: none
+    // after the typing wait the other forms keep.
+    await page.waitForTimeout(600);
+    await expect(page.locator('#btn-undo')).toBeDisabled();
     await done(page);
+    await expect(page.locator('#btn-undo')).toBeEnabled();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.profile.quote)).toBe('Step one.');
     states.push(await desc(page));
     await form(page, 'playstyle').click();
     await openForm(page).locator('.like-inp').first().fill('Step two');
@@ -294,7 +680,7 @@ test('Undo gives back the profile and Playstyle exactly, and one open closes fir
     states.push(await desc(page));
     // Undo with a form open and an edit typed in it: the edit is a step of its own.
     await form(page, 'profile').click();
-    await openForm(page).locator('.stat-val').first().fill('Step three');
+    await openForm(page).locator('.profile-stat-val').first().fill('Step three');
     await page.locator('#btn-undo').click();
     await expect(openForm(page)).toHaveCount(0);
     await expect.poll(() => desc(page)).toEqual(states[2]);
@@ -314,7 +700,7 @@ test('Undo gives back the profile and Playstyle exactly, and one open closes fir
 test('leaving within the form\'s typing wait keeps what was typed', async ({ page }) => {
     await openNotebook(page);
     await form(page, 'profile').click();
-    await openForm(page).locator('#profile-quote-input').fill('Typed just before leaving.');
+    await openForm(page).locator('[aria-label="Quote"]').fill('Typed just before leaving.');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
     await expect(page.locator('#tab-overview .profile-quote')).toContainText('Typed just before leaving.');
@@ -370,7 +756,7 @@ test.describe('on a phone', () => {
         await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await form(page, 'profile').tap();
-        await openForm(page).locator('#profile-quote-input').fill('Folded away.');
+        await openForm(page).locator('[aria-label="Quote"]').fill('Folded away.');
         await toggle.tap();
         await expect(openForm(page)).toHaveCount(0);
         await expect(page.locator('#tab-overview .profile-card')).toBeHidden();
@@ -380,17 +766,16 @@ test.describe('on a phone', () => {
     });
 });
 
-test('on a computer the open profile card\'s form takes the row beside the Overview, and the page is otherwise as it was', async ({ page }) => {
+test('on a computer the open profile card keeps its width and place beside the Overview, which stays where it was', async ({ page }) => {
     await openNotebook(page);
     const overview = page.locator('#overview-text-subnode');
-    const before = await overview.boundingBox();
+    // Layout boxes, which the page scrolling to the card leaves alone, and so does the
+    // Default look lifting a card under the pointer.
+    const place = (el) => [el.offsetLeft, el.offsetTop, el.offsetWidth];
+    const before = { overview: await overview.evaluate(place), card: await page.locator('#tab-overview .profile-card').evaluate(place) };
     await form(page, 'profile').click();
-    const box = await openForm(page).boundingBox();
-    const split = await page.locator('#tab-overview > .profile-top-split').boundingBox();
-    expect(Math.round(box.width)).toBe(Math.round(split.width));
-    expect(await cardsOutside(page)).toBe(0);
-    // The Overview moves under the form, at the split's full width or its own.
-    expect((await overview.boundingBox()).y).toBeGreaterThan(box.y + box.height - 1);
+    expect(await openForm(page).evaluate(place)).toEqual(before.card);
+    expect(await overview.evaluate(place)).toEqual(before.overview);
     await done(page);
-    expect(await overview.boundingBox()).toEqual(before);
+    expect(await overview.evaluate(place)).toEqual(before.overview);
 });

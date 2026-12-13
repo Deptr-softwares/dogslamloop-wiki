@@ -1878,16 +1878,21 @@ function bindStructuredFormToolbar(container, history) {
 }
 
 /**
+ * The banner's hint, in today's Profile form and on the new editor's open card
+ * (notebook-profile.js).
+ * @since v1.3
+ */
+window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.';
+
+/**
  * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
- * profileData in place. In the 'cell' mode the notebook editor uses
- * (js/editor/notebook/), it has no Undo of its own and reports each change, after
- * the typing wait, to options.onChange instead of drawing the preview.
- * @since v0.4, changed v1.3
+ * profileData in place. The new editor has a form of its own, on the card
+ * (notebook-profile.js), which writes the same data.
+ * @since v0.4
  * @watch it fills in a missing `stats` when it opens
  */
-function initProfileEditor(containerId, profileData, options = {}) {
+function initProfileEditor(containerId, profileData) {
     const container = document.getElementById(containerId);
-    const cell = options.mode === 'cell';
     if (!profileData) profileData = {};
     if (!profileData.stats) profileData.stats = [];
 
@@ -1906,7 +1911,6 @@ function initProfileEditor(containerId, profileData, options = {}) {
         window.currentEditorDescData.profile = profileData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
-            if (cell) { options.onChange(); return; }
             // On the preview's debounce, so a typed word is one history entry.
             history.record(profileData);
             updateLivePreview();
@@ -1928,7 +1932,7 @@ function initProfileEditor(containerId, profileData, options = {}) {
         });
 
         container.innerHTML = `
-            ${structuredFormToolbar(!cell)}
+            ${structuredFormToolbar()}
             <div class="block-editor-container block-editor-container-notop">
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">PORTRAIT IMAGE</span></div>
@@ -1963,7 +1967,7 @@ function initProfileEditor(containerId, profileData, options = {}) {
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">BANNER</span></div>
                     <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image URL from the Media Library">
-                    <p class="config-option-hint">Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.</p>
+                    <p class="config-option-hint">${window.escapeHtml(window.PROFILE_BANNER_HINT)}</p>
                     <div class="profile-banner-preview" id="profile-banner-preview">
                         ${profileData.banner
                             ? `<img src="${window.escapeHtml(profileData.banner)}" alt="Banner preview" id="profile-banner-img">`
@@ -2079,10 +2083,15 @@ function initProfileEditor(containerId, profileData, options = {}) {
 }
 
 /**
- * The Playstyle form (likes and dislikes), editing playstyleData in place, with the
- * same 'cell' mode as initProfileEditor.
+ * The Playstyle form (likes and dislikes), editing playstyleData in place. In the
+ * 'cell' mode the notebook editor uses (js/editor/notebook/), it has no Undo of its
+ * own, reports each change, after the typing wait, to options.onChange instead of
+ * drawing the preview, and the format toolbar takes the Media Library's place over
+ * the lines.
  * @since v0.4, changed v1.3
- * @watch it fills in missing `likes` and `dislikes` when it opens
+ * @watch it fills in missing `likes` and `dislikes` when it opens. A line holds no
+ *   break: Enter adds a line under it, and keepFieldOneLine (editor-blocks.js) turns
+ *   a pasted one into a space
  */
 function initPlaystyleEditor(containerId, playstyleData, options = {}) {
     const container = document.getElementById(containerId);
@@ -2109,22 +2118,23 @@ function initPlaystyleEditor(containerId, playstyleData, options = {}) {
         }, 400);
     };
 
+    // A line wraps and grows, and holds no break, so Enter adds a line under it. In
+    // the new editor the format toolbar sits over the lines and writes into the one
+    // last focused: they are outside its own box, so they carry data-format-field.
+    const LISTS = { like: 'likes', dislike: 'dislikes' };
+    const lineHTML = (kind, item, idx, placeholder) => `
+            <div class="editor-row editor-row-spaced-sm">
+                <textarea class="editor-textarea playstyle-line ${kind}-inp" data-idx="${idx}" rows="1"${cell ? ' data-format-field' : ''} placeholder="${placeholder}">${window.escapeHtml(item)}</textarea>
+                <button class="btn-sys btn-sys-red btn-del-${kind}" data-idx="${idx}">✖</button>
+            </div>`;
+
     const renderForm = () => {
         // Escaped, as in the profile form.
-        let likesHtml = playstyleData.likes.map((item, idx) => `
-            <div class="editor-row editor-row-spaced-sm">
-                <input type="text" class="editor-input like-inp" data-idx="${idx}" value="${window.escapeHtml(item)}" placeholder="e.g. Fast-paced rushdown">
-                <button class="btn-sys btn-sys-red btn-del-like" data-idx="${idx}">✖</button>
-            </div>`).join('');
-
-        let dislikesHtml = playstyleData.dislikes.map((item, idx) => `
-            <div class="editor-row editor-row-spaced-sm">
-                <input type="text" class="editor-input dislike-inp" data-idx="${idx}" value="${window.escapeHtml(item)}" placeholder="e.g. Long-ranged zoning">
-                <button class="btn-sys btn-sys-red btn-del-dislike" data-idx="${idx}">✖</button>
-            </div>`).join('');
+        const likesHtml = playstyleData.likes.map((item, idx) => lineHTML('like', item, idx, 'e.g. Fast-paced rushdown')).join('');
+        const dislikesHtml = playstyleData.dislikes.map((item, idx) => lineHTML('dislike', item, idx, 'e.g. Long-ranged zoning')).join('');
 
         container.innerHTML = `
-            ${structuredFormToolbar(!cell)}
+            ${cell ? `<div class="playstyle-format-row">${window.formatToolbarHTML()}</div>` : structuredFormToolbar()}
             <div class="block-editor-container block-editor-container-splitgrid">
                 <div class="block-card block-card-split">
                     <div class="block-header">
@@ -2144,22 +2154,31 @@ function initPlaystyleEditor(containerId, playstyleData, options = {}) {
         `;
 
         bindStructuredFormToolbar(container, history);
+        // Its box is drawn again with the lines, so its handlers go with it.
+        if (cell) window.initFormatToolbar(container.querySelector('.playstyle-format-row'));
+        window.autoSizeEditorTextareasIn(container);
 
-        container.querySelectorAll('.like-inp').forEach(inp => inp.addEventListener('input', (e) => {
-            playstyleData.likes[e.target.dataset.idx] = e.target.value; triggerSync();
-        }));
-        container.querySelectorAll('.dislike-inp').forEach(inp => inp.addEventListener('input', (e) => {
-            playstyleData.dislikes[e.target.dataset.idx] = e.target.value; triggerSync();
-        }));
-
-        container.querySelectorAll('.btn-del-like').forEach(btn => btn.addEventListener('click', async () => {
-            if (!(await window.confirmDelete('Delete this line?'))) return;
-            playstyleData.likes.splice(btn.dataset.idx, 1); renderForm(); triggerSync();
-        }));
-        container.querySelectorAll('.btn-del-dislike').forEach(btn => btn.addEventListener('click', async () => {
-            if (!(await window.confirmDelete('Delete this line?'))) return;
-            playstyleData.dislikes.splice(btn.dataset.idx, 1); renderForm(); triggerSync();
-        }));
+        Object.entries(LISTS).forEach(([kind, field]) => {
+            container.querySelectorAll(`.${kind}-inp`).forEach(line => {
+                line.addEventListener('input', () => {
+                    window.keepFieldOneLine(line);
+                    window.autoSizeEditorTextarea(line);
+                    playstyleData[field][line.dataset.idx] = line.value; triggerSync();
+                });
+                line.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' || e.isComposing) return;
+                    e.preventDefault();
+                    const at = Number(line.dataset.idx) + 1;
+                    playstyleData[field].splice(at, 0, '');
+                    renderForm(); triggerSync();
+                    container.querySelector(`.${kind}-inp[data-idx="${at}"]`).focus();
+                });
+            });
+            container.querySelectorAll(`.btn-del-${kind}`).forEach(btn => btn.addEventListener('click', async () => {
+                if (!(await window.confirmDelete('Delete this line?'))) return;
+                playstyleData[field].splice(btn.dataset.idx, 1); renderForm(); triggerSync();
+            }));
+        });
 
         container.querySelector('#btn-add-like').addEventListener('click', () => {
             playstyleData.likes.push(""); renderForm(); triggerSync();

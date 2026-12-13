@@ -352,6 +352,8 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg
 }
 .editor-input:disabled, .editor-textarea:disabled { opacity: 0.5; }
 .editor-textarea { min-height: 50px; max-height: 260px; overflow-y: auto; resize: vertical; line-height: 1.4; }
+/* A Playstyle line wraps and grows to its text, and holds one line (editor-tabs.js). */
+.editor-textarea.playstyle-line { min-height: 0; resize: none; }
 
 /* A combo route is a step a line: it scrolls at a sensible height rather than
    pushing everything off the pane. Monospace, so the steps line up. */

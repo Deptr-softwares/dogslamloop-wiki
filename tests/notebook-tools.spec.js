@@ -279,8 +279,14 @@ test('the writing checks run in a Block, a heading and a form the new editor ope
     await expect(cell(page, 'overview', 0)).toHaveText('The first overview paragraph.');
 
     await page.locator('[data-nb-form="profile"]').click();
-    await page.locator('.nb-form.nb-open #profile-quote-input').fill('Said like Gojo');
+    await page.locator('.nb-form.nb-open [aria-label="Quote"]').fill('Said like Gojo');
     await expect(checkLines(page.locator('.nb-form.nb-open'))).toHaveText(['"Gojo" is Honored One in game.']);
+    // A stat's line goes under its row, and the portrait's address is no text.
+    await page.locator('.nb-form.nb-open .profile-stat-val').first().fill('Gojo style');
+    await expect(page.locator('.nb-form.nb-open .profile-stat-row + [data-writing-checks]')).toHaveText(/"Gojo" is Honored One in game\./);
+    await page.locator('.nb-form.nb-open .nb-profile-portrait').click();
+    await page.locator('.nb-form.nb-open .nb-profile-panel input').fill('/medias/Gojo.webp');
+    await expect(page.locator('.nb-form.nb-open .nb-profile-panel + [data-writing-checks], .nb-profile-panel [data-writing-checks]')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     await showTab(page, 'Matchups');

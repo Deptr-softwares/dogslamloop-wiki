@@ -264,8 +264,9 @@ test('Bold goes to the Name field, not the write-up field focused before it', as
 
 test('the Bold button styles the Name field of a Combo Card block', async ({ page }) => {
     await page.goto('/edit.html?char=testchar&tab=overview', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => typeof window.initStrategyBlockBuilder === 'function', { timeout: 15000 });
-    await page.waitForTimeout(800);
+    // The Workspace's own Block list, drawn once the page's data is in: the test's
+    // replaces it.
+    await page.waitForSelector('#strategy-block-target #block-list', { timeout: 15000 });
     await page.evaluate(() => {
         window.activeAccordionPath = [];
         window.initStrategyBlockBuilder('strategy-block-target', [{ type: 'theorybox', title: 'Corner BnB', sequence: ['M1'] }]);
