@@ -56,6 +56,10 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
     .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
+    /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
+       third still holds a submission's UPDATE SUBMISSION. */
+    .nb-bar > * { order: 1; }
+    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #nb-feedback) { order: 0; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
