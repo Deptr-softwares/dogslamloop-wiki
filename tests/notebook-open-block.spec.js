@@ -98,6 +98,9 @@ const layout = (page) => page.evaluate(() => {
         secondRowTop: Math.min(...tops([...open.querySelectorAll('.align-group, .format-toolbar, #btn-media-library')])),
         overlaps: overlapping(),
         folderTop: tops([open.querySelector(':scope > .nb-tools > .manga-select-wrapper')])[0],
+        // The type and folder dropdowns, in rem.
+        dropdowns: [open.querySelector('.block-type-row > .manga-select-wrapper'), open.querySelector(':scope > .nb-tools > .manga-select-wrapper')]
+            .map(el => rect(el).width / parseFloat(getComputedStyle(document.documentElement).fontSize)),
     };
     // Every pair of controls drawn over each other, by name. Each alignment button on
     // its own: its group's box can be narrower than the buttons.
@@ -126,6 +129,8 @@ test('every Block type opens as one box, with every control in two rows above it
         const l = await layout(page);
         expect(l.rows, types[i]).toBe(2);
         expect(l.overlaps, types[i]).toEqual([]);
+        // With room to spare they keep their size rather than stretch across the row.
+        l.dropdowns.forEach(rem => expect(rem, `${types[i]}: a dropdown`).toBeLessThanOrEqual(12.01));
         expect(l.boxes, types[i]).toEqual([]);
         expect(Math.abs(l.typeTop - l.doneTop), `${types[i]}: the type sits in the tools' row`).toBeLessThanOrEqual(4);
         expect(l.secondRowTop, `${types[i]}: alignment, formatting and Media Library under it`).toBeGreaterThanOrEqual(l.doneBottom);
