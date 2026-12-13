@@ -7,6 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { phoneMonospace } = require('./helpers/notebook');
 
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
 const CHARACTER = fixture('notebook-character-page.json');
@@ -89,6 +90,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
     test(`at ${width}px the Tools dropdown opens each of today's tools, and the bar keeps to ${rows} row${rows > 1 ? 's' : ''}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         const errors = await openNotebook(page, CHARACTER, 'character');
+        await phoneMonospace(page);
         // The header that holds them today is hidden with the Workspace.
         await expect(page.locator('#btn-find-replace')).toBeHidden();
         await expect(page.locator('#nb-exit-diff')).toBeHidden();

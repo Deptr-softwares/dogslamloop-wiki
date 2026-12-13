@@ -49,12 +49,13 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
 /* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo,
-   and the buttons some padding, so the bar keeps to three rows at 390px. A name too
-   long ends in an ellipsis. */
+   and the buttons some padding, so the bar keeps to three rows at 390px in a phone's
+   own monospace face, which is wider than Windows'. A name too long ends in an
+   ellipsis. */
 @media (max-width: 640px) {
     .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
-    .nb-bar > .nb-bar-btn { padding-inline: 0.5rem; }
+    .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }

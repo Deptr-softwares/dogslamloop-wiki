@@ -57,4 +57,12 @@ function readerAndMine(page, tab) {
     }, tab);
 }
 
-module.exports = { readerAndMine };
+// A phone's monospace face (SF Mono, Droid Sans Mono) is 0.6em a letter, as Linux's
+// is; Windows' Consolas is 0.55em, so a bar that fits on Windows can wrap on a
+// phone. Courier New is 0.6em on Windows, and Linux draws it as Liberation Mono,
+// which has the same widths.
+function phoneMonospace(page) {
+    return page.addStyleTag({ content: ':root { --face-mono: "Courier New", monospace; }' });
+}
+
+module.exports = { readerAndMine, phoneMonospace };

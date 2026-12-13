@@ -6,6 +6,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { phoneMonospace } = require('./helpers/notebook');
 
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
 const CHARACTER = fixture('notebook-character-page.json');
@@ -230,6 +231,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         await page.setViewportSize({ width, height: 844 });
         const errors = await openEditPage(page, { notebook: true });
         await newEditor(page);
+        await phoneMonospace(page);
         const bar = page.locator('.nb-bar');
         await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
         expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
