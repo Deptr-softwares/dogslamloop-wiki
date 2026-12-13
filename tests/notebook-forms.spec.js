@@ -252,7 +252,7 @@ const cardText = (page, open) => page.evaluate(({ CARD_TEXT, open }) => {
             const [from, to] = firstLine(el, cs, r);
             const right = cs.textAlign === 'right' || cs.textAlign === 'end';
             // Open, a stat ends in its "-". Where its row puts the value at the row's end
-            // (the Default look), the value's text ends against its "-".
+            // (the Default look), the value's text ends just before its "-", clear of it.
             const del = open && el.nextElementSibling && el.nextElementSibling.matches('.nb-profile-del') ? el.nextElementSibling : null;
             const atEnd = getComputedStyle(el.parentElement).justifyContent === 'space-between' && name === 'stat value';
             return {
@@ -281,7 +281,7 @@ test('the open card is the reader\'s card, its width and place, with each field 
             mine.pieces[name].forEach((m, i) => {
                 const r = reader.pieces[name][i];
                 expect(m.font, `${look} ${name} ${i}`).toBe(r.font);
-                if (m.againstDel !== null) expect(m.againstDel, `${look} ${name} ${i} against its "-"`).toBeLessThanOrEqual(6);
+                if (m.againstDel !== null) expect(m.againstDel, `${look} ${name} ${i} against its "-"`).toBeLessThanOrEqual(10);
                 else expect(Math.abs(m.edge - r.edge), `${look} ${name} ${i} edge`).toBeLessThanOrEqual(6);
             });
         }
@@ -417,6 +417,61 @@ test('a stat holds one line, the quote keeps its breaks, and Enter in a Trivia l
     }
     await done(page);
     expect('trivia' in (await desc(page)).profile).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+// Each stat row of the open card that does not fit: its name and value not one
+// height (so their lines would not meet), taller than the longer one's lines need,
+// or its "-" closer than 4px to the value. The lines a field's text takes are read
+// from a copy of the text at the field's width.
+const statRowsUnfit = (page) => openForm(page).evaluate(card => {
+    const needs = (el) => {
+        const cs = getComputedStyle(el);
+        const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        const copy = document.createElement('div');
+        copy.textContent = el.value || ' ';
+        copy.style.cssText = `position: absolute; visibility: hidden; white-space: pre-wrap; overflow-wrap: break-word;
+            width: ${el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px;
+            font: ${cs.font}; letter-spacing: ${cs.letterSpacing}; line-height: ${cs.lineHeight};`;
+        document.body.appendChild(copy);
+        const text = copy.getBoundingClientRect().height;
+        copy.remove();
+        return Math.max(parseFloat(cs.minHeight) || 0, text + pad);
+    };
+    const unfit = [];
+    card.querySelectorAll('.profile-stat-row').forEach(row => {
+        const [label, value] = row.querySelectorAll('.nb-profile-field');
+        const [l, v] = [label, value].map(el => el.getBoundingClientRect());
+        const want = Math.max(needs(label), needs(value));
+        const name = label.value;
+        if (Math.abs(l.top - v.top) > 0.5 || Math.abs(l.height - v.height) > 0.5) unfit.push(`${name}: ${l.height} and ${v.height} tall`);
+        if (Math.abs(v.height - want) > 1) unfit.push(`${name}: ${v.height} tall, its lines need ${want}`);
+        const gap = row.querySelector('.nb-profile-del').getBoundingClientRect().left - v.right;
+        if (gap < 4) unfit.push(`${name}: its "-" ${gap}px from the value`);
+    });
+    return unfit;
+});
+
+test('a stat\'s name and value are one height, so their lines meet, and its "-" keeps clear of the value', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const long = 'Close, and mid range when the wall is near, and far when it is not';
+    for (const [width, look] of [[1400, 'default'], [1400, 'classic'], [390, 'default']]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate((classic) => document.documentElement.classList.toggle('look-classic', classic), look === 'classic');
+        if (width <= 640 && await page.locator('.nb-profile-toggle[aria-expanded="false"]').count()) await page.locator('.nb-profile-toggle').click();
+        await form(page, 'profile').click();
+        const where = `${look} at ${width}px`;
+        // A one-line stat, and one whose value keeps its break.
+        expect(await statRowsUnfit(page), where).toEqual([]);
+        // A value that wraps, then shortened again: the name grows and shrinks with it.
+        const value = openForm(page).locator('.profile-stat-val').first();
+        await value.fill(long);
+        expect(await value.evaluate(el => el.offsetHeight), where).toBeGreaterThan(await openForm(page).locator('.profile-stat-val').nth(1).evaluate(el => el.offsetHeight) - 1);
+        expect(await statRowsUnfit(page), `${where}, wrapped`).toEqual([]);
+        await value.fill('Rushdown');
+        expect(await statRowsUnfit(page), `${where}, shortened`).toEqual([]);
+        await done(page);
+    }
     expect(errors).toEqual([]);
 });
 

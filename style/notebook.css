@@ -364,12 +364,15 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
    over the stats under it. */
 .nb-form.nb-open.profile-card > .nb-tools { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
 :where(.nb-profile-field) {
-    display: block; width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 2px 0;
+    display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 2px 0;
     border: none; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--grey-44);
     color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-transform: inherit;
     resize: none; overflow: hidden;
 }
 .nb-profile-field:focus { outline: 1px solid var(--accent-blue); outline-offset: 1px; }
+/* A stat's name and value are not stretched to the row: each is measured by its own
+   text, then the card gives both the taller one's height. */
+.nb-form.nb-open .profile-stat-row { align-items: flex-start; }
 .nb-profile-portrait-wrap { position: relative; }
 .nb-profile-portrait { display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; }
 .nb-profile-panel { display: flex; flex-direction: column; gap: 0.4rem; top: 100%; }
@@ -432,7 +435,9 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
 html:not(.look-classic) {
 /* Playstyle's lines in the face the Default look draws its lists in (Blocks.css). */
 .nb-form-fields .playstyle-line { font-family: var(--text-mono); }
-/* A stat's value at the right end of its row, where the Default look draws it. */
+/* A stat's value at the right end of its row, where the Default look draws it. The
+   row has no gap there, so its "-" keeps clear of the value's text. */
 .nb-form.nb-open.profile-card .profile-stat-val { text-align: right; }
+.nb-form.nb-open.profile-card .profile-stat-row > .nb-profile-del { margin-left: 0.4rem; }
 }
 }

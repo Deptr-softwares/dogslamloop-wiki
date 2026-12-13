@@ -58,6 +58,14 @@
         };
         const button = (cls, text, label) => make('button', { type: 'button', class: `btn-sys ${cls}`, 'aria-label': label }, text);
         const size = (root) => root.querySelectorAll('textarea.nb-profile-field').forEach(window.autoSizeEditorTextarea);
+        // A stat's name and value, each sized to its own text, then both to the taller,
+        // so their lines meet.
+        const sizeStat = (row) => {
+            const pair = Array.from(row.querySelectorAll('textarea.nb-profile-field'));
+            pair.forEach(window.autoSizeEditorTextarea);
+            const tallest = Math.max(...pair.map(el => el.offsetHeight));
+            if (tallest > 0) pair.forEach(el => { el.style.height = `${tallest}px`; });
+        };
         // One line, as today's one-line fields: Enter adds no break.
         const oneLine = (el) => el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
@@ -137,7 +145,7 @@
                     oneLine(el);
                     el.addEventListener('input', () => {
                         window.keepFieldOneLine(el);
-                        window.autoSizeEditorTextarea(el);
+                        sizeStat(row);
                         profile.stats[idx][part] = el.value;
                         changed();
                     });
@@ -159,7 +167,7 @@
                 drawStats(profile.stats.length - 1);
             });
             stats.appendChild(add);
-            size(stats);
+            stats.querySelectorAll('.profile-stat-row').forEach(sizeStat);
             if (focusAt !== null) {
                 const label = stats.querySelectorAll('.profile-stat-label')[focusAt];
                 label.focus();
