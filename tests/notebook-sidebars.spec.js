@@ -63,6 +63,35 @@ for (const width of [1024, 1400, 1920]) {
     });
 }
 
+// How far each sidebar's line runs from the top of the page, against where the page
+// ends and where the screen does. The page's end is its last drawn part's: the column
+// itself stretches to the height of the sidebars beside it.
+const lines = (page) => page.evaluate(() => {
+    const pane = document.querySelector('.live-preview-pane');
+    const main = pane.querySelector(':scope > .main-content');
+    const top = main.getBoundingClientRect().top;
+    const drawn = Array.from(document.getElementById('standard-preview-container').children).filter(el => el.checkVisibility());
+    return {
+        sides: ['::before', '::after'].map(which => Math.round(parseFloat(getComputedStyle(main, which).height))),
+        page: Math.round(Math.max(...drawn.map(el => el.getBoundingClientRect().bottom)) - top),
+        screen: Math.round(pane.getBoundingClientRect().bottom - top),
+    };
+});
+
+test('the sidebars\' lines run to the end of a page taller than the screen, and to the bottom of the screen on a short one', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 700 });
+    const errors = await openNotebook(page);
+    const long = await lines(page);
+    expect(long.page, 'the page is taller than the screen').toBeGreaterThan(long.screen);
+    long.sides.forEach(side => expect(side).toBeGreaterThanOrEqual(long.page));
+
+    await page.setViewportSize({ width: 1400, height: 2400 });
+    const short = await lines(page);
+    expect(short.page, 'the page is shorter than the screen').toBeLessThan(short.screen);
+    short.sides.forEach(side => expect(side).toBeGreaterThanOrEqual(short.screen));
+    expect(errors).toEqual([]);
+});
+
 test('on a phone, where a reader\'s page has no sidebars, there are none', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await openNotebook(page);
