@@ -65,7 +65,8 @@ test('an open table\'s cells wrap in the page\'s own type, none is cut, and the 
         return {
             tags: [...new Set(fields.map(f => f.tagName))],
             count: fields.length,
-            cut: fields.filter(f => f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1).map(f => f.value.slice(0, 20)),
+            // A cut field says how: its text's width and height against its own.
+            cut: fields.filter(f => f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1).map(f => `${f.value.slice(0, 20)} (${f.scrollWidth}/${f.clientWidth} wide, ${f.scrollHeight}/${f.clientHeight} tall)`),
             families: [...new Set(fields.map(f => getComputedStyle(f).fontFamily))],
             sizes: [...new Set(fields.map(f => getComputedStyle(f).fontSize))],
             // A field that sizes itself has no grip to drag.
@@ -115,7 +116,7 @@ test('on a phone an open table keeps inside its box, and no cell is cut', async 
     const drawn = await tableCell(page).evaluate((c) => {
         const fields = Array.from(c.querySelectorAll('.block-table :is(.table-cell-input, .table-header-input)'));
         return {
-            cut: fields.filter(f => f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1).map(f => f.value.slice(0, 20)),
+            cut: fields.filter(f => f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1).map(f => `${f.value.slice(0, 20)} (${f.scrollWidth}/${f.clientWidth} wide, ${f.scrollHeight}/${f.clientHeight} tall)`),
             tableRight: c.querySelector('.block-table').getBoundingClientRect().right,
             wrapperRight: c.querySelector('.block-table-wrapper').getBoundingClientRect().right,
         };
