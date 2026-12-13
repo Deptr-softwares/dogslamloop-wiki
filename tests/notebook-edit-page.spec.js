@@ -328,6 +328,25 @@ const TICKET = {
     is_delta: false, desc_data: submittedDesc(), frame_data: NO_MOVES, qa_metadata: {},
 };
 
+test('at 390px a submission\'s bar, with UPDATE SUBMISSION, keeps to 3 rows, each one reachable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await openEditPage(page, { ticket: TICKET, notebook: true, query: '&editTicket=rev-1' });
+    await newEditor(page);
+    await phoneMonospace(page);
+    await expect(page.locator('#submit-payload-btn')).toHaveText('UPDATE SUBMISSION');
+    expect(await barRows(page)).toBeLessThanOrEqual(3);
+    // Feedback goes up to the first row, where there is room, and ends it, as it ends
+    // the bar on a computer.
+    const [tab, feedback, submit] = await page.evaluate(() => ['#nb-tab + .manga-select-wrapper', '#nb-feedback', '#submit-payload-btn']
+        .map(sel => document.querySelector(sel).getBoundingClientRect().toJSON()));
+    expect(Math.abs(feedback.top - tab.top)).toBeLessThanOrEqual(6);
+    expect(feedback.left).toBeGreaterThanOrEqual(tab.right);
+    expect(submit.top).toBeGreaterThan(feedback.bottom);
+    await page.locator('#nb-feedback').click({ trial: true });
+    await page.locator('#submit-payload-btn').click({ trial: true });
+    expect(errors).toEqual([]);
+});
+
 test('a submission opens in the new editor with its changes, and UPDATE SUBMISSION sends what changed to it', async ({ page }) => {
     const errors = await openEditPage(page, { ticket: TICKET, notebook: true, query: '&editTicket=rev-1' });
     await newEditor(page);
