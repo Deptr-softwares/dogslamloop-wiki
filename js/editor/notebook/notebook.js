@@ -50,8 +50,9 @@
     const HOST_ID = 'nb-cell-editor';
     const HISTORY_LIMIT = 50;
     // A click on these does what it does on the page; anywhere else in a cell opens
-    // it, a clip included (its own buttons are buttons).
-    const CELL_CONTROLS = 'button, summary, input, select, textarea, label, iframe, '
+    // it, a clip included (its own buttons are buttons). An accordion's title is not
+    // one: shut, it is all of the Block there is to click.
+    const CELL_CONTROLS = 'button, summary:not(.wiki-accordion-summary), input, select, textarea, label, iframe, '
         + '[role="button"], [data-player-toggle], [data-sbox-tab]';
 
     let open = null; // a Block: { cell, section, index }

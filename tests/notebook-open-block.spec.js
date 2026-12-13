@@ -42,18 +42,11 @@ async function openEveryBlock(page, width = 1400) {
 
 const cell = (page, i) => page.locator(`.nb-cell[data-nb-section="sys-0-0"][data-nb-index="${i}"]`);
 // What a person clicks: the Block drawn in the cell, or the cell where nothing is drawn.
-// A shut accordion is all header, whose click unfolds it: its inside opens the Block.
 async function openBlock(page, i) {
     const c = cell(page, i);
     await c.scrollIntoViewIfNeeded();
-    const summary = c.locator('details:not([open]) > summary');
-    if (await summary.count()) {
-        await summary.click();
-        await c.locator('details[open] > :not(summary)').first().click();
-    } else {
-        const drawn = c.locator(':scope > *').first();
-        await ((await drawn.count()) ? drawn : c).click();
-    }
+    const drawn = c.locator(':scope > *').first();
+    await ((await drawn.count()) ? drawn : c).click();
     await expect(c).toHaveClass(/nb-open/);
 }
 
@@ -142,6 +135,22 @@ test('every Block type opens as one box, with every control in two rows above it
         await page.keyboard.press('Escape');
         await expect(page.locator('.nb-cell.nb-open'), `${types[i]} closes on Escape`).toHaveCount(0);
     }
+    expect(errors).toEqual([]);
+});
+
+// Shut, an accordion is only its title: a click there opens the Block, as anywhere in
+// a Block does, rather than unfolding it as on the page.
+test('a click on a shut accordion\'s title opens the Block, and it is drawn shut again when it closes', async ({ page }) => {
+    const { errors, types } = await openEveryBlock(page);
+    const accordion = cell(page, types.indexOf('accordion'));
+    await accordion.scrollIntoViewIfNeeded();
+    await expect(accordion.locator('details')).not.toHaveAttribute('open');
+    await accordion.locator('summary').click();
+    await expect(accordion).toHaveClass(/nb-open/);
+    await expect(accordion.locator('.accordion-inner-block-wrapper')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(accordion).not.toHaveClass(/nb-open/);
+    await expect(accordion.locator('details')).not.toHaveAttribute('open');
     expect(errors).toEqual([]);
 });
 
