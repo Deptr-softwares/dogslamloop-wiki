@@ -324,6 +324,175 @@ test('opening and closing every move without an edit changes nothing', async ({ 
     await expect(page.locator('#btn-undo')).toBeDisabled();
 });
 
+// --- The open move's card ---
+
+// The type a piece of the card's header is drawn in.
+const typeOf = (locator) => locator.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return `${cs.fontFamily} ${cs.fontSize} ${cs.fontWeight} ${cs.fontStyle} ${cs.letterSpacing} ${cs.textTransform}`;
+});
+
+// The middle of a word in a move's metadata line, as the reader draws it.
+const wordInLine = (cell, word) => cell.locator('.skill-subtitle').evaluate((line, word) => {
+    const text = line.firstChild;
+    const range = document.createRange();
+    range.setStart(text, text.data.indexOf(word));
+    range.setEnd(text, text.data.indexOf(word) + word.length);
+    const r = range.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}, word);
+
+test('a move\'s name and metadata are typed over on its card in the card\'s type, the one clicked first, and typing draws nothing again', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    const jab = move(page, 'm1s', 0);
+    await centre(jab);
+    const nameType = await typeOf(jab.locator('.skill-title'));
+    const lineType = await typeOf(jab.locator('.skill-subtitle'));
+    const melee = await wordInLine(jab, 'Melee');
+    await page.mouse.click(melee.x, melee.y);
+    const card = openMove(page);
+    const damage = card.locator('[data-nb-meta="damageType"]');
+    await expect(damage).toBeFocused();
+
+    const name = card.locator('.nb-move-name');
+    await expect(name).toHaveValue('Jab');
+    expect(await typeOf(name)).toBe(nameType);
+    const metas = card.locator('.nb-move-meta');
+    expect(await metas.evaluateAll(els => els.map(el => `${el.getAttribute('aria-label')}=${el.value}`)))
+        .toEqual(['Input=M1', 'Skill Type=Basic Attack', 'Damage Type=Melee', 'Variant=Standard']);
+    for (const meta of await metas.all()) expect(await typeOf(meta)).toBe(lineType);
+    // The form under the card no longer has them, nor the accolade grid.
+    await expect(card.locator('.nb-move-fields :is(.meta-inp[data-field="name"], .meta-inp[data-field="input"], .accolade-picker)')).toHaveCount(0);
+    // Each field in the line is as wide as its text, and none cuts it off.
+    expect(await metas.evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth || el.offsetWidth > 120).map(el => el.value))).toEqual([]);
+
+    // Typed key by key: the field keeps the focus, and the card is not drawn again.
+    await card.locator('.skill-entry-header').evaluate(el => { window.headerSeen = el; });
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Ranged');
+    await expect(damage).toBeFocused();
+    await expect(damage).toHaveValue('Ranged');
+    expect(await page.evaluate(() => window.headerSeen.isConnected)).toBe(true);
+    await name.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(' Prime');
+    await expect(name).toHaveValue('Jab Prime');
+    await card.locator('[data-nb-meta="variant"]').fill('');
+    await done(page);
+
+    await expect(jab.locator('.skill-title')).toHaveText('Jab Prime');
+    await expect(jab.locator('.skill-subtitle')).toHaveText('Input: M1 | Skill Type: Basic Attack | Damage Type: Ranged |');
+    await expect(jab.locator('.nb-move-field')).toHaveCount(0);
+    const named = () => page.evaluate(() => ['name', 'damageType', 'variant'].map(key => window.currentEditorFrameData.m1s[0][key]));
+    expect(await named()).toEqual(['Jab Prime', 'Ranged', '']);
+    // Each change is a step of Undo, the last first.
+    await page.locator('#btn-undo').click();
+    expect(await named()).toEqual(['Jab Prime', 'Ranged', 'Standard']);
+    await page.locator('#btn-redo').click();
+    expect(await named()).toEqual(['Jab Prime', 'Ranged', '']);
+
+    // A click on the name opens the move on the name.
+    await jab.locator('.skill-title').click();
+    await expect(openMove(page).locator('.nb-move-name')).toBeFocused();
+    expect(errors).toEqual([]);
+});
+
+test('each accolade has a "-", and + Accolade lists the ones the move lacks; a pick or a "-" leaves the focus on + Accolade', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 0).locator('.skill-title').click();
+    const card = openMove(page);
+    const add = card.locator('.nb-accolade-add');
+    const menu = card.locator('.nb-accolade-menu');
+    const badges = () => card.locator('.skill-accolade').evaluateAll(els => els.map(el => el.dataset.accolade));
+    const all = await page.evaluate(() => window.ACCOLADES.map(a => a.id));
+    await expect(menu).toBeHidden();
+    expect(await badges()).toEqual([]);
+
+    await add.click();
+    await expect(menu).toBeVisible();
+    // A click leaves the focus on +, so no description pops up over the badges.
+    await expect(add).toBeFocused();
+    expect(await menu.locator('.nb-accolade-pick').evaluateAll(els => els.map(el => el.dataset.accolade))).toEqual(all);
+    await expect(menu.locator('.nb-accolade-pick > .px-icon:first-child')).toHaveCount(all.length);
+    // A click elsewhere puts the list away.
+    await card.locator('.nb-move-name').click();
+    await expect(menu).toBeHidden();
+    await add.click();
+    await menu.locator('[data-accolade="safe-on-block"]').click();
+    await expect(menu).toBeHidden();
+    await expect(add).toBeFocused();
+    expect(await badges()).toEqual(['safe-on-block']);
+
+    // The list holds only what the move lacks; a pick of an opposite takes its place.
+    await add.click();
+    expect(await menu.locator('.nb-accolade-pick').evaluateAll(els => els.map(el => el.dataset.accolade)))
+        .toEqual(all.filter(id => id !== 'safe-on-block'));
+    await menu.locator('[data-accolade="punishable-on-block"]').click();
+    await add.click();
+    await menu.locator('[data-accolade="blockbreak"]').click();
+    expect(await badges()).toEqual(['blockbreak', 'punishable-on-block']);
+
+    // From the keyboard the list takes the focus, showing the first one's description.
+    // Escape closes that, as anywhere on the site, then puts the list away alone.
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu.locator('.nb-accolade-pick').first()).toBeFocused();
+    await expect(page.locator('#wiki-frame-tooltip')).toContainText('This move ignores block');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#wiki-frame-tooltip')).toBeHidden();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(add).toBeFocused();
+    await expect(card).toHaveCount(1);
+
+    await card.locator('.skill-accolade[data-accolade="blockbreak"] .nb-accolade-del').click();
+    await expect(add).toBeFocused();
+    expect(await badges()).toEqual(['punishable-on-block']);
+    await card.locator('.skill-accolade .nb-accolade-del').click();
+    expect(await badges()).toEqual([]);
+    await done(page);
+    expect('accolades' in await page.evaluate(() => window.currentEditorFrameData.m1s[0])).toBe(false);
+    await expect(move(page, 'm1s', 0).locator('.skill-accolades')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('the name, metadata and accolades typed on the card are the data today\'s editor gives', async ({ browser }) => {
+    const old = await browser.newPage();
+    await seed(old, false);
+    await old.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await old.locator('#edit-nav-m1s').click();
+    await old.locator('#move-nav-jab').click();
+    const form = old.locator('#daw-editor-target');
+    await form.locator('.meta-inp[data-field="name"]').fill('Jab Prime');
+    await form.locator('.meta-inp[data-field="damageType"]').fill('Ranged');
+    await form.locator('.meta-inp[data-field="variant"]').fill('');
+    for (const id of ['safe-on-block', 'punishable-on-block', 'blockbreak']) await form.locator(`.accolade-chip[data-accolade="${id}"]`).click();
+    await old.evaluate(() => window.triggerManualSync());
+    const expected = await frameData(old);
+    await old.close();
+
+    const page = await browser.newPage();
+    await openNotebook(page);
+    await showMoves(page);
+    await move(page, 'm1s', 0).locator('.skill-title').click();
+    const card = openMove(page);
+    await card.locator('.nb-move-name').fill('Jab Prime');
+    await card.locator('[data-nb-meta="damageType"]').fill('Ranged');
+    await card.locator('[data-nb-meta="variant"]').fill('');
+    for (const id of ['safe-on-block', 'punishable-on-block', 'blockbreak']) {
+        await card.locator('.nb-accolade-add').click();
+        await card.locator(`.nb-accolade-pick[data-accolade="${id}"]`).click();
+    }
+    await done(page);
+    expect(JSON.parse(expected).m1s[0].accolades, 'today\'s editor did them all').toEqual(['blockbreak', 'punishable-on-block']);
+    expect(await frameData(page)).toBe(expected);
+    await page.close();
+});
+
 // --- The tools on the open move ---
 
 test('each action gives the same frame data as today\'s editor', async ({ browser }) => {
@@ -409,7 +578,7 @@ test('an empty tab gets + Add Move, a new move\'s Frame Track starts in a Micro 
     await page.locator('#new-move-name').fill('Big Hit');
     await page.locator('#btn-move-confirm').click();
     await expect(openMove(page)).toHaveAttribute('data-nb-tab', 'skills');
-    await expect(openMove(page).locator('.skill-title')).toHaveText('Big Hit');
+    await expect(openMove(page).locator('.nb-move-name')).toHaveValue('Big Hit');
     expect(await page.evaluate(() => window.currentEditorFrameData.skills.map(m => m.id))).toEqual(['big_hit']);
 
     await openMove(page).locator('[data-frame-part="frames"]').click();
@@ -467,6 +636,23 @@ test('Undo and Redo give back the frame data and the Blocks exactly, mixed, and 
 
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('a tap on a word of the wrapped metadata line opens the move on that word\'s field', async ({ page }) => {
+        await openNotebook(page);
+        await showMoves(page);
+        const jab = move(page, 'm1s', 0);
+        const line = jab.locator('.skill-subtitle');
+        await centre(line);
+        const lines = await line.evaluate(el => el.getClientRects().length);
+        expect(lines, 'the line wraps here').toBeGreaterThan(1);
+        for (const [word, key] of [['Melee', 'damageType'], ['Basic', 'type'], ['M1', 'input']]) {
+            const at = await wordInLine(jab, word);
+            await page.touchscreen.tap(at.x, at.y);
+            await expect(openMove(page).locator(`[data-nb-meta="${key}"]`), word).toBeFocused();
+            await done(page);
+            await centre(line);
+        }
+    });
 
     test('a move opens with a tap, no control is under 24px but the phases, nothing scrolls sideways, and a phase steps', async ({ page }) => {
         await openNotebook(page);

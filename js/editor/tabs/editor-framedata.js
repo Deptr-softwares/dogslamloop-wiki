@@ -116,10 +116,9 @@ function initDawEditor(containerId, moveData, options = {}) {
     function renderDaw() {
         // Every stored string below is contributor text, escaped where it goes in: a
         // reviewer opening a ticket here is who a crafted value would run as.
-        let metaHtml = `
-            <div class="block-editor-container block-editor-container-tight">
-                <div class="block-card">
-                    <div class="block-header"><span class="block-type-badge">MOVE METADATA</span></div>
+        // The notebook's open move types its name, metadata and accolades on its card
+        // (notebook-move-card.js), so in 'cell' mode they are not drawn here.
+        const nameRows = `
                     <div class="editor-row">
                         <div><input type="text" class="editor-input meta-inp" data-field="name" value="${window.escapeHtml(moveData.name || '')}" placeholder="Move Name"></div>
                         <div><input type="text" class="editor-input meta-inp" data-field="input" value="${window.escapeHtml(moveData.input || '')}" placeholder="Input (e.g. M1)"></div>
@@ -128,7 +127,21 @@ function initDawEditor(containerId, moveData, options = {}) {
                         <div><input type="text" class="editor-input meta-inp" data-field="type" value="${window.escapeHtml(moveData.type || '')}" placeholder="Skill Type (e.g. Basic Attack)"></div>
                         <div><input type="text" class="editor-input meta-inp" data-field="damageType" value="${window.escapeHtml(moveData.damageType || '')}" placeholder="Damage Type (e.g. Melee, Bullet)"></div>
                         <div><input type="text" class="editor-input meta-inp" data-field="variant" value="${window.escapeHtml(moveData.variant || '')}" placeholder="Variant (e.g. Standard)"></div>
-                    </div>
+                    </div>`;
+        const accoladeRow = `
+                    <!-- The badges under the move's name on its Skill Card
+                         (owner's Kanban card "Skill Card accolades", v1.2). -->
+                    <div class="editor-row mt-2">
+                        <div>
+                            <span class="editor-field-label">Accolades</span>
+                            <div class="accolade-picker" role="group" aria-label="Accolades">${accoladeChipsHTML(moveData.accolades)}</div>
+                        </div>
+                    </div>`;
+        let metaHtml = `
+            <div class="block-editor-container block-editor-container-tight">
+                <div class="block-card">
+                    <div class="block-header"><span class="block-type-badge">MOVE METADATA</span></div>
+                    ${cell ? '' : nameRows}
                     <div class="editor-row mt-2">
                         <div><input type="text" class="editor-input meta-inp" data-field="media.src" value="${window.escapeHtml(moveData.media.src || '')}" placeholder="Media Src (e.g. /medias/images/m1.png)"></div>
                         <div><input type="text" class="editor-input meta-inp" data-field="media.alt" value="${window.escapeHtml(moveData.media.alt || '')}" placeholder="Media Alt Text"></div>
@@ -157,14 +170,7 @@ function initDawEditor(containerId, moveData, options = {}) {
                             <p class="daw-no-frames-hint">For a move with nothing to measure, like a passive. Its Skill Card shows the description where the Frame Track would be.</p>
                         </div>
                     </div>
-                    <!-- The badges under the move's name on its Skill Card
-                         (owner's Kanban card "Skill Card accolades", v1.2). -->
-                    <div class="editor-row mt-2">
-                        <div>
-                            <span class="editor-field-label">Accolades</span>
-                            <div class="accolade-picker" role="group" aria-label="Accolades">${accoladeChipsHTML(moveData.accolades)}</div>
-                        </div>
-                    </div>
+                    ${cell ? '' : accoladeRow}
                 </div>
             </div>
         `;

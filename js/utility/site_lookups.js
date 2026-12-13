@@ -121,18 +121,35 @@ window.ACCOLADES = [
 ];
 
 /**
- * An accolade's icon. On a badge or a chip it takes its holder's colour; in text
- * (inText, [icon=accolade/<id>]) it stands for the word, so it is named and keeps
- * the accolade's colour. Root-absolute, so one path works at every depth.
+ * An accolade's icon, as an element, or null for an id that could not name a file.
+ * On a badge or a chip it takes its holder's colour; in text (inText,
+ * [icon=accolade/<id>]) it stands for the word, so it is named and keeps the
+ * accolade's colour. Root-absolute, so one path works at every depth.
+ * @since v1.3
+ */
+window.accoladeIcon = function (accolade, { inText = false } = {}) {
+    if (!accolade || !/^[a-z0-9-]+$/.test(accolade.id)) return null;
+    const icon = document.createElement('span');
+    icon.className = inText ? 'px-icon text-icon' : 'px-icon';
+    icon.style.setProperty('--px-icon', `url('/medias/icons/accolades/${accolade.id}.png')`);
+    if (!inText) {
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
+    }
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', accolade.name);
+    icon.setAttribute('data-tip', accolade.name);
+    if (/^#[0-9a-f]{6}$/i.test(accolade.color || '')) icon.style.setProperty('color', accolade.color);
+    return icon;
+};
+
+/**
+ * The same icon as HTML, for a card or a chip written as a string.
  * @since v1.2
  */
-window.accoladeIconHTML = function (accolade, { inText = false } = {}) {
-    if (!accolade || !/^[a-z0-9-]+$/.test(accolade.id)) return '';
-    const file = `--px-icon: url('/medias/icons/accolades/${accolade.id}.png')`;
-    if (!inText) return `<span class="px-icon" aria-hidden="true" style="${file}"></span>`;
-    const name = window.escapeHtml(accolade.name);
-    const color = /^#[0-9a-f]{6}$/i.test(accolade.color || '') ? `; color: ${accolade.color}` : '';
-    return `<span class="px-icon text-icon" role="img" aria-label="${name}" data-tip="${name}" style="${file}${color}"></span>`;
+window.accoladeIconHTML = function (accolade, options) {
+    const icon = window.accoladeIcon(accolade, options);
+    return icon ? icon.outerHTML : '';
 };
 
 /**

@@ -1,18 +1,21 @@
 /**
  * The notebook editor's moves: each move's Skill Card is a cell. Clicking it keeps
- * the card, drawn again after every change, with the Frame Data form inside it under
- * its media and Frame Track, above its Blocks, and the move's tools on its top edge. A part of the notebook (notebook.js), which
- * loads first and calls these.
+ * the card, drawn again after every change, with its name and metadata typed over in
+ * place (notebook-move-card.js), the Frame Data form inside it under its media and
+ * Frame Track, above its Blocks, and the move's tools on its top edge. A part of the
+ * notebook (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches window.currentEditorFrameData and the moves' Blocks in moveStrategies
  *   (written directly), loadMoveSection, drawSkillCard and movesShowLegend
  *   (skill_card.js), initDawEditor, setDawPath and selectDawPhase
  *   (editor-framedata.js), newMoveData and promptForMoveId (editor-tabs.js),
+ *   dressMoveCard and moveFieldFor (notebook-move-card.js),
  *   applyMediaFraming and initLazyMedia, window.notebookParts
  * @watch the open move's form edits the page's move itself and reports each change,
  *   after which only its card's header and body are drawn again: the card, the form
- *   in it (which may hold the focus), its Blocks and its clip stay the same elements. The form fills in blanks when it opens, so a move closed with
- *   nothing changed is put back as it was.
+ *   in it (which may hold the focus), its Blocks and its clip stay the same elements.
+ *   The form fills in blanks when it opens, so a move closed with nothing changed is
+ *   put back as it was. Closed, its card is drawn again without its fields.
  * @see docs/notebook-editor.md
  */
 (function () {
@@ -138,6 +141,7 @@
         if (!move || !card) return;
         const hit = cardTarget(card, e);
         const parts = new Set([hit.part]);
+        const typedAt = nb.moveFieldFor(card, e);
 
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
@@ -157,12 +161,19 @@
         moveOpen.last = JSON.stringify(move);
         pickInForm(hit);
         markCard();
+        dressOpenCard(typedAt);
 
-        if (hit.bar === null) {
+        if (!typedAt && hit.bar === null) {
             const first = cell.querySelector(`#${MOVE_HOST_ID} .frame-part :is(input, select, textarea)`);
             if (first) first.focus({ preventScroll: true });
         }
         cell.scrollIntoView({ block: 'nearest' });
+    }
+
+    // The open card's own fields, put in each time it is drawn.
+    function dressOpenCard(focus = null) {
+        const card = moveOpen.cell.querySelector(':scope > .skill-entry-card');
+        if (card) nb.dressMoveCard(card, movesOf(moveOpen.tab)[moveOpen.index], { typed: moveTyped, drawn: moveChanged, focus });
     }
 
     // The form on the Micro Variant and phase picked in the card.
@@ -177,6 +188,17 @@
                 || moveOpen.cell.querySelector('.frame-step');
             if (step) step.focus({ preventScroll: true });
         }
+    }
+
+    // A field on the card changed the move: nothing is drawn again, so the field
+    // keeps the focus.
+    function moveTyped() {
+        if (!moveOpen) return;
+        const now = JSON.stringify(movesOf(moveOpen.tab)[moveOpen.index]);
+        if (now === moveOpen.last) return;
+        moveOpen.last = now;
+        moveOpen.changed = true;
+        recordChange();
     }
 
     // The form changed the open move in place: its card is drawn again from it.
@@ -218,7 +240,10 @@
         if (strategy && fresh.contains(strategy)) card.appendChild(strategy);
         fresh.remove();
         markPlaces(card, move);
-        if (moveOpen && moveOpen.cell === cell) showPathInCard(card, moveOpen.api.view().path);
+        if (moveOpen && moveOpen.cell === cell) {
+            showPathInCard(card, moveOpen.api.view().path);
+            dressOpenCard();
+        }
         keepClip(oldMedia, card.querySelector('.skill-media-wrapper'), move);
         if (typeof window.initLazyMedia === 'function') window.initLazyMedia(card);
     }
@@ -277,15 +302,22 @@
         if (!moveOpen) return;
         moveChanged();
         const { cell, tab, index, changed, original } = moveOpen;
+        const path = moveOpen.api ? moveOpen.api.view().path : [];
         moveOpen = null;
         cell.classList.remove('nb-open');
         cell.setAttribute('tabindex', '0');
         cell.querySelectorAll(':scope > .nb-tools, :scope > .skill-entry-card > .nb-move-fields, :scope > .nb-add-row').forEach(el => el.remove());
         cell.querySelectorAll('.nb-phase-picked').forEach(el => el.classList.remove('nb-phase-picked'));
         // Opened and closed with nothing changed: the move as it was, without the
-        // blanks the form fills in when it opens.
+        // blanks the form fills in when it opens. Either way its card is drawn again,
+        // without its fields.
         if (!changed) ownMoves(tab)[index] = JSON.parse(original);
-        else if (legendChanged(tab)) drawMoveTab(tab).catch(err => console.error('[Notebook] Drawing the tab again failed:', err));
+        if (changed && legendChanged(tab)) drawMoveTab(tab).catch(err => console.error('[Notebook] Drawing the tab again failed:', err));
+        else {
+            // On the Micro Variant it was showing, as a reader would have left it.
+            redrawMoveCard(cell, movesOf(tab)[index], tab);
+            showPathInCard(cell.querySelector(':scope > .skill-entry-card'), path);
+        }
     }
 
     const legendChanged = (tab) => {
