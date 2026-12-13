@@ -167,6 +167,23 @@ test('a gallery page\'s items are cells, drawn as the reader\'s grid, its search
     expect(errors).toEqual([]);
 });
 
+test('a gallery page\'s grid always ends with + Add Item, which adds the new item last', async ({ page }) => {
+    const errors = await openGallery(page);
+    await page.evaluate(() => { window.uploadWikiMedia = async () => ({ url: '/medias/portraits/vessel.webp' }); });
+    const tile = page.locator('#gallery-grid > :last-child');
+    await expect(tile).toHaveClass('nb-add-tile');
+    await expect(tile).toBeVisible();
+    await tile.locator('[data-nb-add-entry="items"]').click();
+    await expect(page.locator('#gallery-item-modal')).toBeVisible();
+    await page.setInputFiles('#gallery-item-file', { name: 'bow.webp', mimeType: 'image/webp', buffer: Buffer.from('fake') });
+    await page.fill('#gallery-item-name', 'Bow');
+    await page.click('#gallery-item-confirm');
+    await expect(page.locator('#gallery-item-modal')).toBeHidden();
+    expect(await names(page)).toEqual(['Wave', 'Sit', 'Salute', 'Bow']);
+    await expect(page.locator('#gallery-grid > :last-child')).toHaveClass('nb-add-tile');
+    expect(errors).toEqual([]);
+});
+
 test('items move, are added after one and deleted, and a submission carries their order', async ({ page }) => {
     const errors = await openGallery(page);
     const start = await desc(page);

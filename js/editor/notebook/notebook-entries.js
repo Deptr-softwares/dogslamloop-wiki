@@ -134,6 +134,7 @@
                 fields: MEDIA_FIELDS,
                 deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from this character's gallery?`,
                 units: () => under('gallery', ':scope > .gallery-grid > figure.gallery-card, :scope > .gallery-grid > .nb-open[data-nb-unit="gallery"]'),
+                grid: () => under('gallery', ':scope > .gallery-grid')[0],
                 head: (unit) => unit,
                 box: () => null,
                 drawHead: (entry) => window.characterGalleryCard(entry),
@@ -169,6 +170,7 @@
                 const grid = byId('gallery-grid');
                 return grid ? Array.from(grid.querySelectorAll(':scope > figure.gallery-card, :scope > .nb-open[data-nb-unit="items"]')) : [];
             },
+            grid: () => byId('gallery-grid'),
             head: (unit) => unit,
             box: () => null,
             drawHead: (entry) => window.galleryInternals.buildGalleryCard(entry),
@@ -255,6 +257,15 @@
             head.dataset.nbEntry = String(i);
             paintFold(kind, unit, head, list[i]);
         });
+        // A grid of items always ends with its Add, where a new one goes.
+        const grid = kind.grid && kind.grid();
+        if (grid) {
+            grid.querySelectorAll(':scope > .nb-add-tile').forEach(tile => tile.remove());
+            const tile = entryAddRow(kind, `+ Add ${kind.noun}`);
+            tile.className = 'nb-add-tile';
+            grid.appendChild(tile);
+            return;
+        }
         if (list.length) return;
         // Where the reader would draw the first: before the Combo List and the credits.
         const row = entryAddRow(kind, `+ Add ${kind.noun}`);

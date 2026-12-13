@@ -7,6 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { phoneMonospace } = require('./helpers/notebook');
 
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
 const CHARACTER = fixture('notebook-character-page.json');
@@ -89,6 +90,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
     test(`at ${width}px the Tools dropdown opens each of today's tools, and the bar keeps to ${rows} row${rows > 1 ? 's' : ''}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         const errors = await openNotebook(page, CHARACTER, 'character');
+        await phoneMonospace(page);
         // The header that holds them today is hidden with the Workspace.
         await expect(page.locator('#btn-find-replace')).toBeHidden();
         await expect(page.locator('#nb-exit-diff')).toBeHidden();
@@ -98,7 +100,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Config', 'Tour']);
+            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Tour']);
         await expect(toolsTrigger(page)).toHaveText('Tools');
 
         await useTool(page, 'Find & Replace');
@@ -117,7 +119,8 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         await page.keyboard.press('Escape');
         await expect(page.locator('#editor-house-style-modal')).toHaveCount(0);
 
-        await useTool(page, 'Config');
+        // Config is a button of its own beside Tools.
+        await page.locator('.nb-bar #btn-editor-config').click();
         await expect(page.locator('#editor-config-modal')).toBeVisible();
         await page.locator('#editor-config-modal [data-config-close]').click();
         await expect(page.locator('#editor-config-modal')).toHaveCount(0);
@@ -152,7 +155,7 @@ test('the Feedback link opens the Forum in a new tab', async ({ page }) => {
 test('a gallery page has no House Style to offer, as today', async ({ page }) => {
     await openNotebook(page, PAGES.gallery, 'gallery');
     expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-        .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'Config', 'Tour']);
+        .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'Tour']);
 });
 
 test('View Diff draws the tab shown, follows the tab picked, and Exit Diff puts the page back with its cells', async ({ page }) => {
@@ -334,7 +337,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
     const roomy = await padding();
     await cell(page, 'overview', 0).evaluate(el => { window.keptCell = el; });
 
-    await useTool(page, 'Config');
+    await page.locator('.nb-bar #btn-editor-config').click();
     expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
         'Try the new editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
         'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
@@ -349,7 +352,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
     expect(await padding()).not.toBe(roomy);
 
     const before = await pageData(page);
-    await useTool(page, 'Config');
+    await page.locator('.nb-bar #btn-editor-config').click();
     await box.locator('[data-config-tab="page"]').click();
     await box.locator('[data-house-style]').fill('Write it short.');
     await box.locator('[data-config-close]').click();

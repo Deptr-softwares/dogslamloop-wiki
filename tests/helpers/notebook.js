@@ -7,7 +7,7 @@ function readerAndMine(page, tab) {
     return page.evaluate((tab) => {
         const box = document.getElementById(`tab-${tab}`);
         const tidy = (root) => {
-            root.querySelectorAll('.nb-add-row, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
+            root.querySelectorAll('.nb-add-row, .nb-add-tile, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
             root.querySelectorAll('.nb-cell, a.sc-char-link').forEach(c => c.replaceWith(...c.childNodes));
             root.querySelectorAll('.sc-linked').forEach(el => el.classList.remove('sc-linked'));
             root.querySelectorAll('.text-icon-character').forEach(el => ['alt', 'data-tip'].forEach(a => el.removeAttribute(a)));
@@ -57,4 +57,12 @@ function readerAndMine(page, tab) {
     }, tab);
 }
 
-module.exports = { readerAndMine };
+// A phone's monospace face (SF Mono, Droid Sans Mono) is 0.6em a letter, as Linux's
+// is; Windows' Consolas is 0.55em, so a bar that fits on Windows can wrap on a
+// phone. Courier New is 0.6em on Windows, and Linux draws it as Liberation Mono,
+// which has the same widths.
+function phoneMonospace(page) {
+    return page.addStyleTag({ content: ':root { --face-mono: "Courier New", monospace; }' });
+}
+
+module.exports = { readerAndMine, phoneMonospace };

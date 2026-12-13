@@ -39,9 +39,10 @@
     .grid-layout-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* Sidebars */
+/* Sidebars. notebook.css reads their widths too. */
+:root { --sidebar-left-width: 240px; --sidebar-right-width: 220px; }
 .global-sidebar-left {
-    width: 240px; flex-shrink: 0; padding: 2rem 1.5rem;
+    width: var(--sidebar-left-width); flex-shrink: 0; padding: 2rem 1.5rem;
     border-right: 2px solid var(--border-color); display: none;
     position: sticky; top: 0; height: 100vh; overflow-y: auto;
     box-sizing: border-box; 
@@ -84,7 +85,7 @@
 }
 
 .local-sidebar-right {
-    width: 220px; flex-shrink: 0; padding: 2rem 1.5rem;
+    width: var(--sidebar-right-width); flex-shrink: 0; padding: 2rem 1.5rem;
     border-left: 2px solid var(--border-color); display: none;
     position: sticky; top: 0; height: 100vh; overflow-y: auto; box-sizing: border-box;
 }
