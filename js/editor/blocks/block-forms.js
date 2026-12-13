@@ -161,17 +161,24 @@ window.BLOCK_FORMS = Object.freeze({
             let tableHTML = `<div class="block-table-wrapper"><table class="block-table">`;
             const pick = tablePickFor(block);
             const del = tableDeleteButtons(pick);
+            // In the new editor a cell is a field that wraps and grows; the Workspace is
+            // too narrow for that and keeps a one-line field. Either way a cell holds one
+            // line (editor-blocks.js).
+            const wraps = window.editorBuilderMode === 'cell';
+            const field = (kind, at, value, placeholder) => (wraps
+                ? `<textarea class="editor-textarea ${kind}" ${at} rows="1" placeholder="${placeholder}">${window.escapeHtml(value)}</textarea>`
+                : `<input type="text" class="editor-input ${kind}" ${at} value="${window.escapeHtml(value)}" placeholder="${placeholder}">`);
 
             tableHTML += `<tr>`;
             block.headers.forEach((h, c) => {
-                tableHTML += `<td class="${tablePickedClass(pick, null, c)}"><input type="text" class="editor-input table-header-input" data-col="${c}" value="${window.escapeHtml(h)}" placeholder="Header"></td>`;
+                tableHTML += `<td class="${tablePickedClass(pick, null, c)}">${field('table-header-input', `data-col="${c}"`, h, 'Header')}</td>`;
             });
             tableHTML += `</tr>`;
 
             block.rows.forEach((r, rIdx) => {
                 tableHTML += `<tr>`;
                 r.forEach((cell, cIdx) => {
-                    tableHTML += `<td class="${tablePickedClass(pick, rIdx, cIdx)}"><input type="text" class="editor-input table-cell-input" data-row="${rIdx}" data-col="${cIdx}" value="${window.escapeHtml(cell)}" placeholder="..."></td>`;
+                    tableHTML += `<td class="${tablePickedClass(pick, rIdx, cIdx)}">${field('table-cell-input', `data-row="${rIdx}" data-col="${cIdx}"`, cell, '...')}</td>`;
                 });
                 tableHTML += `</tr>`;
             });

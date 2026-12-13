@@ -202,6 +202,19 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
 }
 
+/* A Table Block's cells, also inside a container's Blocks: fields in the page's own
+   type, at the size the reader's table draws it, that wrap and grow, so a row is as
+   tall as its longest cell. The lines are the cells', so they reach the foot of the
+   row, and a field is a block, or the space under a line of text opens a gap there. */
+.nb-cell-editor .block-table td { vertical-align: top; padding: 0; border-right: 1px solid var(--grey-33); border-bottom: 1px solid var(--grey-22); }
+.nb-cell-editor .block-table tr:first-child > td { border-bottom: 2px solid var(--grey-44); }
+.nb-cell-editor .block-table textarea:is(.table-cell-input, .table-header-input) {
+    display: block; min-height: 0; max-height: none; margin: 0; padding: 0.45rem 0.6rem;
+    border: none; resize: none;
+    font-family: inherit; font-size: 0.85rem; line-height: 1.5;
+}
+.nb-cell-editor .block-table textarea.table-header-input { font-weight: bold; text-align: center; }
+
 /* Every Add is a button in the middle of a line across its list, and one that adds
    something bigger than a Block (an entry, a move, a section, a profile, a tab, an
    empty list) draws a bolder line. The Block menu opens over the page under it. */

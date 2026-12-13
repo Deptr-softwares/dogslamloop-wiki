@@ -897,7 +897,21 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
 
     let typingTimer;
 
+    // A table cell holds one line, also where it is a field that wraps (the new
+    // editor's): Enter adds no break, and a pasted one becomes a space. An IME's
+    // Enter ends its word and is left alone.
+    const wrappingCell = (el) => el.matches('textarea:is(.table-cell-input, .table-header-input)');
+    blockList.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && wrappingCell(e.target)) e.preventDefault();
+    });
+
     blockList.addEventListener('input', (e) => {
+        if (wrappingCell(e.target) && e.target.value.includes('\n')) {
+            // A textarea's value has \n for every break, so the caret's place holds.
+            const at = e.target.selectionStart;
+            e.target.value = e.target.value.replace(/\n/g, ' ');
+            e.target.setSelectionRange(at, at);
+        }
         if (e.target.classList.contains('editor-textarea')) {
             window.autoSizeEditorTextarea(e.target);
         }
@@ -1310,7 +1324,7 @@ function cardForEditorBlock(block) {
 function paintTablePick(card, block) {
     const pick = tablePickFor(block);
     card.querySelectorAll('.block-table td').forEach(td => {
-        const input = td.querySelector('input');
+        const input = td.querySelector('.table-cell-input, .table-header-input');
         if (!input) return;
         const row = input.classList.contains('table-header-input') ? null : parseInt(input.getAttribute('data-row'), 10);
         td.classList.toggle('table-picked', !!tablePickedClass(pick, row, parseInt(input.getAttribute('data-col'), 10)));
