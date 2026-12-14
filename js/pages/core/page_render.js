@@ -700,13 +700,18 @@ function accordionBlockHTML(block, contextClass) {
  * Combo Card) come back through this same call.
  * @since v0.4
  * @touches window.previewBlockAnchor, defined only on edit.html, which marks where
- *   each Block starts for the Preview follows the Block setting
- * @watch only the outermost list is marked (blockRenderDepth): a Block's place in
- *   the Workspace is its place at the top level
+ *   each Block starts: for the Preview follows the Block setting, and the new
+ *   editor's cells
+ * @watch the hook gets every list's Blocks with how deep the list is
+ *   (blockRenderDepth, 0 for the outermost): the Workspace marks the outermost
+ *   only, since a Block's place there is its place at the top level, and the new
+ *   editor makes a cell of a Block inside a box too
  */
 let blockRenderDepth = 0;
 window.generateHTMLForBlocks = function (blocks, contextClass = '') {
-    const anchor = blockRenderDepth === 0 && typeof window.previewBlockAnchor === 'function' ? window.previewBlockAnchor : null;
+    const hook = typeof window.previewBlockAnchor === 'function' ? window.previewBlockAnchor : null;
+    const depth = blockRenderDepth;
+    const anchor = hook && ((html, index, block) => hook(html, index, block, depth));
     blockRenderDepth++;
     try {
         return renderBlocksHTML(blocks, contextClass, anchor);

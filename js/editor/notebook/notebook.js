@@ -81,8 +81,55 @@
 
     // The Block lists the notebook edits, read from the data each time: an Undo puts
     // new arrays in place. own() makes the list when a first Block goes in. A move's
-    // list is `blank`: the reader draws nothing for a move that has none.
+    // list is `blank`: the reader draws nothing for a move that has none. Each is
+    // followed by the lists inside its Blocks, and theirs.
     function blockSections() {
+        const withInner = (sections) => sections.flatMap(s => [s, ...withInner((s.list() || []).flatMap((b, i) => innerSections(s, i)))]);
+        return withInner(topSections());
+    }
+
+    // The lists inside a Block (an Accordion's, a Section Box's introduction and each
+    // section's, a Combo Card's write-up or each of its sections'), each with where the
+    // reader draws it inside the Block's cell. One drawn empty may have no box there.
+    function innerLists(block) {
+        if (!block) return [];
+        const sections = Array.isArray(block.sections) ? block.sections : [];
+        if (block.type === 'accordion') return [{ path: ['content'], find: ':scope > .wiki-accordion-wrapper > details > .wiki-accordion-body' }];
+        if (block.type === 'sectionedbox') {
+            return [{ path: ['intro'], find: ':scope > .sbox > .sbox-intro' }].concat(sections.map((s, i) => (
+                { path: ['sections', i, 'content'], find: `:scope > .sbox > [data-sbox-panel="${i}"]` })));
+        }
+        if (block.type !== 'theorybox') return [];
+        if (!block.multiSections || !sections.length) return [{ path: ['content'], find: ':scope > .theorybox > .theorybox-body' }];
+        return sections.map((s, i) => (
+            { path: ['sections', i, 'content'], find: `:scope > .theorybox-sections > [data-sbox-panel="${i}"] > .theorybox > .theorybox-body` }));
+    }
+
+    // A list inside the Block at `index` of `parent`, as a section: its key names the
+    // way to it, its list is read through the parent each time, and drawing it again
+    // draws the Block holding it.
+    function innerSections(parent, index) {
+        return innerLists((parent.list() || [])[index]).map(({ path, find }) => {
+            const field = path[path.length - 1];
+            const holder = () => path.slice(0, -1).reduce((node, step) => (node ? node[step] : null), (parent.list() || [])[index]);
+            return {
+                key: `${parent.key}>${index}>${path.join('.')}`, inner: true, parent, index,
+                tabEl: parent.tabEl, context: parent.context, title: '',
+                list: () => (holder() || {})[field],
+                own: () => {
+                    const h = holder();
+                    return Array.isArray(h[field]) ? h[field] : (h[field] = []);
+                },
+                box: () => {
+                    const cell = cellsOf(parent)[index];
+                    return cell ? cell.querySelector(find) : null;
+                },
+                redraw: () => redrawCellAt(parent, index),
+            };
+        });
+    }
+
+    function topSections() {
         const d = data();
         if (isSystem()) {
             return (d.tabs || []).flatMap((tab, t) => (tab.sections || []).map((sec, s) => ({
@@ -152,9 +199,15 @@
     }
 
     const sectionByKey = (key) => blockSections().find(s => s.key === key) || null;
+    const boxOf = (section) => (section.box ? section.box() : byId(section.containerId));
+    // The list's own cells: one inside a Block of it is a cell of the list in there.
     const cellsOf = (section) => {
-        const box = byId(section.containerId);
-        return box ? Array.from(box.querySelectorAll('.nb-cell')) : [];
+        const box = boxOf(section);
+        if (!box) return [];
+        return Array.from(box.querySelectorAll('.nb-cell')).filter(cell => {
+            const outer = cell.parentElement.closest('.nb-cell');
+            return !outer || !box.contains(outer);
+        });
     };
 
     // A Block that draws nothing (an author credit, an empty combo) shows this.
@@ -163,8 +216,9 @@
         return window.blockTypeLabel(block.type) + (summary ? `: ${summary}` : '');
     }
 
-    // page_render.js calls this for each Block of a top-level list while the notebook
-    // draws. A grouped Block is drawn again with its section, which holds its wrapper.
+    // page_render.js calls this for each Block of every list while the notebook draws,
+    // a list inside a Block included. A grouped Block is drawn again with its section,
+    // which holds its wrapper.
     function cellAnchor(html, index, block) {
         return `<div class="nb-cell" tabindex="0" data-nb-index="${Number(index)}"`
             + ` data-nb-label="${window.escapeHtml(cellLabel(block))}"${window.blockGroupOf(block) ? ' data-nb-grouped' : ''}>`
@@ -199,7 +253,8 @@
         const tab = byId(tabEl);
         if (!tab) return;
         const scratch = document.implementation.createHTMLDocument('');
-        blockSections().filter(s => s.tabEl === tabEl).forEach(s => {
+        // A list's drawing holds the lists inside its Blocks.
+        blockSections().filter(s => s.tabEl === tabEl && !s.inner).forEach(s => {
             const holder = scratch.createElement('div');
             scratch.body.appendChild(holder);
             window.drawBlockListInto(holder, s.list() || [], s.context);
@@ -242,7 +297,7 @@
     // A Block drawn in a list the notebook does not edit loses its cell.
     function dropStrayCells(root) {
         if (!root) return;
-        const boxes = blockSections().map(s => byId(s.containerId)).filter(Boolean);
+        const boxes = blockSections().map(boxOf).filter(Boolean);
         root.querySelectorAll('.nb-cell').forEach(cell => {
             if (!boxes.some(box => box.contains(cell))) cell.replaceWith(...cell.childNodes);
         });
@@ -256,9 +311,10 @@
 
     // drawSection without the tab's credits, for a tab whose lists are all drawn again.
     function drawList(section) {
-        const box = byId(section.containerId);
+        const box = boxOf(section);
         if (!box) return false;
-        // An entry's list is drawn with its entry, by the reader's own function.
+        // An entry's list is drawn with its entry, by the reader's own function, and a
+        // list inside a Block with that Block.
         if (section.redraw) return section.redraw();
         if (section.blank && !Array.isArray(section.list())) box.replaceChildren();
         else withCells(() => window.populateTextSection(section.containerId, section.title, section.list() || [], section.context));
@@ -279,9 +335,12 @@
         return node;
     }
 
-    // The cell cellAnchor writes, as an element.
+    // The cell cellAnchor writes, as an element, with a cell for each Block inside it,
+    // and an accordion it holds left open and a Section Box on the section it showed.
     function drawCell(cell, block, section) {
-        window.drawBlockInto(cell, block, section.context);
+        const view = window.captureNestedViewState(cell);
+        withCells(() => window.drawBlockInto(cell, block, section.context));
+        window.restoreNestedViewState(cell, view);
         cell.dataset.nbLabel = cellLabel(block);
         cell.toggleAttribute('data-nb-grouped', !!window.blockGroupOf(block));
         cell.querySelectorAll('.aggregated-contributors-footer').forEach(f => f.remove());
@@ -293,9 +352,10 @@
         return cell;
     }
 
-    // Numbers the cells, draws the folder rows and the empty list's Add Block.
+    // Numbers the cells, draws the folder rows and the empty list's Add Block, and the
+    // same for the lists inside its Blocks.
     function bindSection(section) {
-        const box = byId(section.containerId);
+        const box = boxOf(section);
         if (!box) return;
         box.classList.add('nb-section');
         box.querySelectorAll('.nb-folder, .nb-add-first').forEach(el => el.remove());
@@ -311,6 +371,7 @@
             cell.dataset.nbIndex = String(i);
             cell.dataset.nbSection = section.key;
         });
+        list.forEach((block, i) => innerSections(section, i).forEach(bindSection));
         if (!list.length) {
             box.appendChild(addRow('nb-add-row nb-add-first', '+ Add Block'));
             return;
@@ -360,18 +421,21 @@
         { type: 'button', class: 'btn-sys btn-sys-regular nb-tool', 'data-nb-tool': name, 'aria-label': label, 'data-tip': label }, glyph);
     const doneButton = () => make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-done', 'data-nb-tool': 'done' }, 'Done');
 
+    // A Block inside a box has no folder: none is kept in one there.
     function openParts(section, index) {
         const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': 'This block' });
-        const pick = make('select', { class: 'editor-select nb-folder-pick', 'aria-label': 'Folder' });
-        fillFolderPick(pick, section.list() || [], index);
         tools.append(
             tool('drag', '⠿', 'Drag to move this block'),
             tool('up', '▲', 'Move up'),
             tool('down', '▼', 'Move down'),
             tool('copy', '⧉', 'Copy this block below it'),
-            tool('delete', '✖', 'Delete this block'),
-            pick,
-            doneButton());
+            tool('delete', '✖', 'Delete this block'));
+        if (!section.inner) {
+            const pick = make('select', { class: 'editor-select nb-folder-pick', 'aria-label': 'Folder' });
+            fillFolderPick(pick, section.list() || [], index);
+            tools.append(pick);
+        }
+        tools.append(doneButton());
         return [tools, make('div', { id: HOST_ID, class: 'nb-cell-editor' }), addRow('nb-add-row', '+ Add Block here')];
     }
 
@@ -387,6 +451,8 @@
         if (!cell || !list || !list[index]) return;
 
         markPlace(cell, list[index]);
+        // A Block inside a shut accordion is shown while it is open, and after.
+        for (let d = cell.parentElement.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
         cell.replaceChildren(...openParts(section, index));
@@ -471,7 +537,16 @@
         }
         drawCell(cell, block, section);
         hydrate(cell);
+        innerSections(section, index).forEach(bindSection);
         refreshFooter(section);
+    }
+
+    // The Block at `index` drawn again, for a change to a list inside it.
+    function redrawCellAt(section, index) {
+        const cell = cellsOf(section)[index];
+        if (!cell) return false;
+        redrawCell(section, index, cell);
+        return true;
     }
 
     // The builder's copy becomes the page's Block again after a tool moved it, so a
@@ -688,7 +763,7 @@
         const box = row.closest('.nb-section');
         const to = addFor.getAttribute('data-nb-add-to');
         const section = inOpen ? open.section
-            : (to ? sectionByKey(to) : blockSections().find(s => byId(s.containerId) === box));
+            : (to ? sectionByKey(to) : blockSections().find(s => boxOf(s) === box));
         closeAddMenu();
         if (!section) return;
         if (inOpen) commitOpen();
@@ -698,7 +773,7 @@
         window.reconcileFolderAt(list, at);
         recordChange();
 
-        if (!byId(section.containerId)) {
+        if (!boxOf(section)) {
             // A list the reader draws only once it has a Block: the page draws it.
             closeAny();
             await drawPage();
@@ -1031,7 +1106,7 @@
 
     function toggleFolder(row) {
         const box = row.closest('.nb-section');
-        const section = blockSections().find(s => byId(s.containerId) === box);
+        const section = blockSections().find(s => boxOf(s) === box);
         if (!section) return;
         const key = `${section.key}|${row.dataset.nbFolder}`;
         const opening = !openFolders.has(key);

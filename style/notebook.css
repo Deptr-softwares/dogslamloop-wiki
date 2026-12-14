@@ -92,7 +92,8 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
 
 .nb-cell { cursor: pointer; }
-.nb-cell:not(.nb-open):hover > *,
+/* Under the pointer, the Block a click opens: one inside a box, not the box too. */
+.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > *,
 .nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
 .nb-cell:focus-visible { outline: none; }
 /* A Block the page draws nothing for (an author credit, an empty combo). */

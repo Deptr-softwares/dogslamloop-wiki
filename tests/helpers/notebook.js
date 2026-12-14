@@ -3,9 +3,10 @@
 // place. Media is left out: a clip's source and still arrive on the page's own
 // schedule. So is what the page's later passes add: links on character names and
 // their icons' names, once the roster is in, and a Section Box's tab roles.
+// `tab` 'strategy' is the Overview's General Strategy alone.
 function readerAndMine(page, tab) {
     return page.evaluate((tab) => {
-        const box = document.getElementById(`tab-${tab}`);
+        const box = document.getElementById(tab === 'strategy' ? 'overview-strategy-subnode' : `tab-${tab}`);
         const tidy = (root) => {
             root.querySelectorAll('.nb-add-row, .nb-add-tile, .nb-folder, .nb-entry-fold, .nb-head-blank').forEach(el => el.remove());
             root.querySelectorAll('.nb-cell, a.sc-char-link').forEach(c => c.replaceWith(...c.childNodes));
@@ -43,7 +44,8 @@ function readerAndMine(page, tab) {
         if (tab === 'overview') {
             box.querySelectorAll(':scope > [id^="overview-extra-"]').forEach(el => el.remove());
             window.drawOverviewExtras(box, d.extras);
-        } else if (tab === 'matchups') window.drawMatchupsTab(d);
+        } else if (tab === 'strategy') window.populateTextSection('overview-strategy-subnode', 'General Strategy', d.strategy, '');
+        else if (tab === 'matchups') window.drawMatchupsTab(d);
         else if (tab === 'gallery') window.renderCharacterGalleryTab(d);
         else if (window.getDocumentSections(tab)) window.renderDocumentTab(tab, d);
         else window.drawKeyedTab(window.getKeyedSectionByTab(tab), d);
