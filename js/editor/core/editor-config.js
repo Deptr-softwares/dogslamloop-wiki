@@ -930,7 +930,6 @@
                                 <input type="checkbox" data-config-switch ${newEditor() ? 'checked' : ''}>
                                 <span class="config-option-text">
                                     <span class="config-option-label">Try the new editor</span>
-                                    <span class="config-option-hint">The page as readers see it, where clicking a Block opens it in its place. The page opens again when this changes.</span>
                                 </span>
                             </label>
                         </section>${notebook ? `

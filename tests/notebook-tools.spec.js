@@ -139,17 +139,19 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
     });
 }
 
-test('the Feedback link opens the Forum in a new tab', async ({ page }) => {
+test('the Feedback link opens the feedback form in a new tab', async ({ page }) => {
+    // The form is someone else's site, so the test answers for it.
+    await page.context().route('https://tally.so/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Feedback</title>' }));
     await openNotebook(page, CHARACTER, 'character');
     const link = page.locator('.nb-bar #nb-feedback');
     await expect(link).toBeVisible();
     expect(await link.getAttribute('target')).toBe('_blank');
     const opened = page.context().waitForEvent('page');
     await link.click();
-    const forum = await opened;
-    await forum.waitForLoadState('domcontentloaded');
-    expect(new URL(forum.url()).pathname).toBe('/forum.html');
-    await forum.close();
+    const form = await opened;
+    await form.waitForLoadState('domcontentloaded');
+    expect(form.url()).toBe('https://tally.so/r/M1Ard8');
+    await form.close();
 });
 
 test('a gallery page has no House Style to offer, as today', async ({ page }) => {

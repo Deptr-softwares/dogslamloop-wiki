@@ -101,8 +101,6 @@ window.ACCOLADES = [
     { id: 'safe-on-whiff', name: 'Safe on Whiff', description: 'This move cannot be punished on Whiff', color: '#4ade80' },
     { id: 'punishable-on-hit', name: 'Punishable on Hit', description: 'This move can be punished on Hit', color: '#fca5a5' },
     { id: 'safe-on-hit', name: 'Safe on Hit', description: 'This move cannot be punished on Hit', color: '#4ade80' },
-    { id: 'evasive-punishable', name: 'Evasive Punishable', description: 'This move is evasive punishable on Hit', color: '#34d399' },
-    { id: 'frame-perfect-evasive-punishable', name: 'Frame Perfect Evasive Punishable', description: 'This move is evasive punishable on Hit with a really tight window', color: '#5eead4' },
     { id: 'hit-only-air-ragdoll', name: 'Hit only Air Ragdoll', description: 'This move can only hit ragdoll targets in the air', color: '#818cf8' },
     { id: 'hit-ragdoll', name: 'Hit Ragdoll', description: 'This move can hit ragdoll targets', color: '#38bdf8' },
     { id: 'cannot-hit-ragdoll', name: 'Cannot hit Ragdoll', description: 'This move cannot hit ragdoll targets', color: '#94a3b8' },

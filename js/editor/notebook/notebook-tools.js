@@ -22,7 +22,7 @@
     const { byId, make, pageKind, isSystem, data, closeAny, shownTab } = nb;
 
     // Where a tester tells the owner what they found.
-    const FEEDBACK_PATH = 'forum.html';
+    const FEEDBACK_URL = 'https://tally.so/r/M1Ard8';
 
     // `here` leaves a tool out of the pages it has nothing for.
     const TOOLS = [
@@ -81,7 +81,7 @@
 
     function feedbackLink() {
         return make('a', {
-            id: 'nb-feedback', class: 'btn-sys btn-sys-regular nb-bar-btn', href: `${window.getRootPath()}${FEEDBACK_PATH}`,
+            id: 'nb-feedback', class: 'btn-sys btn-sys-regular nb-bar-btn', href: FEEDBACK_URL,
             target: '_blank', rel: 'noopener', 'data-tip': 'Tell us what you found in the new editor',
         }, 'Feedback');
     }
