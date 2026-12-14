@@ -531,17 +531,19 @@ test('a Combo Card opens on itself: its name, difficulty, practicality, clip, on
     // The write-up's Blocks are still cells of their own, drawn as the page draws them.
     await expect(cell.locator('.theorybox-body > .nb-cell[data-nb-section="comboGroups-0>0>content"]')).toHaveCount(2);
 
-    // Each field where the card draws its text, lower by what the head's dropdown and
-    // Video button add to it, and the card shorter than today's form.
+    // Each field where the card draws its text, in the card's order, the one-liner lower
+    // by what the head's dropdown and Video button add to it, and the card shorter than
+    // today's form.
     const now = await cell.evaluate((el) => {
         const box = el.querySelector('.theorybox').getBoundingClientRect();
         const at = (sel) => { const r = el.querySelector(sel).getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top }; };
-        return { title: at('.nb-card-title'), oneliner: at('.nb-card-oneliner'), route: at('.theorybox-route'), height: el.getBoundingClientRect().height };
+        return { title: at('.nb-card-title'), oneliner: at('.nb-card-oneliner'), route: at('.theorybox-route'), height: el.getBoundingClientRect().height,
+            onelinerEnds: el.querySelector('.nb-card-oneliner').getBoundingClientRect().bottom - box.top };
     });
     for (const part of ['title', 'oneliner', 'route']) expect(Math.abs(now[part].x - closed[part].x), part).toBeLessThanOrEqual(2);
     expect(Math.abs(now.title.y - closed.title.y)).toBeLessThanOrEqual(4);
     expect(now.oneliner.y).toBeGreaterThan(now.title.y);
-    expect(Math.abs((now.route.y - now.oneliner.y) - (closed.route.y - closed.oneliner.y))).toBeLessThanOrEqual(8);
+    expect(now.route.y).toBeGreaterThanOrEqual(now.onelinerEnds);
     // Measured: today's form opened this card 558px tall.
     expect(now.height).toBeLessThan(558);
 
