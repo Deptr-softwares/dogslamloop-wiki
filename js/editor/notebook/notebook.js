@@ -832,8 +832,6 @@
         closeAddMenu();
         if (!section) return;
         if (inOpen) commitOpen();
-        // The box closes into the page first, and its new Block opens.
-        else if (open && open.cell.contains(row)) closeAny();
         const list = section.own();
         const at = inOpen ? open.index + 1 : list.length;
         list.splice(at, 0, window.spawnBlockWithAuthor(type));

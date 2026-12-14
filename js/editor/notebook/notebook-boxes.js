@@ -28,7 +28,9 @@
     // The boxes opened on themselves: how each is dressed, the alignment its form
     // starts from, if it has one, and the field a box opens on when no text was clicked.
     const BOXES = {
-        combo: { dress: dressCombo, align: 'left', first: '.combo-block > .combo-container > .nb-step' },
+        combo: { dress: dressCombo, align: 'left', first: (cell) => cell.querySelector('.combo-block > .combo-container > .nb-step') },
+        // A card in sections opens on the section it shows.
+        theorybox: { dress: dressCard, first: (cell) => cell.querySelector('.sbox-panel.is-active .nb-card-title') || cell.querySelector('.nb-card-title') },
     };
 
     const isBox = (block) => !!block && Object.prototype.hasOwnProperty.call(BOXES, block.type);
@@ -80,33 +82,50 @@
         BOXES[block.type].dress(cell, block, hooks, foot);
         foot.append(authorField(block));
         cell.querySelector(':scope > .nb-add-row').before(foot);
-        // Measured once in the page, where they have their font.
-        cell.querySelectorAll('.nb-step, .nb-box-field').forEach(nb.fitWidth);
+        // Measured once in the page, where they have their font: a field in a line as
+        // wide as its text, one that wraps as tall.
+        cell.querySelectorAll('.nb-step, input.nb-box-field').forEach(nb.fitWidth);
+        cell.querySelectorAll('textarea.nb-box-field').forEach(window.autoSizeEditorTextarea);
 
-        const el = cell.querySelector(hooks.focus || BOXES[block.type].first);
+        const el = hooks.focus ? cell.querySelector(hooks.focus) : BOXES[block.type].first(cell);
         if (!el) return;
         el.focus({ preventScroll: true });
-        if (el.setSelectionRange && typeof el.value === 'string') el.setSelectionRange(el.value.length, el.value.length);
+        if (el.matches('textarea, input[type="text"]')) el.setSelectionRange(el.value.length, el.value.length);
     }
+
+    // The route a box draws, the Combo's or a card's, from inside its drawing.
+    const ROUTE = '.combo-block > .combo-container, .theorybox > .theorybox-route';
+    // Each piece of a box's text, and the field the dressed box puts in its place.
+    const TEXT_FIELDS = [
+        ['.combo-note', '.combo-note'],
+        ['.theorybox-title', '.nb-card-title'],
+        ['.theorybox-oneliner', '.nb-card-oneliner'],
+        ['.theorybox-practicality', '.nb-card-practicality'],
+    ];
 
     /**
      * The field to open a box on, for the text a click on its drawing landed on, read
-     * before the fields go in: a step of the route by its place, the damage or the
-     * note. Null for the box's first field.
+     * before the fields go in: a step of the route by its place, the damage, the note,
+     * a card's name, one-liner or practicality, on the section of a card the click was
+     * in. Null for the box's first field.
      * @returns {string|null} a selector for the field in the dressed box
      * @since v1.3
      */
     function boxFieldFor(cell, e) {
         const t = e && e.target && e.target.closest ? e.target : null;
         if (!t || !cell.contains(t)) return null;
-        const node = t.closest('.combo-block > .combo-container .combo-node');
-        if (node) {
-            const steps = Array.from(node.closest('.combo-container').querySelectorAll('.combo-node')).filter(n => n.checkVisibility());
-            return `.combo-block > .combo-container > .nb-step[data-nb-step="${Math.max(0, steps.indexOf(node))}"]`;
+        const panel = t.closest('.theorybox-sections > [data-sbox-panel]');
+        const scope = panel ? `[data-sbox-panel="${panel.dataset.sboxPanel}"] ` : '';
+        const route = t.closest(ROUTE);
+        if (route) {
+            const where = `${scope}${route.matches('.theorybox-route') ? '.theorybox-route' : '.combo-block > .combo-container'}`;
+            const node = t.closest('.combo-node');
+            if (!node) return t.closest('.combo-damage') ? `${where} > .combo-damage` : null;
+            const steps = Array.from(route.querySelectorAll('.combo-node')).filter(n => n.checkVisibility());
+            return `${where} > .nb-step[data-nb-step="${Math.max(0, steps.indexOf(node))}"]`;
         }
-        if (t.closest('.combo-damage')) return '.combo-block .combo-damage';
-        if (t.closest('.combo-note')) return '.combo-block .combo-note';
-        return null;
+        const text = TEXT_FIELDS.find(([drawn]) => t.closest(drawn));
+        return text ? `${scope}${text[1]}` : null;
     }
 
     // --- The route ---
@@ -211,8 +230,9 @@
 
     // The notation styles of `item`, each its name and its route typed over, with a
     // "-", and + Notation style after them; the list only when there are some. Their
-    // rules are the Block editor's (editor-combo-card.js).
-    function notationStyles(item, hooks) {
+    // rules are the Block editor's (editor-combo-card.js). `scope` leads the selectors
+    // that name a control to focus, for a card whose every section has its own.
+    function notationStyles(item, hooks, scope = '') {
         const styles = Array.isArray(item.notations) ? item.notations : [];
         const wrap = make('div', { class: 'nstyle-editor nb-box-styles' });
         wrap.append(make('div', { class: 'nstyle-editor-label' }, 'Notation styles'));
@@ -228,7 +248,7 @@
                 if (!(await window.confirmDelete('Delete this notation style?'))) return;
                 window.applyComboNotationClick(item, del);
                 const left = Array.isArray(item.notations) ? item.notations.length : 0;
-                hooks.redraw(left > i ? `[data-nstyle-remove="${i}"]` : '[data-nstyle-add]');
+                hooks.redraw(left > i ? `${scope}[data-nstyle-remove="${i}"]` : `${scope}[data-nstyle-add]`);
             });
             head.append(name, del);
             const route = make('div', { class: 'combo-container nb-style-route' });
@@ -240,7 +260,7 @@
         add.setAttribute('data-nstyle-add', '1');
         add.addEventListener('click', () => {
             const at = window.applyComboNotationClick(item, add);
-            hooks.redraw(`[data-nstyle-label="${at}"]`);
+            hooks.redraw(`${scope}[data-nstyle-label="${at}"]`);
         });
         return styles.length ? [wrap, add] : [add];
     }
@@ -273,6 +293,188 @@
         note.style.justifyContent = justify;
         note.replaceChildren(lineField('combo-note', block.note, 'Condition or note', 'Condition or note', (v) => { block.note = v; }));
         foot.append(...notationStyles(block, hooks));
+    }
+
+    // --- Sections ---
+
+    /**
+     * A box's tab row with a field in each tab for its name, written as typed, and
+     * after the tabs "-" for the section shown and +, which draw the box again. A tab
+     * keeps the page's attributes, so a click on it shows its section as on the page,
+     * and so does the focus in its field.
+     * @param {Element} tabbed the box's .sbox-tabbed element
+     * @param {{name: Function, placeholder: Function, setName: Function, add: Function,
+     *   remove: Function, keep: number, question: string}} tabs name(i), placeholder(i),
+     *   setName(i, value); add() adds a section and returns its place; remove(i); keep,
+     *   the sections "-" leaves; question, what "-" asks first
+     * @since v1.3
+     */
+    function dressTabs(tabbed, tabs, hooks) {
+        let row = tabbed.querySelector(':scope > .sbox-tabs');
+        if (!row) {
+            row = make('div', { class: 'sub-tabs sbox-tabs' });
+            tabbed.prepend(row);
+        }
+        const show = (at) => {
+            row.querySelectorAll(':scope > [data-sbox-tab]').forEach(t => t.classList.toggle('is-active', t.dataset.sboxTab === String(at)));
+            tabbed.querySelectorAll(':scope > [data-sbox-panel]').forEach(p => p.classList.toggle('is-active', p.dataset.sboxPanel === String(at)));
+        };
+        const shown = () => {
+            const tab = row.querySelector(':scope > [data-sbox-tab].is-active');
+            return tab ? Number(tab.dataset.sboxTab) : 0;
+        };
+        Array.from(row.querySelectorAll(':scope > [data-sbox-tab]')).forEach((drawn, i) => {
+            const tab = make('span', { class: drawn.className, 'data-sbox-tab': String(i) });
+            const field = make('input', { type: 'text', class: 'nb-box-field nb-tab-field', 'data-nb-tab': String(i), 'aria-label': `Section ${i + 1}'s name`, placeholder: tabs.placeholder(i) });
+            field.value = tabs.name(i);
+            field.addEventListener('input', () => {
+                nb.fitWidth(field);
+                tabs.setName(i, field.value);
+            });
+            field.addEventListener('focus', () => show(i));
+            tab.append(field);
+            drawn.replaceWith(tab);
+        });
+        const count = row.querySelectorAll(':scope > [data-sbox-tab]').length;
+        if (count > tabs.keep) {
+            const del = button('btn-sys-red nb-tab-del', '-', 'Remove the section shown');
+            del.addEventListener('click', async () => {
+                const at = shown();
+                if (!(await window.confirmDelete(tabs.question))) return;
+                tabs.remove(at);
+                hooks.redraw(count - 1 ? `[data-nb-tab="${Math.max(0, at - 1)}"]` : '.nb-tab-add');
+            });
+            row.append(del);
+        }
+        const add = button('btn-sys-green nb-tab-add', '+', 'Add a section');
+        add.addEventListener('click', () => hooks.redraw(`[data-nb-tab="${tabs.add()}"]`));
+        row.append(add);
+        return shown;
+    }
+
+    // A field that wraps and grows, for text that holds one line.
+    function textField(cls, value, label, placeholder, onInput) {
+        const f = make('textarea', { class: `nb-box-field ${cls}`, rows: '1', 'aria-label': label, placeholder });
+        f.value = value || '';
+        nb.oneLine(f, () => {
+            window.autoSizeEditorTextarea(f);
+            onInput(f.value);
+        });
+        return f;
+    }
+
+    // --- The Combo Card ---
+
+    // The card, or each of its sections, and at its foot the Multiple Sections switch.
+    function dressCard(cell, block, hooks, foot) {
+        const tabbed = cell.querySelector(':scope > .theorybox-sections');
+        let shown = () => -1;
+        if (tabbed) {
+            const sections = block.sections;
+            shown = dressTabs(tabbed, {
+                name: (i) => sections[i].label || '',
+                // The page's own name for a tab with none (page_render.js).
+                placeholder: (i) => window.stripStyleShortcodes(sections[i].title || '').trim() || `Section ${i + 1}`,
+                setName: (i, value) => { sections[i].label = value; },
+                add: () => sections.push({ label: `Section ${sections.length + 1}`, title: '', sequence: [], content: [] }) - 1,
+                remove: (i) => sections.splice(i, 1),
+                keep: 1,
+                question: 'Delete this section of the card and everything in it?',
+            }, hooks);
+            tabbed.querySelectorAll(':scope > [data-sbox-panel]').forEach((panel, i) => {
+                const card = panel.querySelector(':scope > .theorybox');
+                if (card && sections[i]) dressCardText(card, sections[i], hooks, `[data-sbox-panel="${i}"] `);
+            });
+        } else {
+            dressCardText(cell.querySelector(':scope > .theorybox'), block, hooks, '');
+        }
+
+        // As today's switch: on, the card's fields seed its first section; off, the
+        // section shown goes back up to the card.
+        const label = make('label', { class: 'nb-box-switch' });
+        const multi = make('input', { type: 'checkbox', class: 'nb-card-multi' });
+        multi.checked = !!block.multiSections;
+        multi.addEventListener('change', () => {
+            if (!multi.checked) window.setEditorCardSection(block, Math.max(0, shown()));
+            block.multiSections = multi.checked;
+            window.seedCardSections(block, multi.checked);
+            hooks.redraw('.nb-card-multi');
+        });
+        label.append(multi, 'Multiple Sections');
+        foot.append(label);
+    }
+
+    // One card's text, the card's own or a section's (`item`): its name, difficulty,
+    // practicality and video in its head, its one-liner, its route and damage, its
+    // notation styles, and a place for its write-up when it has none.
+    function dressCardText(card, item, hooks, scope) {
+        if (!card) return;
+        const head = card.querySelector(':scope > .theorybox-head');
+        const title = head.querySelector(':scope > .theorybox-title');
+        title.classList.remove('is-untitled');
+        title.replaceChildren(textField('nb-card-title', item.title, 'Combo name', 'Combo name', (v) => { item.title = v; }));
+
+        const pick = make('select', { class: 'editor-select nb-card-difficulty', 'aria-label': 'Difficulty' });
+        ['', ...(window.COMBO_DIFFICULTIES || [])].forEach(d => pick.appendChild(make('option', { value: d }, d || '- none -')));
+        pick.value = item.difficulty || '';
+        pick.addEventListener('change', () => { item.difficulty = pick.value; });
+        const chip = head.querySelector(':scope > .theorybox-difficulty');
+        if (chip) chip.replaceWith(pick);
+        else title.after(pick);
+
+        let practicality = head.querySelector(':scope > .theorybox-practicality');
+        if (!practicality) {
+            practicality = make('span', { class: 'theorybox-practicality' });
+            pick.after(practicality);
+        }
+        practicality.replaceChildren('Practicality: ',
+            lineField('nb-card-practicality', item.practicality, 'Practicality', 'anything', (v) => { item.practicality = v; }));
+        head.querySelectorAll(':scope > .wiki-video-btn').forEach(b => b.remove());
+        head.append(cardVideo(item));
+
+        let oneLiner = card.querySelector(':scope > .theorybox-oneliner');
+        if (!oneLiner) {
+            oneLiner = make('p', { class: 'theorybox-oneliner' });
+            head.after(oneLiner);
+        }
+        oneLiner.replaceChildren(textField('nb-card-oneliner', item.oneliner, 'One line', 'One line: what this combo is for', (v) => { item.oneliner = v; }));
+
+        let route = card.querySelector(':scope > .theorybox-route');
+        if (!route) {
+            route = make('div', { class: 'combo-container theorybox-route' });
+            oneLiner.after(route);
+        }
+        routeFields(route, item, 'Route');
+        route.append(lineField('combo-damage', item.damage, 'Damage', 'Damage', (v) => { item.damage = v; }));
+        const styles = make('div', { class: 'nb-card-styles' });
+        styles.append(...notationStyles(item, hooks, scope));
+        route.after(styles);
+        // Its write-up's Add goes here when it has no Block yet.
+        if (!card.querySelector(':scope > .theorybox-body')) card.append(make('div', { class: 'theorybox-body' }));
+    }
+
+    // The card's clip: a button where the page draws Watch, opening its address and
+    // the Media Library.
+    function cardVideo(item) {
+        const wrap = make('span', { class: 'nb-card-video' });
+        const open = button('btn-sys-blue nb-card-video-open', item.video ? 'Video' : '+ Video', 'Video: its address');
+        const panel = make('div', { class: 'nb-card-video-panel', role: 'group', 'aria-label': 'Video' });
+        const address = make('input', { type: 'text', class: 'editor-input nb-card-video-address', 'aria-label': 'Video address', placeholder: 'Video URL (optional)' });
+        address.value = item.video || '';
+        address.addEventListener('input', () => { item.video = address.value; });
+        const pick = button('btn-sys-blue nb-card-video-pick', 'Pick from Media Library', 'Pick from the Media Library');
+        pick.addEventListener('click', () => window.openMediaLibraryPicker((url) => {
+            address.value = url;
+            item.video = url;
+        }));
+        panel.append(address, pick);
+        wrap.append(open, panel);
+        const show = nb.popUp(wrap, open, panel);
+        open.addEventListener('click', () => {
+            show(panel.hidden);
+            if (!panel.hidden) address.focus();
+        });
+        return wrap;
     }
 
     nb.share({ isBox, boxTools, dressBox, boxFieldFor, routeFields });

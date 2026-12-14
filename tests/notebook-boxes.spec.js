@@ -9,7 +9,7 @@ const { readerAndMine } = require('./helpers/notebook');
 
 const DESC = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-boxes-page.json'), 'utf8'));
 
-async function seed(page, notebook = true) {
+async function seed(page, notebook = true, start = DESC) {
     await page.addInitScript(({ desc, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
@@ -18,14 +18,14 @@ async function seed(page, notebook = true) {
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
         }));
-    }, { desc: DESC, notebook });
+    }, { desc: start, notebook });
 }
 
-async function openNotebook(page, width = 1400) {
+async function openNotebook(page, width = 1400, start = DESC) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.setViewportSize({ width, height: 900 });
-    await seed(page);
+    await seed(page, true, start);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
     return errors;
@@ -487,4 +487,212 @@ test.describe('on a phone', () => {
         }
         expect(errors).toEqual([]);
     });
+});
+
+// --- A box opened on itself: the Combo Card ---
+
+const card = (page, i) => page.locator(`#tab-combos .nb-cell[data-nb-section="comboGroups-0"][data-nb-index="${i}"]`);
+async function pickIn(page, scope, label) {
+    await scope.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await scope.locator('.manga-select-trigger').click();
+    await scope.locator('.manga-option').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
+}
+
+test('a Combo Card opens on itself: its name, difficulty, practicality, clip, one-liner, route and damage typed over where it draws them, its write-up\'s Blocks still cells', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showTab(page, 'Combos');
+    const cell = card(page, 0);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const closed = await cell.evaluate((el) => {
+        const box = el.querySelector('.theorybox').getBoundingClientRect();
+        const at = (sel) => { const r = el.querySelector(sel).getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top }; };
+        return { title: at('.theorybox-title'), oneliner: at('.theorybox-oneliner'), route: at('.theorybox-route') };
+    });
+    await cell.locator('.theorybox-oneliner').click();
+    await expect(cell).toHaveClass(/nb-open/);
+    await expect(cell.locator('.nb-cell-editor')).toHaveCount(0);
+    await expect(cell.locator('.nb-card-oneliner')).toBeFocused();
+    await expect(cell.locator('.nb-card-title')).toHaveValue('Corner BnB');
+    await expect(cell.locator('select.nb-card-difficulty')).toHaveValue('Medium');
+    await expect(cell.locator('.nb-card-practicality')).toHaveValue('High');
+    await expect(cell.locator('.nb-card-oneliner')).toHaveValue('The bread and butter once they are cornered.');
+    await expect(cell.locator('.theorybox-route > .nb-step')).toHaveCount(8);
+    await expect(cell.locator('.theorybox-route > input.combo-damage')).toHaveValue('38-46');
+    await expect(cell.locator('.nb-box-author')).toHaveValue('Writer');
+    await expect(cell.locator('.nb-card-multi')).not.toBeChecked();
+    // The write-up's Blocks are still cells of their own, drawn as the page draws them.
+    await expect(cell.locator('.theorybox-body > .nb-cell[data-nb-section="comboGroups-0>0>content"]')).toHaveCount(2);
+
+    // Each field where the card draws its text, lower by what the head's dropdown and
+    // Video button add to it, and the card shorter than today's form.
+    const now = await cell.evaluate((el) => {
+        const box = el.querySelector('.theorybox').getBoundingClientRect();
+        const at = (sel) => { const r = el.querySelector(sel).getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top }; };
+        return { title: at('.nb-card-title'), oneliner: at('.nb-card-oneliner'), route: at('.theorybox-route'), height: el.getBoundingClientRect().height };
+    });
+    for (const part of ['title', 'oneliner', 'route']) expect(Math.abs(now[part].x - closed[part].x), part).toBeLessThanOrEqual(2);
+    expect(Math.abs(now.title.y - closed.title.y)).toBeLessThanOrEqual(4);
+    expect(now.oneliner.y).toBeGreaterThan(now.title.y);
+    expect(Math.abs((now.route.y - now.oneliner.y) - (closed.route.y - closed.oneliner.y))).toBeLessThanOrEqual(8);
+    // Measured: today's form opened this card 558px tall.
+    expect(now.height).toBeLessThan(558);
+
+    // The clip's panel, from its button in the card's head.
+    await cell.locator('.nb-card-video-open').click();
+    await expect(cell.locator('.nb-card-video-address')).toBeFocused();
+    await page.keyboard.type('https://example.com/clip.mp4');
+    await page.keyboard.press('Escape');
+    await expect(cell.locator('.nb-card-video-panel')).toBeHidden();
+    await expect(cell).toHaveClass(/nb-open/);
+    await expect(cell.locator('.nb-card-video-open')).toBeFocused();
+
+    await cell.locator('.nb-card-title').fill('Corner BnB Two');
+    await pickIn(page, cell.locator('.theorybox-head .manga-select-wrapper'), 'Hard');
+    await cell.locator('.nb-card-practicality').fill('Low');
+    await cell.locator('.theorybox-route > .nb-step').nth(7).fill('Ult Hold');
+    await done(page);
+
+    const c = (await desc(page)).comboGroups[0].content[0];
+    expect(c).toEqual(expect.objectContaining({ title: 'Corner BnB Two', difficulty: 'Hard', practicality: 'Low', video: 'https://example.com/clip.mp4' }));
+    expect(c.sequence[7]).toBe('Ult Hold');
+    await expect(cell.locator('.theorybox-title')).toHaveText('Corner BnB Two');
+    await expect(cell.locator('.theorybox-difficulty')).toHaveText('Hard');
+    await expect(cell.locator('.wiki-video-btn')).toHaveCount(1);
+    // Open again, its Video button stands where the page draws Watch, and Watch is gone.
+    await cell.locator('.theorybox-title').click();
+    await expect(cell.locator('.wiki-video-btn')).toHaveCount(0);
+    await expect(cell.locator('.nb-card-video-open')).toHaveText('Video');
+    await done(page);
+    const { mine, reader } = await readerAndMine(page, 'combos');
+    expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+test('a Block of an open card\'s write-up opens alone, and an empty write-up has + Add Block in the open card', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showTab(page, 'Combos');
+    await card(page, 0).locator('.theorybox-title').click();
+    await card(page, 0).locator('.nb-card-title').fill('Renamed first');
+    // A click on a Block inside it closes the card into the page and opens that Block.
+    await card(page, 0).getByText('Land the third M1 before the dash.').click();
+    await expect(card(page, 0)).not.toHaveClass(/nb-open/);
+    await expect(openCell(page)).toHaveAttribute('data-nb-section', 'comboGroups-0>0>content');
+    expect((await desc(page)).comboGroups[0].content[0].title).toBe('Renamed first');
+    await done(page);
+
+    // The card with no write-up draws none, and has its Add once open.
+    const empty = card(page, 1);
+    await expect(empty.locator('.theorybox-body')).toHaveCount(0);
+    // Only that card is drawn again, so a clip elsewhere on the page keeps playing.
+    await card(page, 0).evaluate(el => { el.dataset.kept = 'yes'; });
+    await empty.locator('.theorybox-title').click();
+    const add = empty.locator('.theorybox-body > .nb-add-first [data-nb-add]');
+    await expect(add).toBeVisible();
+    await add.click();
+    await page.locator('.nb-add-menu [data-nb-add-type="paragraph"]').click();
+    const d = await desc(page);
+    expect(d.comboGroups[0].content[1].content.map(b => b.type)).toEqual(['paragraph']);
+    expect(d.comboGroups[0].content.length).toBe(3);
+    await expect(openCell(page)).toHaveAttribute('data-nb-section', 'comboGroups-0>1>content');
+    await expect(empty.locator('.theorybox-body > .nb-cell.nb-open')).toHaveCount(1);
+    await expect(card(page, 0)).toHaveAttribute('data-kept', 'yes');
+    await done(page);
+    expect(errors).toEqual([]);
+});
+
+test('a card in sections: each tab\'s name typed over, + and - for sections, each section\'s own text, and Multiple Sections as today\'s switch', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await showTab(page, 'Combos');
+    const cell = card(page, 2);
+    await cell.locator('[data-sbox-tab="1"]').click();
+    // Opened from the keyboard, on the section it shows.
+    await cell.focus();
+    await page.keyboard.press('Enter');
+    await expect(cell.locator('[data-sbox-panel="1"] .nb-card-title')).toBeFocused();
+    await done(page);
+    await cell.locator('[data-sbox-panel="1"] .theorybox-title').click();
+    await expect(cell.locator('[data-sbox-panel="1"] .nb-card-title')).toBeFocused();
+    await expect(cell.locator('.nb-tab-field')).toHaveCount(2);
+    expect(await cell.locator('.nb-tab-field').evaluateAll(f => f.map(x => x.value))).toEqual(['Midscreen', 'Corner']);
+    await cell.locator('[data-sbox-panel="1"] .nb-card-title').fill('Corner ender, edited');
+    await cell.locator('[data-nb-tab="0"]').click();
+    await expect(cell.locator('[data-sbox-panel="0"]')).toHaveClass(/is-active/);
+    await cell.locator('[data-nb-tab="0"]').fill('Mid');
+    await cell.locator('[data-sbox-panel="0"] .theorybox-route > .nb-step').nth(2).fill('Skill 4');
+
+    await cell.locator('.nb-tab-add').click();
+    await expect(cell.locator('[data-nb-tab="2"]')).toBeFocused();
+    await expect(cell.locator('[data-nb-tab="2"]')).toHaveValue('Section 3');
+    await expect(cell.locator('[data-sbox-panel="2"]')).toHaveClass(/is-active/);
+    await page.evaluate(() => { window.confirmDelete = async () => true; });
+    await cell.locator('.nb-tab-del').click();
+    await expect(cell.locator('.nb-tab-field')).toHaveCount(2);
+    await expect(cell.locator('[data-nb-tab="1"]')).toBeFocused();
+    let c = (await desc(page)).comboGroups[0].content[2];
+    expect(c.sections.map(s => s.label)).toEqual(['Mid', 'Corner']);
+    expect(c.sections[1].title).toBe('Corner ender, edited');
+    expect(c.sections[0].sequence).toEqual(['M1', 'M1', 'Skill 4']);
+
+    // Off, the section shown goes back up to the card, as today's switch does.
+    await cell.locator('.nb-card-multi').uncheck();
+    await expect(cell.locator('.nb-tab-field')).toHaveCount(0);
+    await expect(cell.locator('.nb-card-title')).toHaveValue('Corner ender, edited');
+    c = (await desc(page)).comboGroups[0].content[2];
+    expect(c.multiSections).toBe(false);
+    expect(c).toEqual(expect.objectContaining({ title: 'Corner ender, edited', sequence: ['M1', 'M1', 'Ult'], damage: '44' }));
+    await cell.locator('.nb-card-multi').check();
+    await expect(cell.locator('.nb-tab-field')).toHaveCount(2);
+    // A card keeps one section at least, as today's form does.
+    await cell.locator('.nb-tab-del').click();
+    await expect(cell.locator('.nb-tab-field')).toHaveCount(1);
+    await expect(cell.locator('.nb-tab-del')).toHaveCount(0);
+    await done(page);
+    const { mine, reader } = await readerAndMine(page, 'combos');
+    expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+// The same card as a Block of General Strategy, where today's Block form edits it.
+const CARD_PAGE = { ...DESC, strategy: [JSON.parse(JSON.stringify(DESC.comboGroups[0].content[0]))] };
+const CARD_EDITS = { title: 'Corner BnB Two', oneliner: 'Once cornered.', route: ['M1', 'M1', 'Dash', 'Ult'], damage: '40', difficulty: 'Very Hard', practicality: 'Low', video: 'https://example.com/clip.mp4', author: 'Writer Two' };
+
+test('the open Combo Card writes what today\'s Block form writes for the same edits', async ({ browser }) => {
+    test.setTimeout(90000);
+    const today = await browser.newPage();
+    await today.setViewportSize({ width: 1400, height: 900 });
+    await seed(today, false, CARD_PAGE);
+    await today.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await today.click('#overview-nav-strategy');
+    const form = today.locator('#block-list > .block-card[data-index="0"]');
+    for (const field of ['title', 'oneliner', 'damage', 'practicality', 'video', 'author']) await form.locator(`[data-field="${field}"]`).fill(CARD_EDITS[field]);
+    await form.locator('[data-field="sequence-lines"]').fill(CARD_EDITS.route.join('\n'));
+    await pickIn(today, form.locator('[data-field="difficulty"] + .manga-select-wrapper'), CARD_EDITS.difficulty);
+    await today.evaluate(() => window.triggerManualSync());
+    const expected = (await desc(today)).strategy[0];
+    await today.close();
+    expect(expected.title).toBe(CARD_EDITS.title);
+
+    const page = await browser.newPage();
+    const errors = await openNotebook(page, 1400, CARD_PAGE);
+    const cell = page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="0"]');
+    await cell.locator('.theorybox-title').click();
+    await cell.locator('.nb-card-title').fill(CARD_EDITS.title);
+    await cell.locator('.nb-card-oneliner').fill(CARD_EDITS.oneliner);
+    await cell.locator('.nb-card-practicality').fill(CARD_EDITS.practicality);
+    await cell.locator('.nb-box-author').fill(CARD_EDITS.author);
+    await pickIn(page, cell.locator('.theorybox-head .manga-select-wrapper'), CARD_EDITS.difficulty);
+    await cell.locator('.nb-card-video-open').click();
+    await cell.locator('.nb-card-video-address').fill(CARD_EDITS.video);
+    const steps = cell.locator('.theorybox-route > .nb-step');
+    await steps.nth(2).fill('Dash');
+    await steps.nth(3).fill('Ult');
+    for (let i = 7; i >= 4; i--) {
+        await steps.nth(i).fill('');
+        await steps.nth(i).press('Backspace');
+    }
+    await cell.locator('.theorybox-route > input.combo-damage').fill(CARD_EDITS.damage);
+    await done(page);
+    expect((await desc(page)).strategy[0]).toEqual(expected);
+    expect(errors).toEqual([]);
+    await page.close();
 });
