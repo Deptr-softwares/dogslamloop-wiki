@@ -4,10 +4,12 @@
 // and "minimal code". Their picks: a skin over today's layout, chosen in Site
 // settings, on reader pages only.
 //
-// html.look-classic comes from the stored setting (js/utility/site_utils.js);
-// style/look-classic.css is linked on reader pages only, so the class does
-// nothing on the editor and staff pages. Supabase's REST API is refused here:
-// everything checked is the page's own chrome, not its content.
+// Classic is every stylesheet's plain part, and Default adds each sheet's
+// Dogslamloop part, which html.look-classic switches off (docs/looks.md). The
+// class comes from the stored setting (js/utility/site_utils.js), on every page;
+// on the editor and staff pages Classic draws their greys as its own five colours.
+// Supabase's REST API is refused here: everything checked is the page's own
+// chrome, not its content.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
@@ -37,27 +39,14 @@ async function boot(page, look, url = PAGE) {
     await page.waitForLoadState('domcontentloaded');
 }
 
-test('every reader page links the Classic stylesheet last, and no staff page does', () => {
+test('no page links a stylesheet of its own for a look: each sheet carries both', () => {
     const pages = execSync('git ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' })
         .split('\n').filter(Boolean)
-        .map(rel => ({ rel, html: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
-        // A moved or archived stub loads no site script, so it has no look.
-        .filter(({ html }) => /src="[^"]*js\/utility\/site_utils\.js/.test(html));
-
-    const notLast = [];
-    const staff = [];
-    for (const { rel, html } of pages) {
-        const head = html.slice(0, html.indexOf('</head>'));
-        // Which file, so the cache stamp (?v=) is left off.
-        const sheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]*)">/g)].map(m => m[1].replace(/\?.*$/, ''));
-        const linked = sheets.some(href => href.endsWith('style/look-classic.css'));
-        if (STAFF.includes(rel)) { if (linked) staff.push(rel); continue; }
-        // Last, so it wins any tie of specificity with the stylesheets before it.
-        if (!(sheets.length && sheets[sheets.length - 1].endsWith('style/look-classic.css'))) notLast.push(rel);
-    }
+        .map(rel => ({ rel, html: fs.readFileSync(path.join(ROOT, rel), 'utf8') }));
+    const linking = pages.filter(({ html }) => /href="[^"]*style\/look-[^"]*\.css/.test(html)).map(({ rel }) => rel);
     expect(pages.length).toBeGreaterThan(40);
-    expect(notLast, 'reader pages without it as their last stylesheet').toEqual([]);
-    expect(staff, 'editor and staff pages never load it').toEqual([]);
+    expect(linking).toEqual([]);
+    expect(fs.existsSync(path.join(ROOT, 'style', 'look-classic.css'))).toBe(false);
 });
 
 test('Classic is on <html> before the page body is built, so the other look never shows first', async ({ page }) => {
@@ -269,6 +258,7 @@ test('the account buttons are plain links under "Account", in normal case; a nam
             name: auth.innerText.trim(),
             markup: auth.querySelectorAll('i').length,
             settingsIcon: getComputedStyle(document.querySelector('#dock-btn-settings .dock-action-icon')).display,
+            settingsWord: document.getElementById('dock-btn-settings').innerText.trim(),
         };
     });
     await signedIn(page);
@@ -277,14 +267,79 @@ test('the account buttons are plain links under "Account", in normal case; a nam
     const usual = await read();
     expect(usual.inbox, 'Default still shows the labels in capitals').toBe('INBOX');
     expect(usual.overseer).toBe('OVERSEER');
+    expect(usual.settingsWord).toBe('SETTINGS');
     expect(usual.markup, 'the name is text, not markup').toBe(0);
 
     await boot(page, 'classic');
     await expect(page.locator('#dock-btn-inbox')).toBeVisible();
     expect(await read()).toEqual({
         label: '"Account"', inbox: 'Inbox', unread: '"(new)"', inboxGround: 'none', inboxBorder: '0px', icon: 'none',
-        overseer: 'Overseer', name: 'Real <i>Deptr</i>', markup: 0, settingsIcon: 'flex',
+        overseer: 'Overseer', name: 'Real <i>Deptr</i>', markup: 0, settingsIcon: 'flex', settingsWord: 'Settings',
     });
+});
+
+// In Default each account button's words and icon are its tier's colour, as on any
+// system button, at rest and pressed. A rule that only had to take back Classic's
+// link colour gave every one of them the plain text colour instead.
+test('in Default the account buttons keep their own colour at rest and pressed, and turn black on hover', async ({ page }) => {
+    await signedIn(page);
+    await boot(page, 'default');
+    await expect(page.locator('#dock-btn-inbox')).toBeVisible();
+    const read = () => page.evaluate(() => {
+        // The colour transitions, done. An endless animation cannot finish.
+        document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+        // A system button of the same tier outside the dock: what the tier draws anywhere.
+        const tier = el => [...el.classList].find(c => /^btn-sys-/.test(c)) || '';
+        const plain = cls => {
+            const b = document.createElement('button');
+            b.className = `btn-sys ${cls}`;
+            document.body.appendChild(b);
+            const c = getComputedStyle(b).color;
+            b.remove();
+            return c;
+        };
+        const out = { untiered: plain('') };
+        for (const id of ['dock-btn-edit', 'dock-btn-inbox', 'dock-btn-auth']) {
+            const el = document.getElementById(id);
+            out[id] = { tier: tier(el), colour: getComputedStyle(el).color, tierColour: plain(tier(el)) };
+        }
+        return out;
+    });
+    const rest = await read();
+    expect(rest['dock-btn-edit'].tier).toBe('btn-sys-purple');
+    expect(rest['dock-btn-inbox'].tier).toBe('btn-sys-blue');
+    for (const id of ['dock-btn-edit', 'dock-btn-inbox', 'dock-btn-auth']) {
+        expect(rest[id].colour, `${id} at rest`).toBe(rest[id].tierColour);
+        expect(rest[id].colour, `${id} is not the plain text colour`).not.toBe(rest.untiered);
+    }
+
+    // Pressed without the pointer over it, as a held Space key does: an account
+    // button, and a system button outside the dock.
+    await page.evaluate(() => {
+        const b = document.createElement('button');
+        b.id = 'test-sys-blue';
+        b.className = 'btn-sys btn-sys-blue';
+        b.textContent = 'Blue';
+        document.body.appendChild(b);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const pressed = {};
+    for (const id of ['dock-btn-inbox', 'test-sys-blue']) {
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `#${id}` });
+        await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
+        pressed[id] = await page.evaluate(i => {
+            document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+            return getComputedStyle(document.getElementById(i)).color;
+        }, id);
+        await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+    }
+    expect(pressed, 'pressed').toEqual({ 'dock-btn-inbox': rest['dock-btn-inbox'].tierColour, 'test-sys-blue': rest['dock-btn-inbox'].tierColour });
+
+    await page.locator('#dock-btn-inbox').hover();
+    expect((await read())['dock-btn-inbox'].colour, 'hovered: black on the fill').toBe('rgb(0, 0, 0)');
 });
 
 test('the account links are spaced the same on the home page as on a character page, in both looks', async ({ page }) => {
@@ -343,16 +398,35 @@ test('"On this tab" is a list of plain links', async ({ page }) => {
     expect(link).toEqual({ ground: 'rgba(0, 0, 0, 0)', border: '0px', colour: ACCENT });
 });
 
-test('pop-ups are one plain box with the title as written', async ({ page }) => {
-    const open = () => page.evaluate(() => {
-        window.openSiteSettings();
-        const box = getComputedStyle(document.querySelector('#site-settings-overlay .modal-box'));
-        return { title: document.getElementById('site-settings-title').innerText, top: box.borderTopColor, topWidth: box.borderTopWidth, rise: box.animationName };
+// Reversed 2026-11-25 (C-1): every box is the staff box in both looks, the
+// owner's call, as groundwork for the CSS pass. It was one plain box in Classic.
+// The same box, with the look's own variables: Classic re-points the accent and
+// the monospace font, and the box follows them.
+test('pop-ups are the same staff box in both looks', async ({ page }) => {
+    // The box's file loads on its first open: wait for it.
+    const open = () => page.evaluate(async () => {
+        await window.openSiteSettings();
+        const dialog = document.getElementById('site-settings-overlay');
+        const box = getComputedStyle(dialog);
+        const title = document.getElementById('site-settings-title');
+        const probe = document.createElement('span');
+        probe.style.cssText = 'color: var(--accent-blue); font-family: var(--text-mono)';
+        dialog.appendChild(probe);
+        const vars = getComputedStyle(probe);
+        const seen = {
+            title: title.innerText, width: Math.round(dialog.getBoundingClientRect().width),
+            topWidth: box.borderTopWidth, rise: box.animationName,
+            topIsAccent: box.borderTopColor === vars.color,
+            titleIsMono: getComputedStyle(title).fontFamily === vars.fontFamily,
+        };
+        probe.remove();
+        return seen;
     });
+    const staffBox = { title: 'SITE SETTINGS', width: 400, topWidth: '3px', rise: 'modal-fade-in', topIsAccent: true, titleIsMono: true };
     await boot(page, 'default');
-    expect((await open()).title, 'Default still shows the title in capitals').toBe('SITE SETTINGS');
+    expect(await open(), 'Default').toEqual(staffBox);
     await boot(page, 'classic');
-    expect(await open()).toEqual({ title: 'Site settings', top: 'rgb(84, 89, 93)', topWidth: '1px', rise: 'none' });
+    expect(await open(), 'Classic shows the same box').toEqual(staffBox);
 });
 
 // --- ROUND 3 (owner, 2026-11-20): "custom build blocks such as callout and
@@ -486,15 +560,71 @@ test('My Submissions takes Classic, before its body is built, with each submissi
     });
 });
 
-test('the editor keeps the default look even with Classic picked', async ({ page }) => {
-    await boot(page, 'classic', '/edit.html');
-    // The class follows the setting everywhere; the stylesheet is what is
-    // missing. Read off the variables it would set: the editor paints its own
-    // body, so the body's colour would not tell.
-    await expect(page.locator('html')).toHaveClass(/\blook-classic\b/);
-    const vars = await page.evaluate(() => {
-        const cs = getComputedStyle(document.documentElement);
-        return { ground: cs.getPropertyValue('--bg-main').trim(), title: cs.getPropertyValue('--font-title').trim() };
-    });
-    expect(vars).toEqual({ ground: 'hsl(216, 28%, 7%)', title: "'Finger-Paint'" });
+// A colour a look decides is never written inline, where no layer reaches it. Each
+// heading below is checked against a plain heading of its own class beside it. In
+// Classic they match. In Default the version heading is white like any card
+// heading, and the three titles take the accent, which a plain title does not.
+test('the Update Log\'s version headings and the History, Recent Changes and My Submissions titles follow the look', async ({ page }) => {
+    const HEADINGS = [
+        ['/systems/updatelog/index.html', '#changelog-container .card-header-title', 'card-header-title', '--text-white', false],
+        ['/history.html', '#history-page-title', 'character-title', '--accent-blue', true],
+        ['/recent-changes.html', '#recent-changes-page-title', 'character-title', '--accent-blue', true],
+        ['/submissions.html', '#submissions-page-title', 'character-title', '--accent-blue', true],
+    ];
+    // One made-up release, so the Update Log has a heading whatever the real log holds.
+    await page.route('**/data/updates.json', r => r.fulfill({ json: { changelogs: [
+        { version: 'Probe v0.0', date: '01/01/2026', type: 'site', title: 'Probe', description: 'Probe', changes: ['Probe'] },
+    ] } }));
+    for (const look of ['default', 'classic']) {
+        for (const [url, selector, cls, variable, ownColour] of HEADINGS) {
+            await boot(page, look, url);
+            const heading = page.locator(selector).first();
+            await expect(heading, `${look} ${url}`).toBeVisible();
+            const seen = await heading.evaluate((el, [cls, variable]) => {
+                const plain = document.createElement('h2');
+                plain.className = cls;
+                (el.closest('#changelog-container') || el).parentElement.appendChild(plain);
+                const swatch = document.createElement('span');
+                swatch.style.color = `var(${variable})`;
+                document.body.appendChild(swatch);
+                const out = { inline: el.getAttribute('style'), own: getComputedStyle(el).color, plain: getComputedStyle(plain).color, look: getComputedStyle(swatch).color };
+                plain.remove(); swatch.remove();
+                return out;
+            }, [cls, variable]);
+            expect(seen.inline, `${url}: no colour written inline`).toBeNull();
+            if (look === 'default') {
+                expect(seen.own, `Default ${url}: its own colour, ${variable}`).toBe(seen.look);
+                if (ownColour) expect(seen.own, `Default ${url}: not a plain title's`).not.toBe(seen.plain);
+                else expect(seen.own, `Default ${url}: a plain card heading's`).toBe(seen.plain);
+            } else {
+                expect(seen.own, `Classic ${url}: a plain heading's colour`).toBe(seen.plain);
+            }
+        }
+    }
+});
+
+test('the editor and staff pages follow the reader\'s look, their greys in Classic\'s colours and their hues kept', async ({ page }) => {
+    // The owner's picks, 2026-11-26/27: "Follow the reader's pick" and "Keep their
+    // hues". Read off what the page paints: the page's own ground (the editor's body
+    // is the palette's black, admin.css's .admin-body its #050505) and the edge of a red
+    // system button made on the page (its words are red's text shade).
+    const DEFAULT_GROUND = { 'edit.html': 'rgb(0, 0, 0)', 'tier-editor.html': 'rgb(0, 0, 0)' };
+    for (const rel of STAFF) {
+        for (const look of ['classic', 'default']) {
+            await boot(page, look, `/${rel}`);
+            await page.waitForFunction(() => !!window.siteSettings);
+            const html = expect(page.locator('html'), `${look} ${rel}`);
+            if (look === 'classic') await html.toHaveClass(/\blook-classic\b/);
+            else await html.not.toHaveClass(/\blook-classic\b/);
+            const seen = await page.evaluate(() => {
+                const b = document.createElement('button');
+                b.className = 'btn-sys btn-sys-red';
+                document.body.appendChild(b);
+                const out = { ground: getComputedStyle(document.body).backgroundColor, red: getComputedStyle(b).borderTopColor };
+                b.remove();
+                return out;
+            });
+            expect(seen, `${look} ${rel}`).toEqual({ ground: look === 'classic' ? CLASSIC_BG : DEFAULT_GROUND[rel] || 'rgb(5, 5, 5)', red: 'rgb(239, 68, 68)' });
+        }
+    }
 });

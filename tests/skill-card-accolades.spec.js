@@ -5,7 +5,7 @@
 // "Blockbreak" badges/banners that some fighting games have under their move
 // description. Hovering over the badges will give its full description and
 // its name". The owner's pick from the mockups (2026-11-18): under the move's
-// name. Their 26 accolades, in their order, are window.ACCOLADES
+// name. Their accolades, in their order, are window.ACCOLADES
 // (js/pages/core/skill_card.js); a move stores the ids.
 const { test, expect } = require('@playwright/test');
 
@@ -20,14 +20,16 @@ const TRACK = {
 };
 
 // The reader's page, with moves drawn from data handed to it here.
-async function drawMoves(page, moves, { width = 1440 } = {}) {
+// `extra` adds accolades of the test's own to the list before the moves draw.
+async function drawMoves(page, moves, { width = 1440, extra = [] } = {}) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
-    await page.evaluate(async (moves) => {
+    await page.evaluate(async ({ moves, extra }) => {
+        window.ACCOLADES.push(...extra);
         window.cachedMasterFrameData = window.cachedMasterFrameData || {};
         window.cachedMasterFrameData['boomcat'] = { specials: moves };
         await window.loadMoveSection('boomcat', 'specials');
-    }, moves);
+    }, { moves, extra });
     await page.locator('#nav-specials').click();
     await expect(page.locator('#tab-specials .skill-entry-card').first()).toBeVisible();
 }
@@ -175,7 +177,9 @@ test('hovering a badge shows its name and what it means', async ({ page }) => {
 });
 
 test('on a phone a long badge wraps inside the card instead of widening the page', async ({ page }) => {
-    await drawMoves(page, [SWIPE(['frame-perfect-evasive-punishable', 'hit-only-air-ragdoll', 'safe-on-block', 'semi-uncancelable'])], { width: 360 });
+    // Longer than any accolade the owner has, so the test holds whatever they rename.
+    const LONG = { id: 'long-test-accolade', name: 'A Very Long Accolade Name For A Phone', description: 'Long', color: '#5eead4' };
+    await drawMoves(page, [SWIPE([LONG.id, 'hit-only-air-ragdoll', 'safe-on-block', 'semi-uncancelable'])], { width: 360, extra: [LONG] });
     const card = page.locator('#tab-specials .skill-entry-card', { hasText: 'Swipe' });
     await expect(card.locator('.skill-accolade')).toHaveCount(4);
 
@@ -191,6 +195,13 @@ test('on a phone a long badge wraps inside the card instead of widening the page
     });
     expect(inside, 'every badge and the Edit Move button within the card').toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
+});
+
+test('Evasive Punishable and Frame Perfect Evasive Punishable are retired: a move that still stores them shows neither', async ({ page }) => {
+    await drawMoves(page, [SWIPE(['evasive-punishable', 'blockbreak', 'frame-perfect-evasive-punishable'])]);
+    const card = page.locator('#tab-specials .skill-entry-card', { hasText: 'Swipe' });
+    await expect(card.locator('.skill-accolades .skill-accolade')).toHaveText(['Blockbreak']);
+    await expect(card).not.toContainText('Evasive Punishable');
 });
 
 test('a move with no accolades has no row, and takes no room for one', async ({ page }) => {
@@ -249,7 +260,7 @@ test("ticking accolades stores them in the owner's order, an opposite unticks, a
     await mockEditor(page, SWIPE());
     await page.goto('/edit.html?char=boomcat&type=character&tab=specials', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.accolade-picker')).toBeVisible({ timeout: 45000 });
-    await expect(page.locator('.accolade-picker .accolade-chip')).toHaveCount(26);
+    await expect(page.locator('.accolade-picker .accolade-chip')).toHaveText(await page.evaluate(() => window.ACCOLADES.map(a => a.name)));
     expect(await stored(page)).not.toHaveProperty('accolades');
 
     await chip(page, 'Safe on Block').click();

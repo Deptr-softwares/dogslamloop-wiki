@@ -4,8 +4,10 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 
 ## Files
 
-- `js/pages/core/format_tags.js`: the tags and the automatic colours.
+- `js/utility/character_tabs.js`: the list of tags (`window.FORMAT_TAGS`) and the stripper behind anchors, search and tab labels (`stripStyleShortcodes`). It loads first on every page and runs in Node.
+- `js/pages/core/format_tags.js`: how each tag draws (`FORMAT_TAG_HTML`), the one tag pass the page and the tooltips share, and the automatic colours.
 - `js/utility/input_slots.js`: which input slot each move name belongs to.
+- `js/pages/core/page_render.js`: the keybind badges in a Paragraph and a Table cell (`keybindBadgesHTML`).
 - `js/editor/tools/editor-writing-checks.js`: the editor's writing checks, which flag a tag that is not one.
 - `style/Common.css`: the `.sc-*` classes the tags become.
 
@@ -21,13 +23,18 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 - A Block is styled once and marked `.is-styled`: the tags would eat their own output a second time.
 - The passes run in an order: mini icons, the tags (inside out, until nothing changes), `[noauto]` lifted out, character names, frame terms, timings, `[noauto]` put back, page words, then input slots. A new pass needs its place in that order.
 - Character names and page words match in their exact case: "Register", "Perfection" and "Active" are ordinary words.
-- The tag grammar is written out in seven places (`.claude/rules/practice-new-code.md`); the writing checks' copy is one. One grammar module is planned (D-1).
-- Two known gaps, kept for the format design (D-2): `[B]`, `[I]`, `[S]` and `[U]` in capitals become keybind badges in paragraphs and tables, because `page_render.js` runs its keybind pass first; and tags print as typed inside tooltips.
+- The tags are listed once, in `window.FORMAT_TAGS`: each tag's name and the value it takes. The renderer, the stripper, the writing checks, the keybind badges and the editor's toolbar read it. A new tag needs its drawing in `FORMAT_TAG_HTML` and a way in from the toolbar: `tests/format-tags.spec.js` fails until both are there.
+- A tag's name is a tag in any case. In a Paragraph or a Table cell, a word in capitals in brackets is a keybind badge (`[M1]`) unless it is a tag that opens without a value (`[B]`, `[NOAUTO]`).
+- A tooltip built with `bindTooltip` draws its tags (`window.formatTagsHTML`) and none of the automatic colours. Every page that calls it loads `format_tags.js` (a test checks the page lists).
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-05, v1.3, #331.** The format tags are one list, `window.FORMAT_TAGS`, that every part reads. Seven parts kept their own copy of the tag grammar: the renderer, the stripper, the writing checks, three looser strippers (the Block card's summary line, the tour, the media report) and the keybind pass. The list is in `character_tabs.js` because the stripper and the search index script need it outside the browser. Claude's call.
+- **2026-12-05, v1.3, #331.** A tag's name is a tag in any case: `[B]bold[/B]` is bold in a Paragraph and a Table cell too, where the keybind pass used to take `[B]` as a key. A key named B is written `[kbd]B[/kbd]` (owner's pick, "Always a tag"). `[COLOR]`, `[URL]`, `[MULTICOLOR]` and `[ICON]` open nothing without a value, so they stay keys (Claude's call).
+- **2026-12-05, v1.3, #331.** Typed tags draw in tooltips: a callout's title and text, a Frame Track phase's label, an accolade and a tier list's change note. The automatic colours stay on the page (owner's pick, "Tags only"). The pass is in `bindTooltip`, which every tooltip built from code goes through; a Trivia hint is drawn on the page already, so it is not drawn twice.
+- **2026-12-05, v1.3, #331.** The Block card's summary line, the tour and the media report take out only the format tags, so text in brackets that readers see (`[x3]`, `[SSK]`) stays. An empty value (`[color=]`) still counts as a tag for the stripper, so no heading's anchor moved.
 - **2026-11-22, silent release, #302.** A `[url=]` address with `&` in it goes where it says: the address is read back out of `innerHTML`, so its entities are decoded before the one escape.
 - **2026-11-20, v1.2, #288.** A hyphenated move name colours whole inside a longer step ("Flowing Red Scale - Air"), reported by an editor.
 - **2026-11-19, v1.2, #284, #285.** Editors can put mini icons in text, typed or picked from the editor's icon button, like Dustloop (the owner's Kanban card): `[icon=accolade/...]`, `[icon=character/...]`, and the site's own icons as `[icon=ui/...]`. A name the site does not know stays as the typed tag, so the mistake shows in the preview.

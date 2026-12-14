@@ -1,0 +1,335 @@
+{
+  "desc_data": {
+    "profile": {
+      "stats": [
+        {
+          "label": "Archetype",
+          "value": "Rushdown"
+        }
+      ],
+      "image": "/medias/portraits/black_death.webp",
+      "quote": "",
+      "trivia": []
+    },
+    "playstyle": {
+      "likes": [
+        "Pressure"
+      ],
+      "dislikes": [
+        "Waiting"
+      ]
+    },
+    "overview": [
+      {
+        "type": "paragraph",
+        "content": "The first overview paragraph.",
+        "align": "left"
+      },
+      {
+        "type": "heading",
+        "content": "A heading",
+        "align": "left",
+        "size": "h3"
+      },
+      {
+        "type": "paragraph",
+        "content": "The second overview paragraph.",
+        "align": "left",
+        "author": "Writer Three"
+      }
+    ],
+    "strategy": [
+      {
+        "type": "paragraph",
+        "content": "A strategy paragraph.",
+        "align": "left"
+      }
+    ],
+    "extras": [
+      {
+        "title": "Extra notes",
+        "content": [
+          {
+            "type": "list",
+            "items": [
+              "Note one"
+            ],
+            "align": "left",
+            "author": "",
+            "boxed": false
+          }
+        ]
+      }
+    ],
+    "matchups": [
+      {
+        "opponent": "Somebody",
+        "tier": "Even",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": "A matchup note.",
+            "align": "left"
+          }
+        ]
+      }
+    ],
+    "counterplay": [],
+    "moveStrategies": {
+      "jab": [
+        {
+          "type": "paragraph",
+          "content": "Jab into grab.",
+          "align": "left",
+          "author": "Writer One"
+        },
+        {
+          "type": "paragraph",
+          "content": "Jab beats a slow dash.",
+          "align": "left"
+        }
+      ]
+    },
+    "gallery": [
+      {
+        "name": "Launcher",
+        "src": "",
+        "alt": "Launcher",
+        "note": "A launcher",
+        "tags": []
+      }
+    ],
+    "modeData": {
+      "awakened": {
+        "profile": {
+          "stats": [
+            {
+              "label": "Archetype",
+              "value": "Zoner"
+            }
+          ],
+          "image": "/medias/portraits/black_death.webp",
+          "quote": "Awake now.",
+          "trivia": []
+        },
+        "overview": [
+          {
+            "type": "paragraph",
+            "content": "The awakened overview.",
+            "align": "left"
+          }
+        ],
+        "matchups": [
+          {
+            "opponent": "Vessel",
+            "tier": "Even",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": "Awakened against Vessel.",
+                "align": "left"
+              }
+            ]
+          }
+        ],
+        "moveStrategies": {
+          "awakened-jab": [
+            {
+              "type": "paragraph",
+              "content": "Use it to open.",
+              "align": "left"
+            }
+          ]
+        }
+      },
+      "install": {
+        "overview": [
+          {
+            "type": "paragraph",
+            "content": "The install overview.",
+            "align": "left"
+          }
+        ]
+      }
+    }
+  },
+  "frame_data": {
+    "modes": [
+      {
+        "id": "base",
+        "label": "Base Kit"
+      },
+      {
+        "id": "awakened",
+        "label": "Awakened"
+      },
+      {
+        "id": "install",
+        "label": "Install"
+      }
+    ],
+    "m1s": [
+      {
+        "id": "jab",
+        "name": "Jab",
+        "input": "M1",
+        "type": "Basic Attack",
+        "damageType": "Melee",
+        "variant": "Standard",
+        "media": {
+          "src": "/medias/videos/example-video5.webm",
+          "alt": "The jab",
+          "width": 1280,
+          "height": 720
+        },
+        "stats": [
+          {
+            "label": "Damage",
+            "value": "3"
+          },
+          {
+            "label": "Startup",
+            "value": "6f",
+            "isHighlighted": true
+          }
+        ],
+        "variants": {
+          "std": {
+            "label": "Standard",
+            "totalScale": 40,
+            "bars": [
+              {
+                "type": "single",
+                "headerInfo": "Hit",
+                "phases": [
+                  {
+                    "duration": 6,
+                    "styleClass": "bg-tick-start",
+                    "label": "Windup"
+                  },
+                  {
+                    "duration": 1,
+                    "styleClass": "bg-tick-active",
+                    "label": "Hit"
+                  },
+                  {
+                    "duration": 12,
+                    "styleClass": "bg-tick-recov",
+                    "label": "Endlag"
+                  }
+                ]
+              }
+            ]
+          },
+          "held": {
+            "label": "Held",
+            "totalScale": 60,
+            "bars": [
+              {
+                "type": "single",
+                "headerInfo": "Charge",
+                "phases": [
+                  {
+                    "duration": 20,
+                    "styleClass": "bg-tick-start",
+                    "label": "Charge"
+                  },
+                  {
+                    "duration": 2,
+                    "styleClass": "bg-tick-active",
+                    "label": "Release"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "skills": [],
+    "specials": [],
+    "modeData": {
+      "awakened": {
+        "m1s": [
+          {
+            "id": "awakened-jab",
+            "name": "Awakened Jab",
+            "input": "M1",
+            "type": "Basic Attack",
+            "damageType": "Melee",
+            "variant": "Standard",
+            "stats": [
+              {
+                "label": "Damage",
+                "value": "3"
+              },
+              {
+                "label": "Startup",
+                "value": "6f",
+                "isHighlighted": true
+              }
+            ],
+            "variants": {
+              "std": {
+                "label": "Standard",
+                "totalScale": 40,
+                "bars": [
+                  {
+                    "type": "single",
+                    "headerInfo": "Hit",
+                    "phases": [
+                      {
+                        "duration": 6,
+                        "styleClass": "bg-tick-start",
+                        "label": "Windup"
+                      },
+                      {
+                        "duration": 1,
+                        "styleClass": "bg-tick-active",
+                        "label": "Hit"
+                      },
+                      {
+                        "duration": 12,
+                        "styleClass": "bg-tick-recov",
+                        "label": "Endlag"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "held": {
+                "label": "Held",
+                "totalScale": 60,
+                "bars": [
+                  {
+                    "type": "single",
+                    "headerInfo": "Charge",
+                    "phases": [
+                      {
+                        "duration": 20,
+                        "styleClass": "bg-tick-start",
+                        "label": "Charge"
+                      },
+                      {
+                        "duration": 2,
+                        "styleClass": "bg-tick-active",
+                        "label": "Release"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "skills": [],
+        "specials": []
+      },
+      "install": {
+        "m1s": [],
+        "skills": [],
+        "specials": []
+      }
+    }
+  }
+}

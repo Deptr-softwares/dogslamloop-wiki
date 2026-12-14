@@ -6,18 +6,37 @@
     <title>Owner Tools | Dogslamloop</title>
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=44b859a9">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Buttons.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Modals.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Forms.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Badges.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Alerts.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Cards.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Layout.css?v=44b859a9">
-    <link rel="stylesheet" href="style/editor.css?v=44b859a9">
-    <link rel="stylesheet" href="style/admin.css?v=44b859a9">
+    <link rel="stylesheet" href="style/Common.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Buttons.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Modals.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Forms.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Badges.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Alerts.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Cards.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Layout.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/editor.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/admin.css?v=d52c5f27">
     <!-- END GENERATED: styles -->
+    <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
+    <script>window.applySiteSettings = function (s) {
+        var html = document.documentElement;
+        html.classList.toggle('look-classic', s.look === 'classic');
+        html.classList.toggle('character-colors-off', s.characterColors === false);
+        html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+        ['Title', 'Label', 'Body'].forEach(function (role) {
+            var face = s['font' + role], prop = '--font-' + role.toLowerCase();
+            if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
+            else html.style.removeProperty(prop);
+        });
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
+    };
+    try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
+    <!-- END GENERATED: settings -->
 </head>
 <body class="admin-body">
 
@@ -55,12 +74,12 @@
             </div>
 
 
-            <nav class="owner-nav" id="owner-nav" aria-label="Owner tool groups">
-                <button class="owner-nav-btn active" data-group="people">People</button>
-                <button class="owner-nav-btn" data-group="pages">Pages</button>
-                <button class="owner-nav-btn" data-group="content">Content</button>
-                <button class="owner-nav-btn" data-group="tierlists">Tier Lists</button>
-                <button class="owner-nav-btn owner-nav-btn-danger" data-group="danger">Danger Zone</button>
+            <nav class="sub-tabs owner-nav" id="owner-nav" role="tablist" aria-label="Owner tool groups">
+                <button class="sub-tab owner-nav-btn is-active" data-group="people">People</button>
+                <button class="sub-tab owner-nav-btn" data-group="pages">Pages</button>
+                <button class="sub-tab owner-nav-btn" data-group="content">Content</button>
+                <button class="sub-tab owner-nav-btn" data-group="tierlists">Tier Lists</button>
+                <button class="sub-tab owner-nav-btn owner-nav-btn-danger" data-group="danger">Danger Zone</button>
             </nav>
 
             <div class="admin-sidebar-content owner-tool-area">
@@ -98,7 +117,7 @@
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="target-email">GRANT ACCESS BY EMAIL</label>
                         <input type="email" id="target-email" placeholder="user@email.com" class="editor-input admin-input-full">
-                        <select id="target-role" class="editor-input admin-input-full select">
+                        <select id="target-role" aria-label="Role" class="editor-input admin-input-full select editor-select">
                             <option value="reviewer">Clearance: Reviewer</option>
                             <option value="admin">Clearance: Administrator</option>
                             <option value="trusted_editor">Clearance: Trusted Editor</option>
@@ -132,7 +151,7 @@
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="expert-email">GRANT EXPERTISE BY EMAIL</label>
                         <input type="email" id="expert-email" placeholder="user@email.com" class="editor-input admin-input-full">
-                        <select id="expert-page" class="editor-input admin-input-full select"></select>
+                        <select id="expert-page" aria-label="Page" class="editor-input admin-input-full select editor-select"></select>
                         <button onclick="grantPageExpert()" class="btn-sys btn-sys-purple admin-tool-btn personnel">MAKE EXPERT</button>
                     </div>
 
@@ -186,7 +205,7 @@
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="new-page-name">ADD A PAGE</label>
                         <input type="text" id="new-page-name" class="editor-input admin-input-full" placeholder="Display name, e.g. Crow Charmer">
-                        <select id="new-page-type" class="editor-input admin-input-full select">
+                        <select id="new-page-type" aria-label="Page type" class="editor-input admin-input-full select editor-select">
                             <option value="character">Character page</option>
                             <option value="system">System / guide page</option>
                             <option value="gallery">Gallery page (lots of media, searchable)</option>
@@ -196,7 +215,7 @@
                              from how it renders. Populated from
                              PAGE_DIRECTORIES in js/owner/owner.js. -->
                         <label class="block-field-label-sm" for="new-page-directory">FOLDER</label>
-                        <select id="new-page-directory" class="editor-input admin-input-full select"></select>
+                        <select id="new-page-directory" class="editor-input admin-input-full select editor-select"></select>
                         <!-- An input with a datalist, not a select: site_pages.category
                              is free-form text with no CHECK constraint, so the database
                              has always accepted new categories - the four hardcoded
@@ -210,7 +229,7 @@
                         <datalist id="page-category-options"></datalist>
                         <p id="new-page-category-note" class="admin-tool-hint"></p>
                         <label class="block-field-label-sm" for="new-page-position">POSITION</label>
-                        <select id="new-page-position" class="editor-input admin-input-full select">
+                        <select id="new-page-position" class="editor-input admin-input-full select editor-select">
                             <option value="">At the end of the category</option>
                         </select>
                         <p id="new-page-preview" class="admin-tool-hint"></p>
@@ -232,7 +251,7 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="page-meta-select">PAGE</label>
-                        <select id="page-meta-select" class="editor-input admin-input-full select">
+                        <select id="page-meta-select" class="editor-input admin-input-full select editor-select">
                             <option value="">Loading...</option>
                         </select>
 
@@ -298,8 +317,8 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="permission-page">RESTRICT A PAGE</label>
-                        <select id="permission-page" class="editor-input admin-input-full select"></select>
-                        <select id="permission-role" class="editor-input admin-input-full select">
+                        <select id="permission-page" class="editor-input admin-input-full select editor-select"></select>
+                        <select id="permission-role" aria-label="Required role" class="editor-input admin-input-full select editor-select">
                             <option value="trusted_editor">Requires: Trusted Editor</option>
                             <option value="admin">Requires: Administrator</option>
                         </select>
@@ -338,14 +357,14 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="hub-text-select">DASHBOARD</label>
-                        <select id="hub-text-select" class="editor-input admin-input-full select">
+                        <select id="hub-text-select" class="editor-input admin-input-full select editor-select">
                             <option value="main-hub">Main Dashboard</option>
                             <option value="character-hub">Character Dashboard</option>
                             <option value="systems-hub">Side Dashboard</option>
                         </select>
 
                         <label class="block-field-label-sm" for="hub-slot-select">SECTION</label>
-                        <select id="hub-slot-select" class="editor-input admin-input-full select"></select>
+                        <select id="hub-slot-select" class="editor-input admin-input-full select editor-select"></select>
 
                         <label class="block-field-label-sm" for="hub-text-body">TEXT</label>
                         <textarea id="hub-text-body" class="editor-textarea admin-input-full" rows="6"></textarea>
@@ -368,7 +387,7 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="hub-list-select">LIST</label>
-                        <select id="hub-list-select" class="editor-input admin-input-full select">
+                        <select id="hub-list-select" class="editor-input admin-input-full select editor-select">
                             <option value="startHere">Start Here</option>
                             <option value="contribute">How to Contribute</option>
                         </select>
@@ -401,7 +420,7 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="meta-hub-select">DASHBOARD</label>
-                        <select id="meta-hub-select" class="editor-input admin-input-full select">
+                        <select id="meta-hub-select" class="editor-input admin-input-full select editor-select">
                             <option value="main-hub">Main Dashboard</option>
                             <option value="character-hub">Character Dashboard</option>
                             <option value="systems-hub">Side Dashboard</option>
@@ -515,7 +534,7 @@
 
                     <div class="personnel-add">
                         <label class="block-field-label-sm" for="fs-setting-open">VOTING</label>
-                        <select id="fs-setting-open" class="editor-input admin-input-full select">
+                        <select id="fs-setting-open" class="editor-input admin-input-full select editor-select">
                             <option value="true">Open</option>
                             <option value="false">Closed</option>
                         </select>
@@ -540,7 +559,7 @@
                         <!-- The only calculation choice offered, and both
                              answers still land on a tier somebody voted. -->
                         <label class="block-field-label-sm" for="fs-setting-tie">IF THE VOTES SPLIT DEAD EVEN BETWEEN TWO TIERS</label>
-                        <select id="fs-setting-tie" class="editor-input admin-input-full select">
+                        <select id="fs-setting-tie" class="editor-input admin-input-full select editor-select">
                             <option value="lower">Put them in the lower tier</option>
                             <option value="higher">Put them in the higher tier</option>
                         </select>
@@ -607,43 +626,45 @@
         </aside>
     </div>
 
-    <!-- STANDARD CONFIRM MODAL -->
-    <div id="admin-confirm-modal" class="editor-modal-overlay modal-warning hidden" style="z-index: 10000;">
-        <div class="editor-modal-box auth-modal-box confirm-box">
-            <div class="auth-header admin-modal-header">
-                <h3 class="admin-modal-title confirm">SYSTEM CONFIRMATION</h3>
-            </div>
-            <div class="auth-body admin-modal-body">
-                <p id="admin-confirm-msg" class="admin-modal-msg"></p>
-                <div class="admin-modal-actions">
-                    <button id="btn-admin-confirm-cancel" class="btn-sys btn-sys-regular admin-modal-btn">CANCEL</button>
-                    <button id="btn-admin-confirm-ok" class="btn-sys btn-sys-yellow admin-modal-btn confirm-ok">CONFIRM</button>
-                </div>
+    <dialog id="admin-confirm-modal" class="site-dialog tone-yellow" aria-labelledby="admin-confirm-title">
+        <div class="dialog-header"><h3 id="admin-confirm-title">SYSTEM CONFIRMATION</h3></div>
+        <div class="dialog-body dialog-question">
+            <p id="admin-confirm-msg" class="dialog-text"></p>
+            <div class="dialog-actions">
+                <button type="button" id="btn-admin-confirm-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
+                <button type="button" id="btn-admin-confirm-ok" class="btn-sys btn-sys-yellow">CONFIRM</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=44b859a9"></script>
-    <script src="js/utility/input_slots.js?v=44b859a9"></script>
-    <script src="js/utility/site_utils.js?v=44b859a9"></script>
-    <script src="js/utility/site_data.js?v=44b859a9"></script>
-    <script src="js/utility/site_media.js?v=44b859a9"></script>
-    <script src="js/utility/site_account.js?v=44b859a9"></script>
-    <script src="js/utility/site_lookups.js?v=44b859a9"></script>
-    <script src="js/editor/blocks/editor-folders.js?v=44b859a9"></script>
-    <script src="js/editor/blocks/editor-blocks.js?v=44b859a9"></script>
-    <script src="js/owner/owner.js?v=44b859a9"></script>
-    <script src="js/owner/owner-site-meta.js?v=44b859a9"></script>
-    <script src="js/owner/owner-hub-text.js?v=44b859a9"></script>
-    <script src="js/owner/owner-hub-lists.js?v=44b859a9"></script>
-    <script src="js/owner/owner-page-meta.js?v=44b859a9"></script>
-    <script src="js/owner/owner-staff-perks.js?v=44b859a9"></script>
-    <script src="js/owner/owner-page-experts.js?v=44b859a9"></script>
-    <script src="js/owner/owner-tier-lists.js?v=44b859a9"></script>
-    <script src="js/owner/owner-media-report.js?v=44b859a9"></script>
-    <script src="js/owner/owner-nav.js?v=44b859a9"></script>
+    <script src="js/utility/character_tabs.js?v=d52c5f27"></script>
+    <script src="js/utility/input_slots.js?v=d52c5f27"></script>
+    <script src="js/utility/site_utils.js?v=d52c5f27"></script>
+    <script src="js/utility/site_data.js?v=d52c5f27"></script>
+    <script src="js/utility/site_media.js?v=d52c5f27"></script>
+    <script src="js/utility/site_account.js?v=d52c5f27"></script>
+    <script src="js/utility/site_lookups.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-folders.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/block-types.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/block-forms.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-colors.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-combo-card.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-format-toolbar.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-block-drag.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-block-selection.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-blocks.js?v=d52c5f27"></script>
+    <script src="js/owner/owner.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-site-meta.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-hub-text.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-hub-lists.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-page-meta.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-staff-perks.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-page-experts.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-tier-lists.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-media-report.js?v=d52c5f27"></script>
+    <script src="js/owner/owner-nav.js?v=d52c5f27"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

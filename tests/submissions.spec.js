@@ -5,10 +5,10 @@
 // outright (js/overseer/admin-core.js:161).
 const { test, expect } = require('@playwright/test');
 
-test('submissions.html: logged-out visitor sees a login prompt, not an access-denied wall', async ({ page }) => {
+test('submissions.html: signed-out visitor sees a sign-in prompt, not an access-denied wall', async ({ page }) => {
   await page.goto('/submissions.html', { waitUntil: 'networkidle' });
 
-  await expect(page.locator('#submissions-list')).toContainText('You need to be logged in');
+  await expect(page.locator('#submissions-list')).toContainText('Sign in to see your submissions.');
   await expect(page.locator('#submissions-login-btn')).toBeVisible();
 
   // Real page-load path with no session - this should be reachable and

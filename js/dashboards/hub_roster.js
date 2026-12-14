@@ -38,11 +38,11 @@ window.initRosterFilters = async function() {
              without it - so it alone still summoned the operating system's
              own dropdown over the wiki's palette. Paired with a layout class
              the same way #media-filter-select already is. -->
-        <div class="filter-group"><span class="filter-label">Archetype</span><select id="filter-archetype" class="filter-select editor-select">${archetypes.map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
+        <div class="filter-group"><span class="filter-label">Archetype</span><select id="filter-archetype" class="filter-select editor-select" aria-label="Archetype">${archetypes.map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
         <div class="filter-group filter-group-right">
             <button id="filter-ea" class="filter-toggle btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">EA Only</span></div></button>
             <button id="filter-base" class="filter-toggle btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Base Only</span></div></button>
-            <button id="filter-hidden" class="filter-toggle btn-manga btn-manga-slanted" title="Characters playable only in a Private Server"><div class="btn-manga-content"><span class="btn-manga-text">Show Hidden</span></div></button>
+            <button id="filter-hidden" class="filter-toggle btn-manga btn-manga-slanted" data-tip="Characters playable only in a Private Server"><div class="btn-manga-content"><span class="btn-manga-text">Show Hidden</span></div></button>
         </div>
     `;
 
@@ -90,9 +90,13 @@ window.markLoadedRosterIcons = function (root) {
 // banner shows over the character's colour; neither shows no popup. A mouse or a
 // keyboard only: a tap opens the page.
 const ROSTER_BANNER_DELAY_MS = 250;
+// How long a popup that is showing waits after the pointer leaves it or its card.
+const ROSTER_BANNER_LEAVE_MS = 300;
 let rosterBanners = null;   // the promise of data/banners.json, fetched on the first hover
 let rosterBannerFor = null; // the card a popup is coming for, or showing
 let rosterBannerTimer = null;
+let rosterBannerLeaveTimer = null;
+let rosterBannerDismissed = null; // the card whose popup Escape put away
 
 function loadRosterBanners() {
     if (!rosterBanners) {
@@ -115,6 +119,12 @@ function rosterBannerElement() {
         el.className = 'roster-banner';
         el.setAttribute('role', 'tooltip');
         el.hidden = true;
+        // The pointer may move onto the popup and stay there, and leaving it is
+        // leaving its card.
+        el.addEventListener('pointerenter', () => clearTimeout(rosterBannerLeaveTimer));
+        el.addEventListener('pointerleave', (e) => {
+            if (!(rosterBannerFor && rosterBannerFor.contains(e.relatedTarget))) leaveRosterBanner();
+        });
         document.body.appendChild(el);
     }
     return el;
@@ -122,10 +132,20 @@ function rosterBannerElement() {
 
 function hideRosterBanner() {
     clearTimeout(rosterBannerTimer);
+    clearTimeout(rosterBannerLeaveTimer);
     if (rosterBannerFor) rosterBannerFor.removeAttribute('aria-describedby');
     rosterBannerFor = null;
     const el = document.getElementById('roster-banner');
     if (el) el.hidden = true;
+}
+
+// Leaving a card or its popup: a popup that is showing waits a moment, so the pointer
+// can cross the gap between them; one still to come is cancelled at once.
+function leaveRosterBanner() {
+    const el = document.getElementById('roster-banner');
+    if (!el || el.hidden) { hideRosterBanner(); return; }
+    clearTimeout(rosterBannerLeaveTimer);
+    rosterBannerLeaveTimer = setTimeout(hideRosterBanner, ROSTER_BANNER_LEAVE_MS);
 }
 
 // Above the card when there is room, below it when not, and kept on screen.
@@ -197,18 +217,33 @@ function bindRosterBanners(grid) {
     grid.addEventListener('pointerover', (e) => {
         if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
         const card = e.target.closest('.roster-card');
-        if (card && card !== rosterBannerFor) comeFor(card);
+        if (!card || card === rosterBannerDismissed) return;
+        if (card === rosterBannerFor) clearTimeout(rosterBannerLeaveTimer);
+        else comeFor(card);
     });
     grid.addEventListener('pointerout', (e) => {
         const card = e.target.closest('.roster-card');
-        if (card && !card.contains(e.relatedTarget)) hideRosterBanner();
+        if (!card || card.contains(e.relatedTarget)) return;
+        if (card === rosterBannerDismissed) rosterBannerDismissed = null;
+        const el = document.getElementById('roster-banner');
+        if (!(el && el.contains(e.relatedTarget))) leaveRosterBanner();
     });
     grid.addEventListener('focusin', (e) => {
         const card = e.target.closest('.roster-card');
         if (card && card.matches(':focus-visible')) comeFor(card);
     });
     grid.addEventListener('focusout', (e) => {
-        if (e.target.closest('.roster-card')) hideRosterBanner();
+        const card = e.target.closest('.roster-card');
+        if (!card) return;
+        if (card === rosterBannerDismissed) rosterBannerDismissed = null;
+        hideRosterBanner();
+    });
+    // Escape puts it away without the pointer or the focus moving, and it stays away
+    // until the pointer leaves that card.
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !rosterBannerFor) return;
+        rosterBannerDismissed = rosterBannerFor;
+        hideRosterBanner();
     });
     // A popup that is showing follows its card when the page scrolls. One still to
     // come is not cancelled by a scroll: reaching a card often is a scroll, and its
@@ -254,7 +289,7 @@ window.renderFilteredRoster = function() {
         }
 
         if (char.isBaseOnly) {
-            textColor = '#a1a1aa';
+            textColor = 'var(--text-muted)';
         }
 
         // Names, addresses and image paths come from site_pages: escaped at every
@@ -269,8 +304,8 @@ window.renderFilteredRoster = function() {
         // fill, and an inline background-color would beat every rule that changes one.
         html += `
             <a href="${window.escapeHtml(rootPath + char.url)}" class="roster-card" data-page-id="${window.escapeHtml((char.cms_config || {}).pageId || '')}" style="--char-color: ${charColor};">
-                ${char.isEA ? `<span class="ea-star-indicator" title="Early Access" style="color: ${textColor};">★</span>` : ''}
-                ${char.isWip ? `<span class="roster-wip-indicator" title="Work In Progress" aria-label="Work In Progress">🚧</span>` : ''}
+                ${char.isEA ? `<span class="ea-star-indicator" data-tip="Early Access" style="color: ${textColor};">★</span>` : ''}
+                ${char.isWip ? `<span class="roster-wip-indicator" data-tip="Work In Progress" aria-label="Work In Progress">🚧</span>` : ''}
                 ${char.image ? `<img src="${window.escapeHtml(char.image)}" alt="${window.escapeHtml(char.name)}" class="roster-card-bg-image">` : ''}
                 ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy">` : ''}
                 <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(char.name)}</div>

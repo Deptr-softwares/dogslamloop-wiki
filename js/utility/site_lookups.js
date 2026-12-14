@@ -101,8 +101,6 @@ window.ACCOLADES = [
     { id: 'safe-on-whiff', name: 'Safe on Whiff', description: 'This move cannot be punished on Whiff', color: '#4ade80' },
     { id: 'punishable-on-hit', name: 'Punishable on Hit', description: 'This move can be punished on Hit', color: '#fca5a5' },
     { id: 'safe-on-hit', name: 'Safe on Hit', description: 'This move cannot be punished on Hit', color: '#4ade80' },
-    { id: 'evasive-punishable', name: 'Evasive Punishable', description: 'This move is evasive punishable on Hit', color: '#34d399' },
-    { id: 'frame-perfect-evasive-punishable', name: 'Frame Perfect Evasive Punishable', description: 'This move is evasive punishable on Hit with a really tight window', color: '#5eead4' },
     { id: 'hit-only-air-ragdoll', name: 'Hit only Air Ragdoll', description: 'This move can only hit ragdoll targets in the air', color: '#818cf8' },
     { id: 'hit-ragdoll', name: 'Hit Ragdoll', description: 'This move can hit ragdoll targets', color: '#38bdf8' },
     { id: 'cannot-hit-ragdoll', name: 'Cannot hit Ragdoll', description: 'This move cannot hit ragdoll targets', color: '#94a3b8' },
@@ -121,18 +119,35 @@ window.ACCOLADES = [
 ];
 
 /**
- * An accolade's icon. On a badge or a chip it takes its holder's colour; in text
- * (inText, [icon=accolade/<id>]) it stands for the word, so it is named and keeps
- * the accolade's colour. Root-absolute, so one path works at every depth.
+ * An accolade's icon, as an element, or null for an id that could not name a file.
+ * On a badge or a chip it takes its holder's colour; in text (inText,
+ * [icon=accolade/<id>]) it stands for the word, so it is named and keeps the
+ * accolade's colour. Root-absolute, so one path works at every depth.
+ * @since v1.3
+ */
+window.accoladeIcon = function (accolade, { inText = false } = {}) {
+    if (!accolade || !/^[a-z0-9-]+$/.test(accolade.id)) return null;
+    const icon = document.createElement('span');
+    icon.className = inText ? 'px-icon text-icon' : 'px-icon';
+    icon.style.setProperty('--px-icon', `url('/medias/icons/accolades/${accolade.id}.png')`);
+    if (!inText) {
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
+    }
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', accolade.name);
+    icon.setAttribute('data-tip', accolade.name);
+    if (/^#[0-9a-f]{6}$/i.test(accolade.color || '')) icon.style.setProperty('color', accolade.color);
+    return icon;
+};
+
+/**
+ * The same icon as HTML, for a card or a chip written as a string.
  * @since v1.2
  */
-window.accoladeIconHTML = function (accolade, { inText = false } = {}) {
-    if (!accolade || !/^[a-z0-9-]+$/.test(accolade.id)) return '';
-    const file = `--px-icon: url('/medias/icons/accolades/${accolade.id}.png')`;
-    if (!inText) return `<span class="px-icon" aria-hidden="true" style="${file}"></span>`;
-    const name = window.escapeHtml(accolade.name);
-    const color = /^#[0-9a-f]{6}$/i.test(accolade.color || '') ? `; color: ${accolade.color}` : '';
-    return `<span class="px-icon text-icon" role="img" aria-label="${name}" title="${name}" style="${file}${color}"></span>`;
+window.accoladeIconHTML = function (accolade, options) {
+    const icon = window.accoladeIcon(accolade, options);
+    return icon ? icon.outerHTML : '';
 };
 
 /**
@@ -168,18 +183,30 @@ window.UI_ICONS = [
 ];
 
 /**
- * A site icon: on a button it takes the button's colour and is hidden from screen
- * readers; in text it stands for a word, so it is named. An unknown id draws nothing.
- * @since v1.2
+ * A site icon as an element: on a button it takes the button's colour and is hidden
+ * from screen readers; in text it stands for a word, so it is named. An unknown id
+ * gives null. uiIconHTML is the same icon as markup.
+ * @since v1.2, changed v1.3
  */
-window.uiIconHTML = function (id, { className = '', inText = false } = {}) {
+window.uiIcon = function (id, { className = '', inText = false } = {}) {
     const icon = window.UI_ICONS.find(i => i.id === id);
-    if (!icon) return '';
-    const cls = window.escapeHtml(['px-icon', inText ? 'text-icon' : '', className].filter(Boolean).join(' '));
-    const file = `--px-icon: url('/medias/icons/${icon.id}.png')`;
-    if (!inText) return `<span class="${cls}" aria-hidden="true" style="${file}"></span>`;
-    const name = window.escapeHtml(icon.name);
-    return `<span class="${cls}" role="img" aria-label="${name}" title="${name}" style="${file}"></span>`;
+    if (!icon) return null;
+    const span = document.createElement('span');
+    span.className = ['px-icon', inText ? 'text-icon' : '', className].filter(Boolean).join(' ');
+    if (inText) {
+        span.setAttribute('role', 'img');
+        span.setAttribute('aria-label', icon.name);
+        span.setAttribute('data-tip', icon.name);
+    } else {
+        span.setAttribute('aria-hidden', 'true');
+    }
+    span.setAttribute('style', `--px-icon: url('/medias/icons/${icon.id}.png')`);
+    return span;
+};
+
+window.uiIconHTML = function (id, options) {
+    const icon = window.uiIcon(id, options);
+    return icon ? icon.outerHTML : '';
 };
 
 /**
@@ -301,85 +328,61 @@ window.isDarkCharacterColor = function(color) {
     return parts ? parts.l < 50 : false;
 };
 
-/** Paints a character page in its character's colour: the accent, the tint, the ink and the title. */
+/**
+ * Paints a character page in its character's colour: the accent, the ink, the hue of
+ * its tone (drawn by style/Common.css) and the title, off in Classic and with Character
+ * colors unticked, so neither needs a repaint. The colours go in the theme layer, past a
+ * theme's and a swatch's own; the title's rules in the dogslamloop layer.
+ * @touches #persona-dynamic-styles, html.page-character-dark, html.character-tone,
+ *   the title's data-themed
+ * @watch the colour goes into CSS text, so anything that is not one colour is refused
+ */
 window.applyCharacterTheme = function() {
     const titleEl = document.querySelector('.character-title');
-    if (!titleEl) return; 
+    if (!titleEl) return;
 
     const charName = titleEl.textContent.trim();
     const charColor = window.CHARACTER_COLORS[charName];
+    if (!charColor || !CSS.supports('color', charColor)) return;
 
-    if (charColor) {
-        document.documentElement.style.setProperty('--accent-blue', charColor);
-        
-        const parts = window.parseCharacterColor(charColor);
-        if (parts) {
-            const h = parts.h;
-            const s = parts.s;
+    const vars = [`--accent-blue: ${charColor};`];
+    let rules = '';
+    const parts = window.parseCharacterColor(charColor);
+    if (parts) {
+        const pageIsDark = window.isDarkCharacterColor(charColor);
+        vars.push(
+            // A grey character's tone stays grey.
+            `--tone-h: ${parts.h};`,
+            `--tone-s: ${parts.s > 0 ? 1 : 0};`,
+            // Text drawn on a surface filled with the character colour (the combo
+            // block's hover highlight).
+            `--character-ink: ${pageIsDark ? '#ffffff' : '#000000'};`,
+        );
+        // Box shadows stay black on every character's page, apart from a light theme's.
+        rules = '--manga-shadow: #000000;\n';
 
-            const themeSat = s > 0 ? 25 : 0; 
-            const bgSat = s > 0 ? 15 : 0;
+        // Marks a page whose colour is dark.
+        document.documentElement.classList.toggle('page-character-dark', pageIsDark);
 
-            document.documentElement.style.setProperty('--border-color', `hsl(${h}, ${themeSat}%, 23%)`);
-            document.documentElement.style.setProperty('--text-muted', `hsl(${h}, ${themeSat}%, 65%)`);
-            
-            document.documentElement.style.setProperty('--bg-main', `hsl(${h}, ${bgSat}%, 7%)`);
-            document.documentElement.style.setProperty('--bg-secondary', `hsl(${h}, ${bgSat}%, 11%)`);
-
-            // Box shadows stay black on every character's page.
-            document.documentElement.style.setProperty('--manga-shadow', '#000000');
-
-            // Text drawn on a surface filled with the character colour (the combo block's
-            // hover highlight).
-            const pageIsDark = window.isDarkCharacterColor(charColor);
-            document.documentElement.style.setProperty('--character-ink', pageIsDark ? '#ffffff' : '#000000');
-
-            // Marks the page, not the name: one name is on many pages, and needs the outline
-            // only on the dark ones.
-            document.documentElement.classList.toggle('page-character-dark', pageIsDark);
-
-            let dynamicStyle = document.getElementById('persona-dynamic-styles');
-            if (!dynamicStyle) {
-                dynamicStyle = document.createElement('style');
-                dynamicStyle.id = 'persona-dynamic-styles';
-                document.head.appendChild(dynamicStyle);
-            }
-
-            // A dark colour: headings and the title get a white outline.
-            if (pageIsDark) {
-                dynamicStyle.innerHTML = `
-                    .section-title, .strategy-title, .card-header-title, .skill-title {
-                        color: ${charColor} !important;
-                        text-shadow: 
-                            -1px -1px 0 #ffffff, 
-                             1px -1px 0 #ffffff, 
-                            -1px  1px 0 #ffffff, 
-                             1px  1px 0 #ffffff,
-                             3px  3px 0px #ffffff !important;
-                    }
-                `;
-                
-                titleEl.style.color = charColor;
-                titleEl.style.textShadow = `
-                    -1px -1px 0 #ffffff, 
-                     1px -1px 0 #ffffff, 
-                    -1px  1px 0 #ffffff, 
-                     1px  1px 0 #ffffff,
-                     3px  3px 0px #ffffff
-                `;
-            } else {
-                dynamicStyle.innerHTML = ''; 
-                titleEl.style.color = 'var(--text-white)';
-                titleEl.style.textShadow = `
-                    -1px -1px 0 ${charColor}, 
-                     1px -1px 0 ${charColor}, 
-                    -1px  1px 0 ${charColor}, 
-                     1px  1px 0 ${charColor},
-                     3px  3px 0px var(--manga-shadow)
-                `;
-            }
-        }
+        titleEl.setAttribute('data-themed', '');
+        const outline = c => `-1px -1px 0 ${c}, 1px -1px 0 ${c}, -1px 1px 0 ${c}, 1px 1px 0 ${c}`;
+        // A dark colour: headings and the title in the colour itself, with a white outline.
+        rules += pageIsDark
+            ? `.section-title, .strategy-title, .card-header-title, .skill-title { color: var(--accent-outline-text) !important; text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff !important; }
+.character-title[data-themed] { color: var(--accent-outline-text); text-shadow: ${outline('#ffffff')}, 3px 3px 0px #ffffff; }`
+            : `.character-title[data-themed] { color: var(--text-white); text-shadow: ${outline(charColor)}, 3px 3px 0px var(--manga-shadow); }`;
     }
+
+    let dynamicStyle = document.getElementById('persona-dynamic-styles');
+    if (!dynamicStyle) {
+        dynamicStyle = document.createElement('style');
+        dynamicStyle.id = 'persona-dynamic-styles';
+        document.head.appendChild(dynamicStyle);
+    }
+    document.documentElement.classList.toggle('character-tone', !!parts);
+    // Two :not()s weigh more than a theme's or a swatch's own rule, so these win there.
+    dynamicStyle.textContent = `@layer dogslamloop {\nhtml:not(.look-classic, .character-colors-off) {\n${rules}\n}\n}\n`
+        + `@layer theme {\nhtml:not(.look-classic):not(.character-colors-off) {\n${vars.join('\n')}\n}\n}\n`;
 };
 
 document.addEventListener('DOMContentLoaded', () => {

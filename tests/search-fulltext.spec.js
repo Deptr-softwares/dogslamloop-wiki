@@ -68,6 +68,29 @@ test('collectText only adds text - it never changes the structure', () => {
     expect(collected, 'text was actually gathered').toBe(true);
 });
 
+// C-5b: the text was collected as typed, format tags and all (758 [b], 178 [icon=],
+// 274 [color=] in the live index on 2026-12-03), so a result quoted "[b]Damage
+// Type[/b]" and a search for "color" matched every coloured word. It is collected as
+// a reader sees it.
+test('the text carries the words a tag styles, not the tag', () => {
+    const vocab = loadVocabulary();
+    const desc = {
+        overview: [
+            { type: 'heading', size: 'h3', content: 'Tagged' },
+            { type: 'paragraph', content: '[b]Damage Type[/b]: [icon=character/hired_killer]Hired Hunter walks into any [color=#ff0000]Domain[/color].' },
+            { type: 'list', items: ['[i]Leaning[/i] words', 'A [url=https://example.com]link[/url] here'] },
+        ],
+        strategy: [], extras: [], matchups: [], counterplay: [], moveStrategies: {},
+    };
+    const targets = vocab.collectSectionTargets(desc, { m1s: [], skills: [], specials: [] }, { collectText: true });
+    const text = [];
+    JSON.stringify(targets, (key, value) => { if (key === 'text' && Array.isArray(value)) text.push(...value); return value; });
+
+    expect(text).toContain('Damage Type: Hired Hunter walks into any Domain.');
+    expect(text).toEqual(expect.arrayContaining(['Leaning words', 'A link here']));
+    expect(text.join(' ')).not.toMatch(/\[\/?(?:b|i|color|url|icon)\b/);
+});
+
 test('text lands on the subheading it sits under, not on the section above', () => {
     // The reason collectHeadings tracks a moving target rather than dumping
     // every string on the major section: a reader scrolling to #sec-a-subheading

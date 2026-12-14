@@ -1,57 +1,145 @@
-/* Modals: the overlays and their stacking tiers, the .modal-box and its accents,
-   the sign-in, profile and public-profile modals, the site-wide confirm box, and
-   badges.
+/* Modals: the site's dialog (every box), the tooltip, the sign-in and profile
+   boxes' parts, and badges.
    Since v0.4.
    Watch: every page loads this file.
    See: docs/looks.md */
 
-/* Overlays and their stacking tiers */
-/* Tier 1: standard modals, with the old names site_utils.js still uses */
-.modal-overlay,
-.editor-modal-overlay,
-#auth-modal {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw; height: 100vh; /* Safer than inset:0 for absolute containment */
-    background: rgba(0, 0, 0, 0.85);
-    /* No backdrop-filter: it makes a stacking context that traps the editor's layers. */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 9000; 
-}
+@layer site {
 
-/* Tier 2: Priority Modals */
-.modal-overlay.tier-priority,
-.editor-modal-overlay.tier-priority {
-    z-index: 9500;
-}
-
-/* The modal box */
-.modal-box {
-    background: #0a0a0a;
-    border: 1px solid #333;
-    border-top: 3px solid #555; /* Default Accent */
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
-    display: flex;
-    flex-direction: column;
-    width: 500px;
-    max-width: 95vw;
+/* The site's dialog on a <dialog>, opened by window.openDialog (site_utils.js), in
+   the staff look. Sizes .dialog-md, -lg, -xl (400px without one); tones .tone-red,
+   -yellow, -green, -purple (blue without one). Since v1.3. Watch: display goes on
+   [open] only; a popup opened from inside it must be inside it, since it sits in
+   the top layer. */
+dialog.site-dialog {
+    --dialog-tone: var(--accent-blue);
+    box-sizing: border-box;
+    width: 400px;
+    max-width: calc(100vw - 2rem);
     max-height: 85vh;
-    animation: modal-fade-in 0.15s ease-out;
+    margin: auto;
+    padding: 0;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--grey-0a);
+    color: var(--text-primary);
+    text-align: left;
+    border: 1px solid var(--grey-33);
+    border-top: 3px solid var(--dialog-tone);
+    border-radius: 0;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
+}
+dialog.site-dialog[open] { display: flex; animation: modal-fade-in 0.15s ease-out; }
+html.reduce-motion dialog.site-dialog[open] { animation: none; }
+dialog.site-dialog::backdrop { background: rgba(0, 0, 0, 0.85); }
+
+/* The page behind stays still, and keeps its scrollbar's room so nothing shifts. */
+html:has(dialog.site-dialog[open]) { overflow: hidden; }
+html.dialog-keeps-gutter:has(dialog.site-dialog[open]) { scrollbar-gutter: stable; }
+
+dialog.site-dialog.dialog-md { width: 500px; }
+dialog.site-dialog.dialog-lg { width: 650px; }
+dialog.site-dialog.dialog-xl { width: 860px; }
+
+dialog.site-dialog.tone-red { --dialog-tone: var(--red); }
+dialog.site-dialog.tone-yellow { --dialog-tone: var(--yellow); }
+dialog.site-dialog.tone-green { --dialog-tone: var(--green); }
+dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
+
+.dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-shrink: 0;
+    padding: 1rem 1.5rem;
+    background: var(--grey-05);
+    border-bottom: 1px solid var(--grey-22);
+}
+.dialog-header h3 {
+    margin: 0;
+    font-family: var(--text-mono);
+    font-size: 1rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    color: var(--dialog-tone);
 }
 
+.dialog-body {
+    flex: 1 1 auto;
+    padding: 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+/* A question or a message: its text and buttons centred. */
+.dialog-body.dialog-question { padding: 2rem; text-align: center; }
+.dialog-text {
+    margin: 0 0 2rem;
+    font-family: var(--text-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-white);
+    white-space: pre-wrap;
+}
+/* The field a prompt adds under its text, left-aligned: a centred address is hard
+   to edit. */
+.dialog-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: -1rem 0 1.5rem;
+    text-align: left;
+}
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.dialog-actions .btn-danger-fill { flex: 1; }
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    padding: 1rem 1.5rem;
+    background: var(--grey-05);
+    border-top: 1px solid var(--grey-22);
+}
+
+/* The dialog's fade and rise. */
 @keyframes modal-fade-in {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Modal Sizing Modifiers */
-.modal-box.modal-sm { width: 400px; }
-.modal-box.modal-lg { width: 650px; }
+/* The site's tooltip (window.showTooltipFor, site_media.js): one element, above or
+   below what it explains, inside the open box when that is in one. Since v0.3,
+   changed v1.3. */
+#wiki-frame-tooltip {
+    position: fixed;
+    z-index: 100000;
+    max-width: min(320px, calc(100vw - 2rem));
+    padding: 0.75rem 1rem;
+    background: var(--bg-main, var(--grey-05));
+    border: 2px solid var(--border-color, var(--grey-33));
+    box-shadow: 6px 6px 0px var(--manga-shadow, var(--black));
+    color: var(--text-white, var(--white));
+    font-family: var(--text-mono);
+    font-size: 0.75rem;
+}
+/* A one-line hint lets clicks through; HTML content (a callout, a phase, a Trivia
+   fact) takes the pointer so it can be read. */
+#wiki-frame-tooltip.is-text { white-space: pre-line; pointer-events: none; }
 
-/* Auth modal inline feedback (error/success message) */
-#auth-feedback-message { display: block; }
+/* The sign-in box: Edit Profile's fields (.profile-field) closer together, a muted
+   line over the email form, and the message under it. */
+.auth-view .profile-field { margin-bottom: 0.75rem; }
+.auth-or {
+    margin: 0 0 0.6rem;
+    font-family: var(--text-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: left;
+}
+.auth-feedback { margin-top: 0.75rem; text-align: left; }
 
 /* The agreement line above the sign-in buttons. */
 .auth-terms-notice {
@@ -62,91 +150,11 @@
     color: var(--text-muted);
     text-align: left;
 }
-.auth-terms-notice a { color: var(--accent-blue); text-decoration: underline; }
+.auth-terms-notice a { color: var(--accent-text); text-decoration: underline; }
 
 
-/* Accent colours, the top bar */
-.modal-box.accent-blue { border-top-color: var(--accent-blue); }
-.modal-box.accent-purple { border-top-color: #a855f7; }
-.modal-box.accent-red { border-top-color: #ef4444; }
-.modal-box.accent-green { border-top-color: #22c55e; }
-
-
-/* Header, body and footer */
-/* The Header */
-.modal-header {
-    background: #050505;
-    border-bottom: 1px solid #333;
-    padding: 1rem 1.5rem;
-    flex-shrink: 0;
-}
-
-.modal-header h3,
-#auth-modal h2 {
-    margin: 0;
-    font-family: var(--font-label), sans-serif;
-    font-size: 0.9rem;
-    color: var(--text-white);
-    text-transform: uppercase;
-}
-
-/* Inherit Header Colors */
-.modal-box.accent-blue .modal-header h3 { color: var(--accent-blue); }
-.modal-box.accent-purple .modal-header h3 { color: #a855f7; }
-.modal-box.accent-red .modal-header h3 { color: #ef4444; }
-
-/* The Body */
-.modal-body {
-    padding: 1.5rem;
-    flex-grow: 1;
-    overflow-y: auto;
-    text-align: left;
-}
-
-.modal-body.centered-text {
-    text-align: center;
-}
-
-/* The Footer (Action Buttons) */
-.modal-footer {
-    border-top: 1px dashed #333;
-    padding: 1rem 1.5rem;
-    margin-top: 0;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 1rem;
-    flex-shrink: 0;
-}
-
-.modal-footer.centered-actions {
-    justify-content: center;
-}
-/* The site-wide confirm box (window.siteConfirm), for code on any page: the
-   editor's box is only on edit.html and post-editor.html. Built from the .modal-*
-   classes above. */
-.site-confirm-body {
-    padding: 1.5rem;
-}
-
-.site-confirm-text {
-    font-family: var(--text-mono);
-    font-size: 0.8rem;
-    color: var(--text-white);
-    line-height: 1.6;
-    margin: 0 0 1.5rem 0;
-}
-
-.site-confirm-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-/* The profile modal. Every class here is new and prefixed profile-; .btn-sys,
-   .editor-input and .modal-* are used as they are, since their other users are not
-   in this file. */
+/* The profile modal: its own classes are prefixed profile-; .btn-sys, .editor-input
+   and the dialog's parts are used as they are. */
 
 .profile-identity {
     display: flex;
@@ -174,11 +182,11 @@
 
 /* The badge colours match the sidebar dock's, because they are the same
    identity seen in two places. Keyed by name, never by rank. */
-.profile-standing-purple  { color: #a855f7; }
-.profile-standing-red     { color: #ef4444; }
-.profile-standing-blue    { color: var(--accent-blue); }
-.profile-standing-yellow  { color: #eab308; }
-.profile-standing-green   { color: #22c55e; }
+.profile-standing-purple  { color: var(--purple-text); }
+.profile-standing-red     { color: var(--red-text); }
+.profile-standing-blue    { color: var(--accent-text); }
+.profile-standing-yellow  { color: var(--yellow-text); }
+.profile-standing-green   { color: var(--green-text); }
 .profile-standing-regular { color: var(--text-muted); }
 
 .profile-identity-text {
@@ -224,7 +232,7 @@
 }
 
 .profile-count { color: var(--text-muted); font-size: 0.6rem; }
-.profile-count-full { color: var(--accent-yellow); }
+.profile-count-full { color: var(--accent-yellow-text); }
 
 .profile-hint {
     font-family: var(--text-mono);
@@ -241,8 +249,8 @@
     font-family: var(--text-mono);
 }
 
-/* > label.profile-toggle on purpose: .profile-field > label above outranks a bare
-   .profile-toggle, and pushed the toggle's words to the right margin. */
+/* > label.profile-toggle on purpose: .profile-field > label outranks a bare
+   .profile-toggle. */
 .profile-field > label.profile-toggle {
     display: flex;
     justify-content: flex-start;
@@ -260,7 +268,7 @@
     width: 1.05rem;
     height: 1.05rem;
     flex: 0 0 auto;
-    accent-color: #a855f7;
+    accent-color: var(--purple);
     cursor: pointer;
 }
 
@@ -282,8 +290,8 @@
     border: 2px solid var(--border-color);
 }
 
-.profile-feedback-bad { color: #ef4444; background: rgba(239, 68, 68, 0.1); border-color: #ef4444; }
-.profile-feedback-ok  { color: #22c55e; background: rgba(34, 197, 94, 0.1); border-color: #22c55e; }
+.profile-feedback-bad { color: var(--red-text); background: rgb(from var(--red) r g b / 0.1); border-color: var(--red); }
+.profile-feedback-ok  { color: var(--green-text); background: rgb(from var(--green) r g b / 0.1); border-color: var(--green); }
 
 /* Somebody else's profile: read-only, reusing .profile-identity, so a person looks
    the same either way. */
@@ -314,8 +322,8 @@
     white-space: pre-wrap;
 }
 
-/* "No description yet." and "This description is private." are the site
-   talking, not the person - so they read as chrome rather than as a quote. */
+/* "No description yet." and "This description is private." are the site talking, so
+   they read as chrome, not a quote. */
 .pubprofile-bio-empty {
     color: var(--text-muted);
     font-style: italic;
@@ -334,7 +342,7 @@
     margin: 0 0 1rem 0;
     padding: 0.4rem 0.6rem;
     border-left: 3px solid var(--accent-blue);
-    background: rgba(96, 165, 250, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 
 .pubprofile-expertise-label {
@@ -344,10 +352,9 @@
     color: var(--text-muted);
 }
 
-/* Badges: a skill slot from the game with the badge's picture in it, the "3" key on
-   the larger sizes; Gold Ver has a gold frame. Here, not in discussions.css: the
-   profile modals, the toast and the threads all draw them, and every page carries
-   the modals. */
+/* Badges: a skill slot with the badge's picture, the "3" key on the larger sizes, a
+   gold frame for Gold Ver. Here, since the profile boxes, the toast and the threads
+   all draw them. */
 .user-badge {
     position: relative;
     display: inline-flex;
@@ -366,9 +373,9 @@
     width: 38px;
     height: 38px;
     border-width: 3px;
-    box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px #30363d, 2px 2px 0 var(--manga-shadow);
+    box-shadow: inset 0 0 0 2px var(--black), inset 0 0 0 4px #30363d, 2px 2px 0 var(--manga-shadow);
 }
-.user-badge-medium.user-badge-gold { box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px #4a3d14, 2px 2px 0 var(--manga-shadow); }
+.user-badge-medium.user-badge-gold { box-shadow: inset 0 0 0 2px var(--black), inset 0 0 0 4px #4a3d14, 2px 2px 0 var(--manga-shadow); }
 .user-badge-key {
     position: absolute;
     top: 2px;
@@ -416,7 +423,7 @@
     width: 1.05rem;
     height: 1.05rem;
     margin: 0;
-    accent-color: #a855f7;
+    accent-color: var(--purple);
     cursor: pointer;
 }
 
@@ -440,31 +447,51 @@
 .pubprofile-badges-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .pubprofile-badge { display: flex; align-items: center; gap: 0.6rem; }
 
-/* "BADGE EARNED", in the corner after a win. */
-.badge-toast {
+/* The toasts (window.showToast, site_utils.js), top right, newest on top, in a
+   popover shelf inside the top open box. Since v1.3. Watch: display: flex beats the
+   [popover] rule that hides it, so the closed state is restated. */
+.site-toasts {
     position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 9000;
+    inset: 1rem 1rem auto auto;
+    z-index: 100001;
+    width: max-content;
+    max-width: min(380px, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+.site-toasts:not(:popover-open) { display: none; }
+.site-toast {
+    --toast-tone: var(--green);
     display: flex;
     align-items: center;
     gap: 0.75rem;
     box-sizing: border-box;
-    max-width: calc(100vw - 2rem);
+    max-width: 100%;
     padding: 0.75rem 0.9rem;
     background: var(--bg-secondary);
-    border: 2px solid #ff8c2e;
+    border: 2px solid var(--toast-tone);
     box-shadow: 4px 4px 0 var(--manga-shadow);
     font-family: var(--text-mono);
+    text-align: left;
 }
-.badge-toast-gold { border-color: #f2c94c; }
-.badge-toast-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.badge-toast-head { font-size: 0.6rem; font-weight: bold; letter-spacing: 0.08em; color: #ff8c2e; }
-.badge-toast-gold .badge-toast-head { color: #f2c94c; }
-.badge-toast-text strong { font-size: 0.75rem; color: var(--text-white); overflow-wrap: anywhere; }
-.badge-toast-note { font-size: 0.65rem; color: var(--text-muted); }
-.badge-toast-login { flex: 0 0 auto; }
-.badge-toast-close {
+.site-toast.is-new { animation: modal-fade-in 0.15s ease-out; }
+html.reduce-motion .site-toast.is-new { animation: none; }
+.toast-badge { --toast-tone: #ff8c2e; }
+.toast-gold { --toast-tone: #f2c94c; }
+.site-toast-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.site-toast-head { font-size: 0.6rem; font-weight: bold; letter-spacing: 0.08em; color: var(--toast-tone); }
+.site-toast-msg { font-size: 0.75rem; font-weight: bold; line-height: 1.4; color: var(--text-white); overflow-wrap: anywhere; }
+.site-toast-note { font-size: 0.65rem; color: var(--text-muted); }
+.site-toast-action { flex: 0 0 auto; }
+.site-toast-close {
     align-self: flex-start;
     flex: 0 0 auto;
     padding: 0 0.2rem;
@@ -474,4 +501,21 @@
     color: var(--text-muted);
     cursor: pointer;
 }
-.badge-toast-close:hover, .badge-toast-close:focus-visible { color: var(--text-white); }
+.site-toast-close:hover, .site-toast-close:focus-visible { color: var(--text-white); }
+/* A phone: across the top of the screen. */
+@media (max-width: 640px) {
+    .site-toasts { inset: 0.75rem 0.75rem auto 0.75rem; width: auto; max-width: none; align-items: stretch; }
+}
+
+/* The hover tooltip draws its own border inline (site_media.js). */
+#wiki-frame-tooltip { border-width: 1px; }
+}
+
+/* The Dogslamloop look: Default's own, off when a reader picks Classic. */
+@layer dogslamloop {
+html:not(.look-classic) {
+#wiki-frame-tooltip {
+    border-width: 2px;
+}
+}
+}

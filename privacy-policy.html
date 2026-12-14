@@ -7,27 +7,41 @@
     <link rel="icon" type="image/jpg" href="medias/images/DogslamloopIcon.webp">
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Layout.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Cards.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Buttons.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Badges.css?v=44b859a9">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Alerts.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Modals.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Forms.css?v=44b859a9">
-    <link rel="stylesheet" href="style/look-classic.css?v=44b859a9">
+    <link rel="stylesheet" href="style/Common.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Layout.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Cards.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Buttons.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Badges.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Alerts.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Modals.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Forms.css?v=d52c5f27">
     <!-- END GENERATED: styles -->
-    <!-- The look picked in Site settings, set before the page paints so the
-         other look never shows first. js/utility/site_utils.js keeps it in step after.
-         Storage blocked or empty means the default look, silently. -->
-    <script>try { if (JSON.parse(localStorage.getItem('dsl_site_settings') || '{}').look === 'classic') document.documentElement.classList.add('look-classic'); } catch (e) {}</script>
+    <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
+    <script>window.applySiteSettings = function (s) {
+        var html = document.documentElement;
+        html.classList.toggle('look-classic', s.look === 'classic');
+        html.classList.toggle('character-colors-off', s.characterColors === false);
+        html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+        ['Title', 'Label', 'Body'].forEach(function (role) {
+            var face = s['font' + role], prop = '--font-' + role.toLowerCase();
+            if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
+            else html.style.removeProperty(prop);
+        });
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
+    };
+    try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
+    <!-- END GENERATED: settings -->
 </head>
 <body class="site-body p-0">
 
     <!-- MOBILE NAVIGATION -->
     <div class="mobile-top-bar">
-        <button type="button" class="mobile-logo-link" id="mobile-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="master-sidebar">
+        <button type="button" class="mobile-logo-link" id="mobile-nav-toggle" aria-label="dogslamloop wiki: open navigation menu" aria-expanded="false" aria-controls="master-sidebar">
             <img src="medias/images/DogslamloopIcon.webp" class="mobile-logo-img" alt="">
             <span class="mobile-site-title">dogslamloop wiki</span>
         </button>
@@ -47,7 +61,7 @@
                 </div>
             </div>
 
-            <button class="sidebar-toggle-btn" id="btn-sidebar-collapse" title="Collapse Sidebar" aria-label="Collapse sidebar">☰</button>
+            <button class="sidebar-toggle-btn" id="btn-sidebar-collapse" data-tip="Collapse Sidebar" aria-label="Collapse sidebar">☰</button>
 
             <div class="sidebar-master-title">Navigation</div>
 
@@ -88,7 +102,7 @@
                 <p class="strategy-paragraph">
                     This site is run mainly by one person, me, under the online alias "Deptr". You can
                     contact me on Discord at
-                    <span style="color: #a855f7; font-family: var(--text-mono); font-weight: bold;">@deptr4869</span>.
+                    <span style="color: var(--purple-text); font-family: var(--text-mono); font-weight: bold;">@deptr4869</span>.
                 </p>
                 <p class="strategy-paragraph">
                     To be clear: I (Deptr) own and run the site, but its content is written by other
@@ -113,8 +127,8 @@
 
                 <p class="strategy-paragraph"><strong>Reading on the site</strong></p>
                 <ul class="wiki-block-list">
-                    <li>If you are only here to read, the site will collect your visit count as an anonymous visitor. This helps me figure out traffic such as MAU and more. Specifically, Umami Cloud will collect the page address you are on, the site you came from, screen size, language, browser, OS, device and rough location. Your IP address isn't stored, and data is only kept for 6 months. The Do Not Track setting is respected. Reading does not need an account, so read them all. The companies that deliver the pages still see ordinary request logs, like on any website (see "Who else is involved").</li>
-                    <li>Your browser keeps a few things for you, on your own device: the combo notation you picked; if you edit, your drafts (hopefully), how you arranged the editor and which tips you have closed; and if you sign in, your sign-in, so you stay signed in. Clearing your browser data removes all of them, which also signs you out and loses your drafts.</li>
+                    <li>If you are only here to read, the site will collect your visit count as an anonymous visitor. This helps me figure out traffic such as MAU and more. Specifically, Umami Cloud will collect the page address you are on, the site you came from, screen size, language, browser, OS, device and rough location. Your IP address isn't stored, and data is only kept for 6 months. The Do Not Track setting is respected. You can also turn the counting off in Site settings by unticking "Count my visits", and the site will stop loading Umami on that device. Reading does not need an account, so read them all. The companies that deliver the pages still see ordinary request logs, like on any website (see "Who else is involved").</li>
+                    <li>Your browser keeps a few things for you, on your own device: your Site settings; the combo notation you picked; if you edit, your drafts (hopefully), how you arranged the editor and which tips you have closed; and if you sign in, your sign-in, so you stay signed in. Clearing your browser data removes all of them, which also signs you out and loses your drafts.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>Your account</strong></p>
@@ -208,7 +222,7 @@
                     <li>You can change your display name, bio and flair yourself, from your profile, as long as you follow common sense and the <a href="systems/forum-rules/index.html">Forum Rules</a>. If anything else about you is wrong, ask me and I will correct it.</li>
                     <li>You can ask me to delete your account. What stays afterwards is explained under "Data Permanence".</li>
                     <li>You can ask me to stop or limit a use of your data, or take back a choice you made, such as what is on your profile.</li>
-                    <li>To ask for any of these, message me on Discord at <span style="color: #a855f7; font-family: var(--text-mono); font-weight: bold;">@deptr4869</span>. I will reply within 2 working days, and do what you asked within 10 working days.</li>
+                    <li>To ask for any of these, message me on Discord at <span style="color: var(--purple-text); font-family: var(--text-mono); font-weight: bold;">@deptr4869</span>. I will reply within 2 working days, and do what you asked within 10 working days.</li>
                     <li>If you think I have handled your data wrongly, you can complain to the data protection authority where you live.</li>
                 </ul>
 
@@ -242,16 +256,16 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=44b859a9"></script>
-    <script src="js/utility/input_slots.js?v=44b859a9"></script>
-    <script src="js/utility/site_utils.js?v=44b859a9"></script>
-    <script src="js/utility/site_data.js?v=44b859a9"></script>
-    <script src="js/utility/site_media.js?v=44b859a9"></script>
-    <script src="js/utility/site_account.js?v=44b859a9"></script>
-    <script src="js/utility/site_lookups.js?v=44b859a9"></script>
-    <script src="js/pages/core/page_shell.js?v=44b859a9"></script>
-    <script src="js/utility/search.js?v=44b859a9"></script>
-    <script async src="js/others/analytics.js?v=44b859a9"></script>
+    <script src="js/utility/character_tabs.js?v=d52c5f27"></script>
+    <script src="js/utility/input_slots.js?v=d52c5f27"></script>
+    <script src="js/utility/site_utils.js?v=d52c5f27"></script>
+    <script src="js/utility/site_data.js?v=d52c5f27"></script>
+    <script src="js/utility/site_media.js?v=d52c5f27"></script>
+    <script src="js/utility/site_account.js?v=d52c5f27"></script>
+    <script src="js/utility/site_lookups.js?v=d52c5f27"></script>
+    <script src="js/pages/core/page_shell.js?v=d52c5f27"></script>
+    <script src="js/utility/search.js?v=d52c5f27"></script>
+    <script defer src="js/others/analytics.js?v=d52c5f27"></script>
     <!-- END GENERATED: scripts -->
 
     <script>

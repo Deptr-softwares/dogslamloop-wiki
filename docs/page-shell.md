@@ -11,7 +11,7 @@ What every generated page is built from before its content arrives: the skeleton
 - `js/pages/types/tool_page.js`: the tool page type, a host for a tool's own renderer.
 - `js/pages/types/gallery.js`: the gallery page type, a flat searchable list of media.
 - `js/pages/core/page_shell.js`: the sidebar and its dock, the phone bar, the Edit and History buttons, tabs, section anchors, the table of contents, page alerts and the footer. The hubs' roster and directories are in `js/dashboards/hub_roster.js` (`docs/home.md`).
-- `scripts/page-scripts.js`: the scripts and the stylesheets each kind of page loads, in order. The generator writes a generated page's tags from it, and `npm run generate` writes the two marked blocks in each hand-written page.
+- `scripts/page-scripts.js`: the scripts and the stylesheets each kind of page loads, in order, and the Site Settings script every page runs in `<head>` (`docs/shared-code.md`). The generator writes a generated page's tags from it, and `npm run generate` writes the three marked blocks in each hand-written page.
 
 ## Data
 
@@ -27,12 +27,18 @@ What every generated page is built from before its content arrives: the skeleton
 - Every tab button `page_router.js` draws must be bound by `page_boot.js`, optional ones included, or it ships unclickable.
 - A rescued page is still an HTTP 404, so crawlers and Discord previews do not see it until the stub is generated.
 - A page's scripts and stylesheets change in its lists in `scripts/page-scripts.js`, then `npm run generate`, never in the page: `npm run validate` fails a block that does not match its list, and a script or stylesheet tag outside its block. Test: `tests/page-scripts.spec.js`.
+- Every page a reader can stay on carries the Site Settings block in `<head>`, after its stylesheets, so a setting is on before the first paint. A moved page's stub forwards first and has none (`tests/site-settings.spec.js`).
 - The page templates hold HTML comments of their own. They are template text, so they reach readers, and the comment trim left them alone.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-04, v1.3, #328.** In the phone layout (1023px and below, where the bottom bar shows) a character page's tabs are one row that scrolls sideways; at 390px wide they were four rows, about 200px before the page began. The owner's pick, "One row you swipe", over a dropdown, which hides the other tabs and is a second control to keep in step with them. An edge fades only while more tabs are past it, and the open tab is brought into view whenever a tab opens: a tap, the arrow keys, `?tab=` (`followTabStrip`). A tab shown late (Techs, the Ultimate tab) brings it back into view too, until the reader moves the strip themselves; their next tab does. History's past versions get it through `bootCharacterContent`. The desktop keeps its rows.
+- **2026-12-04, v1.3, #328.** The dock's settings button has its word under its icon, SETTINGS in Default and Settings in Classic, whose dock words are in normal case. The owner's pick, "Word under the icon", over the word beside the icon (the account name loses more of the row) and a row of its own (it pushes the account down, which is why the two share a row). The "Site settings" hover hint is gone, since the word says it, and the word is the button's name.
+- **2026-12-04, v1.3, #328.** `.loading-msg-error` comes after `.loading-msg`, which it ties with and is always paired with. Above it, the grey won, so every failed load ("Menu unavailable.", a hub column's "Unavailable.") was grey from 2026-07-31.
+- **2026-12-03, v1.3, #327.** The dock's account button and the phone's bottom bar say "Sign in" when signed out, as the rest of the site does.
+- **2026-12-03, v1.3, #326.** The phone menu button's name starts with the words it shows, "dogslamloop wiki: open navigation menu" and "close" once open (WCAG 2.5.3, label in name); it was "Open navigation menu". The header is written out in `page_router.js` and in 14 hand-written pages, and each copy says it. Claude's call.
 - **2026-11-24, silent release, #311.** Each kind of page has one stylesheet list too, beside its script list, and each hand-written page a second marked block (the owner's pick, "One list per page kind"). Each kind keeps the order its pages had, so every page loads the same sheets in the same order; one order for every page waits for C-3's cascade layers. The archived and moved pages' notice has a list of its own.
 - **2026-11-23, silent release, #310.** The page builder is split by who uses it: the roster, the home page's category columns and the Systems directory are `js/dashboards/hub_roster.js`, which only the three hubs load, and the rest is `page_shell.js` (the owner's names). Every other page loads 6.6 KB gzipped less.
 - **2026-11-23, silent release, #309.** Each kind of page has one script list, in `scripts/page-scripts.js`. The generator writes a generated page's tags from it, and each hand-written page has one marked block that `npm run generate` rewrites (the owner's pick). A file renamed or added changes one list, not 74 pages. Every page loads the scripts it loaded before, in the same order.

@@ -4,11 +4,13 @@
  * GOT IT on the editor's notice, and from the MoS modal's REWATCH TUTORIAL.
  * @since v0.19
  * @touches page_data for writing_guide (both read it, one fetch),
- *   localStorage dsl_editor_tutorial_seen, applyInternalStyling (format_tags.js)
+ *   localStorage dsl_editor_tutorial_seen, applyInternalStyling (format_tags.js),
+ *   stripStyleShortcodes (character_tabs.js)
  * @watch no word of the script is in this file: the steps come from the Writing
  *   Guide's "How to use the editor?" section, one per h3 heading, in the guide's
  *   order, so a heading added there is a step here. Images are skipped. A step
- *   whose target is missing on this page type is drawn centred.
+ *   whose target is missing on this page type is drawn centred. The notebook editor
+ *   reads its own section, "How to use the new editor?", with spotlights of its own
  * @see docs/editor.md
  */
 
@@ -29,6 +31,16 @@
         'workspace footer': '.add-block-toolbar',
         'preview panel': '.live-preview-pane',
     };
+    // The notebook editor (js/editor/notebook/) has a section of the guide and parts
+    // of its own.
+    const NOTEBOOK_SPOTLIGHTS = {
+        'editor bar': '.nb-bar',
+        'tabs and states': '#nb-tab + .manga-select-wrapper',
+        'cells': '.nb-cell[data-nb-section]',
+        'undo and redo': '.nb-bar #btn-undo',
+        'tools': '#nb-tool-menu + .manga-select-wrapper',
+    };
+    const notebookOn = () => !!window.notebookEditor;
 
     let steps = [];
     let at = 0;
@@ -45,12 +57,12 @@
 
     // Tags are styled after this is in the page: escaped text in, styled markup out.
     // A tour about writing must never show a raw [b].
-    const stripCodes = (v) => String(v == null ? '' : v).replace(/\[\/?[a-z][^\]]*\]/gi, '').trim();
+    const stripCodes = (v) => window.stripStyleShortcodes(v).trim();
 
     const blockText = (b) => (Array.isArray(b.content) ? b.content.join(' ') : String(b.content || ''));
 
     /** The guide's section, cut into steps at its own h3 headings. */
-    function buildSteps(section) {
+    function buildSteps(section, spotlights = SPOTLIGHTS) {
         const out = [];
         let current = null;
 
@@ -60,7 +72,7 @@
             if (block.type === 'heading' && (block.size === 'h3' || !block.size)) {
                 const title = stripCodes(blockText(block));
                 if (!title) continue;
-                current = { title, selector: SPOTLIGHTS[title.toLowerCase()] || null, body: [] };
+                current = { title, selector: spotlights[title.toLowerCase()] || null, body: [] };
                 out.push(current);
                 continue;
             }
@@ -107,14 +119,19 @@
             const section = ((tab && tab.sections) || []).find(s => s && pattern.test(s.sectionTitle || ''));
             if (section) return section;
         }
-        throw new Error('the Writing Guide is missing that section');
+        const missing = new Error('the Writing Guide is missing that section');
+        missing.missing = true;
+        throw missing;
     }
 
+    // Kept for the page's life: switching editors reloads the page.
     async function loadSteps() {
         if (steps.length) return steps;
 
-        const section = await loadGuideSection(/how to use the editor/i);
-        steps = buildSteps(section);
+        const section = notebookOn()
+            ? await loadGuideSection(/how to use the new editor/i)
+            : await loadGuideSection(/how to use the editor/i);
+        steps = buildSteps(section, notebookOn() ? NOTEBOOK_SPOTLIGHTS : SPOTLIGHTS);
         if (!steps.length) throw new Error('the editor section is empty');
         return steps;
     }
@@ -123,11 +140,13 @@
     function positionSpotlight() {
         const step = steps[at];
         const hole = overlay.querySelector('.tutorial-hole');
-        const target = step.selector ? document.querySelector(step.selector) : null;
+        // The first one drawn: offsetParent is null for display:none (the tab strip on a
+        // system page, a cell on a tab not shown).
+        const target = step.selector
+            ? Array.from(document.querySelectorAll(step.selector)).find(el => el.offsetParent !== null) || null
+            : null;
 
-        // offsetParent is null for display:none (the tab strip on a system page).
-        const visible = target && target.offsetParent !== null;
-        if (!visible) {
+        if (!target) {
             hole.classList.add('hidden');
             overlay.classList.add('is-centred');
             return;
@@ -180,6 +199,8 @@
 
     function onKeydown(e) {
         if (!overlay) return;
+        // A box over the tour has the keys: its Escape closes the box alone.
+        if (document.querySelector('dialog[open]')) return;
         if (e.key === 'Escape') { close(); return; }
         if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -206,7 +227,9 @@
         } catch (e) {
             // Silent unless asked for: on a first visit an error box in front of the editor
             // is worse than no tour, and REWATCH is owed an answer.
-            if (opts.force && typeof window.editorAlert === 'function') {
+            if (opts.force && notebookOn() && e.missing) {
+                window.editorAlert('The new editor\'s tour is not written yet. It will come from the Writing Guide\'s "How to use the new editor?" section.');
+            } else if (opts.force && typeof window.editorAlert === 'function') {
                 window.editorAlert('The tutorial could not be loaded - ' + e.message);
             } else {
                 console.warn('Editor tutorial unavailable:', e);
@@ -227,7 +250,7 @@
 
         // Opens paused if a notice is up: the tour waits on its fetch, so it can arrive
         // on top of a notice opened meanwhile.
-        if (document.querySelector('.editor-notice-overlay')) overlay.classList.add('is-paused');
+        if (document.querySelector('dialog.site-dialog[open]')) overlay.classList.add('is-paused');
 
         document.body.appendChild(overlay);
 
@@ -326,18 +349,15 @@
             return false;
         }
 
-        const box = document.createElement('div');
-        box.className = 'editor-modal-overlay editor-notice-overlay';
+        const box = document.createElement('dialog');
+        box.className = 'site-dialog dialog-lg';
         box.id = 'editor-mos-modal';
-        box.setAttribute('role', 'dialog');
-        box.setAttribute('aria-modal', 'true');
-        box.setAttribute('aria-label', 'Manual of Style');
+        box.setAttribute('aria-labelledby', 'editor-mos-title');
 
         // Escaped, then styled: "[s]Yuji[/s], Vessel" is the rule showing itself.
         box.innerHTML = `
-            <div class="editor-modal-box auth-modal-box mos-modal-box">
-                <div class="auth-header"><h3>MANUAL OF STYLE</h3></div>
-                <div class="auth-body mos-body">
+                <div class="dialog-header"><h3 id="editor-mos-title">MANUAL OF STYLE</h3></div>
+                <div class="dialog-body mos-body">
                     <h4 class="mos-heading">The language</h4>
                     ${LANGUAGE_STANDARD.map(p => `<p class="strategy-paragraph">${p}</p>`).join('')}
 
@@ -349,29 +369,25 @@
                         <a href="${GUIDE_URL}" target="_blank" rel="noopener">Writing Guide</a>,
                         which is the full version and the one edits are judged against.
                     </p>
-
-                    <div class="modal-actions-centered mos-actions">
-                        <button type="button" class="btn-sys btn-sys-regular" data-mos="rewatch">REWATCH TUTORIAL</button>
-                        <button type="button" class="btn-sys btn-sys-green" data-mos="ok">OK</button>
-                    </div>
                 </div>
-            </div>`;
+                <div class="dialog-footer">
+                    <button type="button" class="btn-sys btn-sys-regular" data-mos="rewatch">REWATCH TUTORIAL</button>
+                    <button type="button" class="btn-sys btn-sys-green" data-mos="ok">OK</button>
+                </div>`;
 
         document.body.appendChild(box);
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
 
-        const shut = () => { if (box.parentNode) box.parentNode.removeChild(box); document.removeEventListener('keydown', onMosKey); };
-        function onMosKey(e) { if (e.key === 'Escape') shut(); }
-
+        box.addEventListener('close', () => box.remove());
         box.addEventListener('click', (e) => {
             const action = e.target.closest('[data-mos]');
             if (!action) return;
-            if (action.getAttribute('data-mos') === 'ok') { shut(); return; }
-            // Closed first, or the tour would spotlight something this modal covers.
-            shut();
-            window.replayEditorTutorial();
+            // Closed first, or the tour would spotlight something this box covers.
+            box.close();
+            if (action.getAttribute('data-mos') === 'rewatch') window.replayEditorTutorial();
         });
-        document.addEventListener('keydown', onMosKey);
+        // Only reading in it: a click outside closes it.
+        window.openDialog(box, { light: true });
 
         const ok = box.querySelector('[data-mos="ok"]');
         if (ok && typeof ok.focus === 'function') ok.focus();

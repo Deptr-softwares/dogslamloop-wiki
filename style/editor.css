@@ -11,7 +11,20 @@
    file order.
    See: docs/editor.md */
 
-body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
+@layer site {
+
+/* On the editor and staff pages Classic draws the palette's greys as its own five
+   colours, darkest to lightest; the status hues and the tints keep theirs. A theme
+   or a background swatch has its own map (Common.css). */
+html.look-classic:not([data-theme], [data-background]) {
+    --black: var(--bg-main); --grey-05: var(--bg-main); --grey-0a: var(--bg-main);
+    --grey-11: var(--bg-secondary); --grey-22: var(--bg-secondary);
+    --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
+    --grey-66: var(--text-muted); --grey-88: var(--text-muted);
+    --grey-d1: var(--text-primary); --grey-e5: var(--text-primary); --white: var(--text-primary);
+}
+
+body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg-main, var(--black)); }
 
 .editor-layout {
     display: flex;
@@ -26,8 +39,8 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-right: 1px solid #333;
-    background-color: #050505;
+    border-right: 1px solid var(--grey-33);
+    background-color: var(--grey-05);
     box-sizing: border-box;
 }
 
@@ -68,9 +81,9 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     .editor-splitter {
         flex: 0 0 5px;
         cursor: col-resize;
-        background: #1a1a1a;
-        border-left: 1px solid #333;
-        border-right: 1px solid #333;
+        background: var(--theme-border-color, #1a1a1a);
+        border-left: 1px solid var(--grey-33);
+        border-right: 1px solid var(--grey-33);
         box-sizing: border-box;
         position: relative;
         z-index: 60;
@@ -86,7 +99,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
         width: 2px;
         height: 32px;
         transform: translate(-50%, -50%);
-        background: #555;
+        background: var(--grey-55);
         border-radius: 1px;
     }
 
@@ -100,17 +113,17 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     .editor-splitter:hover::after,
     .editor-splitter:focus-visible::after,
     .editor-splitter.is-dragging::after {
-        background: #fff;
+        background: var(--theme-text-white, var(--white));
     }
 
     /* On the default while dragging, so the snap reads as landing on something.
        Green: this is the view a reader gets. */
     .editor-splitter.is-snapped {
-        background: #22c55e;
+        background: var(--green);
     }
 
     .editor-splitter.is-snapped::after {
-        background: #000;
+        background: var(--black);
         height: 48px;
     }
 
@@ -141,8 +154,8 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
     margin: 0;
-    border-bottom: 1px solid #222;
-    background: #050505;
+    border-bottom: 1px solid var(--grey-22);
+    background: var(--grey-05);
     z-index: 50;
 }
 
@@ -157,7 +170,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
 .editor-header-titles .editor-title {
     margin: 0;
     font-family: inherit;
-    color: #fff;
+    color: var(--theme-text-white, var(--white));
     text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
@@ -166,7 +179,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
 
 .editor-header-titles .editor-subtitle {
     display: block;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     font-size: 0.75rem;
     font-family: var(--text-mono);
     white-space: nowrap;
@@ -199,8 +212,8 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
    never Submit, and never the tab strip, which is used while writing. */
 .editor-chrome-toggle {
     background: none;
-    border: 1px solid #333;
-    color: var(--accent-blue);
+    border: 1px solid var(--grey-33);
+    color: var(--accent-text);
     font-size: 0.7rem;
     line-height: 1;
     padding: 0.25rem 0.4rem;
@@ -232,14 +245,14 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     margin-top: 1rem;
     margin-left: -1.5rem;
     margin-right: -1.5rem;
-    border-top: 1px solid #222;
-    border-bottom: 1px solid #222;
+    border-top: 1px solid var(--grey-22);
+    border-bottom: 1px solid var(--grey-22);
 }
 
 .block-card {
-    background: #0a0a0a;
-    border: 1px solid #222;
-    border-left: 3px solid #333;
+    background: var(--grey-0a);
+    border: 1px solid var(--grey-22);
+    border-left: 3px solid var(--grey-33);
     border-right: none;
     border-radius: 0;
     padding: 0.5rem 1.5rem;
@@ -251,31 +264,31 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
        taller and shoved the page as it scrolled. */
     box-sizing: border-box;
 }
-.block-card:hover { border-left-color: rgba(59, 130, 246, 0.5); }
-.block-card:focus-within { border-left-color: var(--accent-blue); background: #0f1218; }
+.block-card:hover { border-left-color: rgb(from var(--accent-blue) r g b / 0.5); }
+.block-card:focus-within { border-left-color: var(--accent-blue); background: var(--theme-bg-secondary, #0f1218); }
 
 .block-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0.4rem;
-    border-bottom: 1px dotted #333;
+    border-bottom: 1px dotted var(--grey-33);
     padding-bottom: 0.25rem;
 }
 
 .block-type-badge {
-    background: #fff; color: #000; padding: 0.1rem 0.3rem; font-family: var(--text-mono); font-size: 0.65rem; font-weight: bold; text-transform: uppercase;
+    background: var(--white); color: var(--black); padding: 0.1rem 0.3rem; font-family: var(--text-mono); font-size: 0.65rem; font-weight: bold; text-transform: uppercase;
 }
 
 .block-actions { display: flex; gap: 0.25rem; }
-.block-actions button { background: transparent; border: 1px solid transparent; color: #666; cursor: pointer; padding: 0.1rem 0.3rem; font-size: 0.7rem; transition: all 0.1s; }
-.block-actions button:hover { background: #333; color: #fff; }
-.block-actions .btn-delete:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+.block-actions button { min-width: 24px; min-height: 24px; border: 1px solid transparent; color: var(--grey-66); cursor: pointer; padding: 0.1rem 0.3rem; font-size: 0.7rem; transition: all 0.1s; }
+.block-actions button:hover { color: var(--theme-text-white, var(--white)); }
+.block-actions .btn-delete:hover { border-color: var(--red); }
 
 .block-body.minimized { display: none; }
-.block-card.collapsed { border-left-color: #444; background: #080808; padding-bottom: 0.4rem; }
-.block-card.collapsed:hover { border-left-color: #666; }
-.block-actions .btn-collapse { font-weight: bold; font-family: monospace; }
+.block-card.collapsed { border-left-color: var(--grey-44); background: var(--theme-bg-main, #080808); padding-bottom: 0.4rem; }
+.block-card.collapsed:hover { border-left-color: var(--grey-66); }
+.block-actions .btn-collapse { font-weight: bold; }
 
 /* A selected Block. Scoped to #block-list: other tabs draw .block-card with no
    selection. The left border is already the card's state, so selection is the
@@ -283,7 +296,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
    .block-card.collapsed:hover. */
 #block-list .block-card.block-card-selected {
     border-left-color: var(--accent-yellow);
-    background: #14120a;
+    background: var(--theme-bg-secondary, #14120a);
 }
 
 /* Copy changes nothing on screen, so the copied cards say so themselves. */
@@ -311,7 +324,7 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     font-size: 0.65rem;
     font-weight: bold;
     letter-spacing: 0.08em;
-    color: var(--accent-yellow);
+    color: var(--accent-yellow-text);
 }
 
 .block-selection-actions {
@@ -323,9 +336,9 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
 /* Fields */
 .editor-input, .editor-textarea {
     width: 100%;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid #222;
-    color: #d1d5db;
+    background: var(--tint-3);
+    border: 1px solid var(--grey-22);
+    color: var(--grey-d1);
     padding: 0.3rem 0.4rem;
     border-radius: 0;
     margin-bottom: 0.25rem;
@@ -335,10 +348,12 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     transition: border-color 0.1s, background 0.1s;
 }
 .editor-input:focus, .editor-textarea:focus {
-    outline: none; border-color: var(--accent-blue); background: rgba(0,0,0,0.5); color: #fff;
+    outline: none; border-color: var(--accent-blue); background: var(--theme-bg-secondary, rgba(0,0,0,0.5)); color: var(--theme-text-white, var(--white));
 }
 .editor-input:disabled, .editor-textarea:disabled { opacity: 0.5; }
 .editor-textarea { min-height: 50px; max-height: 260px; overflow-y: auto; resize: vertical; line-height: 1.4; }
+/* A Playstyle line wraps and grows to its text, and holds one line (editor-tabs.js). */
+.editor-textarea.playstyle-line { min-height: 0; resize: none; }
 
 /* A combo route is a step a line: it scrolls at a sensible height rather than
    pushing everything off the pane. Monospace, so the steps line up. */
@@ -355,9 +370,9 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
 .editor-select {
     appearance: none;
     width: 100%;
-    background-color: rgba(255,255,255,0.03);
-    border: 1px solid #222;
-    color: #d1d5db;
+    background-color: var(--tint-3);
+    border: 1px solid var(--grey-22);
+    color: var(--grey-d1);
     padding: 0.3rem 2rem 0.3rem 0.4rem; /* Extra right padding for the arrow */
     border-radius: 0;
     margin-bottom: 0.25rem;
@@ -376,11 +391,11 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
     image-rendering: pixelated;
 }
 .editor-select:focus {
-    outline: none; border-color: var(--accent-blue); background-color: rgba(0,0,0,0.5); color: #fff;
+    outline: none; border-color: var(--accent-blue); background-color: var(--theme-bg-secondary, rgba(0,0,0,0.5)); color: var(--theme-text-white, var(--white));
 }
 .editor-select option {
-    background: #0f1218;
-    color: #d1d5db;
+    background: var(--theme-bg-secondary, #0f1218);
+    color: var(--grey-d1);
     padding: 0.5rem;
 }
 
@@ -389,8 +404,8 @@ input[type="checkbox"] {
     appearance: none;
     width: 14px;
     height: 14px;
-    border: 1px solid #444;
-    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--grey-44);
+    background: var(--tint-5);
     border-radius: 2px;
     cursor: pointer;
     position: relative;
@@ -413,27 +428,14 @@ input[type="checkbox"]:checked {
 }
 
 /* The Frame Track (DAW in the code) */
-.daw-container { background: #050505; border: 1px solid #222; border-left: 3px solid var(--accent-blue); padding: 1rem; margin-top: 0; border-radius: 0; }
-.daw-variant-tabs { 
-    display: flex; 
-    gap: 0.25rem; 
-    margin-bottom: 1rem; 
-    border-bottom: 1px solid #222; 
-    padding-bottom: 0px; 
-    flex-shrink: 0;
-}
-/* The variant tabs wrap, so a new variant never pushes + ADD VARIANT out of the
-   Workspace. Only here: .daw-variant-tabs is also the move row, the system
-   section row, the Config tabs and the tier editor's tabs, which scroll. */
-.daw-variant-wrapper > .daw-variant-tabs { flex-wrap: wrap; }
-.daw-tab-btn { background: transparent; color: #666; border: 1px solid transparent; border-bottom: 2px solid transparent; padding: 0.3rem 0.6rem; border-radius: 0; cursor: pointer; font-family: var(--text-mono); font-weight: bold; font-size: 0.7rem; text-transform: uppercase; transition: all 0.1s; margin-bottom: -1px; }
-.daw-tab-btn.active { background: var(--accent-blue); color: #000; border-bottom-color: var(--accent-blue); }
-.daw-tab-btn:hover:not(.active) { background: #111; color: #fff; border-bottom-color: #555; }
-.daw-timeline-wrapper { position: relative; background: #0a0a0a; border: 1px solid #222; border-radius: 0; padding: 1rem 0; overflow-x: auto; margin-bottom: 1rem; }
-.daw-track { position: relative; height: 30px; background: #000; border: 1px solid #222; margin-bottom: 0.5rem; display: flex; align-items: stretch; }
-.daw-phase-block { position: relative; height: 100%; box-sizing: border-box; border-right: 1px solid #000; cursor: pointer; transition: filter 0.1s; display: flex; align-items: center; justify-content: center; font-family: var(--text-mono); font-size: 0.7rem; font-weight: bold; color: rgba(255,255,255,0.8); overflow: hidden; white-space: nowrap; }
-.daw-phase-block:hover { color: #fff; filter: brightness(1.2); }
-.daw-phase-block.selected { border: 2px solid #fff; z-index: 10; }
+.daw-container { background: var(--grey-05); border: 1px solid var(--grey-22); border-left: 3px solid var(--accent-blue); padding: 1rem; margin-top: 0; border-radius: 0; }
+/* The variant tabs are the site's tab strip (.sub-tabs, Buttons.css), and wrap, so
+   a new variant never pushes + ADD MICRO VARIANT out of the Workspace. */
+.daw-timeline-wrapper { position: relative; background: var(--grey-0a); border: 1px solid var(--grey-22); border-radius: 0; padding: 1rem 0; overflow-x: auto; margin-bottom: 1rem; }
+.daw-track { position: relative; height: 30px; background: var(--black); border: 1px solid var(--grey-22); margin-bottom: 0.5rem; display: flex; align-items: stretch; }
+.daw-phase-block { position: relative; height: 100%; box-sizing: border-box; border-right: 1px solid var(--black); cursor: pointer; transition: filter 0.1s; display: flex; align-items: center; justify-content: center; font-family: var(--text-mono); font-size: 0.7rem; font-weight: bold; color: rgba(255,255,255,0.8); overflow: hidden; white-space: nowrap; }
+.daw-phase-block:hover { color: var(--white); filter: brightness(1.2); }
+.daw-phase-block.selected { border: 2px solid var(--white); z-index: 10; }
 
 /* An estimated phase: its label says "~Short" and its fill is softer, so a
    track shows which phases still need counting. */
@@ -441,32 +443,7 @@ input[type="checkbox"]:checked {
     opacity: 0.75;
     font-style: italic;
 }
-.daw-inspector { background: #0a0a0a; padding: 1rem; border: 1px solid #222; border-left: 3px solid #ef4444; border-radius: 0; }
-
-/* Modals */
-.editor-modal-overlay {
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(0, 0, 0, 0.8);
-    z-index: 10006;
-    backdrop-filter: none !important;
-    /* No display here: Modals.css's shared overlay rule gives display:flex, and a
-       display:none at equal specificity would override it. */
-    align-items: center; justify-content: center;
-}
-.editor-modal-box {
-    background: #0a0a0a;
-    border: 1px solid #333;
-    border-top: 3px solid #ef4444;
-    padding: 2rem; width: 350px;
-    text-align: center;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.8);
-    border-radius: 0
-}
-.editor-modal-box h3 {
-    margin: 0 0 1.5rem 0; color: #fff;
-    font-family: var(--text-mono); font-size: 1rem; font-weight: normal;
-}
-.editor-modal-actions { display: flex; gap: 1rem; }
+.daw-inspector { background: var(--grey-0a); padding: 1rem; border: 1px solid var(--grey-22); border-left: 3px solid var(--red); border-radius: 0; }
 
 /* Drag and drop */
 .block-card.drag-over-top {
@@ -485,8 +462,8 @@ input[type="checkbox"]:checked {
 }
 
 @keyframes block-moved-flash {
-    0%   { box-shadow: 0 0 0 2px var(--accent-blue); background: hsla(217, 91%, 60%, 0.18); }
-    70%  { box-shadow: 0 0 0 2px var(--accent-blue); background: hsla(217, 91%, 60%, 0.08); }
+    0%   { box-shadow: 0 0 0 2px var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.18); }
+    70%  { box-shadow: 0 0 0 2px var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.08); }
     100% { box-shadow: 0 0 0 0 transparent; background: transparent; }
 }
 
@@ -501,9 +478,9 @@ html.reduce-motion .block-card.block-just-moved {
 .block-drag-ghost {
     position: fixed; z-index: 9999; pointer-events: none;
     transform: translate(12px, 12px);
-    background: var(--bg-main, #050505); border: 2px solid var(--accent-blue); color: #fff;
+    background: var(--bg-main, var(--grey-05)); border: 2px solid var(--accent-blue); color: var(--theme-text-white, var(--white));
     font-family: var(--text-mono); font-size: 0.7rem; font-weight: bold; text-transform: uppercase;
-    padding: 0.4rem 0.75rem; box-shadow: 4px 4px 0px var(--manga-shadow, #000); white-space: nowrap;
+    padding: 0.4rem 0.75rem; box-shadow: 4px 4px 0px var(--manga-shadow, var(--black)); white-space: nowrap;
 }
 .block-card.block-card-dragging { opacity: 0.4; }
 
@@ -524,8 +501,8 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .align-group {
     display: flex;
     width: 100%;
-    border: 1px solid #222;
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--grey-22);
+    background: var(--tint-3);
     margin-bottom: 0.25rem;
     box-sizing: border-box;
     height: calc(100% - 0.25rem); 
@@ -533,9 +510,9 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .align-btn {
     flex: 1;
     background: transparent;
-    color: #666;
+    color: var(--grey-66);
     border: none;
-    border-right: 1px solid #222;
+    border-right: 1px solid var(--grey-22);
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -547,12 +524,12 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     border-right: none;
 }
 .align-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ccc;
+    background: var(--tint-10);
+    color: var(--theme-text-primary, #ccc);
 }
 .align-btn.active {
     background: var(--accent-blue);
-    color: #000;
+    color: var(--theme-character-ink, var(--black));
 }
 .align-btn:active {
     transform: none; 
@@ -573,23 +550,23 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     justify-content: start;
 }
 .format-btn {
-    background: rgba(255,255,255,0.05); color: #d1d5db; border: 1px solid #333;
+    background: var(--tint-5); color: var(--grey-d1); border: 1px solid var(--grey-33);
     width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
     font-family: var(--text-mono); font-size: 0.85rem; font-weight: bold; cursor: pointer; transition: all 0.1s;
 }
-.format-btn:hover { background: var(--accent-blue); color: #000; border-color: var(--accent-blue); transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--accent-blue); }
+.format-btn:hover { background: var(--accent-blue); color: var(--theme-character-ink, var(--black)); border-color: var(--accent-blue); transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--accent-blue); }
 .format-btn:active { transform: translate(1px, 1px); box-shadow: none; }
 .format-color-popup {
     display: block;
     position: absolute;
     bottom: calc(100% + 5px);
     left: 0;
-    background: #0a0a0a;
-    border: 1px solid #333;
+    background: var(--grey-0a);
+    border: 1px solid var(--grey-33);
     padding: 0.6rem;
     /* Square and hard-shadowed, like the rest of the editor's chrome. */
     border-radius: 0;
-    box-shadow: 4px 4px 0px var(--manga-shadow, #000);
+    box-shadow: 4px 4px 0px var(--manga-shadow, var(--black));
     z-index: 100;
     /* Wide enough for nine swatches a row, then it scrolls: about 45 swatches in a
        popup that opens upward would run off the top of the screen. */
@@ -622,18 +599,18 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     bottom: calc(100% + 5px);
     left: 0;
     width: 260px;
-    background: #0a0a0a;
-    border: 1px solid #333;
+    background: var(--grey-0a);
+    border: 1px solid var(--grey-33);
     padding: 0.6rem;
     border-radius: 0;
-    box-shadow: 4px 4px 0px var(--manga-shadow, #000);
+    box-shadow: 4px 4px 0px var(--manga-shadow, var(--black));
     z-index: 100;
 }
 .format-jump-popup.hidden { display: none; }
 .format-jump-label {
     font-family: var(--text-mono);
     font-size: 0.6rem;
-    color: #888;
+    color: var(--grey-88);
     margin-bottom: 0.4rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -641,8 +618,8 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .format-jump-search {
     width: 100%;
     box-sizing: border-box;
-    background: #000;
-    border: 1px solid #333;
+    background: var(--theme-bg-main, var(--black));
+    border: 1px solid var(--grey-33);
     color: var(--text-primary);
     font-family: var(--text-mono);
     font-size: 0.7rem;
@@ -658,7 +635,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     font-size: 0.55rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     margin: 0.5rem 0 0.2rem;
 }
 .format-jump-group:first-child { margin-top: 0; }
@@ -676,10 +653,10 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     cursor: pointer;
     transition: transform 0.12s ease, color 0.12s ease;
 }
-.format-jump-toggle:hover { color: var(--accent-blue); }
+.format-jump-toggle:hover { color: var(--accent-text); }
 .format-jump-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
 /* Indented and dimmed: two levels without a second colour. */
-.format-jump-children { margin-left: 0.6rem; border-left: 1px solid #333; padding-left: 0.3rem; }
+.format-jump-children { margin-left: 0.6rem; border-left: 1px solid var(--grey-33); padding-left: 0.3rem; }
 .format-jump-children.hidden { display: none; }
 
 .format-jump-item {
@@ -712,7 +689,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .format-icon-glyph { display: inline-flex; }
 .format-icon-character { width: 20px; height: 20px; flex: none; object-fit: contain; }
 .format-icon-popup .loading-msg { font-size: 0.7rem; margin: 0.3rem 0; }
-.format-color-popup-label { font-family: var(--text-mono); font-size: 0.6rem; color: #888; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.format-color-popup-label { font-family: var(--text-mono); font-size: 0.6rem; color: var(--grey-88); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.08em; }
 /* Separates the groups without a gap above the first. */
 .format-color-presets-row + .format-color-popup-label,
 [data-recent-slot]:not(:empty) + .format-color-popup-label { margin-top: 0.6rem; }
@@ -722,16 +699,16 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .color-preset-btn {
     width: 20px; height: 20px;
     border-radius: 0;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     cursor: pointer;
     padding: 0;
     transition: outline-color 0.12s ease, transform 0.12s ease;
     outline: 2px solid transparent;
     outline-offset: -1px;
 }
-.color-preset-btn:hover { outline-color: var(--text-white, #fff); transform: translateY(-1px); }
-.color-preset-btn:focus-visible { outline-color: var(--accent-blue); }
-.format-color-custom-row { border-top: 1px solid #333; padding-top: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+.color-preset-btn:hover { outline-color: var(--text-white, var(--white)); transform: translateY(-1px); }
+.color-preset-btn:focus-visible { outline-color: var(--accent-text); }
+.format-color-custom-row { border-top: 1px solid var(--grey-33); padding-top: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
 
 /* The visual colour picker, drawn with CSS gradients: one hue-coloured
    background, white painted left to right and black bottom to top over it,
@@ -742,26 +719,26 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     /* Short, to give the swatch list back some of the room the pinned picker takes. */
     height: 88px;
     margin: 0.35rem 0;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     cursor: crosshair;
     touch-action: none;
     background-image:
-        linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
-        linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+        linear-gradient(to top, var(--black), rgba(0, 0, 0, 0)),
+        linear-gradient(to right, var(--white), rgba(255, 255, 255, 0));
 }
 
 .cp-hue {
     position: relative;
     width: 100%;
     height: 14px;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     cursor: ew-resize;
     touch-action: none;
     background-image: linear-gradient(to right,
         #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
 }
 
-.cp-hue:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.cp-hue:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* One thumb for both surfaces, centred on its own point, so the point under the
    cursor is the colour picked. */
@@ -769,9 +746,9 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     position: absolute;
     width: 12px;
     height: 12px;
-    border: 2px solid #fff;
+    border: 2px solid var(--white);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px #000;
+    box-shadow: 0 0 0 1px var(--black);
     transform: translate(-50%, -50%);
     pointer-events: none;
 }
@@ -782,15 +759,15 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     width: 22px;
     height: 22px;
     flex-shrink: 0;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     display: inline-block;
 }
 
 .cp-hex {
     flex: 1;
     min-width: 0;
-    background: #050505;
-    border: 1px solid #333;
+    background: var(--grey-05);
+    border: 1px solid var(--grey-33);
     color: var(--text-white);
     font-family: var(--text-mono);
     font-size: 0.7rem;
@@ -803,44 +780,44 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 /* The custom gradient: a chip per colour, the one being edited outlined, a
    remove button on each past two, and the result in a strip. */
 .cp-gradient-toggle { display: block; width: 100%; text-align: left; cursor: pointer; }
-.cp-gradient-toggle:hover, .cp-gradient-toggle[aria-expanded="true"] { color: var(--text-white, #fff); }
+.cp-gradient-toggle:hover, .cp-gradient-toggle[aria-expanded="true"] { color: var(--text-white, var(--white)); }
 .cp-gradient { display: flex; flex-direction: column; gap: 0.4rem; align-self: stretch; }
 .cp-gradient[hidden] { display: none; }
 .cp-gradient-stops { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 .cp-gradient-stop-wrap { position: relative; display: inline-flex; }
 .cp-gradient-stop {
     width: 22px; height: 22px; padding: 0; cursor: pointer;
-    border: 1px solid #555; outline: 2px solid transparent; outline-offset: 1px;
+    border: 1px solid var(--grey-55); outline: 2px solid transparent; outline-offset: 1px;
 }
-.cp-gradient-stop.is-active { outline-color: var(--text-white, #fff); }
-.cp-gradient-stop:focus-visible { outline-color: var(--accent-blue); }
+.cp-gradient-stop.is-active { outline-color: var(--text-white, var(--white)); }
+.cp-gradient-stop:focus-visible { outline-color: var(--accent-text); }
 .cp-gradient-stop-remove {
     position: absolute; top: -6px; right: -6px;
     width: 13px; height: 13px; padding: 0;
     font-size: 8px; line-height: 11px; text-align: center;
-    background: #111; color: #aaa; border: 1px solid #444; cursor: pointer;
+    background: var(--grey-11); color: var(--theme-text-muted, #aaa); border: 1px solid var(--grey-44); cursor: pointer;
 }
-.cp-gradient-stop-remove:hover { color: #fff; border-color: #ef4444; }
+.cp-gradient-stop-remove:hover { color: var(--theme-text-white, var(--white)); border-color: var(--red); }
 .cp-gradient-add {
     width: 22px; height: 22px; padding: 0; cursor: pointer;
-    border: 1px dashed #555; color: #aaa; font-size: 0.8rem;
+    border: 1px dashed var(--grey-55); color: var(--theme-text-muted, #aaa); font-size: 0.8rem;
 }
-.cp-gradient-add:hover { color: #fff; border-color: #888; }
-.cp-gradient-strip { height: 12px; border: 1px solid #333; }
+.cp-gradient-add:hover { color: var(--theme-text-white, var(--white)); border-color: var(--grey-88); }
+.cp-gradient-strip { height: 12px; border: 1px solid var(--grey-33); }
 .cp-gradient [data-gradient-use] { align-self: flex-start; }
 
 /* The Add Block menu */
 .add-block-menu-wrapper { position: relative; }
 .add-block-popup {
     position: absolute; bottom: 100%; right: 0; margin-bottom: 0.75rem;
-    background: #0a0a0a; border: 1px solid #333; border-top: 3px solid #ef4444;
+    background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
     padding: 0.75rem; width: 340px; display: none; grid-template-columns: 1fr 1fr; gap: 0.25rem;
     box-shadow: -10px -10px 40px rgba(0,0,0,0.8); z-index: 100;
 }
 .add-block-popup.active { display: grid; }
 .add-block-popup-title {
-    grid-column: 1 / -1; color: #666; font-size: 0.65rem; font-family: var(--text-mono);
-    text-transform: uppercase; margin-bottom: 0.25rem; border-bottom: 1px dashed #333; padding-bottom: 0.25rem;
+    grid-column: 1 / -1; color: var(--grey-66); font-size: 0.65rem; font-family: var(--text-mono);
+    text-transform: uppercase; margin-bottom: 0.25rem; border-bottom: 1px dashed var(--grey-33); padding-bottom: 0.25rem;
 }
 .add-block-popup-title-spaced { margin-top: 0.5rem; }
 .btn-add-block-toggle { gap: 0.5rem; }
@@ -852,59 +829,25 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 }
 
 .block-card.virtual-unloaded {
-    border-color: #1a1a1a !important;
+    border-color: var(--theme-border-color, #1a1a1a) !important;
     background: transparent !important;
 }
 
-/* The sign-in modal's editor parts */
-.auth-modal-box {
-    width: 400px;
-    border-top: 3px solid var(--accent-blue);
-    padding: 0;
-}
-
-.auth-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid #222;
-    background: #050505;
-}
-
-.auth-header h3 { margin: 0; }
-
+/* The sign-in box's connection dot */
 .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     box-shadow: 0 0 8px currentColor;
 }
-.status-dot.offline { color: #ef4444; background: #ef4444; }
-.status-dot.online { color: #22c55e; background: #22c55e; }
-
-.auth-body {
-    padding: 1.5rem;
-    background: #0a0a0a;
-}
-
-.auth-modal-box .editor-modal-actions {
-    padding: 1rem 1.5rem;
-    background: #050505;
-    justify-content: flex-end;
-}
+.status-dot.offline { color: var(--red-text); background: var(--red); }
+.status-dot.online { color: var(--green-text); background: var(--green); }
 
 /* The QA modal (openQAModal) */
-.editor-intercept-label { color: #a855f7; }
-.qa-modal-elevated { z-index: 10005; }
-/* Compound: .auth-modal-box sets width at the same specificity. */
-.auth-modal-box.qa-modal-box { width: 100%; transition: max-width 0.3s ease; }
-.qa-modal-title { color: var(--accent-blue); font-family: var(--font-label), sans-serif; }
+.editor-intercept-label { color: var(--purple-text); }
 .qa-form-container { display: flex; flex-direction: column; text-align: left; }
-.qa-modal-actions-divided { border-top: 1px dashed #333; }
-.qa-tabs-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-.qa-tab-btn { flex: 1; font-size: 0.7rem; }
-.qa-field-label { font-family: var(--text-mono); font-size: 0.65rem; color: #888; }
+.sub-tabs.qa-tabs-row { margin-bottom: 1rem; }
+.qa-field-label { font-family: var(--text-mono); font-size: 0.65rem; color: var(--grey-88); }
 .qa-field-label-spaced { margin-top: 0.75rem; }
 .qa-field-row { display: flex; gap: 1rem; margin-bottom: 0.75rem; }
 .qa-field-col { flex: 1; }
@@ -912,15 +855,12 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .qa-textarea-long { min-height: 150px; }
 
 /* The move id modal (promptForMoveId) */
-.move-id-modal-elevated { z-index: 10006; }
-.auth-modal-box.move-id-modal-box { border-top-color: #22c55e; width: 100%; max-width: 400px; }
-.move-id-modal-title { color: #22c55e; font-family: var(--font-label), sans-serif; }
 .move-id-form-fields { display: flex; flex-direction: column; gap: 1rem; text-align: left; }
 
 /* The tier list editor's notice where the preview would be */
-.tierlist-preview-disabled-notice { padding: 2rem; color: #888; text-align: center; border: 1px dashed #333; margin-top: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+.tierlist-preview-disabled-notice { padding: 2rem; color: var(--grey-88); text-align: center; border: 1px dashed var(--grey-33); margin-top: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
 .tierlist-preview-disabled-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.5; }
-.tierlist-preview-disabled-title { color: var(--accent-blue); font-family: var(--font-label), sans-serif; letter-spacing: 1px; }
+.tierlist-preview-disabled-title { color: var(--accent-text); font-family: var(--font-label), sans-serif; letter-spacing: 1px; }
 .tierlist-preview-disabled-text { font-family: var(--text-mono); font-size: 0.85rem; max-width: 400px; line-height: 1.5; }
 
 /* The tool page editor: short notes under a control, since what they say (an
@@ -965,7 +905,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 }
 .portrait-focus-dot:hover { border-color: var(--accent-blue); }
 .portrait-focus-dot.active { background: var(--accent-yellow); border-color: var(--accent-yellow); }
-.portrait-focus-dot:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.portrait-focus-dot:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
 
 /* The preview has .profile-portrait's aspect ratio and object-fit, so it shows
    what the page will. */
@@ -999,7 +939,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     color: var(--text-muted);
 }
 .character-mode-chip.editor-mode-add:hover {
-    color: var(--accent-blue);
+    color: var(--accent-text);
     border-color: var(--accent-blue);
 }
 
@@ -1041,7 +981,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     padding-bottom: 0.35rem;
 }
 
-/* The major tab strip, above the .daw-variant-tabs sub-nav: two levels, like the
+/* The major tab strip, above the .editor-nav-row sub-nav: two levels, like the
    live page. Its own class, since .character-nav is scoped to the page's
    header; .btn-manga itself is shared and untouched. */
 .editor-tab-nav {
@@ -1058,36 +998,31 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .editor-tab-nav .btn-manga { padding: 0.3rem 0.7rem; }
 .editor-tab-nav .btn-manga-text { font-size: 0.7rem; }
 
-/* The editor's sub-nav rows. Compound: .daw-variant-tabs sets margin, border and
-   padding at the same specificity. */
-.daw-variant-tabs.daw-editor-nav-row { margin-bottom: 0.5rem; overflow-x: auto; padding-bottom: 0; border-bottom: 1px solid #333; display: flex; align-items: center; }
-.daw-tab-item { display: inline-flex; align-items: center; position: relative; margin-bottom: -1px; }
-.daw-tab-btn.daw-tab-btn-removable { padding-right: 1.5rem; }
-.daw-tab-remove-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #ef4444; font-size: 10px; cursor: pointer; }
-.daw-tab-btn.daw-add-btn { font-size: 0.65rem; }
+/* The editor's sub-nav rows: the site's tab strip, scrolling sideways. */
+.sub-tabs.editor-nav-row { margin-bottom: 0.5rem; }
 .daw-empty-state { color: var(--text-muted); font-size: 0.75rem; padding: 0.5rem; }
-.editor-empty-dashed { padding: 2rem; border: 1px dashed #333; background: transparent; text-align: center; }
+.editor-empty-dashed { padding: 2rem; border: 1px dashed var(--grey-33); background: transparent; text-align: center; }
 
 /* The section banners across the tab editors */
-.editor-section-banner { background: #0a0a0a; border-top: 1px solid #222; border-bottom: 1px solid #222; border-left: 3px solid var(--accent-blue); padding: 0.75rem 1.5rem; margin-left: -1.5rem; margin-right: -1.5rem; margin-bottom: 1rem; display: flex; align-items: center; }
+.editor-section-banner { background: var(--grey-0a); border-top: 1px solid var(--grey-22); border-bottom: 1px solid var(--grey-22); border-left: 3px solid var(--accent-blue); padding: 0.75rem 1.5rem; margin-left: -1.5rem; margin-right: -1.5rem; margin-bottom: 1rem; display: flex; align-items: center; }
 .editor-section-banner-spaced { margin-top: 0.5rem; }
-.editor-section-banner-text { color: var(--accent-blue); font-family: inherit; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
-.editor-section-banner-text-inline { color: var(--accent-blue); font-family: inherit; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+.editor-section-banner-text { color: var(--accent-text); font-family: inherit; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+.editor-section-banner-text-inline { color: var(--accent-text); font-family: inherit; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
 .editor-extra-title-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
 .editor-extra-title-input { margin: 0; max-width: 300px; font-size: 0.85rem; font-family: var(--text-mono); border-radius: 0; padding: 0.4rem 0.6rem; text-transform: uppercase; }
 .daw-editor-target-spacing { padding-bottom: 1rem; }
 /* The fold button on "1. STATS & FRAME DATA", at the banner's right end. */
 .editor-stats-fold { margin-left: auto; }
 /* The [outline] button shows its own effect: a black letter, white outline. */
-.format-btn-outline .sc-outline { color: #000; font-weight: bold; }
+.format-btn-outline .sc-outline { color: var(--black); font-weight: bold; }
 /* A one-line field widened past its box while edited (growEditorField): width,
    margin and offset are set inline from a measurement. This lifts it above its
    neighbours and keeps a flex row from shrinking it back. */
 .editor-input.editor-input-grown {
     position: relative; z-index: 40; flex: none; max-width: none;
-    background: #0a0a0a; box-shadow: 0 4px 0 0 var(--manga-shadow, #000);
+    background: var(--grey-0a); box-shadow: 0 4px 0 0 var(--manga-shadow, var(--black));
 }
-.editor-field-label-sm { font-size: 0.65rem; color: #888; }
+.editor-field-label-sm { font-size: 0.65rem; color: var(--grey-88); }
 .editor-input-spaced { margin-top: 0.25rem; }
 /* Compound: .block-editor-container sets margin-top at the same specificity. */
 .block-editor-container.block-editor-container-tight { margin-top: 0; margin-bottom: 1rem; }
@@ -1108,7 +1043,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     color: var(--text-muted); background: var(--bg-secondary); border: 2px solid var(--border-color);
     border-radius: 0; padding: 0.15rem 0.45rem; cursor: pointer;
 }
-.accolade-chip:hover, .accolade-chip:focus-visible { border-color: var(--accent-blue); outline: none; }
+.accolade-chip:hover, .accolade-chip:focus-visible { border-color: var(--accent-text); outline: none; }
 .accolade-chip[aria-pressed="true"] {
     color: var(--accolade-color, var(--text-primary)); background: var(--bg-main);
     border-color: var(--accolade-color, var(--text-primary));
@@ -1117,7 +1052,6 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .btn-sys.daw-stat-del-btn { padding: 0.3rem 0.5rem; }
 .btn-sys.daw-add-stat-btn { padding: 0.15rem 0.4rem; }
 .daw-variant-wrapper { margin-bottom: 1rem; }
-.daw-tab-btn.daw-tab-btn-add-variant { color: #34d399; font-size: 0.65rem; }
 .daw-phase-block-duration { pointer-events: none; }
 .daw-track-wrapper { margin-bottom: 1.5rem; }
 .daw-track-header-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.25rem; }
@@ -1127,11 +1061,11 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .editor-select.daw-track-color-select { margin: 0; width: 125px; flex: none; font-weight: bold; }
 .daw-inspector-spaced { margin-top: 1rem; }
 .daw-inspector-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-.daw-overlay-label { display: flex; align-items: center; color: #d1d5db; font-size: 0.7rem; margin-bottom: 0.25rem; cursor: pointer; }
+.daw-overlay-label { display: flex; align-items: center; color: var(--grey-d1); font-size: 0.7rem; margin-bottom: 0.25rem; cursor: pointer; }
 .daw-overlay-label-block { display: block; margin-bottom: 0.25rem; }
 .daw-overlay-details { padding: 0.3rem 0.4rem; cursor: pointer; height: auto; }
-.daw-overlay-summary { font-size: 0.75rem; color: #d1d5db; font-family: var(--text-mono); list-style-position: inside; }
-.daw-overlay-grid { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #333; display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
+.daw-overlay-summary { font-size: 0.75rem; color: var(--grey-d1); font-family: var(--text-mono); list-style-position: inside; }
+.daw-overlay-grid { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
 .daw-inspector-field-flex1 { flex: 1; }
 .daw-container-header-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; align-items: center; }
 .daw-container-header-meta { width: 250px; margin: 0; }
@@ -1140,7 +1074,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .editor-input.daw-variant-scale-inp { margin: 0; width: 80px; }
 /* Compound: .daw-container sets padding at the same specificity. */
 .daw-container.daw-branch-empty-notice { text-align: center; padding: 3rem 1rem; }
-.daw-branch-title { color: var(--accent-blue); font-family: inherit; font-size: 1.1rem; margin-bottom: 1rem; text-transform: uppercase; }
+.daw-branch-title { color: var(--accent-text); font-family: inherit; font-size: 1.1rem; margin-bottom: 1rem; text-transform: uppercase; }
 .daw-branch-label-row { display: flex; justify-content: center; margin-bottom: 1.5rem; }
 .editor-input.daw-branch-label-inp { max-width: 250px; text-align: center; font-size: 0.9rem; }
 .daw-branch-hint { color: var(--text-muted); font-family: var(--text-mono); margin-bottom: 1.5rem; }
@@ -1150,7 +1084,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 /* Compound with `option`: .editor-select option sets colour at higher
    specificity than a bare class. The values are ColorCoding.css's
    --track-color-*, which the live page reads too. */
-.editor-select option.daw-option-default { color: #ffffff; }
+.editor-select option.daw-option-default { color: var(--theme-text-white, var(--white)); }
 .editor-select option.daw-option-red-400 { color: var(--track-color-red-400); }
 .editor-select option.daw-option-red-600 { color: var(--track-color-red-600); }
 .editor-select option.daw-option-blue-400 { color: var(--track-color-blue-400); }
@@ -1169,17 +1103,17 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .block-editor-container.block-editor-container-blocklist { margin-top: 0; margin-bottom: 3rem; }
 .block-card-split { flex: 1; min-width: 300px; }
 /* Compound: .block-type-badge sets colour at the same specificity. */
-.block-type-badge.block-type-badge-positive { color: #22c55e; }
-.block-type-badge.block-type-badge-negative { color: #ef4444; }
+.block-type-badge.block-type-badge-positive { color: var(--green-text); }
+.block-type-badge.block-type-badge-negative { color: var(--red-text); }
 .strategy-toolbar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .strategy-toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* The Block editor's row has nothing on its left, so space-between would drag
    UNDO, REDO and CLEAR across. A modifier: the Profile form's toolbar still
    uses .strategy-toolbar-row with two children. */
 .strategy-toolbar-row-end { justify-content: flex-end; }
-.accordion-back-banner { background: rgba(168, 85, 247, 0.1); border: 1px dashed #a855f7; padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
-.accordion-back-label { color: #a855f7; font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
-.accordion-back-title { color: #fff; font-family: var(--font-label), sans-serif; font-size: 0.9rem; }
+.accordion-back-banner { background: rgb(from var(--purple) r g b / 0.1); border: 1px dashed var(--purple); padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.accordion-back-label { color: var(--purple-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
+.accordion-back-title { color: var(--theme-text-white, var(--white)); font-family: var(--font-label), sans-serif; font-size: 0.9rem; }
 /* Two dropdowns share this row, and Forms.css's .manga-select-wrapper is
    flex:1 with min-width:0, which in a shrink-wrapping row resolves to zero width
    and spilled over the folder picker. Scoped to .block-type-row, since the
@@ -1203,7 +1137,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
    left rule, and as short as it can be, since the list is mostly folders. */
 .block-folder {
     border: none;
-    border-left: 2px solid #3f4652;
+    border-left: 2px solid var(--theme-border-color, #3f4652);
     background: transparent;
     margin-bottom: 0.15rem;
 }
@@ -1221,15 +1155,15 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .block-folder-color {
     flex: 0 0 auto;
     width: 14px; height: 14px; padding: 0;
-    border: 1px solid #555; outline: 1px solid transparent; outline-offset: 1px;
+    border: 1px solid var(--grey-55); outline: 1px solid transparent; outline-offset: 1px;
     cursor: pointer;
 }
 .block-folder-color.is-none { border-style: dashed; background: transparent; }
-.block-folder-color:hover, .block-folder-color[aria-expanded="true"] { outline-color: var(--text-white, #fff); }
-.block-folder-color:focus-visible { outline-color: var(--accent-blue); }
+.block-folder-color:hover, .block-folder-color[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
+.block-folder-color:focus-visible { outline-color: var(--accent-text); }
 /* Only while open, so an open folder still reads as a container. */
 .block-folder:not(.is-collapsed) > .block-folder-body {
-    border-left: 1px dotted #2a2a2a;
+    border-left: 1px dotted var(--theme-border-color, #2a2a2a);
     margin-left: 0.45rem;
     padding-left: 0.4rem;
 }
@@ -1241,15 +1175,13 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     /* No cut corner: on a bare glyph the clip-path clips it and stops clicks. */
     --sys-cut: 0px;
     flex: 0 0 auto;
-    background: none;
     border: none;
-    box-shadow: none;
     padding: 0 0.15rem;
     font-size: 0.8rem;
     line-height: 1;
-    color: #9ca3af;
+    color: var(--theme-text-muted, #9ca3af);
 }
-.block-folder-toggle:hover { background: none; filter: brightness(1.4); }
+.block-folder-toggle:hover { filter: brightness(1.4); }
 /* Transparent until touched, so the header reads as a title, but still a real
    input: that is the rename. */
 .block-folder-name-input {
@@ -1258,20 +1190,20 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     background: transparent;
     border: none;
     border-bottom: 1px dotted transparent;
-    color: #e5e7eb;
+    color: var(--grey-e5);
     font-family: inherit;
     font-size: 0.8rem;
     padding: 0.05rem 0.2rem;
 }
-.block-folder-name-input:hover { border-bottom-color: #444; }
+.block-folder-name-input:hover { border-bottom-color: var(--grey-44); }
 .block-folder-name-input:focus {
     outline: none;
     border-bottom-color: var(--accent-blue);
-    background: rgba(59, 130, 246, 0.06);
+    background: rgb(from var(--accent-blue) r g b / 0.06);
 }
 .block-folder-count {
     flex: 0 0 auto;
-    color: #6b7280;
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -1295,30 +1227,30 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
     transition: transform 0.1s ease, box-shadow 0.1s ease, background-size 0.18s ease-out, color 0.18s ease-out,
         --sys-fill 0.15s ease-out 0.18s, --sys-edge 0.15s ease-out 0.18s;
 }
-.block-folder-add:hover:not(:disabled) { --sys-fill: #22c55e; --sys-edge: #22c55e; }
+.block-folder-add:hover:not(:disabled) { --sys-fill: var(--green); --sys-edge: var(--green); }
 .block-folder-ungroup:hover:not(:disabled),
-.block-folder-discard:hover:not(:disabled) { --sys-fill: #ef4444; --sys-edge: #ef4444; }
+.block-folder-discard:hover:not(:disabled) { --sys-fill: var(--red); --sys-edge: var(--red); }
 html.reduce-motion .block-folder-add:hover:not(:disabled),
 html.reduce-motion .block-folder-ungroup:hover:not(:disabled),
 html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none; }
 
 /* An empty folder exists only for this session: dashed, so it does not look like
    a folder whose contents failed to load. */
-.block-folder.is-empty { border-left-style: dashed; border-left-color: #6b7280; }
+.block-folder.is-empty { border-left-style: dashed; border-left-color: var(--theme-text-muted, #6b7280); }
 .block-folder-empty {
     padding: 0.6rem 0.75rem;
-    color: #6b7280;
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-align: center;
-    border: 1px dashed #2f2f2f;
+    border: 1px dashed var(--theme-border-color, #2f2f2f);
     margin: 0.35rem;
 }
 
 /* Dropping onto a folder's header: the whole header lights, since the Block lands
    inside, not beside. The way into a shut folder. */
 .block-folder-head.drag-over-folder {
-    background: rgba(59, 130, 246, 0.18);
+    background: rgb(from var(--accent-blue) r g b / 0.18);
     outline: 1px dashed var(--accent-blue);
     outline-offset: -2px;
 }
@@ -1339,9 +1271,9 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 .block-folder-trigger {
     display: block;
     width: 100%;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid #222;
-    color: #6b7280;
+    background: var(--tint-3);
+    border: 1px solid var(--grey-22);
+    color: var(--grey-88);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     text-align: left;
@@ -1359,11 +1291,11 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     top: 50%;
     transform: translateY(-50%);
     font-size: 0.5rem;
-    color: #4b5563;
+    color: var(--grey-88);
 }
-.block-folder-trigger:hover { color: #fff; border-color: #444; }
+.block-folder-trigger:hover { color: var(--theme-text-white, var(--white)); border-color: var(--grey-44); }
 /* Filed in a folder reads differently from loose, on the trigger itself. */
-.block-folder-trigger.has-folder { color: #e5e7eb; border-color: #4b5563; }
+.block-folder-trigger.has-folder { color: var(--grey-e5); border-color: var(--theme-border-color, #4b5563); }
 .block-folder-trigger.has-folder::before { content: '\1F4C1\00a0'; }
 
 .block-folder-picker.open .manga-select-options { display: flex; }
@@ -1373,17 +1305,18 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     width: 100%;
     text-align: left;
     background: transparent;
-    border: none;
-    border-bottom: 1px dashed #222;
     cursor: pointer;
 }
+.block-folder-picker .folder-option:not(:where(.manga-option, .manga-option.selected)) { border: none; }
+.block-folder-picker .folder-option:where(.manga-option) { border-top-style: none; border-top-color: currentcolor; }
 .folder-option-item::before { content: '\1F4C1\00a0'; }
 
 /* The two rows that are not folders. */
-.folder-option-none { font-style: italic; color: #6b7280 !important; }
+.folder-option-none { font-style: italic; color: var(--grey-88) !important; }
 .folder-option-none::before { content: '\2014\00a0'; }
-.folder-option-new { color: #22c55e !important; border-top: 1px solid #222; }
-.folder-option-new:hover { background: #22c55e !important; color: #000 !important; }
+.folder-option-new { color: var(--green-text) !important; border-top: 1px solid var(--grey-22); }
+.folder-option-new:hover,
+.folder-option-new.is-active { background: var(--green) !important; color: var(--black) !important; }
 
 /* A group label, never a choice. */
 .folder-option-sep {
@@ -1392,32 +1325,32 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     font-size: 0.6rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #4b5563;
-    border-bottom: 1px solid #222;
+    color: var(--grey-88);
+    border-bottom: 1px solid var(--grey-22);
     cursor: default;
 }
 
 /* Nesting a Block inside an accordion or Combo Card: green, not the reorder blue,
    since the Block leaves this level. */
 .accordion-inner-block-wrapper.drag-over-nest {
-    background: rgba(34, 197, 94, 0.18);
-    outline: 1px dashed #22c55e;
+    background: rgb(from var(--green) r g b / 0.18);
+    outline: 1px dashed var(--green);
     outline-offset: -2px;
 }
 /* touch-action: none, so a drag on the handle does not also scroll the page. */
-.drag-handle { color: #666; font-size: 1rem; line-height: 1; cursor: grab; touch-action: none; }
+.drag-handle { color: var(--grey-66); font-size: 1rem; line-height: 1; cursor: grab; touch-action: none; }
 /* Compound: .editor-select sets border and padding at the same specificity. */
 .editor-select.block-type-selector { cursor: pointer; border: none; outline: none; padding-right: 0.2rem; }
 /* Compound: .editor-input sets font and colour at the same specificity. */
-.editor-input.block-heading-input { font-family: inherit; font-size: 1.1rem; color: #fff; }
+.editor-input.block-heading-input { font-family: inherit; font-size: 1.1rem; color: var(--theme-text-white, var(--white)); }
 .block-video-controls-row { display: flex; align-items: center; }
 .block-video-controls-label { color: var(--text-muted); font-size: 0.85rem; margin: 0; }
-.block-table-wrapper { overflow-x: auto; margin-bottom: 0.5rem; border: 1px solid #333; border-radius: 4px; }
+.block-table-wrapper { overflow-x: auto; margin-bottom: 0.5rem; border: 1px solid var(--grey-33); border-radius: 4px; }
 .block-table { width: 100%; border-collapse: collapse; }
 /* Compound: .editor-input sets margin, border and background at the same
    specificity. */
-.editor-input.table-header-input { margin: 0; border-radius: 0; border: none; border-bottom: 2px solid #444; border-right: 1px solid #333; font-weight: bold; background: rgba(0,0,0,0.4); text-align: center; }
-.editor-input.table-cell-input { margin: 0; border-radius: 0; border: none; border-bottom: 1px solid #222; border-right: 1px solid #333; }
+.editor-input.table-header-input { margin: 0; border-radius: 0; border: none; border-bottom: 2px solid var(--grey-44); border-right: 1px solid var(--grey-33); font-weight: bold; background: rgba(0,0,0,0.4); text-align: center; }
+.editor-input.table-cell-input { margin: 0; border-radius: 0; border: none; border-bottom: 1px solid var(--grey-22); border-right: 1px solid var(--grey-33); }
 /* The picked table cell's row and column (editorTablePick): the fields are
    see-through, so the tint shows. */
 .block-table td.table-picked { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
@@ -1425,14 +1358,14 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 .btn-table-add-row, .btn-table-add-col, .btn-table-del-row, .btn-table-del-col { flex: 1; }
 .editor-row-spaced-md { margin-bottom: 0.5rem; }
 .editor-row-nomargin { margin: 0; }
-.accordion-inner-block-wrapper { padding: 1rem; border: 1px dashed #444; background: rgba(0,0,0,0.3); text-align: center; margin-bottom: 0.5rem; }
-.block-field-label-sm { font-size: 0.65rem; color: #888; }
+.accordion-inner-block-wrapper { padding: 1rem; border: 1px dashed var(--grey-44); background: rgba(0,0,0,0.3); text-align: center; margin-bottom: 0.5rem; }
+.block-field-label-sm { font-size: 0.65rem; color: var(--grey-88); }
 .block-unsupported-msg { color: var(--text-muted); font-style: italic; }
 
 /* The Media Library */
 #media-modal-overlay {
     backdrop-filter: none !important;
-    background: rgba(5, 5, 5, 0.98) !important;
+    background: var(--theme-bg-main, rgba(5, 5, 5, 0.98)) !important;
 }
 
 .media-toolbar {
@@ -1440,18 +1373,18 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     gap: 1rem;
     margin-bottom: 1rem;
     padding-bottom: 1rem;
-    border-bottom: 1px dashed #333;
+    border-bottom: 1px dashed var(--grey-33);
 }
 
 #media-upload-zone:hover, #media-upload-zone.media-upload-zone-dragover {
-    border-color: #34d399;
-    background: rgba(52, 211, 153, 0.05) !important;
+    border-color: var(--green);
+    background: rgb(from var(--green) r g b / 0.05) !important;
 }
 
 #btn-media-prev:disabled, #btn-media-next:disabled { opacity: 0.3; }
 
-.media-status-msg { color: #888; font-family: var(--text-mono); font-size: 0.75rem; padding: 2rem; text-align: center; grid-column: 1 / -1; }
-.media-error-msg { color: #ef4444; grid-column: 1 / -1; }
+.media-status-msg { color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; padding: 2rem; text-align: center; grid-column: 1 / -1; }
+.media-error-msg { color: var(--red-text); grid-column: 1 / -1; }
 
 /* A list of names and one preview, no thumbnails: only the file picked is
    fetched. Side by side on a desktop, the preview above the list on a phone. */
@@ -1464,30 +1397,30 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     width: 100%;
     flex: none;
     padding: 0.4rem 0.6rem;
-    background: #050505;
-    border: 1px solid #222;
+    background: var(--grey-05);
+    border: 1px solid var(--grey-22);
     color: var(--text-white);
     font-family: var(--text-mono);
     font-size: 0.75rem;
     text-align: left;
     cursor: pointer;
 }
-.media-row:hover, .media-row:focus-visible { border-color: var(--accent-blue); }
-.media-row.is-selected { border-color: var(--accent-blue); background: rgba(96, 165, 250, 0.12); }
+.media-row:hover, .media-row:focus-visible { border-color: var(--accent-text); }
+.media-row.is-selected { border-color: var(--accent-blue); background: rgb(from var(--accent-blue) r g b / 0.12); }
 .media-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.media-row-type { flex: none; color: var(--accent-blue); font-size: 0.6rem; }
+.media-row-type { flex: none; color: var(--accent-text); font-size: 0.6rem; }
 /* A credit, not a label: muted, a size down, cut before the name is. */
 .media-row-uploader { flex: 0 1 auto; max-width: 35%; color: var(--text-muted); font-size: 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .media-lib-preview { flex: 1 1 45%; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
 /* flex: none, or the column squeezes the frame to nothing before it scrolls. */
-.media-lib-preview-frame { flex: none; background: #050505; border: 2px solid #222; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.media-lib-preview-frame { flex: none; background: var(--grey-05); border: 2px solid var(--grey-22); aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .media-lib-preview-media { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .media-lib-preview-name { margin: 0; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-white); overflow-wrap: anywhere; }
 .media-lib-preview-uploader { margin: 0; font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); overflow-wrap: anywhere; }
 /* Pinned to the bottom of the preview, so the button stays in view. */
-.media-lib-preview-actions { display: flex; gap: 0.5rem; position: sticky; bottom: 0; padding-top: 0.25rem; background: #0a0a0a; }
-.media-lib-preview-empty { margin: auto; color: #888; font-family: var(--text-mono); font-size: 0.75rem; text-align: center; }
+.media-lib-preview-actions { display: flex; gap: 0.5rem; position: sticky; bottom: 0; padding-top: 0.25rem; background: var(--grey-0a); }
+.media-lib-preview-empty { margin: auto; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; text-align: center; }
 
 /* The upload queue (handleUploads) */
 /* Capped and scrolled, so a drop of thirty files keeps the zone and the pager
@@ -1496,7 +1429,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     max-height: 7rem;
     overflow-y: auto;
     margin: 0.5rem 0;
-    border: 1px dashed #333;
+    border: 1px dashed var(--grey-33);
     font-family: var(--text-mono);
     font-size: 0.7rem;
 }
@@ -1505,63 +1438,36 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     justify-content: space-between;
     gap: 1rem;
     padding: 0.25rem 0.5rem;
-    border-bottom: 1px solid #1a1a1a;
+    border-bottom: 1px solid var(--theme-border-color, #1a1a1a);
 }
 .media-upload-row:last-child { border-bottom: none; }
-.media-upload-row-name { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-upload-row-name { color: var(--theme-text-white, var(--white)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Bounded: a refusal is a sentence, and would push the file name out of the row. */
-.media-upload-row-detail { color: #888; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-upload-row-queued .media-upload-row-name { color: #888; }
-.media-upload-row-working .media-upload-row-detail { color: var(--accent-blue); }
-.media-upload-row-done .media-upload-row-detail { color: #22c55e; }
+.media-upload-row-detail { color: var(--grey-88); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-upload-row-queued .media-upload-row-name { color: var(--grey-88); }
+.media-upload-row-working .media-upload-row-detail { color: var(--accent-text); }
+.media-upload-row-done .media-upload-row-detail { color: var(--green-text); }
 /* A failure stays visible after the rest of the run. */
-.media-upload-row-failed .media-upload-row-detail { color: #ef4444; }
-.media-upload-row-failed .media-upload-row-name { color: #ef4444; }
+.media-upload-row-failed .media-upload-row-detail { color: var(--red-text); }
+.media-upload-row-failed .media-upload-row-name { color: var(--red-text); }
 /* A heavy clip waiting on the question above: yellow, the site's "look at this",
    not red, since nothing failed. */
-.media-upload-row-heavy .media-upload-row-detail { color: #f4cc43; }
+.media-upload-row-heavy .media-upload-row-detail { color: var(--yellow-text); }
 .media-upload-row-skipped .media-upload-row-name,
-.media-upload-row-skipped .media-upload-row-detail { color: #666; }
+.media-upload-row-skipped .media-upload-row-detail { color: var(--grey-66); }
 .media-upload-ask {
     margin: 0.5rem 0 0;
     padding: 0.6rem 0.75rem;
-    border: 1px solid #f4cc43;
-    background: rgba(244, 204, 67, 0.06);
+    border: 1px solid var(--yellow);
+    background: rgb(from var(--yellow) r g b / 0.06);
     font-family: var(--text-mono);
     font-size: 0.72rem;
 }
 .media-upload-ask[hidden] { display: none; }
-.media-upload-ask-text { margin: 0 0 0.6rem; color: #f4cc43; line-height: 1.5; }
+.media-upload-ask-text { margin: 0 0 0.6rem; color: var(--yellow-text); line-height: 1.5; }
 .media-upload-ask-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
 
-/* Modal layers */
-.editor-modal-overlay { z-index: 10000; }
-.editor-modal-overlay.alert-layer { z-index: 10001; }
-
-/* The confirm and alert layers outrank every other modal: they answer something
-   another modal asked. At equal z-index, file order decided, and a confirmation
-   opened from the combo row modal could be seen and not clicked. Above the two
-   inline 10005s (the QA and gallery item modals) too. */
-#editor-custom-modal.editor-modal-overlay { z-index: 10020; }
-#editor-alert-modal.editor-modal-overlay { z-index: 10021; }
-
-/* The first-visit notices: above the Media Library and the 10005 modals, since
-   the library's notice answers opening it, and below the confirm layers. Stated,
-   not left to DOM order. */
-.editor-notice-overlay.editor-modal-overlay { z-index: 10010; }
-
-.modal-danger .editor-modal-box { border-top-color: #ef4444; width: 450px; }
-.modal-danger .auth-header h3 { color: #ef4444; font-size: 1rem; }
-.modal-danger .btn-danger-fill { color: #000; background: #ef4444; border-color: #ef4444; flex: 1; }
-
-.modal-warning .editor-modal-box { border-top-color: #eab308; width: 450px; }
-.modal-warning .auth-header h3 { color: #eab308; font-size: 1rem; }
-
-.auth-body-centered {
-    text-align: center;
-    padding: 2rem;
-}
-
+/* The writing checks' line above their list. */
 .modal-prompt-text {
     font-family: var(--text-mono);
     font-size: 0.85rem;
@@ -1569,29 +1475,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     margin: 0 0 2rem 0;
     line-height: 1.6;
 }
-.modal-prompt-text.pre-wrap { white-space: pre-wrap; }
-
-/* The field customPrompt adds between the text and the buttons, made per call
-   since the modal is shared with every delete confirmation. The negative margin
-   eats part of the text's spacing, and it is left-aligned: a centred address is
-   hard to edit. */
-.editor-modal-input {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    margin: -1rem 0 1.5rem 0;
-    text-align: left;
-}
-
-.modal-actions-centered {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-}
 
 /* The Media Library modal */
-.media-modal-box { width: 800px; max-width: 95vw; border-top-color: var(--accent-blue); }
-.media-modal-box .auth-header h3 { color: var(--accent-blue); }
 .media-modal-body { height: 60vh; display: flex; flex-direction: column; }
 
 .media-search-input { flex: 2; margin: 0; }
@@ -1608,7 +1493,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 }
 
 .media-modal-footer {
-    border-top: 1px dashed #333;
+    border-top: 1px dashed var(--grey-33);
     padding-top: 1rem;
     margin-top: 1rem;
     display: flex;
@@ -1618,7 +1503,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 
 #media-upload-zone {
     flex: 1;
-    border: 2px dashed #333;
+    border: 2px dashed var(--grey-33);
     padding: 0.5rem;
     text-align: center;
     cursor: pointer;
@@ -1638,15 +1523,15 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 #media-upload-zone.media-upload-zone-locked,
 #media-upload-zone.media-upload-zone-locked:hover {
     cursor: not-allowed;
-    border-color: #333;
+    border-color: var(--grey-33);
     border-style: solid;
     background: transparent !important;
 }
 
 /* The native select before the script loads. */
 .editor-select {
-    width: 100%; background-color: rgba(255,255,255,0.03); border: 1px solid #222;
-    color: #d1d5db; padding: 0.3rem 0.4rem; border-radius: 0; margin-bottom: 0.25rem;
+    width: 100%; background-color: var(--tint-3); border: 1px solid var(--grey-22);
+    color: var(--grey-d1); padding: 0.3rem 0.4rem; border-radius: 0; margin-bottom: 0.25rem;
     font-family: var(--text-mono); font-size: 0.75rem; box-sizing: border-box;
 }
 
@@ -1676,7 +1561,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
         top: 0;
         left: 0;
         z-index: 50;
-        background-color: #000;
+        background-color: var(--theme-bg-main, var(--black));
         /* No padding: .main-content-area already pads, as on the live page, and both
            made the preview narrower than the page. */
         padding: 0 !important;
@@ -1704,13 +1589,13 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
         right: 1.5rem;
         z-index: 100;
         background: var(--accent-blue);
-        color: #000;
+        color: var(--theme-character-ink, var(--black));
         padding: 0.6rem 1rem;
         border-radius: 4px;
         font-family: var(--font-label), sans-serif;
         font-size: 0.75rem;
         box-shadow: 4px 4px 0px var(--manga-shadow);
-        border: 2px solid #000;
+        border: 2px solid var(--black);
         cursor: pointer;
     }
 
@@ -1731,14 +1616,6 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     .block-card { padding: 0.5rem !important; }
     .editor-input, .editor-select { font-size: 0.7rem !important; padding: 0.4rem !important; margin-bottom: 0.4rem !important;}
     .block-header { margin-bottom: 0.5rem !important; }
-    
-    /* Modals on a phone */
-    .editor-modal-box, .auth-modal-box, .media-modal-box {
-        width: 95vw !important;
-        max-width: 95vw !important;
-        padding: 1rem !important;
-        box-sizing: border-box;
-    }
     
     /* The library's controls stack. */
     .media-modal-footer {
@@ -1762,11 +1639,10 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     .media-browser { flex-direction: column; gap: 0.5rem; }
     .media-lib-preview { flex: none; max-height: 55%; order: -1; }
     .media-lib-preview-frame { aspect-ratio: auto; height: 112px; }
-    /* The footer stacks into three rows, so the library takes more of the screen. */
+    /* The footer stacks into three rows, so the library takes more of the screen,
+       past the usual box height. */
     .media-modal-body { height: 80vh; }
-
-    .modal-actions-centered { flex-direction: column; }
-    .auth-body { padding: 1rem !important; }
+    #media-modal-overlay { max-height: calc(100vh - 2rem); }
 }
 
 /* Buttons */
@@ -1775,7 +1651,7 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
    this file, and a fix there never reached them. .add-block-btn stays on the
    Add Block menu's buttons as the click and drag hook, with the menu's smaller,
    dimmer look. */
-.btn-sys.add-block-btn { --sys-edge: #333; padding: 0.35rem 0.6rem; font-size: 0.65rem; }
+.btn-sys.add-block-btn { --sys-edge: var(--grey-33); padding: 0.35rem 0.6rem; font-size: 0.65rem; }
 /* touch-action: none on the drag sources only, so nothing else loses touch
    scrolling. */
 #add-block-popup .add-block-btn { touch-action: none; }
@@ -1807,12 +1683,12 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     align-items: center;
     position: sticky;
     bottom: -1.5rem; /* Offsets the padding of the interactive-builder */
-    background-color: #050505;
+    background-color: var(--grey-05);
     padding: 1rem 1.5rem;
     margin: 0 -1.5rem; /* Stretches edge-to-edge inside the builder */
-    border-top: 1px solid #222;
+    border-top: 1px solid var(--grey-22);
     z-index: 100;
-    box-shadow: 0 -15px 25px rgba(0,0,0,0.9); /* Shadows the blocks scrolling behind it */
+    box-shadow: 0 -15px 25px var(--theme-bg-main, rgba(0,0,0,0.9)); /* Shadows the blocks scrolling behind it */
 }
 
 /* The preview badge */
@@ -1822,8 +1698,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     right: 2rem; /* Anchors it to the top right of the preview pane */
     z-index: 50;
     pointer-events: none;
-    background: rgba(59, 130, 246, 0.15);
-    color: var(--accent-blue);
+    background: rgb(from var(--accent-blue) r g b / 0.15);
+    color: var(--accent-text);
     border: 1px solid var(--accent-blue);
     padding: 0.25rem 0.75rem;
     font-family: var(--text-mono);
@@ -1838,41 +1714,41 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     flex-direction: column;
     gap: 1rem;
     padding: 1.5rem;
-    background: var(--bg-secondary, #0a0a0a);
-    border: 1px solid var(--border-color, #333);
-    border-left: 3px solid #a855f7;
-    box-shadow: 4px 4px 0px var(--manga-shadow, #000);
+    background: var(--bg-secondary, var(--grey-0a));
+    border: 1px solid var(--border-color, var(--grey-33));
+    border-left: 3px solid var(--purple);
+    box-shadow: 4px 4px 0px var(--manga-shadow, var(--black));
     margin-bottom: 2rem;
 }
 
 .diff-section-title {
     font-family: var(--font-label), sans-serif;
-    color: #a855f7;
+    color: var(--purple-text);
     font-size: 1rem;
-    border-bottom: 1px dashed #333;
+    border-bottom: 1px dashed var(--grey-33);
     padding-bottom: 0.5rem;
     margin: 0;
 }
 /* The raw and JSON branch (renderDiffView): a different border and shadow. */
-.diff-container.diff-container-raw { border: 2px solid var(--border-color, #333); box-shadow: 6px 6px 0px var(--manga-shadow, #000); }
+.diff-container.diff-container-raw { border: 2px solid var(--border-color, var(--grey-33)); box-shadow: 6px 6px 0px var(--manga-shadow, var(--black)); }
 /* admin-preview.js uses it too. */
 .diff-inline-target { width: 100%; }
-.editor-diff-empty-msg { color: var(--text-muted); font-style: italic; border: 1px dashed #333; padding: 2rem; text-align: center; }
+.editor-diff-empty-msg { color: var(--text-muted); font-style: italic; border: 1px dashed var(--grey-33); padding: 2rem; text-align: center; }
 
 /* Inline changes */
 ins.diff-add {
-    background-color: rgba(34, 197, 94, 0.25);
-    color: #4ade80;
+    background-color: rgb(from var(--green) r g b / 0.25);
+    color: var(--green-text);
     text-decoration: none;
     padding: 0 4px;
     border-radius: 2px;
-    border-bottom: 2px solid #22c55e;
+    border-bottom: 2px solid var(--green);
     font-weight: bold;
 }
 
 del.diff-del {
-    background-color: rgba(239, 68, 68, 0.25);
-    color: #fca5a5;
+    background-color: rgb(from var(--red) r g b / 0.25);
+    color: var(--red-text);
     text-decoration: line-through;
     padding: 0 4px;
     border-radius: 2px;
@@ -1907,8 +1783,8 @@ del.diff-del {
     color: var(--text-muted);
     margin-left: 0.5rem;
 }
-.sbs-head-left { color: #fca5a5; }
-.sbs-head-right { color: #4ade80; }
+.sbs-head-left { color: var(--red-text); }
+.sbs-head-right { color: var(--green-text); }
 .sbs-heads .sbs-head-left { border-right: 2px solid var(--border-color); }
 .sbs-col { min-width: 0; padding: 1rem 0.75rem; box-sizing: border-box; }
 .sbs-col-left { border-right: 2px solid var(--border-color); }
@@ -1956,16 +1832,16 @@ del.diff-del {
 }
 
 /* Outlines, not borders: an outline takes no room, so it cannot move its row. */
-.sbs-col-left .sbs-gone, .sbs-col-left .sbs-changed { outline: 2px solid #ef4444; outline-offset: 2px; }
-.sbs-col-left .sbs-gone { background-color: rgba(239, 68, 68, 0.12); }
-.sbs-col-right .sbs-new, .sbs-col-right .sbs-changed { outline: 2px solid #22c55e; outline-offset: 2px; }
-.sbs-col-right .sbs-new { background-color: rgba(34, 197, 94, 0.12); }
+.sbs-col-left .sbs-gone, .sbs-col-left .sbs-changed { outline: 2px solid var(--red); outline-offset: 2px; }
+.sbs-col-left .sbs-gone { background-color: rgb(from var(--red) r g b / 0.12); }
+.sbs-col-right .sbs-new, .sbs-col-right .sbs-changed { outline: 2px solid var(--green); outline-offset: 2px; }
+.sbs-col-right .sbs-new { background-color: rgb(from var(--green) r g b / 0.12); }
 
 /* A Micro Variant or Section Box tab whose hidden content changed: the blue dot
    the Overseer's tab strip uses. */
 .sbs .sbs-tab-changed { border-color: var(--accent-blue); }
 .sbs .btn-manga.sbs-tab-changed .btn-manga-text::after,
-.sbs .sbox-tab.sbs-tab-changed::after {
+.sbs .sub-tab.sbs-tab-changed::after {
     content: '';
     display: inline-block;
     width: 0.45rem;
@@ -1989,8 +1865,8 @@ del.diff-del {
 /* The fallback for what the <pre>'s own wrapping cannot break: a JSON blob with
    no whitespace would run past the edge. */
 .diff-stacked-old {
-    border: 1px solid #ef4444;
-    background: rgba(239, 68, 68, 0.05);
+    border: 1px solid var(--red);
+    background: rgb(from var(--red) r g b / 0.05);
     padding: 1rem;
     margin-bottom: 0.5rem;
     overflow-x: auto;
@@ -1999,8 +1875,8 @@ del.diff-del {
 }
 
 .diff-stacked-new {
-    border: 1px solid #22c55e;
-    background: rgba(34, 197, 94, 0.05);
+    border: 1px solid var(--green);
+    background: rgb(from var(--green) r g b / 0.05);
     padding: 1rem;
     overflow-x: auto;
     max-width: 100%;
@@ -2014,13 +1890,13 @@ del.diff-del {
     text-transform: uppercase;
     margin-bottom: 1rem;
 }
-.diff-stacked-label.old { color: #ef4444; }
-.diff-stacked-label.new { color: #22c55e; }
+.diff-stacked-label.old { color: var(--red-text); }
+.diff-stacked-label.new { color: var(--green-text); }
 
 /* The structured field diff (renderStructuredDiff) for the Overseer's move stats
    and metadata. */
 .diff-structured { display: flex; flex-direction: column; gap: 0.5rem; }
-.diff-field-row { font-family: var(--text-mono); font-size: 0.8rem; line-height: 1.6; padding: 0.4rem 0.6rem; background: rgba(255,255,255,0.02); border-left: 2px solid #333; }
+.diff-field-row { font-family: var(--text-mono); font-size: 0.8rem; line-height: 1.6; padding: 0.4rem 0.6rem; background: var(--tint-2); border-left: 2px solid var(--grey-33); }
 .diff-field-key { color: var(--text-muted); font-weight: bold; margin-right: 0.4rem; }
 .diff-field-nested { margin-top: 0.4rem; margin-left: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .diff-field-unchanged { color: var(--text-muted); font-style: italic; border-left-color: transparent; }
@@ -2033,32 +1909,28 @@ del.diff-del {
     white-space: pre-wrap;
     overflow-wrap: break-word;
 }
-.diff-stacked-pre.old { color: #fca5a5; }
-.diff-stacked-pre.new { color: #86efac; }
+.diff-stacked-pre.old { color: var(--red-text); }
+.diff-stacked-pre.new { color: var(--green-text); }
 
 /* The Draft Manager (openDraftManager) */
-.draft-empty-msg { color: #666; font-family: var(--text-mono); font-size: 0.8rem; text-align: center; padding: 2rem 0; border: 1px dashed #333; }
-.draft-row { display: flex; justify-content: space-between; align-items: center; background: #050505; border: 1px solid #333; padding: 1rem; margin-bottom: 0.5rem; border-left: 3px solid var(--accent-blue); }
-.draft-row-label { color: var(--accent-blue); font-family: var(--font-label), sans-serif; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 0.25rem; }
-.draft-row-title { color: #fff; font-family: var(--text-mono); font-size: 0.8rem; margin-bottom: 0.25rem; font-weight: bold; }
-.draft-row-context { color: #888; font-weight: normal; }
-.draft-row-timestamp { color: #666; font-family: var(--text-mono); font-size: 0.65rem; }
-.draft-row-submitted { color: #f59e0b; font-family: var(--text-mono); font-size: 0.65rem; margin-top: 0.15rem; }
+.draft-empty-msg { color: var(--grey-66); font-family: var(--text-mono); font-size: 0.8rem; text-align: center; padding: 2rem 0; border: 1px dashed var(--grey-33); }
+.draft-row { display: flex; justify-content: space-between; align-items: center; background: var(--grey-05); border: 1px solid var(--grey-33); padding: 1rem; margin-bottom: 0.5rem; border-left: 3px solid var(--accent-blue); }
+.draft-row-label { color: var(--accent-text); font-family: var(--font-label), sans-serif; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 0.25rem; }
+.draft-row-title { color: var(--theme-text-white, var(--white)); font-family: var(--text-mono); font-size: 0.8rem; margin-bottom: 0.25rem; font-weight: bold; }
+.draft-row-context { color: var(--grey-88); font-weight: normal; }
+.draft-row-timestamp { color: var(--grey-66); font-family: var(--text-mono); font-size: 0.65rem; }
+.draft-row-submitted { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.65rem; margin-top: 0.15rem; }
 .draft-row-actions { display: flex; gap: 0.5rem; align-items: center; }
 /* Compound: .btn-sys sets padding and font at the same specificity. */
 .btn-sys.draft-resume-btn { padding: 0.4rem 0.8rem; font-size: 0.65rem; }
-.draft-active-badge { color: #22c55e; font-family: var(--text-mono); font-size: 0.65rem; padding: 0.4rem 0.8rem; border: 1px solid #22c55e; }
+.draft-active-badge { color: var(--green-text); font-family: var(--text-mono); font-size: 0.65rem; padding: 0.4rem 0.8rem; border: 1px solid var(--green); }
 .btn-sys.draft-discard-btn { padding: 0.4rem 0.8rem; font-family: var(--font-label), sans-serif; font-size: 0.65rem; }
 
 /* The system page editor (renderSystemEditor), on the tab strip's established
    classes. */
-/* Compound: .daw-variant-tabs sets border-bottom at the same specificity. */
-.daw-variant-tabs.system-section-tabs-row { overflow-x: auto; align-items: center; border-bottom: 1px solid #333; background: rgba(0,0,0,0.2); }
-/* Compound: .daw-tab-btn sets colour at the same specificity. */
-.daw-tab-btn.system-section-tab-btn { color: #a855f7; }
-/* Compound: .daw-tab-btn sets font-size at the same specificity. */
-.daw-tab-btn.system-tab-add-btn { font-size: 0.65rem; }
-.editor-row-divider { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #333; }
+/* A system page's sections, under its tabs: purple, like their + ADD SECTION. */
+.sub-tabs.system-section-tabs-row { --sub-tab-accent: var(--purple); --sub-tab-text: var(--purple-text); background: rgba(0, 0, 0, 0.2); }
+.editor-row-divider { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); }
 .system-checkbox-row { display: flex; align-items: center; }
 .system-checkbox-label { color: var(--text-muted); font-size: 0.85rem; margin: 0; cursor: pointer; }
 /* The gallery bin: rows of a file and a name, not the Block editor. */
@@ -2068,7 +1940,7 @@ del.diff-del {
 
 .gallery-bin-row {
     display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem;
-    border: 1px solid #222; background: rgba(255,255,255,0.02);
+    border: 1px solid var(--grey-22); background: var(--tint-2);
 }
 .gallery-bin-thumb {
     width: 48px; height: 48px; flex-shrink: 0; overflow: hidden;
@@ -2125,7 +1997,7 @@ del.diff-del {
     letter-spacing: 0.08em;
     color: var(--text-muted);
     font-family: var(--text-mono);
-    border-top: 1px solid #333;
+    border-top: 1px solid var(--grey-33);
     padding-top: 0.4rem;
 }
 
@@ -2137,7 +2009,7 @@ del.diff-del {
     flex: 1; text-align: left; font-family: var(--text-mono); font-size: 0.7rem;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.combo-row-item.active .combo-row-open { border-color: var(--accent-blue); color: var(--accent-blue); }
+.combo-row-item.active .combo-row-open { border-color: var(--accent-blue); color: var(--accent-text); }
 .combo-row-remove { flex: 0 0 auto; }
 
 /* Up and down within the list, stacked so the pair is one row tall. Scoped to
@@ -2148,17 +2020,11 @@ del.diff-del {
 }
 .combo-row-move .btn-sys:disabled { opacity: 0.35; cursor: default; }
 
-/* The row form is a modal, not the sidebar, which shares the screen with the
+/* The row form is a box, not the sidebar, which shares the screen with the
    preview. Three columns of short fields, one below 720px; the route and the
-   notes span the width. */
-.combo-row-modal-box {
-    width: min(860px, 94vw);
-    /* Blue: the red top border belongs to the delete confirmation it shares markup
-       with. */
-    border-top-color: var(--accent-blue);
-}
+   notes span the width. DELETE COMBO sits apart from DONE. */
 .combo-row-modal-body { padding: 0.9rem 1.1rem; text-align: left; max-height: 72vh; overflow-y: auto; }
-.combo-row-modal-actions { justify-content: space-between; gap: 1rem; padding: 0.9rem 1.25rem; border-top: 1px dashed #333; }
+.combo-row-modal-actions { justify-content: space-between; }
 
 .combo-field-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 0.7rem; }
 .combo-field-grid label { display: block; margin-bottom: 0.15rem; font-size: 0.6rem; }
@@ -2180,9 +2046,8 @@ del.diff-del {
 @media (max-width: 720px) { .combo-card-fields { grid-template-columns: 1fr; } }
 
 /* Find and Replace */
-/* Taller than the other modals: the list is the feature, and how a contributor
+/* Taller than the other boxes: the list is the feature, and how a contributor
    spots matches they did not mean. */
-.find-replace-box { width: min(720px, 94vw); }
 .find-replace-body { display: flex; flex-direction: column; gap: 0.75rem; max-height: 70vh; }
 .find-replace-controls { display: flex; flex-direction: column; gap: 0.3rem; }
 .find-replace-options {
@@ -2198,32 +2063,33 @@ del.diff-del {
 }
 .find-replace-where {
     font-family: var(--text-mono); font-size: 0.6rem; text-transform: uppercase;
-    letter-spacing: 0.08em; color: var(--accent-blue);
+    letter-spacing: 0.08em; color: var(--accent-text);
     margin: 0.6rem 0 0.25rem;
 }
 .find-replace-where:first-child { margin-top: 0; }
 .find-replace-row {
     display: flex; align-items: center; gap: 0.5rem;
-    padding: 0.3rem 0.35rem; border-left: 2px solid #333;
+    padding: 0.3rem 0.35rem; border-left: 2px solid var(--grey-33);
 }
-.find-replace-row:hover { background: rgba(255, 255, 255, 0.03); }
+.find-replace-row:hover { background: var(--tint-3); }
 .find-replace-snippet {
     flex: 1; min-width: 0; font-size: 0.75rem; color: var(--text-muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* The hit, in the change list's addition green: the text about to change. */
 .find-replace-hit {
-    background: rgba(34, 197, 94, 0.25); color: var(--text-white);
+    background: rgb(from var(--green) r g b / 0.25); color: var(--text-white);
     padding: 0 0.15rem; font-weight: bold;
 }
 .find-replace-one { flex-shrink: 0; padding: 0.15rem 0.5rem; font-size: 0.65rem; }
 .find-replace-empty { font-size: 0.78rem; color: var(--text-muted); margin: 0.4rem 0; }
 
 /* Reorder and insert in place */
-/* Small and square, quieter than the strip's own open and delete. */
+/* Small and square, quieter than the strip's own open and delete, and 24px at the least. */
 .daw-tab-move-btn, .daw-tab-insert-btn {
+    min-width: 24px; min-height: 24px;
     background: transparent;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     border-left: none;
     color: var(--text-muted);
     font-size: 0.6rem;
@@ -2236,13 +2102,13 @@ del.diff-del {
 .daw-tab-move-btn:hover:not(:disabled),
 .daw-tab-insert-btn:hover:not(:disabled) {
     color: var(--text-white);
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--tint-8);
 }
 /* Kept at the ends, disabled: hiding it would shift the row as the selection
    moves. */
 .daw-tab-move-btn:disabled { opacity: 0.25; cursor: default; }
-.daw-tab-insert-btn { color: #22c55e; font-weight: bold; }
-.daw-tab-insert-btn:hover { background: rgba(34, 197, 94, 0.15); }
+.daw-tab-insert-btn { color: var(--green-text); font-weight: bold; }
+.daw-tab-insert-btn:hover { background: rgb(from var(--green) r g b / 0.15); }
 
 /* The 44px phone minimum the rest of the site's buttons have. */
 @media (max-width: 767px) {
@@ -2281,7 +2147,7 @@ del.diff-del {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #9ca3af;
+    color: var(--theme-text-muted, #9ca3af);
     font-family: var(--text-mono);
     font-size: 0.7rem;
     padding: 0 0.5rem;
@@ -2296,8 +2162,8 @@ del.diff-del {
    box-shadow on the cut-out, one rectangle to move, with no seams at an edge. */
 .tutorial-overlay {
     position: fixed; inset: 0; z-index: 10020;
-    /* Above the notices, which hand over and are removed first, and above the
-       editor's 10005 modals, so a tour from MoS is never behind one. */
+    /* Above the editor's own layers. A box is in the top layer, over the tour,
+       which steps aside while one is open. */
     pointer-events: none;
 }
 
@@ -2332,7 +2198,7 @@ del.diff-del {
 }
 
 .tutorial-title {
-    font-family: var(--font-title), sans-serif; color: var(--accent-blue);
+    font-family: var(--font-title), sans-serif; color: var(--accent-text);
     font-size: 1.1rem; margin: 0.25rem 0 0.75rem;
     text-shadow: 2px 2px 0 var(--manga-shadow);
 }
@@ -2359,14 +2225,11 @@ del.diff-del {
     .tutorial-box { bottom: 0; max-height: 60vh; width: 100vw; }
 }
 
-/* The Manual of Style, in the notice's box, so the two Writing Guide surfaces
-   look alike, with room for a list of rules. */
-.mos-modal-box { width: min(640px, calc(100vw - 2rem)); }
-
+/* The Manual of Style and House Style boxes' text. */
 .mos-body { text-align: left; max-height: 70vh; overflow-y: auto; }
 
 .mos-heading {
-    font-family: var(--text-mono); font-size: 0.7rem; color: var(--accent-blue);
+    font-family: var(--text-mono); font-size: 0.7rem; color: var(--accent-text);
     text-transform: uppercase; letter-spacing: 0.08em;
     margin: 1rem 0 0.5rem; border-bottom: 1px solid var(--border-color);
     padding-bottom: 0.3rem;
@@ -2380,9 +2243,7 @@ del.diff-del {
     font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted);
     margin: 1rem 0 0;
 }
-.mos-footnote a { color: var(--accent-blue); }
-
-.mos-actions { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; }
+.mos-footnote a { color: var(--accent-text); }
 
 /* Paused while a notice is up: hidden, not removed, so resuming is a class. */
 .tutorial-overlay.is-paused .tutorial-box,
@@ -2395,43 +2256,43 @@ del.diff-del {
 .gradient-preset-btn {
     width: 44px; height: 20px;
     border-radius: 0;
-    border: 1px solid #333;
+    border: 1px solid var(--grey-33);
     cursor: pointer;
     padding: 0;
     transition: outline-color 0.12s ease, transform 0.12s ease;
     outline: 2px solid transparent;
     outline-offset: -1px;
 }
-.gradient-preset-btn:hover { outline-color: var(--text-white, #fff); transform: translateY(-1px); }
-.gradient-preset-btn:focus-visible { outline-color: var(--accent-blue); }
+.gradient-preset-btn:hover { outline-color: var(--text-white, var(--white)); transform: translateY(-1px); }
+.gradient-preset-btn:focus-visible { outline-color: var(--accent-text); }
 
 /* The Section Box editor */
-.sbox-editor-sections { margin-top: 0.6rem; border-top: 1px dashed #333; padding-top: 0.6rem; }
+.sbox-editor-sections { margin-top: 0.6rem; border-top: 1px dashed var(--grey-33); padding-top: 0.6rem; }
 .sbox-editor-label {
     font-family: var(--text-mono); font-size: 0.6rem; font-weight: bold;
-    letter-spacing: 0.08em; color: var(--accent-blue); margin-bottom: 0.4rem;
+    letter-spacing: 0.08em; color: var(--accent-text); margin-bottom: 0.4rem;
 }
 .sbox-editor-row { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
 .sbox-editor-row .editor-input { flex: 1; min-width: 0; }
 .sbox-editor-empty { font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); margin-bottom: 0.5rem; }
 /* Which part of a Section Box the author went into, beside its title. */
-.accordion-back-part { color: var(--accent-blue); }
+.accordion-back-part { color: var(--accent-text); }
 
 /* A Combo Card's sections in the editor */
 .cardsec-switch { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
-.cardsec-strip { border: 1px dashed #333; padding: 0.5rem; margin-bottom: 0.6rem; }
+.cardsec-strip { border: 1px dashed var(--grey-33); padding: 0.5rem; margin-bottom: 0.6rem; }
 .cardsec-label {
     font-family: var(--text-mono); font-size: 0.6rem; font-weight: bold;
-    letter-spacing: 0.08em; color: var(--accent-blue); margin-bottom: 0.4rem;
+    letter-spacing: 0.08em; color: var(--accent-text); margin-bottom: 0.4rem;
 }
-.cardsec-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.4rem; }
+.sub-tabs.cardsec-tabs { margin-bottom: 0.4rem; }
 
 /* Notation style fields (comboNotationFieldsHTML): the section strip's dashed box
    and blue label, since it is the same kind of optional structure. */
-.nstyle-editor { border: 1px dashed #333; padding: 0.5rem; margin: 0.5rem 0 0.6rem; }
+.nstyle-editor { border: 1px dashed var(--grey-33); padding: 0.5rem; margin: 0.5rem 0 0.6rem; }
 .nstyle-editor-label {
     font-family: var(--text-mono); font-size: 0.6rem; font-weight: bold;
-    letter-spacing: 0.08em; color: var(--accent-blue); margin-bottom: 0.4rem;
+    letter-spacing: 0.08em; color: var(--accent-text); margin-bottom: 0.4rem;
 }
 .nstyle-editor-empty { font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); margin-bottom: 0.5rem; }
 .nstyle-row { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.6rem; }
@@ -2444,21 +2305,21 @@ del.diff-del {
 }
 .nstyle-name-chip {
     font: inherit; color: var(--text-primary); background: var(--bg-secondary);
-    border: 1px solid #333; border-radius: 0; padding: 0.1rem 0.4rem; cursor: pointer;
+    border: 1px solid var(--grey-33); border-radius: 0; padding: 0.1rem 0.4rem; cursor: pointer;
 }
-.nstyle-name-chip:hover, .nstyle-name-chip:focus-visible { border-color: var(--accent-blue); outline: none; }
+.nstyle-name-chip:hover, .nstyle-name-chip:focus-visible { border-color: var(--accent-text); outline: none; }
 .nstyle-name-count { color: var(--text-muted); margin-left: 0.35rem; }
-.nstyle-names-note { flex-basis: 100%; color: var(--accent-yellow); }
+.nstyle-names-note { flex-basis: 100%; color: var(--accent-yellow-text); }
 .nstyle-names-note:empty { display: none; }
 
 /* A Collaborator's links that will not show, named the same way. */
-.collaborator-links-note { color: var(--accent-yellow); font-family: var(--text-mono); font-size: 0.7rem; margin: 0.35rem 0 0; }
+.collaborator-links-note { color: var(--accent-yellow-text); font-family: var(--text-mono); font-size: 0.7rem; margin: 0.35rem 0 0; }
 
 /* Writing checks: a line under the field for each name or broken tag, and the
    list at Submit. */
 .writing-checks {
     display: flex; flex-direction: column; gap: 0.25rem; margin: 0.3rem 0;
-    font-family: var(--text-mono); font-size: 0.68rem; line-height: 1.4; color: var(--accent-yellow);
+    font-family: var(--text-mono); font-size: 0.68rem; line-height: 1.4; color: var(--accent-yellow-text);
 }
 .writing-check { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .writing-check-fix { padding: 0.1rem 0.5rem; font-size: 0.6rem; }
@@ -2470,30 +2331,27 @@ del.diff-del {
 
 /* The Config panel. Each setting is a class on <body>, and every rule below is
    keyed on its body.cfg-* class, so untouched the editor is as it was. */
-/* Never taller than the screen: the overlay does not scroll, so the body does,
-   under a header that stays. */
-.config-modal-box { max-width: 560px; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
 .config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; overflow-y: auto; min-height: 0; }
 .config-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-option { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .config-option input { margin: 0.15rem 0 0; flex-shrink: 0; accent-color: var(--accent-blue); }
 .config-option-text { display: flex; flex-direction: column; gap: 0.1rem; }
-.config-option-label { font-family: var(--text-mono); font-size: 0.8rem; font-weight: bold; color: #e5e7eb; }
-.config-option-hint { font-size: 0.72rem; line-height: 1.4; color: #9ca3af; }
-.config-group { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid #333; }
+.config-option-label { font-family: var(--text-mono); font-size: 0.8rem; font-weight: bold; color: var(--grey-e5); }
+.config-option-hint { font-size: 0.72rem; line-height: 1.4; color: var(--theme-text-muted, #9ca3af); }
+.config-group { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
 .config-group legend { padding: 0 0.3rem; }
 .config-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .config-action-note:empty { display: none; }
-.config-footnote { margin: 0; font-size: 0.7rem; color: #6b7280; }
+.config-footnote { margin: 0; font-size: 0.7rem; color: var(--theme-text-muted, #6b7280); }
 .config-conflict-result:empty { display: none; }
 .config-conflict-result p { margin: 0 0 0.3rem; }
-.config-conflict-list { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; line-height: 1.5; color: #e5e7eb; }
+.config-conflict-list { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; line-height: 1.5; color: var(--grey-e5); }
 .config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-section + .config-section { margin-top: 0.4rem; }
 .config-section-title {
-    margin: 0; padding-bottom: 0.2rem; border-bottom: 1px solid #333;
+    margin: 0; padding-bottom: 0.2rem; border-bottom: 1px solid var(--grey-33);
     font-family: var(--text-mono); font-size: 0.75rem; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--accent-blue);
+    text-transform: uppercase; color: var(--accent-text);
 }
 
 /* Config > Page. The word list does not scroll on its own: the colour popup opens
@@ -2505,15 +2363,15 @@ del.diff-del {
 .config-word-main .config-word-text { flex: 1; min-width: 0; margin: 0; }
 .config-word-swatch {
     flex-shrink: 0; width: 28px; height: 28px; padding: 0; cursor: pointer;
-    border: 1px solid #555; outline: 1px solid transparent; outline-offset: 1px;
+    border: 1px solid var(--grey-55); outline: 1px solid transparent; outline-offset: 1px;
 }
-.config-word-swatch:hover, .config-word-swatch[aria-expanded="true"] { outline-color: var(--text-white, #fff); }
-.config-word-swatch:focus-visible { outline-color: var(--accent-blue); }
+.config-word-swatch:hover, .config-word-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
+.config-word-swatch:focus-visible { outline-color: var(--accent-text); }
 .config-word-remove { flex-shrink: 0; }
 .config-word-note:empty { display: none; }
 .config-word-popup {
     display: flex; flex-direction: column; gap: 0.4rem;
-    padding: 0.6rem; background: #111; border: 1px solid #333;
+    padding: 0.6rem; background: var(--grey-11); border: 1px solid var(--grey-33);
 }
 .config-word-popup .format-color-presets-scroll { max-height: 180px; }
 
@@ -2521,24 +2379,24 @@ del.diff-del {
 .heading-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .heading-bar-swatch {
     width: 28px; height: 28px; padding: 0; cursor: pointer;
-    border: 1px solid #555; outline: 1px solid transparent; outline-offset: 1px;
+    border: 1px solid var(--grey-55); outline: 1px solid transparent; outline-offset: 1px;
 }
 .heading-bar-swatch.is-none {
-    width: auto; padding: 0 0.5rem; background: transparent; color: #9ca3af;
+    width: auto; padding: 0 0.5rem; background: transparent; color: var(--theme-text-muted, #9ca3af);
     font-family: var(--text-mono); font-size: 0.7rem; border-style: dashed;
 }
-.heading-bar-swatch:hover, .heading-bar-swatch[aria-expanded="true"] { outline-color: var(--text-white, #fff); }
-.heading-bar-swatch:focus-visible { outline-color: var(--accent-blue); }
+.heading-bar-swatch:hover, .heading-bar-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
+.heading-bar-swatch:focus-visible { outline-color: var(--accent-text); }
 /* Behind a colour swatch: a heading's side bar, a folder's colour. */
 .swatch-popup {
     flex-basis: 100%;
     display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem;
-    padding: 0.6rem; background: #111; border: 1px solid #333;
+    padding: 0.6rem; background: var(--grey-11); border: 1px solid var(--grey-33);
 }
 .swatch-popup .format-color-presets-scroll { max-height: 180px; align-self: stretch; }
 .swatch-popup .cp-surface, .swatch-popup .cp-hue { align-self: stretch; }
 .config-house-style { width: 100%; box-sizing: border-box; resize: vertical; margin: 0; }
-.house-style-empty { margin: 0; color: #9ca3af; font-style: italic; }
+.house-style-empty { margin: 0; color: var(--theme-text-muted, #9ca3af); font-style: italic; }
 
 /* Hide Block Type dropdown: the type as a badge. initializeMangaSelects draws its
    dropdown as the next sibling of the select, so that sibling goes. */
@@ -2623,32 +2481,14 @@ body.cfg-workspace-scrolls .add-block-toolbar { bottom: 0; }
 .editor-mode-bar.cfg-stuck,
 .editor-mode-controls.cfg-stuck,
 .editor-tab-nav.cfg-stuck,
-.daw-editor-nav-row.cfg-stuck,
-.strategy-toolbar-row.cfg-stuck { background: #050505; }
+.editor-nav-row.cfg-stuck,
+.strategy-toolbar-row.cfg-stuck { background: var(--grey-05); }
 
 /* The Editor Playground's banner takes the scope tip's place, and is loud where
    the tip is quiet: it says this editor sends nothing. */
-.playground-banner {
-    margin: 0 0 0.75rem;
-    padding: 0.55rem 0.8rem;
-    background: var(--bg-secondary);
-    border: 2px solid var(--accent-yellow);
-    color: var(--text-white);
-    font-family: var(--text-mono);
-    font-size: 0.72rem;
-    line-height: 1.5;
-}
-.playground-banner strong { color: var(--accent-yellow); }
+.playground-banner { margin: 0 0 0.75rem; }
 
-.editor-modal-box.playground-pull-box {
-    width: min(560px, calc(100vw - 2rem));
-    max-height: calc(100vh - 4rem);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    text-align: left;
-}
-.editor-modal-box.playground-pull-box h3 { margin: 0; }
+.playground-pull-box { display: flex; flex-direction: column; gap: 0.75rem; }
 .playground-pull-hint {
     margin: 0;
     font-family: var(--text-mono);
@@ -2668,6 +2508,29 @@ body.cfg-workspace-scrolls .add-block-toolbar { bottom: 0; }
     margin: 0;
     font-family: var(--font-label), sans-serif;
     font-size: 0.8rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-transform: uppercase;
+}
+}
+
+/* The Dogslamloop look: Default's own, off when a reader picks Classic. */
+@layer dogslamloop {
+html:not(.look-classic) {
+.block-actions button { background: transparent; }
+.block-actions button:hover { background: var(--grey-33); }
+.block-actions .btn-delete:hover {
+    background: var(--red);
+    color: var(--white);
+}
+.block-actions .btn-collapse { font-family: monospace; }
+.block-folder-toggle {
+    background: none;
+    box-shadow: none;
+}
+.block-folder-toggle:hover { background: none; }
+.block-folder-picker .folder-option:where(.manga-option.selected) {
+    border-left: none;
+}
+.block-folder-picker .folder-option { border-bottom: 1px dashed var(--grey-22); }
+}
 }

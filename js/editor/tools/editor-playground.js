@@ -3,7 +3,8 @@
  * sent anywhere, open to anyone. It starts as a blank character page, and Submit
  * becomes Pull, which copies any page's data in to edit.
  * @since v1.1
- * @touches window.editorPlayground, localStorage (its one draft), data/navigation.json
+ * @touches window.editorPlayground, localStorage (its one draft),
+ *   data/navigation.json
  * @watch what it cannot do is switched off where it happens: editor-core.js never
  *   wires Submit, editor-media.js refuses uploads, editor-config.js leaves out the
  *   Conflict Check, editor-drafts.js keeps its one draft apart from the page's.
@@ -59,17 +60,20 @@
 
     const header = byId('editor-header');
     if (header) {
-        const banner = document.createElement('p');
-        banner.className = 'playground-banner';
-        banner.setAttribute('role', 'note');
-        banner.innerHTML = '<strong>PLAYGROUND.</strong> Nothing you do here is sent anywhere or seen by anyone. It stays in this browser until you press NEW.';
+        const banner = window.siteBanner({
+            tone: 'yellow',
+            title: 'Playground',
+            text: 'Nothing you do here is sent anywhere or seen by anyone. It stays in this browser until you press NEW.',
+            small: true,
+            className: 'playground-banner',
+        });
         header.insertAdjacentElement('afterend', banner);
     }
 
     const pullBtn = byId('submit-payload-btn');
     if (pullBtn) {
         pullBtn.textContent = 'Pull';
-        pullBtn.title = 'Copy any page into the Playground';
+        pullBtn.dataset.tip = 'Copy any page into the Playground';
         pullBtn.classList.remove('btn-sys-green');
         pullBtn.classList.add('btn-sys-blue');
         pullBtn.addEventListener('click', openPullPicker);
@@ -78,7 +82,7 @@
         newBtn.type = 'button';
         newBtn.id = 'btn-playground-new';
         newBtn.className = 'btn-sys btn-sys-red';
-        newBtn.title = 'Clear the Playground and start from a blank page';
+        newBtn.dataset.tip = 'Clear the Playground and start from a blank page';
         newBtn.textContent = 'New';
         newBtn.addEventListener('click', startNew);
         pullBtn.insertAdjacentElement('beforebegin', newBtn);
@@ -120,34 +124,34 @@
     async function openPullPicker() {
         let overlay = byId('playground-pull-modal');
         if (!overlay) {
-            overlay = document.createElement('div');
+            overlay = document.createElement('dialog');
             overlay.id = 'playground-pull-modal';
-            overlay.className = 'editor-modal-overlay hidden';
+            overlay.className = 'site-dialog dialog-md';
+            overlay.setAttribute('aria-labelledby', 'playground-pull-title');
             overlay.innerHTML = `
-                <div class="editor-modal-box playground-pull-box" role="dialog" aria-modal="true" aria-labelledby="playground-pull-title">
-                    <h3 id="playground-pull-title">PULL A PAGE</h3>
+                <div class="dialog-header"><h3 id="playground-pull-title">PULL A PAGE</h3></div>
+                <div class="dialog-body playground-pull-box">
                     <p class="playground-pull-hint">Copies the page as it is live now into the Playground. The page itself is not touched.</p>
                     <input type="search" class="editor-input" id="playground-pull-search" placeholder="Search pages..." autocomplete="off" aria-label="Search pages">
                     <div class="playground-pull-list" id="playground-pull-list"></div>
-                    <div class="editor-modal-actions">
-                        <button type="button" class="btn-sys btn-sys-regular" id="playground-pull-close">CLOSE</button>
-                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button type="button" class="btn-sys btn-sys-regular" id="playground-pull-close" data-dialog-close>CLOSE</button>
                 </div>`;
             document.body.appendChild(overlay);
 
-            const close = () => overlay.classList.add('hidden');
             overlay.addEventListener('click', (e) => {
-                if (e.target === overlay || e.target.closest('#playground-pull-close')) { close(); return; }
                 const pick = e.target.closest('[data-pull-page]');
                 if (pick) pullPage(pick.dataset.pullPage, pick.dataset.pullType, pick.dataset.pullName);
             });
-            overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
             byId('playground-pull-search').addEventListener('input', filterPicker);
         }
+        if (overlay.open) return;
 
         const list = byId('playground-pull-list');
         list.textContent = 'Loading pages...';
-        overlay.classList.remove('hidden');
+        // A page to pick and a search: a click outside closes it.
+        window.openDialog(overlay, { light: true });
         byId('playground-pull-search').value = '';
         byId('playground-pull-search').focus();
 

@@ -5,6 +5,39 @@
    Touches: --accent-blue and --character-ink, re-pointed per character page by
    site_lookups.js.
    See: docs/looks.md */
+
+/* The cascade layers, lowest first: a rule in a later layer wins over any rule in an earlier one. */
+@layer site, dogslamloop, theme;
+
+@layer site {
+/* The palette: the colours the sheets share, each named once. */
+:root {
+    --black: #000;
+    --white: #fff;
+    --red: #ef4444;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --purple: #a855f7;
+    --grey-05: #050505;
+    --grey-0a: #0a0a0a;
+    --grey-11: #111;
+    --grey-22: #222;
+    --grey-33: #333;
+    --grey-44: #444;
+    --grey-55: #555;
+    --grey-66: #666;
+    --grey-88: #888;
+    --grey-d1: #d1d5db;
+    --grey-e5: #e5e7eb;
+    --tint-2: rgba(255,255,255,0.02);
+    --tint-3: rgba(255,255,255,0.03);
+    --tint-5: rgba(255,255,255,0.05);
+    --tint-6: rgba(255,255,255,0.06);
+    --tint-7: rgba(255,255,255,0.07);
+    --tint-8: rgba(255,255,255,0.08);
+    --tint-10: rgba(255,255,255,0.1);
+    --tint-20: rgba(255,255,255,0.2);
+}
 /* WOFF2 first, about half the TTF's bytes; a browser without WOFF2 takes the TTF. */
 @font-face {
     font-family: 'Finger-Paint';
@@ -24,47 +57,59 @@
     font-display: swap;
 }
 
+/* The plain look's values. The Dogslamloop part at the end of this file re-points
+   the ones its look draws differently. */
 :root {
-    --bg-main: hsl(216, 28%, 7%);
-    --bg-secondary: hsl(215, 21%, 11%);
-    --border-color: hsl(212, 12%, 21%);
+    --bg-main: #101418;
+    --bg-secondary: #202122;
+    --border-color: #54595d;
     
-    --accent-blue: hsl(213, 94%, 68%);
-    /* The text colour on top of --accent-blue: site_lookups.js re-points both per
-       character page, black on a light colour, white on a dark one. The default
-       matches the default accent. */
-    --character-ink: #000000;
-    --accent-blue-hover: hsl(212, 96%, 78%);
+    --accent-blue: #88a3e8;
+    /* Text on --accent-blue: site_lookups.js sets both per character page, black on
+       a light colour, white on a dark one. */
+    --character-ink: var(--black);
+    --accent-blue-hover: #a6bbf0;
     --accent-yellow: hsl(45, 93%, 47%);
-    --accent-red: #ef4444;
+    --accent-red: var(--red);
     
-    --text-primary: hsl(210, 17%, 82%);
+    --text-primary: #eaecf0;
     --text-white: hsl(0, 0%, 100%);
-    --text-muted: hsl(212, 9%, 58%);
-    
-    --text-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --manga-shadow: #000000;
+    --text-muted: #a2a9b1;
 
-    /* The two display faces, named once so a look can swap them
-       (style/look-classic.css). Every rule that uses one keeps its own
-       fallbacks after the variable: font-family: var(--font-label), sans-serif. */
-    --font-title: 'Finger-Paint';
-    --font-label: 'CC-Wild-Words';
+    /* Text in a colour reads on its ground: never darker than the floor on a dark
+       ground (green and yellow are lighter already), never lighter than the cap on a
+       light theme (below). A border or a fill reads the colour. */
+    --text-shade-floor: 0.7; --text-shade-cap: 0.44;
+    --red-text: oklch(from var(--red) max(l, var(--text-shade-floor)) c h); --green-text: var(--green);
+    --yellow-text: var(--yellow); --purple-text: oklch(from var(--purple) max(l, var(--text-shade-floor)) c h);
+    --accent-text: var(--accent-blue); --accent-hover-text: var(--accent-blue-hover); --accent-yellow-text: var(--accent-yellow);
+    /* Text with a white outline (a dark character's name and headings) keeps the colour. */
+    --accent-outline-text: var(--accent-blue);
+
+    --text-mono: Arial, Helvetica, sans-serif;
+    --manga-shadow: transparent;
+
+    /* The faces a reader can pick in Site settings, by key: a pick points a font
+       below at one (window.applySiteSettings), over either look's own. */
+    --face-finger-paint: 'Finger-Paint';
+    --face-wild-words: 'CC-Wild-Words';
+    --face-serif: Georgia, 'Times New Roman', serif;
+    --face-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --face-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* The three fonts, named once so a look or a setting can swap them; a rule that
+       uses a display face keeps its own fallbacks after it. */
+    --font-body: var(--face-sans);
+    --font-title: var(--face-serif);
+    --font-label: Arial, Helvetica;
 }
 
 body {
     background-color: var(--bg-main);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--text-regular, var(--text-primary));
+    font-family: var(--font-body);
     margin: 0;
     padding: 0;
-    background-image: repeating-linear-gradient(
-        -45deg,
-        rgba(255, 255, 255, 0.015) 0px,
-        rgba(255, 255, 255, 0.015) 2px,
-        transparent 2px,
-        transparent 8px
-    );
 }
 
 .site-body {
@@ -83,8 +128,6 @@ body {
 .flex-grow { flex-grow: 1; }
 
 .site-title, .character-title {
-    font-family: var(--font-title), 'Impact', sans-serif;
-    color: var(--text-white);
     letter-spacing: 0.05em; 
     text-decoration: none;
     transition: color 0.2s, text-shadow 0.2s;
@@ -93,30 +136,22 @@ body {
 .site-title {
     font-size: 1.875rem;
     display: block;
-    text-shadow: 2px 2px 0px var(--manga-shadow);
-}
-
-.site-title:hover {
-    color: var(--accent-blue);
-    text-shadow: 2px 2px 0px var(--manga-shadow), 0 0 15px hsla(213, 94%, 68%, 0.4);
 }
 
 .character-title {
     font-size: 3.5rem;
     margin: 0;
-    text-shadow: 3px 3px 0px var(--manga-shadow), -1px -1px 0 var(--border-color), 1px -1px 0 var(--border-color), -1px 1px 0 var(--border-color), 1px 1px 0 var(--border-color);
 }
 
-/* Halftone dots behind a character's name: faint, in the page colour, gone by the
-   middle of the name, so the title is only as wide as its words. Character pages
-   only (the h1); other pages use .character-title as an h2. */
+/* Halftone dots behind a character's name, in the page colour, gone by the middle
+   of the name. The h1 on character pages only. */
 .character-header h1.character-title { position: relative; isolation: isolate; width: fit-content; max-width: 100%; }
 .character-header h1.character-title::before {
-    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    position: absolute; z-index: -1; pointer-events: none;
     left: -0.7rem; top: -0.45rem; width: calc(50% + 0.7rem); height: calc(100% + 0.9rem);
     background: radial-gradient(circle, color-mix(in srgb, var(--accent-blue) 22%, transparent) 1.3px, transparent 1.9px) 0 0 / 7px 7px;
-    -webkit-mask-image: linear-gradient(100deg, #000 10%, transparent 100%);
-    mask-image: linear-gradient(100deg, #000 10%, transparent 100%);
+    -webkit-mask-image: linear-gradient(100deg, var(--black) 10%, transparent 100%);
+    mask-image: linear-gradient(100deg, var(--black) 10%, transparent 100%);
     transform: skewX(-12deg);
     animation: title-dots-in 0.45s ease-out both;
 }
@@ -124,15 +159,13 @@ body {
 
 .site-subtitle {
     font-size: 0.75rem;
-    color: hsl(215, 8%, 47%);
+    color: var(--grey-88);
     font-family: var(--text-mono);
     margin: 0.25rem 0 0 0;
 }
 
-/* Scrollbars: square, in the border colour, the page colour when hovered or
-   grabbed. The standard properties sit under @supports for Firefox only: Chrome
-   121+ ignores every ::-webkit-scrollbar rule on an element that sets
-   scrollbar-width or scrollbar-color. */
+/* Square scrollbars in the border colour. The standard properties are for Firefox
+   only: Chrome ignores every ::-webkit-scrollbar rule where they are set. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--bg-main); }
 ::-webkit-scrollbar-thumb { background: var(--border-color); border: 2px solid var(--bg-main); border-radius: 0; }
@@ -147,23 +180,19 @@ body {
 
 /* Typography */
 .section-title {
-    font-family: var(--font-title), sans-serif;
     font-size: 1.5rem;
-    color: var(--accent-blue);
     margin-bottom: 1.5rem;
-    border-bottom: 2px solid var(--border-color);
     padding-bottom: 0.5rem;
-    text-shadow: 2px 2px 0px var(--manga-shadow);
-    text-transform: uppercase;
     line-height: 1.2;
 }
+.section-title { border-bottom-style: solid; border-bottom-color: var(--border-color); }
 
-/* A bar of the page colour on the start of a panel heading's underline. Hovering
-   the panel stretches it to the end of the words, which site_utils.js measures into
-   --title-words. Not on -clean and -flex headings, whose accent line would hide it. */
+/* A bar of the page colour at the start of a panel heading's underline, stretched
+   across the words on hover (--title-words, site_utils.js). Not on -clean and -flex
+   headings. */
 .section-title:not(.section-title-clean):not(.section-title-flex) { position: relative; }
 .section-title:not(.section-title-clean):not(.section-title-flex)::after {
-    content: ''; position: absolute; left: 0; bottom: -2px; height: 4px; width: 2.6rem;
+    position: absolute; left: 0; bottom: -2px; height: 4px; width: 2.6rem;
     background: var(--accent-blue); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
     transition: width 0.18s ease-out; pointer-events: none;
 }
@@ -178,10 +207,9 @@ body {
 .mb-4 { margin-bottom: 1rem !important; }
 .text-xl { font-size: 1.25rem !important; }
 
-/* Pixel icons (medias/icons/, 16px), in the colour of the text around them: the
-   colour is multiplied into the icon, and its shape masks the rest. Exactly 16px
-   and pixelated, so a pixel stays one pixel; a bigger one sets --px-size to a whole
-   multiple, never a size between. The file comes inline as --px-icon. */
+/* Pixel icons (medias/icons/, 16px) in the colour of the text around them, through
+   a mask. Pixelated, and bigger only by a whole multiple (--px-size), so a pixel
+   stays square. The file comes inline as --px-icon. */
 .px-icon {
     display: inline-block; flex: none; width: var(--px-size, 16px); height: var(--px-size, 16px); vertical-align: -0.2em;
     background-color: currentColor; background-image: var(--px-icon); background-size: var(--px-size, 16px) var(--px-size, 16px);
@@ -194,22 +222,21 @@ body {
    height of its line. An accolade's is a .px-icon. */
 .text-icon-character { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.3em; object-fit: contain; }
 
-/* The format tags' output (format_tags.js), as classes, so the only inline
-   values are the two dynamic colours, both checked first. Named sc-, since one
-   engine makes them. */
+/* The format tags' output (format_tags.js) as classes, so only the two dynamic
+   colours are inline, both checked first. */
 .sc-b { color: var(--text-white); }
 .sc-i { font-style: italic; }
 .sc-u { text-decoration: underline; text-underline-offset: 2px; }
 .sc-s { text-decoration: line-through; opacity: 0.6; }
 
 .sc-code {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--tint-10);
     padding: 0.15rem 0.35rem;
     border-radius: 4px;
     font-family: var(--text-mono);
     color: var(--text-white);
     font-size: 0.85em;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 0 0 1px var(--tint-20);
 }
 
 /* Bold is the shared part; the colour is inline. .sc-mc is [multicolor=], one span
@@ -217,29 +244,33 @@ body {
 .sc-color, .sc-auto, .sc-mc { font-weight: bold; }
 .sc-timing { font-family: var(--text-mono); font-weight: bold; }
 
-/* A dark character's name on a dark character page gets a white outline. Both
-   halves count: .page-character-dark is the page (applyCharacterTheme),
-   .sc-char-dark the name (isDarkCharacterColor), so a light name on a dark page is
-   left alone. Hard and drawn behind the fill, like the input slots' outline. */
-/* The [outline] shortcode (v1.1) shares the rule, so an outline a contributor
-   asks for is drawn exactly like the one the site adds. */
-.page-character-dark .sc-char.sc-char-dark,
+/* A dark character's name gets a hard white outline behind the fill under a dark
+   theme, on any page: every ground is dark there. A light theme's ground reads it as
+   it is. .sc-char-dark is the name. */
+/* The [outline] tag shares the rule, so an outline a contributor asks for matches
+   the one the site adds. */
+html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
 .sc-outline {
-    text-shadow: -1px 0 0 #fff, 1px 0 0 #fff, 0 -1px 0 #fff, 0 1px 0 #fff;
+    text-shadow: -1px 0 0 var(--white), 1px 0 0 var(--white), 0 -1px 0 var(--white), 0 1px 0 var(--white);
 }
 
 @supports (paint-order: stroke) {
-    .page-character-dark .sc-char.sc-char-dark,
+    html:not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) .sc-char.sc-char-dark,
     .sc-outline {
         text-shadow: none;
         paint-order: stroke fill;
         -webkit-text-stroke-width: 1px;
-        -webkit-text-stroke-color: #fff;
+        -webkit-text-stroke-color: var(--white);
     }
 }
 
+/* A link with no colour of its own, visited or not, in the accent's text shade: the
+   browser's blue and purple are made for a white page. Weighs nothing, so any rule
+   that colours a link wins. */
+:where(a:any-link) { color: var(--accent-text); }
+
 .wiki-link {
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-decoration: underline;
     text-underline-offset: 2px;
     transition: color 0.1s;
@@ -252,29 +283,28 @@ body {
     border: 1px solid var(--border-color);
     border-bottom-width: 2px;
     border-radius: 3px;
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--tint-7);
     font-family: var(--text-mono);
     font-size: 0.85em;
     color: var(--text-white);
     line-height: 1.4;
 }
 
-/* A character mention that resolved to a page. The colour is on the span
-   inside, which is the character's own - so this only adds the affordance,
-   never a second colour fighting the first. */
+/* A character mention that resolved to a page: only the affordance, since the
+   colour is the name's own, on the span inside. */
 .sc-char-link { text-decoration: none; }
 .sc-char-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* An in-page link ([url=#...]): a faint underline and no arrow, since these sit in
-   coloured text; a hover names the section (page_shell.js). */
+   coloured text. */
 .wiki-link-jump {
     text-decoration-color: color-mix(in srgb, var(--text-white) 22%, transparent);
     text-underline-offset: 3px;
 }
 
 /* Where the reader landed: a slanted bar of the page colour wipes across the
-   heading's words once. ::before, since .section-title's ::after is its bar.
-   page_shell.js measures the words into --flash-left and --flash-width. */
+   heading once (::before, since ::after is the bar). page_shell.js measures
+   --flash-left and --flash-width. */
 .anchor-flash { position: relative; }
 .anchor-flash::before {
     content: ''; position: absolute; top: -0.15rem; bottom: -0.15rem; pointer-events: none;
@@ -291,3 +321,192 @@ body {
 /* html.reduce-motion: an outline, held, instead of the wipe. */
 html.reduce-motion .anchor-flash::before { content: none; }
 html.reduce-motion .anchor-flash { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
+
+/* Headings: the text colour, no outline, no bar. */
+:is(.home-main-title, .character-title, .section-title, .strategy-title, .card-header-title, .skill-title, .site-title) {
+    color: var(--text-primary);
+    font-family: var(--font-title), serif;
+    font-weight: normal;
+    border-bottom-width: 1px;
+}
+/* Words the Dogslamloop look writes in capitals read as written. */
+:is(.btn-sys, .btn-manga, .filter-toggle, .playstyle-header, .sidebar-master-title, .sidebar-nav-title, .profile-trivia-title, .profile-pager-title, .update-table th, .wiki-video-btn, .local-sidebar-right .btn-nav, .global-sidebar-left .btn-nav, .inline-callout-btn, .callout-tooltip-title, .callout-tooltip-desc, .wiki-accordion-summary, .sbox-title, .sub-tab, .manga-select-trigger, .manga-option) {
+    text-transform: none;
+    font-family: var(--font-label), sans-serif;
+}
+}
+
+/* The Dogslamloop look: Default's own, off when a reader picks Classic. */
+@layer dogslamloop {
+html:not(.look-classic) {
+--bg-main: hsl(216, 28%, 7%);
+--bg-secondary: hsl(215, 21%, 11%);
+--border-color: hsl(212, 12%, 21%);
+--accent-blue: hsl(213, 94%, 68%);
+--accent-blue-hover: hsl(212, 96%, 78%);
+--text-primary: hsl(210, 17%, 82%);
+--text-muted: hsl(212, 9%, 58%);
+--text-mono: var(--face-mono);
+--manga-shadow: var(--black);
+--font-title: var(--face-finger-paint);
+--font-label: var(--face-wild-words);
+/* Where Default's value is the browser's own, which differs by tag (a heading's bold), it is revert. */
+:where(:is(.home-main-title, .character-title, .section-title, .strategy-title, .card-header-title, .skill-title, .site-title)) {
+    font-family: inherit;
+    font-weight: revert;
+}
+:where(:is(.sidebar-master-title, .sidebar-nav-title, .profile-trivia-title, .profile-pager-title)) {
+    font-size: revert;
+    font-weight: revert;
+    color: revert;
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: revert;
+}
+:where(.sidebar-nav-title.sidebar-group-header) { margin-bottom: revert; }
+:where(:is(.local-sidebar-right, .global-sidebar-left) .btn-nav.active) { font-weight: revert; }
+:where(#sidebar-dynamic-dock, .dock-badge)::before { content: none; }
+:where(.manga-option.selected) { font-weight: revert; }
+:where(:is(.btn-sys, .btn-manga, .filter-toggle, .playstyle-header, .sidebar-master-title, .sidebar-nav-title, .profile-trivia-title, .profile-pager-title, .update-table th, .wiki-video-btn, .local-sidebar-right .btn-nav, .global-sidebar-left .btn-nav, .inline-callout-btn, .callout-tooltip-title, .callout-tooltip-desc, .wiki-accordion-summary, .sbox-title, .sub-tab, .manga-select-trigger, .manga-option)) {
+    font-family: inherit;
+}
+body {
+    background-image: repeating-linear-gradient( -45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 8px );
+}
+.site-title,
+.character-title {
+    font-family: var(--font-title), 'Impact', sans-serif;
+    color: var(--text-white);
+}
+.site-title { text-shadow: 2px 2px 0px var(--manga-shadow); }
+.site-title:hover {
+    color: var(--accent-text);
+    text-shadow: 2px 2px 0px var(--manga-shadow), 0 0 15px rgb(from var(--accent-blue) r g b / 0.4);
+}
+.character-title {
+    text-shadow: 3px 3px 0px var(--manga-shadow), -1px -1px 0 var(--border-color), 1px -1px 0 var(--border-color), -1px 1px 0 var(--border-color), 1px 1px 0 var(--border-color);
+}
+.character-header h1.character-title::before { content: ''; }
+.section-title {
+    font-family: var(--font-title), sans-serif;
+    color: var(--accent-text);
+    border-bottom-width: 2px;
+    text-shadow: 2px 2px 0px var(--manga-shadow);
+    text-transform: uppercase;
+}
+.section-title:not(.section-title-clean):not(.section-title-flex)::after { content: ''; }
+}
+}
+
+/* A Site settings theme, on <html> as data-theme, over both looks (docs/looks.md). */
+@layer theme {
+/* The palette's greys as the theme's colours, and the --theme-* names a rare colour
+   falls back from, under a theme or a background swatch. Black and white stay true. */
+html:is([data-theme], [data-background]) {
+    --grey-05: var(--bg-main); --grey-0a: var(--bg-main); --grey-11: var(--bg-secondary);
+    --grey-22: var(--border-color); --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
+    --grey-66: var(--text-muted); --grey-88: var(--text-muted);
+    --grey-d1: var(--text-primary); --grey-e5: var(--text-primary);
+    --theme-bg-main: var(--bg-main); --theme-bg-secondary: var(--bg-secondary); --theme-border-color: var(--border-color);
+    --theme-text-primary: var(--text-primary); --theme-text-white: var(--text-white); --theme-text-muted: var(--text-muted);
+    --theme-character-ink: var(--character-ink);
+}
+html[data-theme="light"] {
+    --bg-main: #f4f5f7; --bg-secondary: var(--white); --border-color: #d5d9e0;
+    --text-primary: #24292f; --text-white: #0d1117; --text-muted: #57606a;
+    --accent-blue: #0969da; --accent-blue-hover: #0550ae; --character-ink: var(--white);
+}
+html[data-theme="shadow"] {
+    --bg-main: var(--black); --bg-secondary: #0b0b0d; --border-color: #26262b;
+    --text-primary: #bfc3c9; --text-white: #f2f2f2; --text-muted: #80858d;
+    --accent-blue: #8ab4f8; --accent-blue-hover: #aecbfa;
+}
+html[data-theme="brown-paper"] {
+    --bg-main: #eadfc8; --bg-secondary: #f4ecdb; --border-color: #c5ad86;
+    --text-primary: #3d3024; --text-white: #22190f; --text-muted: #6f5c49;
+    --accent-blue: #9a4b16; --accent-blue-hover: #7a3a10; --character-ink: var(--white);
+}
+html[data-theme="light-blue"] {
+    --bg-main: #e6f0fa; --bg-secondary: #f4f8fd; --border-color: #b8cce3;
+    --text-primary: #1d2b3a; --text-white: #0c1724; --text-muted: #50667e;
+    --accent-blue: #1565c0; --accent-blue-hover: #0d47a1; --character-ink: var(--white);
+}
+/* A tone: one hue (--tone-h; --tone-s 0 for a grey) in the ground, panels, lines and
+   muted text, dark here and light on a light theme. A Background swatch gives the hue,
+   and a coloured character page its own, which wins (applyCharacterTheme). A swatch key
+   the site no longer has gives no hue, and a grey tone. */
+html:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
+    --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 15%) 7%);
+    --bg-secondary: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 15%) 11%);
+    --border-color: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 23%);
+    --text-muted: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 65%);
+}
+/* A character's colour as text and focus rings on a dark theme: never darker than the
+   floor, so a dark colour reads on the dark tone. A theme's or a swatch's own accent
+   is chosen to read, and keeps its colour. */
+html.character-tone:not(.look-classic, .character-colors-off):not([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
+    --accent-text: oklch(from var(--accent-blue) max(l, var(--text-shade-floor)) c h);
+}
+:is(html, .site-setting-dot)[data-background="crimson"] { --tone-h: 350; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="amber"] { --tone-h: 30; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="moss"] { --tone-h: 95; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="teal"] { --tone-h: 180; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="navy"] { --tone-h: 222; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="violet"] { --tone-h: 268; --tone-s: 1; }
+:is(html, .site-setting-dot)[data-background="rose"] { --tone-h: 320; --tone-s: 1; }
+/* The Text color swatches: reading text (--text-regular, which body, tables and posts
+   read before their own colour), light here and dark on a light theme. A key the site
+   no longer has gives a grey. */
+:is(html, .site-setting-dot)[data-text-color="warm"] { --text-hs: 35 35%; }
+:is(html, .site-setting-dot)[data-text-color="cool"] { --text-hs: 210 35%; }
+:is(html, .site-setting-dot)[data-text-color="mint"] { --text-hs: 150 30%; }
+:is(html, .site-setting-dot)[data-text-color="lavender"] { --text-hs: 270 35%; }
+:is(html, .site-setting-dot)[data-text-color="rose"] { --text-hs: 345 35%; }
+:is(html, .site-setting-dot)[data-text-color="sand"] { --text-hs: 45 60%; }
+:is(html, .site-setting-dot)[data-text-color="soft-grey"] { --text-hs: 0 0%; }
+html[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 86%); }
+/* The Color tone swatches (Site Settings, html[data-accent], and each swatch's dot in
+   the box): the accent, with black ink on it, past the theme's own. A key the site no
+   longer has matches nothing and leaves the theme's. */
+:is(html, .site-setting-dot)[data-accent="red"] { --accent-blue: hsl(0, 85%, 68%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="orange"] { --accent-blue: hsl(28, 90%, 62%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="yellow"] { --accent-blue: hsl(48, 95%, 58%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="green"] { --accent-blue: hsl(140, 55%, 55%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="teal"] { --accent-blue: hsl(178, 60%, 50%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="purple"] { --accent-blue: hsl(265, 85%, 76%); --character-ink: var(--black); }
+:is(html, .site-setting-dot)[data-accent="pink"] { --accent-blue: hsl(325, 85%, 72%); --character-ink: var(--black); }
+html[data-accent] { --accent-blue-hover: color-mix(in oklab, var(--accent-blue), var(--white) 30%); }
+/* The light themes: dark tints, and text in a colour darkened to read. A colour that
+   comes inline (a character's name, a [color=] tag, a tier, a callout) comes as a
+   variable too; where the inline style sets the colour itself, the shade is important
+   to win over it. */
+html:is([data-theme="light"], [data-theme="brown-paper"], [data-theme="light-blue"]) {
+    color-scheme: light;
+    --tint-2: rgba(0,0,0,0.02); --tint-3: rgba(0,0,0,0.03); --tint-5: rgba(0,0,0,0.05); --tint-6: rgba(0,0,0,0.06);
+    --tint-7: rgba(0,0,0,0.07); --tint-8: rgba(0,0,0,0.08); --tint-10: rgba(0,0,0,0.1); --tint-20: rgba(0,0,0,0.2);
+    --red-text: oklch(from var(--red) min(l, var(--text-shade-cap)) c h);
+    --green-text: oklch(from var(--green) min(l, var(--text-shade-cap)) c h);
+    --yellow-text: oklch(from var(--yellow) min(l, var(--text-shade-cap)) c h);
+    --purple-text: oklch(from var(--purple) min(l, var(--text-shade-cap)) c h);
+    --accent-text: oklch(from var(--accent-blue) min(l, var(--text-shade-cap)) c h);
+    --accent-outline-text: var(--accent-text);
+    --accent-hover-text: oklch(from var(--accent-blue-hover) min(l, calc(var(--text-shade-cap) - 0.04)) c h);
+    --accent-yellow-text: oklch(from var(--accent-yellow) min(l, var(--text-shade-cap)) c h);
+    --theme-blue-text: oklch(from hsl(213, 94%, 68%) min(l, var(--text-shade-cap)) c h);
+    &:not(.look-classic) { --manga-shadow: var(--text-primary); }
+    & .char-text { color: oklch(from var(--char) min(l, var(--text-shade-cap)) c h) !important; }
+    & .sc-color { color: oklch(from var(--tag-color) min(l, var(--text-shade-cap)) c h) !important; }
+    & :is(.card-tier-label, .combo-difficulty) { color: oklch(from var(--scale-color) min(l, var(--text-shade-cap)) c h); }
+    &:not(.look-classic) .inline-callout-btn:hover { color: oklch(from var(--callout-color, var(--accent-blue)) min(l, var(--text-shade-cap)) c h); }
+    & .callout-tooltip-title { color: oklch(from var(--tooltip-accent) min(l, var(--text-shade-cap)) c h); }
+    & .site-banner-title { color: oklch(from var(--banner-color) min(l, var(--text-shade-cap)) c h); }
+    & .profile-pager-name { color: oklch(from var(--pager-color, var(--text-white)) min(l, var(--text-shade-cap)) c h); }
+    &[data-text-color] { --text-regular: hsl(var(--text-hs, 0 0%) 20%); }
+    &:is(.character-tone:not(.look-classic, .character-colors-off), [data-background]) {
+        --bg-main: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 94%);
+        --bg-secondary: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 35%) 98%);
+        --border-color: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 30%) 80%);
+        --text-muted: hsl(var(--tone-h, 0) calc(var(--tone-s, 0) * 25%) 34%);
+    }
+}
+}

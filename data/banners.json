@@ -36,7 +36,6 @@
     "overview": "The primary focus of Hired Hunter's kit is the insane diversity of his skills in their many, many variants with many different applications - his main gimmick..."
   },
   "honored_one": {
-    "image": "medias/banners/honored_one.webp",
     "overview": "Generic \"C tier\" M1 merchant with all the standard tools needed to win at JJS. Safe poke options, fast block breakers, rushdown tools, strong evasive baits, and..."
   },
   "locust_guy": {
@@ -86,6 +85,7 @@
     "overview": "Template and Guide is a showcase of how to format your character pages on Dogslamloop Wiki, and also what things you can do on the wiki. It is absolutely..."
   },
   "ten_shadows": {
+    "image": "medias/banners/ten_shadows.webp",
     "overview": "One of the more unique characters, \"Shikigami Spammer\" Ten Shadows is a hybrid between a zoner character and a rushdown, with the character heavily leaning..."
   },
   "true_cannon": {

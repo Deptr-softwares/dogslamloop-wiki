@@ -4,7 +4,9 @@
  * @since v0.4, as part of editor.js
  * @touches currentStrategyBlocks (editor-blocks.js), window.currentEditorDescData
  *   and currentEditorFrameData, loadPageDescriptions (page_render.js),
- *   approved_revisions, diff-markers.js, side-by-side.js
+ *   approved_revisions, revisionPlace (submission_delta.js), diff-markers.js,
+ *   side-by-side.js, window.notebookEditor (js/editor/notebook/), which takes
+ *   over the buffer while it is on
  * @watch triggerManualSync and updateLivePreview branch on the page type and tab
  *   almost alike, and both decide where the buffer is written back: they stay
  *   together so they cannot drift
@@ -75,6 +77,11 @@ window.triggerManualSync = async function () {
 };
 
 async function syncEditorBuffer() {
+    // The notebook writes into the page as it goes, so its buffer is never a section.
+    if (window.notebookEditor) {
+        if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        return;
+    }
     if (window.currentEditorPageType === 'system') {
         if (window.currentEditorDescData && window.currentEditorDescData.tabs) {
             let tab = window.currentEditorDescData.tabs[window.currentSystemTabIdx];
@@ -106,7 +113,7 @@ async function syncEditorBuffer() {
         let activeMoveId = new URLSearchParams(window.location.search).get('move'); 
         
         if (!activeMoveId) {
-            const activeBtn = document.querySelector('.daw-variant-tabs .daw-tab-btn.active');
+            const activeBtn = document.querySelector('[id^="move-nav-"].is-active');
             if (activeBtn) activeMoveId = activeBtn.id.replace('move-nav-', '');
         }
         
@@ -187,6 +194,11 @@ window.systemPreviewMatchesData = function (tab) {
  * every change.
  */
 function updateLivePreview(skipHistory = false) {
+    // The notebook's open Block is the buffer: it goes into its own place in the page.
+    if (window.notebookEditor) {
+        window.notebookEditor.blockChanged();
+        return;
+    }
     // Not while VIEW DIFF has another version in the editor's place
     // (drawTabApart): this would write the Workspace into that version.
     if (window.afterDrawingApart(() => updateLivePreview(skipHistory))) return;
@@ -283,7 +295,7 @@ function updateLivePreview(skipHistory = false) {
     if (frameTabs.includes(tabId)) {
         let activeMoveId = urlParams.get('move'); 
         if (!activeMoveId && window.currentEditorTabId) {
-            const activeBtn = document.querySelector('.daw-variant-tabs .daw-tab-btn.active');
+            const activeBtn = document.querySelector('[id^="move-nav-"].is-active');
             if (activeBtn) activeMoveId = activeBtn.id.replace('move-nav-', '');
         }
         
@@ -464,27 +476,6 @@ function editorDiffTabId() {
     return window.currentEditorTabId || 'overview';
 }
 
-// Where an approved edit was, in the tab strip's words.
-function pastVersionPlace(rev) {
-    if (!rev.is_delta) return 'whole page';
-    if (rev.target_scope === 'multi') return 'several places';
-    const { scope, key } = window.unwrapModeDelta(rev.target_scope, rev.target_key);
-    const labels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
-    if (scope === 'move' && key) return labels[String(key).split('::')[0]] || 'a move';
-    const keyed = window.getKeyedSectionByScope && window.getKeyedSectionByScope(scope);
-    if (keyed) return labels[keyed.tab] || keyed.label;
-    const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
-    if (fixed) return labels[fixed.tab] || fixed.label;
-    if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) return labels.overview || 'Overview';
-    if (scope === 'system_section' || scope === 'system_tab') {
-        const tabKey = scope === 'system_section' && window.splitSystemKey ? window.splitSystemKey(key).tabKey : key;
-        const tab = window.findSystemTab && window.findSystemTab(window.currentEditorDescData || {}, tabKey);
-        return (tab && (tab.tabLabel || tab.tabId)) || 'a tab';
-    }
-    if (scope === 'pageConfig') return 'Page Settings';
-    return String(scope);
-}
-
 const pastVersionDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // The approved edits the site knows the whole page after (approved_at set, from
@@ -507,7 +498,7 @@ async function loadPastVersions() {
     pastVersions = (data || []).map(rev => ({
         id: rev.id,
         date: pastVersionDate(rev.approved_at),
-        label: `${pastVersionDate(rev.approved_at)}, ${rev.author_name || 'someone'} (${pastVersionPlace(rev)})`,
+        label: `${pastVersionDate(rev.approved_at)}, ${rev.author_name || 'someone'} (${window.revisionPlace(rev)})`,
     }));
     return pastVersions;
 }
@@ -761,150 +752,7 @@ window.renderDiffView = function() {
                 const oldBlocks = Array.isArray(oldData) ? oldData : [];
                 const newBlocks = Array.isArray(newData) ? newData : [];
 
-                const diffBlockContent = (b, oldB, newB) => {
-                    if (b.type === 'paragraph' || b.type === 'heading' || b.type === 'callout') {
-                        let oldText = Array.isArray(oldB.content) ? oldB.content.join('<br>') : (oldB.content || '');
-                        let newText = Array.isArray(newB.content) ? newB.content.join('<br>') : (newB.content || '');
-                        b.content = window.diffTextLCS(oldText, newText);
-                        if (b.type === 'callout') b.title = window.diffTextLCS(oldB.title || '', newB.title || '');
-                    }
-                    else if (b.type === 'list') {
-                        const oldItems = oldB.items || [];
-                        const newItems = newB.items || [];
-                        if (!b.items) b.items = [];
-                        const maxLen = Math.max(oldItems.length, newItems.length);
-                        for (let j = 0; j < maxLen; j++) {
-                            b.items[j] = window.diffTextLCS(oldItems[j] || '', newItems[j] || '');
-                        }
-                    }
-                    else if (b.type === 'combo') {
-                        const oldSeq = oldB.sequence || [];
-                        const newSeq = newB.sequence || [];
-                        if (!b.sequence) b.sequence = [];
-                        const maxLen = Math.max(oldSeq.length, newSeq.length);
-                        for (let j = 0; j < maxLen; j++) {
-                            b.sequence[j] = window.diffTextLCS(oldSeq[j] || '', newSeq[j] || '');
-                        }
-                        b.damage = window.diffTextLCS(oldB.damage || '', newB.damage || '');
-                        b.note = window.diffTextLCS(oldB.note || '', newB.note || '');
-                        // Notation styles, through the helper both review screens share.
-                        if (oldB.notations || newB.notations) b.notations = window.diffComboNotations(oldB.notations, newB.notations);
-                    }
-                    else if (b.type === 'table') {
-                        const oldHeaders = oldB.headers || [];
-                        const newHeaders = newB.headers || [];
-                        if (!b.headers) b.headers = [];
-                        const hMax = Math.max(oldHeaders.length, newHeaders.length);
-                        for (let j = 0; j < hMax; j++) {
-                            b.headers[j] = window.diffTextLCS(oldHeaders[j] || '', newHeaders[j] || '');
-                        }
-                        
-                        const oldRows = oldB.rows || [];
-                        const newRows = newB.rows || [];
-                        if (!b.rows) b.rows = [];
-                        const rMax = Math.max(oldRows.length, newRows.length);
-                        for (let r = 0; r < rMax; r++) {
-                            if (!b.rows[r]) b.rows[r] = [];
-                            const oCols = oldRows[r] || [];
-                            const nCols = newRows[r] || [];
-                            const cMax = Math.max(oCols.length, nCols.length);
-                            for (let c = 0; c < cMax; c++) {
-                                b.rows[r][c] = window.diffTextLCS(oCols[c] || '', nCols[c] || '');
-                            }
-                        }
-                    }
-                    else if (b.type === 'accordion' || b.type === 'details') {
-                        b.title = window.diffTextLCS(oldB.title || '', newB.title || '');
-                        b.content = applyInlineDiffToBlocks(oldB.content || [], newB.content || []);
-                    }
-                    // A Combo Card nests like an accordion, plus its own fields: without this the
-                    // card shows unchanged while its route was rewritten.
-                    else if (b.type === 'theorybox') {
-                        b.title = window.diffTextLCS(oldB.title || '', newB.title || '');
-                        b.oneliner = window.diffTextLCS(oldB.oneliner || '', newB.oneliner || '');
-                        b.damage = window.diffTextLCS(oldB.damage || '', newB.damage || '');
-                        b.difficulty = window.diffTextLCS(oldB.difficulty || '', newB.difficulty || '');
-                        b.practicality = window.diffTextLCS(oldB.practicality || '', newB.practicality || '');
-                        const oldSeq = oldB.sequence || [];
-                        const newSeq = newB.sequence || [];
-                        if (!b.sequence) b.sequence = [];
-                        for (let j = 0; j < Math.max(oldSeq.length, newSeq.length); j++) {
-                            b.sequence[j] = window.diffTextLCS(oldSeq[j] || '', newSeq[j] || '');
-                        }
-                        if (oldB.notations || newB.notations) b.notations = window.diffComboNotations(oldB.notations, newB.notations);
-                        b.content = applyInlineDiffToBlocks(oldB.content || [], newB.content || []);
-                        // In Multiple Sections each tab is a whole variant, diffed like a card.
-                        const oldCardSecs = oldB.sections || [];
-                        const newCardSecs = newB.sections || [];
-                        if (!Array.isArray(b.sections)) b.sections = [];
-                        for (let j = 0; j < Math.max(oldCardSecs.length, newCardSecs.length); j++) {
-                            const oSec = oldCardSecs[j] || {};
-                            const nSec = newCardSecs[j] || {};
-                            if (!b.sections[j]) b.sections[j] = {};
-                            b.sections[j].label = window.diffTextLCS(oSec.label || '', nSec.label || '');
-                            b.sections[j].title = window.diffTextLCS(oSec.title || '', nSec.title || '');
-                            b.sections[j].oneliner = window.diffTextLCS(oSec.oneliner || '', nSec.oneliner || '');
-                            b.sections[j].damage = window.diffTextLCS(oSec.damage || '', nSec.damage || '');
-                            b.sections[j].difficulty = window.diffTextLCS(oSec.difficulty || '', nSec.difficulty || '');
-                            b.sections[j].practicality = window.diffTextLCS(oSec.practicality || '', nSec.practicality || '');
-                            const oSeq = oSec.sequence || [];
-                            const nSeq = nSec.sequence || [];
-                            b.sections[j].sequence = [];
-                            for (let k = 0; k < Math.max(oSeq.length, nSeq.length); k++) {
-                                b.sections[j].sequence[k] = window.diffTextLCS(oSeq[k] || '', nSeq[k] || '');
-                            }
-                            if (oSec.notations || nSec.notations) b.sections[j].notations = window.diffComboNotations(oSec.notations, nSec.notations);
-                            b.sections[j].content = applyInlineDiffToBlocks(oSec.content || [], nSec.content || []);
-                        }
-                    }
-                    // A Section Box nests twice: an introduction and one array per section.
-                    else if (b.type === 'sectionedbox') {
-                        b.title = window.diffTextLCS(oldB.title || '', newB.title || '');
-                        b.intro = applyInlineDiffToBlocks(oldB.intro || [], newB.intro || []);
-
-                        const oldSec = oldB.sections || [];
-                        const newSec = newB.sections || [];
-                        if (!Array.isArray(b.sections)) b.sections = [];
-                        for (let j = 0; j < Math.max(oldSec.length, newSec.length); j++) {
-                            const oSec = oldSec[j] || {};
-                            const nSec = newSec[j] || {};
-                            if (!b.sections[j]) b.sections[j] = {};
-                            b.sections[j].title = window.diffTextLCS(oSec.title || '', nSec.title || '');
-                            b.sections[j].content = applyInlineDiffToBlocks(oSec.content || [], nSec.content || []);
-                        }
-                    }
-                    
-                    if (b.caption !== undefined) b.caption = window.diffTextLCS(oldB.caption || '', newB.caption || '');
-                    if (b.author !== undefined) b.author = window.diffTextLCS(oldB.author || '', newB.author || '');
-                };
-
-                const applyInlineDiffToBlocks = (oldArr, newArr) => {
-                    const diffedBlocks = [];
-                    const maxLen = Math.max((oldArr || []).length, (newArr || []).length);
-                    
-                    for (let i = 0; i < maxLen; i++) {
-                        const oldB = oldArr[i] || {};
-                        const newB = newArr[i] || null;
-                        
-                        if (newB && oldB.type && oldB.type !== newB.type) {
-                            let delB = JSON.parse(JSON.stringify(oldB));
-                            diffBlockContent(delB, oldB, {});
-                            diffedBlocks.push(delB);
-                            
-                            let addB = JSON.parse(JSON.stringify(newB));
-                            diffBlockContent(addB, {}, newB);
-                            diffedBlocks.push(addB);
-                            continue;
-                        }
-
-                        let b = newB ? JSON.parse(JSON.stringify(newB)) : JSON.parse(JSON.stringify(oldB));
-                        diffBlockContent(b, oldB, newB || {});
-                        diffedBlocks.push(b);
-                    }
-                    return diffedBlocks;
-                };
-
-                const diffedBlocks = applyInlineDiffToBlocks(oldBlocks, newBlocks);
+                const diffedBlocks = window.diffBlocks(oldBlocks, newBlocks);
 
                 // A section's name and the JSON below carry contributor text: both escaped.
                 diffContainer.innerHTML += `

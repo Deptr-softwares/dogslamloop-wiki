@@ -50,6 +50,8 @@ test('collapsing the header keeps HUB, beside Submit', async ({ page }) => {
   });
 
   expect(seen.collapsed, 'setup: the header really collapsed').toBe(true);
+  // Its glyph says nothing to a screen reader: its name says what a press does now.
+  await expect(page.locator('#btn-collapse-chrome')).toHaveAttribute('aria-label', 'Expand the editor header');
   expect(seen.submitVisible, 'Submit still survives the collapse').toBe(true);
   expect(seen.hubVisible, 'and so does HUB now').toBe(true);
   expect(seen.sameRow, 'they sit on the same line').toBe(true);
@@ -145,14 +147,14 @@ test('Media Library still opens the media manager from its new home', async ({ p
   // hidden, which proves the markup exists and nothing about the button - the
   // exact shape of vacuous pass this project keeps producing.
   const before = await page.evaluate(() =>
-    document.getElementById('media-modal-overlay').classList.contains('hidden'));
+    !document.getElementById('media-modal-overlay').open);
   expect(before, 'setup: the media manager starts closed').toBe(true);
 
   await page.locator('#btn-media-library').click();
   await page.waitForTimeout(600);
 
   const after = await page.evaluate(() =>
-    document.getElementById('media-modal-overlay').classList.contains('hidden'));
+    !document.getElementById('media-modal-overlay').open);
   expect(after, 'clicking it in its new home still opens the media manager').toBe(false);
 });
 

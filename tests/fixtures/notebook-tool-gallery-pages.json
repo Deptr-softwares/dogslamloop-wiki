@@ -1,0 +1,20 @@
+{
+  "tool": {
+    "tool": { "url": "https://example.com/reader", "launchLabel": "Open the reader", "height": 640, "embed": false },
+    "intro": [
+      { "type": "paragraph", "content": ["Paste a skill's ID to read it."], "align": "left" },
+      { "type": "paragraph", "content": ["One ID at a time."], "align": "left" }
+    ],
+    "notes": []
+  },
+  "gallery": {
+    "intro": [
+      { "type": "paragraph", "content": ["Every emote, by name."], "align": "left" }
+    ],
+    "items": [
+      { "name": "Wave", "src": "/medias/portraits/boomcat.webp", "alt": "Wave", "note": "A friendly wave", "tags": [] },
+      { "name": "Sit", "src": "/medias/portraits/black_death.webp", "alt": "Sit", "note": "", "tags": [] },
+      { "name": "Salute", "src": "/medias/portraits/crow_charmer.webp", "alt": "Salute", "note": "Hand to the brow", "tags": [] }
+    ]
+  }
+}

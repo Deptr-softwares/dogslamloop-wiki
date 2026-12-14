@@ -7,6 +7,8 @@
    earlier one.
    See: docs/looks.md */
 
+@layer site {
+
 .editor-row { 
     display: flex; 
     width: 100%; 
@@ -57,33 +59,32 @@ select.editor-select.manga-initialized {
     min-width: 0; 
 }
 
-/* The visible button */
+/* The visible button, a <button>: the first seven lines undo the browser's own
+   button styles. */
 .manga-select-trigger {
     position: relative;
-    display: block; 
-    background: #050505;
-    border: 1px solid #333; 
+    display: block;
+    width: 100%;
+    margin: 0;
+    appearance: none;
+    text-align: inherit;
+    unicode-bidi: isolate;
+    line-height: inherit;
+    letter-spacing: inherit;
     padding: 0.3rem 1.5rem 0.3rem 0.4rem; 
     color: var(--text-white);
-    font-family: var(--text-mono);
     font-size: 0.75rem;
     font-weight: bold;
-    text-transform: uppercase;
     cursor: pointer;
-    box-shadow: 2px 2px 0px var(--manga-shadow); 
     transition: all 0.1s ease;
     box-sizing: border-box;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.manga-select-trigger { border-width: 1px; border-style: solid; }
 
-.manga-select-trigger:hover, 
-.manga-select-wrapper.open .manga-select-trigger {
-    border-color: var(--accent-blue);
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0px var(--accent-blue);
-}
+.manga-select-trigger:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* The dropdown arrow */
 .manga-select-trigger::after {
@@ -93,7 +94,7 @@ select.editor-select.manga-initialized {
     top: 50%;
     transform: translateY(-50%);
     font-size: 0.6rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     transition: transform 0.2s ease;
 }
 
@@ -101,8 +102,8 @@ select.editor-select.manga-initialized {
     transform: translateY(-50%) rotate(180deg);
 }
 
-/* The menu: at least as wide as its button and as its longest option, capped by the
-   screen. Pinned to the button, a narrow "ALL" button cut its options short. */
+/* The menu: at least as wide as its button and its longest option, capped by the
+   screen. */
 .manga-select-options {
     position: absolute;
     top: 100%;
@@ -112,10 +113,6 @@ select.editor-select.manga-initialized {
     max-width: min(20rem, 90vw);
     box-sizing: border-box;
     margin-top: 0.5rem;
-    background: #0a0a0a;
-    border: 2px solid var(--accent-blue);
-    border-top: 4px solid var(--accent-blue);
-    box-shadow: 8px 8px 0px var(--manga-shadow);
     z-index: 10010; 
     display: none;
     flex-direction: column;
@@ -125,7 +122,6 @@ select.editor-select.manga-initialized {
 
 .manga-select-wrapper.open .manga-select-options {
     display: flex;
-    animation: menuPop 0.1s ease-out;
 }
 
 @keyframes menuPop {
@@ -136,28 +132,67 @@ select.editor-select.manga-initialized {
 /* Individual list items */
 .manga-option {
     padding: 0.6rem 0.75rem;
-    font-family: var(--text-mono);
     font-size: 0.75rem;
     color: var(--text-muted);
-    border-bottom: 1px dashed #222;
     cursor: pointer;
     transition: all 0.15s ease;
 }
 
-.manga-option:last-child {
-    border-bottom: none;
-}
+/* A disabled option, such as a placeholder: shown, never picked. */
+.manga-option[aria-disabled="true"] { opacity: 0.5; cursor: default; pointer-events: none; }
 
-/* Slide-right hover effect */
-.manga-option:hover {
+/* Slide-right hover effect, and the row the arrow keys are on */
+.manga-option:hover,
+.manga-option.is-active {
     background: var(--accent-blue);
-    color: #000 !important; 
-    font-weight: bold;
-    padding-left: 1.5rem; 
+    color: var(--theme-character-ink, var(--black)) !important; 
 }
 
 .manga-option.selected {
     color: var(--text-white);
-    background: rgba(255, 255, 255, 0.05);
-    border-left: 3px solid var(--accent-blue);
+    background: var(--tint-5);
+}
+
+/* The site's dropdown: a plain box like a browser's own. */
+.manga-select-trigger { border-color: var(--border-color); background: var(--bg-secondary); }
+:is(.manga-select-trigger:hover, .manga-select-wrapper.open .manga-select-trigger) { border-color: var(--text-muted); }
+.manga-select-wrapper .manga-select-options { border: 1px solid var(--border-color); background: var(--bg-main); }
+.manga-option.selected { font-weight: bold; }
+}
+
+/* The Dogslamloop look: Default's own, off when a reader picks Classic. */
+@layer dogslamloop {
+html:not(.look-classic) {
+.manga-select-trigger {
+    background: var(--grey-05);
+    border-color: var(--grey-33);
+    font-family: var(--text-mono);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px var(--manga-shadow);
+}
+.manga-select-trigger:hover:not(:disabled),
+.manga-select-wrapper.open .manga-select-trigger {
+    border-color: var(--accent-blue);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0px var(--accent-blue);
+}
+.manga-select-options {
+    background: var(--grey-0a);
+    border: 2px solid var(--accent-blue);
+    border-top: 4px solid var(--accent-blue);
+    box-shadow: 8px 8px 0px var(--manga-shadow);
+}
+.manga-select-wrapper.open .manga-select-options { animation: menuPop 0.1s ease-out; }
+.manga-option {
+    font-family: var(--text-mono);
+    border-bottom: 1px dashed var(--grey-22);
+}
+.manga-option:last-child { border-bottom: none; }
+.manga-option:hover,
+.manga-option.is-active {
+    font-weight: bold;
+    padding-left: 1.5rem;
+}
+.manga-option.selected { border-left: 3px solid var(--accent-blue); }
+}
 }

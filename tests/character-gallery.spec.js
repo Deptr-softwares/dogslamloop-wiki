@@ -215,7 +215,7 @@ test('the editor mounts the gallery bin and its add control is clickable', async
     stored: (window.currentEditorDescData.gallery || []).map(i => i.name),
     rows: document.querySelectorAll('#char-gallery-bin-list .gallery-bin-row').length,
     previewCards: document.querySelectorAll('#tab-gallery .gallery-card').length,
-    modalOpen: !document.getElementById('gallery-item-modal').classList.contains('hidden'),
+    modalOpen: document.getElementById('gallery-item-modal').open,
   }));
 
   // THE IMPORTANT ONE: written into currentEditorDescData.gallery, which is
@@ -226,6 +226,55 @@ test('the editor mounts the gallery bin and its add control is clickable', async
   expect(state.previewCards, 'and the live preview shows the card').toBe(1);
   expect(state.modalOpen, 'the modal closes on success').toBe(false);
 
+  expect(errors).toEqual([]);
+});
+
+test('on a character state, the bin edits the character\'s Gallery', async ({ page }) => {
+  // The Gallery is the character's, not one state's: a reader sees the character's
+  // on every state, so an item written into a state's own data would never show.
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const LAUNCHER = { name: 'Launcher', src: '', alt: 'Launcher', note: '', tags: [] };
+  await page.addInitScript((item) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+      desc_data: { overview: [], gallery: [item], modeData: { shrine: { overview: [] } } },
+      frame_data: {
+        modes: [{ id: 'base', label: 'Base Kit' }, { id: 'shrine', label: 'Shrine' }],
+        m1s: [], skills: [], specials: [], modeData: { shrine: { m1s: [], skills: [], specials: [] } },
+      },
+    }));
+  }, LAUNCHER);
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.locator('#editor-mode-bar [data-mode-id="shrine"]').click();
+  await expect(page.locator('#editor-mode-bar .character-mode-chip.active')).toHaveText('Shrine');
+  await page.locator('#edit-nav-gallery').click();
+  await expect(page.locator('#char-gallery-bin-list .gallery-bin-row')).toHaveCount(1);
+
+  await page.evaluate(() => { window.uploadWikiMedia = async () => ({ url: '/medias/portraits/black_death.webp' }); });
+  await page.locator('#char-gallery-add').click();
+  await page.setInputFiles('#gallery-item-file', { name: 'wave.webp', mimeType: 'image/webp', buffer: Buffer.from('fake') });
+  await page.fill('#gallery-item-name', 'Wave');
+  await page.click('#gallery-item-confirm');
+  await expect(page.locator('#char-gallery-bin-list .gallery-bin-row')).toHaveCount(2);
+
+  const stored = await page.evaluate(() => ({
+    character: window.editorMasterDescData.gallery.map(i => i.name),
+    state: window.editorMasterDescData.modeData.shrine.gallery || null,
+  }));
+  expect(stored).toEqual({ character: ['Launcher', 'Wave'], state: null });
+  await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(2);
+
+  // The editor's first drawing of a page on a state, as when a reviewer intercepts a
+  // state's ticket: the renderer draws the Gallery once per page, so a page id it has
+  // not drawn stands in for opening one.
+  await page.evaluate(() => {
+    document.getElementById('tab-gallery').replaceChildren();
+    return window.loadPageDescriptions('another_page', 'character');
+  });
+  await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
@@ -483,22 +532,21 @@ test('the Media Library opens ABOVE the item modal, and a pick re-uses instead o
   await page.click('#gallery-item-pick');
   await page.waitForTimeout(200);
 
-  // RESOLVED z-index, not the presence of a rule. The library is a tier-1
-  // overlay at 9000 and the modal that opens it sets 10005 inline, so opened
-  // as-is it renders fully and is completely unclickable - visible, present,
-  // and underneath its own caller. toBeVisible() passes on exactly that.
+  // Both are modal dialogs, so the library sits on top of its caller by opening
+  // last. Opened any other way it can render fully and be unclickable - visible,
+  // present, and underneath its own caller. toBeVisible() passes on exactly that.
   const z = await page.evaluate(() => ({
-    lib: parseInt(getComputedStyle(document.getElementById('media-modal-overlay')).zIndex, 10),
-    modal: parseInt(getComputedStyle(document.getElementById('gallery-item-modal')).zIndex, 10),
+    lib: document.getElementById('media-modal-overlay').matches(':modal'),
+    modal: document.getElementById('gallery-item-modal').matches(':modal'),
     armed: typeof window.mediaPickHandler === 'function',
   }));
   expect(z.armed, 'the picker is armed while the library is open').toBe(true);
-  expect(z.lib).toBeGreaterThan(z.modal);
+  expect(z, 'both open as modals').toMatchObject({ lib: true, modal: true });
 
-  // The real control. Clicking the file is what proves the picker outranks
-  // the modal - if the lift were missing this click would hit the item modal
-  // instead and time out, which no z-index assertion alone would catch. Since
-  // v1.2 a click previews the file, and USE THIS picks it.
+  // The real control. Clicking the file is what proves the picker is on top
+  // of the item box - if it were under it this click would hit the item box
+  // instead and time out. Since v1.2 a click previews the file, and USE THIS
+  // picks it.
   await page.click('#media-gallery-grid .media-row');
   await page.click('#media-lib-preview [data-media-use]');
   await page.waitForTimeout(200);
@@ -506,11 +554,13 @@ test('the Media Library opens ABOVE the item modal, and a pick re-uses instead o
   const afterPick = await page.evaluate(() => ({
     name: document.getElementById('gallery-item-name').value,
     armed: typeof window.mediaPickHandler === 'function',
-    libZ: document.getElementById('media-modal-overlay').style.zIndex,
+    libOpen: document.getElementById('media-modal-overlay').open,
+    itemOpen: document.getElementById('gallery-item-modal').open,
   }));
   expect(afterPick.name, 'the name is guessed from the picked filename').toBe('Reused');
   expect(afterPick.armed, 'a one-shot handler is disarmed once it fires').toBe(false);
-  expect(afterPick.libZ, 'and the lift is dropped, so the library stacks normally next time').toBe('');
+  expect(afterPick.libOpen, 'the library closes on the pick').toBe(false);
+  expect(afterPick.itemOpen, 'back to the item box, still open').toBe(true);
 
   await page.click('#gallery-item-confirm');
   await page.waitForTimeout(300);

@@ -84,6 +84,30 @@ test('every site icon has its file, and every file in the folder is one of them'
   for (const icon of icons) expect(icon.name, `${icon.id} has a name for screen readers`).toMatch(/\w/);
 });
 
+test('an icon on a button is hidden from screen readers, one in text is named, as element and as markup alike', async ({ page }) => {
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+  const drawn = await page.evaluate(() => {
+    const read = (el) => ({
+      cls: el.className, hidden: el.getAttribute('aria-hidden'), role: el.getAttribute('role'),
+      label: el.getAttribute('aria-label'), tip: el.getAttribute('data-tip'), file: el.style.getPropertyValue('--px-icon'),
+    });
+    const parse = (html) => { const box = document.createElement('div'); box.innerHTML = html; return box.firstElementChild; };
+    return {
+      button: read(window.uiIcon('edit')),
+      text: read(window.uiIcon('edit', { inText: true, className: 'extra' })),
+      markup: window.uiIconHTML('edit') === window.uiIcon('edit').outerHTML
+        && window.uiIconHTML('edit', { inText: true }) === window.uiIcon('edit', { inText: true }).outerHTML,
+      parsed: read(parse(window.uiIconHTML('edit', { inText: true }))),
+      unknown: [window.uiIcon('no-such-icon'), window.uiIconHTML('no-such-icon')],
+    };
+  });
+  expect(drawn.button).toEqual({ cls: 'px-icon', hidden: 'true', role: null, label: null, tip: null, file: "url('/medias/icons/edit.png')" });
+  expect(drawn.text).toEqual({ cls: 'px-icon text-icon extra', hidden: null, role: 'img', label: 'Edit', tip: 'Edit', file: "url('/medias/icons/edit.png')" });
+  expect(drawn.markup).toBe(true);
+  expect(drawn.parsed).toEqual({ ...drawn.text, cls: 'px-icon text-icon' });
+  expect(drawn.unknown).toEqual([null, '']);
+});
+
 test("the site draws no SVG of its own any more, only the sign-in buttons' brand marks, and names no missing icon", () => {
   const files = [path.join(ROOT, 'scripts', 'generate-pages.js')];
   const walk = (dir) => {

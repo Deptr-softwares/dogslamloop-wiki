@@ -51,6 +51,38 @@ function renderLinkedTool(mount, config) {
     mount.appendChild(launch);
 }
 
+/**
+ * A tool page's intro or notes into its box, empty for none. The notebook editor draws
+ * one again after a change.
+ * @since v1.3
+ */
+window.drawToolPageBlocks = function(box, list) {
+    box.innerHTML = list.length && typeof window.generateHTMLForBlocks === 'function' ? window.generateHTMLForBlocks(list, '') : '';
+};
+
+/**
+ * The tool into its box: its own renderer when it has one, or the launch link. The
+ * notebook editor draws it again after its settings change.
+ * @since v1.3
+ * @watch a tool that throws gets the link and a line saying so, never a blank box
+ */
+window.drawToolMount = async function(mount, pageId, config) {
+    const tool = window.WIKI_TOOLS[pageId];
+    if (typeof tool === 'function') {
+        try {
+            await tool(mount, { pageId, config });
+        } catch (err) {
+            // A tool throwing must not take the page's prose down with it -
+            // the intro above often explains what the tool is for.
+            console.error(`Tool "${pageId}" failed to render:`, err);
+            mount.innerHTML = `<p class="admin-error-text">This tool failed to load. Try refreshing; if it keeps happening, report it on Discord.</p>`;
+            renderLinkedTool(mount, config);
+        }
+        return;
+    }
+    renderLinkedTool(mount, config);
+};
+
 /** Draws a tool page: its intro, the tool or the fallback, and its notes. */
 window.renderToolPage = async function(pageId) {
     const main = document.querySelector('.main-content-area');
@@ -83,30 +115,8 @@ window.renderToolPage = async function(pageId) {
     // intro and notes are ordinary authored blocks, so a tool page can still
     // explain itself in the wiki's own voice around whatever it hosts.
     const blocks = (key) => (data && Array.isArray(data[key])) ? data[key] : [];
-    const renderBlocks = (elId, list) => {
-        if (!list.length || typeof window.generateHTMLForBlocks !== 'function') return;
-        document.getElementById(elId).innerHTML = window.generateHTMLForBlocks(list, '');
-    };
+    window.drawToolPageBlocks(document.getElementById('tool-intro'), blocks('intro'));
+    window.drawToolPageBlocks(document.getElementById('tool-notes'), blocks('notes'));
 
-    renderBlocks('tool-intro', blocks('intro'));
-    renderBlocks('tool-notes', blocks('notes'));
-
-    const config = (data && data.tool) || {};
-    const mount = document.getElementById('tool-mount');
-    const tool = window.WIKI_TOOLS[pageId];
-
-    if (typeof tool === 'function') {
-        try {
-            await tool(mount, { pageId, config });
-        } catch (err) {
-            // A tool throwing must not take the page's prose down with it -
-            // the intro above often explains what the tool is for.
-            console.error(`Tool "${pageId}" failed to render:`, err);
-            mount.innerHTML = `<p class="admin-error-text">This tool failed to load. Try refreshing; if it keeps happening, report it on Discord.</p>`;
-            renderLinkedTool(mount, config);
-        }
-        return;
-    }
-
-    renderLinkedTool(mount, config);
+    await window.drawToolMount(document.getElementById('tool-mount'), pageId, (data && data.tool) || {});
 };

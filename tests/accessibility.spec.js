@@ -209,9 +209,11 @@ test.describe('keyboard focus is visible', () => {
 //
 // The behaviour of the drawers themselves lives in mobile-drawers.spec.js.
 // What is asserted here is only what a screen reader and a keyboard need.
+// The menu button shows the site's name, so its label starts with those words (WCAG
+// 2.5.3, label in name): a reader who says what they see can press it.
 const MOBILE_DRAWERS = [
-    { id: '#mobile-nav-toggle', panel: '#master-sidebar', label: 'navigation menu' },
-    { id: '#mobile-menu-toggle', panel: '.local-sidebar-right', label: 'table of contents' },
+    { id: '#mobile-nav-toggle', panel: '#master-sidebar', label: 'navigation menu', open: 'dogslamloop wiki: open navigation menu', close: 'dogslamloop wiki: close navigation menu' },
+    { id: '#mobile-menu-toggle', panel: '.local-sidebar-right', label: 'table of contents', open: 'Open table of contents', close: 'Close table of contents' },
 ];
 
 for (const drawer of MOBILE_DRAWERS) {
@@ -221,7 +223,7 @@ for (const drawer of MOBILE_DRAWERS) {
 
         const btn = page.locator(drawer.id);
         await expect(btn).toHaveAttribute('aria-expanded', 'false');
-        await expect(btn).toHaveAttribute('aria-label', `Open ${drawer.label}`);
+        await expect(btn).toHaveAttribute('aria-label', drawer.open);
 
         // aria-controls has to name something that is actually on the page -
         // pointing at a missing id is worse than omitting it, because a screen
@@ -232,13 +234,41 @@ for (const drawer of MOBILE_DRAWERS) {
 
         await btn.click();
         await expect(btn).toHaveAttribute('aria-expanded', 'true');
-        await expect(btn).toHaveAttribute('aria-label', `Close ${drawer.label}`);
+        await expect(btn).toHaveAttribute('aria-label', drawer.close);
 
         // Previously the only way out was tapping the backdrop, which a
         // keyboard user cannot reach.
         await page.keyboard.press('Escape');
         await expect(btn).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator(drawer.panel)).not.toHaveClass(/mobile-open/);
+    });
+}
+
+// C-5a: the sign-in and register fields say what they hold, so a password manager and
+// the browser's autofill fill the right one (WCAG 1.3.5). Read from the browser's own
+// parse of the attribute.
+test('the sign-in and register fields tell the browser what they hold', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.openAuthModal && window.openAuthModal());
+    await expect(page.locator('#auth-email-login')).toBeAttached();
+    const tokens = await page.evaluate(() => Object.fromEntries([
+        'auth-email-login', 'auth-password-login', 'auth-name-register', 'auth-email-register', 'auth-password-register',
+    ].map(id => [id, document.getElementById(id).autocomplete])));
+    expect(tokens).toEqual({
+        'auth-email-login': 'email', 'auth-password-login': 'current-password',
+        'auth-name-register': 'nickname', 'auth-email-register': 'email', 'auth-password-register': 'new-password',
+    });
+});
+
+// C-5a: at 320px wide (WCAG 1.4.10, reflow) a page fits its window. The roster's filter
+// bar pushed the home page and the character hub to 343px.
+for (const url of ['/index.html', '/characters/index.html', '/characters/Template/index.html', '/privacy-policy.html']) {
+    test(`at 320px wide, ${url} fits the window and nothing scrolls sideways`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 700 });
+        await page.goto(url, { waitUntil: 'networkidle' });
+        await expect(page.locator('#global-sidebar-nav a').first()).toBeAttached();
+        const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, window: document.documentElement.clientWidth }));
+        expect(width.page, `${url} is ${width.page}px wide in a ${width.window}px window`).toBeLessThanOrEqual(width.window);
     });
 }
 

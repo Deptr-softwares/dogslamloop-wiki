@@ -90,7 +90,7 @@ window.clearPositionalSelection = function () {
  */
 window.reopenEditorTab = function () {
     const tabId = window.currentEditorTabId;
-    const activeMove = () => document.querySelector('#interactive-builder [data-move-load].active');
+    const activeMove = () => document.querySelector('#interactive-builder [data-move-load].is-active');
     const place = {
         overview: window.currentOverviewSection,
         matchup: window.currentMatchupIndex,
@@ -167,7 +167,7 @@ window.switchEditorTab = async function(tabId) {
 window.addExtraTab = async function() {
     await window.triggerManualSync();
     if (!window.currentEditorDescData.extras) window.currentEditorDescData.extras = [];
-    window.currentEditorDescData.extras.push({ title: "New Tab", content: [] });
+    window.currentEditorDescData.extras.push(window.newEntryData('extras'));
 
     if(typeof renderFullOverviewPreview === 'function') renderFullOverviewPreview();
     initFullTabEditor(window.currentEditorCharId, 'overview', window.currentEditorDescData, window.currentEditorFrameData);
@@ -263,23 +263,25 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         const moves = frameData ? (frameData[tabId] || []) : [];
 
         let navHTML = window.reorderStripControls(`frame.${tabId}`);
-        navHTML += `<div class="daw-variant-tabs daw-editor-nav-row">`;
+        navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
         if (moves.length === 0) {
             navHTML += `<span class="daw-empty-state">No moves mapped in this category yet.</span>`;
         } else {
+            navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="Moves">`;
             moves.forEach((m, idx) => {
                 // A move's id and name are stored data: never inside an inline onclick, where
                 // the browser decodes &#39; back into a quote. Data attributes and listeners.
                 const id = window.escapeHtml(m.id);
-                navHTML += `<div class="daw-tab-item">`;
-                navHTML += `<button class="daw-tab-btn daw-tab-btn-removable ${idx === 0 ? 'active' : ''}" id="move-nav-${id}" data-move-load="${id}">${window.escapeHtml(m.name || m.id)}</button>`;
-                navHTML += `<button class="daw-tab-remove-btn" data-move-remove="${id}" title="Remove Move">✖</button>`;
+                navHTML += `<div class="sub-tab-item">`;
+                navHTML += `<button class="sub-tab sub-tab-removable${idx === 0 ? ' is-active' : ''}" id="move-nav-${id}" data-move-load="${id}">${window.escapeHtml(m.name || m.id)}</button>`;
+                navHTML += `<button class="sub-tab-remove" data-move-remove="${id}" data-tip="Remove Move" aria-label="Remove Move">✖</button>`;
                 navHTML += `</div>`;
             });
+            navHTML += `</div>`;
             window.registerInserter(`frame.${tabId}`, () => window.addMove());
         }
 
-        navHTML += `<button class="daw-tab-btn daw-add-btn btn-sys btn-sys-green" onclick="window.addMove()">+ ADD MOVE</button>`;
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addMove()">+ ADD MOVE</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -304,22 +306,24 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         if (!window.currentEditorDescData.extras) window.currentEditorDescData.extras = [];
 
         let navHTML = window.reorderStripControls('desc.extras');
-        navHTML += `<div class="daw-variant-tabs daw-editor-nav-row">`;
-        navHTML += `<button class="daw-tab-btn" id="overview-nav-profile" onclick="loadOverviewSectionIntoEditor('profile')">Profile Card</button>`;
-        navHTML += `<button class="daw-tab-btn active" id="overview-nav-overview" onclick="loadOverviewSectionIntoEditor('overview')">Character Overview</button>`;
-        navHTML += `<button class="daw-tab-btn" id="overview-nav-playstyle" onclick="loadOverviewSectionIntoEditor('playstyle')">Playstyle</button>`;
-        navHTML += `<button class="daw-tab-btn" id="overview-nav-strategy" onclick="loadOverviewSectionIntoEditor('strategy')">General Strategy</button>`;
+        navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
+        navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="Overview sections">`;
+        navHTML += `<button class="sub-tab" id="overview-nav-profile" onclick="loadOverviewSectionIntoEditor('profile')">Profile Card</button>`;
+        navHTML += `<button class="sub-tab is-active" id="overview-nav-overview" onclick="loadOverviewSectionIntoEditor('overview')">Character Overview</button>`;
+        navHTML += `<button class="sub-tab" id="overview-nav-playstyle" onclick="loadOverviewSectionIntoEditor('playstyle')">Playstyle</button>`;
+        navHTML += `<button class="sub-tab" id="overview-nav-strategy" onclick="loadOverviewSectionIntoEditor('strategy')">General Strategy</button>`;
 
         const extras = window.currentEditorDescData.extras;
         extras.forEach((ext, idx) => {
-            navHTML += `<div class="daw-tab-item">`;
-            navHTML += `<button class="daw-tab-btn daw-tab-btn-removable" id="overview-nav-extra-${idx}" onclick="loadOverviewSectionIntoEditor('extra-${idx}')">${window.escapeHtml(ext.title)}</button>`;
-            navHTML += `<button class="daw-tab-remove-btn" onclick="removeExtraTab(${idx})" title="Remove Tab">✖</button>`;
+            navHTML += `<div class="sub-tab-item">`;
+            navHTML += `<button class="sub-tab sub-tab-removable" id="overview-nav-extra-${idx}" onclick="loadOverviewSectionIntoEditor('extra-${idx}')">${window.escapeHtml(ext.title)}</button>`;
+            navHTML += `<button class="sub-tab-remove" onclick="removeExtraTab(${idx})" data-tip="Remove Tab" aria-label="Remove Tab">✖</button>`;
             navHTML += `</div>`;
         });
         window.registerInserter('desc.extras', () => window.addExtraTab());
+        navHTML += `</div>`;
 
-        navHTML += `<button class="daw-tab-btn daw-add-btn btn-sys btn-sys-green" onclick="addExtraTab()">+ ADD TAB</button>`;
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="addExtraTab()">+ ADD TAB</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -333,21 +337,23 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         if (!window.currentEditorDescData.matchups) window.currentEditorDescData.matchups = [];
 
         let navHTML = window.reorderStripControls('desc.matchups');
-        navHTML += `<div class="daw-variant-tabs daw-editor-nav-row">`;
+        navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
         if (window.currentEditorDescData.matchups.length === 0) {
              navHTML += `<span class="daw-empty-state">No matchups defined yet.</span>`;
         } else {
+            navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="Matchups">`;
             window.currentEditorDescData.matchups.forEach((mu, idx) => {
                 let muName = mu.opponent || `Matchup ${idx + 1}`;
-                navHTML += `<div class="daw-tab-item">`;
-                navHTML += `<button class="daw-tab-btn daw-tab-btn-removable" id="matchup-nav-${idx}" onclick="window.loadMatchupIntoEditor(${idx})">vs. ${window.escapeHtml(muName)}</button>`;
-                navHTML += `<button class="daw-tab-remove-btn" onclick="window.removeMatchup(${idx})" title="Remove Matchup">✖</button>`;
+                navHTML += `<div class="sub-tab-item">`;
+                navHTML += `<button class="sub-tab sub-tab-removable" id="matchup-nav-${idx}" onclick="window.loadMatchupIntoEditor(${idx})">vs. ${window.escapeHtml(muName)}</button>`;
+                navHTML += `<button class="sub-tab-remove" onclick="window.removeMatchup(${idx})" data-tip="Remove Matchup" aria-label="Remove Matchup">✖</button>`;
                 navHTML += `</div>`;
             });
+            navHTML += `</div>`;
         }
 
         window.registerInserter('desc.matchups', () => window.addMatchup());
-        navHTML += `<button class="daw-tab-btn daw-add-btn btn-sys btn-sys-green" onclick="window.addMatchup()">+ ADD MATCHUP</button>`;
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addMatchup()">+ ADD MATCHUP</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -374,22 +380,24 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         if (!window.currentEditorDescData[groups.field]) window.currentEditorDescData[groups.field] = [];
 
         let navHTML = window.reorderStripControls(`desc.${groups.field}`);
-        navHTML += `<div class="daw-variant-tabs daw-editor-nav-row">`;
-        // The tab id in the ids: loadDocumentSectionIntoEditor clears `active` by prefix.
-        navHTML += `<button class="daw-tab-btn active" id="${window.escapeHtml(tabId)}-nav-intro" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'intro')">${window.escapeHtml(intro.label)}</button>`;
-        navHTML += `<button class="daw-tab-btn" id="${window.escapeHtml(tabId)}-nav-list" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'list')">${window.escapeHtml(list.label)}</button>`;
+        navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
+        // The tab id in the ids: loadDocumentSectionIntoEditor clears `is-active` by prefix.
+        navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="Sections">`;
+        navHTML += `<button class="sub-tab is-active" id="${window.escapeHtml(tabId)}-nav-intro" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'intro')">${window.escapeHtml(intro.label)}</button>`;
+        navHTML += `<button class="sub-tab" id="${window.escapeHtml(tabId)}-nav-list" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'list')">${window.escapeHtml(list.label)}</button>`;
 
         window.currentEditorDescData[groups.field].forEach((group, idx) => {
             // Escaped: a group title is contributor text.
             const name = group[groups.keyField] || `Group ${idx + 1}`;
-            navHTML += `<div class="daw-tab-item">`;
-            navHTML += `<button class="daw-tab-btn daw-tab-btn-removable" id="${window.escapeHtml(tabId)}-nav-group-${idx}" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'group-${idx}')">${window.escapeHtml(name)}</button>`;
-            navHTML += `<button class="daw-tab-remove-btn" onclick="window.removeDocumentGroup('${window.escapeHtml(tabId)}', ${idx})" title="Remove Group">&#10006;</button>`;
+            navHTML += `<div class="sub-tab-item">`;
+            navHTML += `<button class="sub-tab sub-tab-removable" id="${window.escapeHtml(tabId)}-nav-group-${idx}" onclick="window.loadDocumentSectionIntoEditor('${window.escapeHtml(tabId)}', 'group-${idx}')">${window.escapeHtml(name)}</button>`;
+            navHTML += `<button class="sub-tab-remove" onclick="window.removeDocumentGroup('${window.escapeHtml(tabId)}', ${idx})" data-tip="Remove Group" aria-label="Remove Group">&#10006;</button>`;
             navHTML += `</div>`;
         });
 
+        navHTML += `</div>`;
         window.registerInserter(`desc.${groups.field}`, () => window.addDocumentGroup(tabId));
-        navHTML += `<button class="daw-tab-btn daw-add-btn btn-sys btn-sys-green" onclick="window.addDocumentGroup('${window.escapeHtml(tabId)}')">+ GROUP</button>`;
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addDocumentGroup('${window.escapeHtml(tabId)}')">+ GROUP</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -409,23 +417,25 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         const noun = section.entryLabel;
 
         let navHTML = window.reorderStripControls(`desc.${section.field}`);
-        navHTML += `<div class="daw-variant-tabs daw-editor-nav-row">`;
+        navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
         if (entries.length === 0) {
             navHTML += `<span class="daw-empty-state">No ${window.escapeHtml(noun.toLowerCase())} entries defined yet.</span>`;
         } else {
+            navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="${window.escapeHtml(noun)}">`;
             entries.forEach((entry, idx) => {
                 // Escaped: the name is contributor text. The index is a number this loop made,
                 // which is why it may sit in the inline handler and the name may not.
                 const name = entry[section.keyField] || `${noun} ${idx + 1}`;
-                navHTML += `<div class="daw-tab-item">`;
-                navHTML += `<button class="daw-tab-btn daw-tab-btn-removable" id="${section.tab}-nav-${idx}" onclick="window.loadKeyedEntryIntoEditor('${section.tab}', ${idx})">${window.escapeHtml(name)}</button>`;
-                navHTML += `<button class="daw-tab-remove-btn" onclick="window.removeKeyedEntry('${section.tab}', ${idx})" title="Remove">&#10006;</button>`;
+                navHTML += `<div class="sub-tab-item">`;
+                navHTML += `<button class="sub-tab sub-tab-removable" id="${section.tab}-nav-${idx}" onclick="window.loadKeyedEntryIntoEditor('${section.tab}', ${idx})">${window.escapeHtml(name)}</button>`;
+                navHTML += `<button class="sub-tab-remove" onclick="window.removeKeyedEntry('${section.tab}', ${idx})" data-tip="Remove" aria-label="Remove">&#10006;</button>`;
                 navHTML += `</div>`;
             });
+            navHTML += `</div>`;
         }
 
         window.registerInserter(`desc.${section.field}`, () => window.addKeyedEntry(section.tab));
-        navHTML += `<button class="daw-tab-btn daw-add-btn btn-sys btn-sys-green" onclick="window.addKeyedEntry('${section.tab}')">+ ADD TOPIC</button>`;
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addKeyedEntry('${section.tab}')">+ ADD TOPIC</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -454,6 +464,62 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
 }
 
 /**
+ * A blank move with the name and id promptForMoveId asked for.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/notebook-moves.js) adds moves with this too
+ */
+window.newMoveData = function(meta) {
+    return {
+        id: meta.id,
+        name: meta.name,
+        input: "M1",
+        type: "Attack",
+        damageType: "Melee",
+        media: { src: "", alt: "" },
+        stats: [],
+        variants: {}
+    };
+};
+
+/**
+ * A new entry for a list of named entries in desc_data: an Overview custom tab
+ * (`extras`), a matchup, a keyed section's entry, or a document tab's group or
+ * Combo List or Tech List table.
+ * @since v1.3
+ * @touches the keyed sections (character_tabs.js)
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) adds entries with this
+ *   too, so the two editors add the same data
+ */
+window.newEntryData = function (field) {
+    if (field === 'extras') return { title: "New Tab", content: [] };
+    if (field === 'matchups') return { opponent: "New Character", tier: "Equal", content: [], author: "" };
+    const section = window.getKeyedSectionByField(field);
+    if (section.role === 'groups') return { [section.keyField]: 'New Group', content: [] };
+    if (section.role === 'list') return { [section.keyField]: `New ${section.entryNoun || 'Starter'}`, rows: [] };
+    const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
+    // Only if the section has metadata: an empty field nothing reads would show as a
+    // change in review.
+    if (section.metaField) entry[section.metaField] = Object.keys(section.metaColors || {})[2] || '';
+    return entry;
+};
+
+/**
+ * The tiers a matchup's tier picker offers, and the one it shows.
+ * @since v1.3
+ * @touches MATCHUP_TIERS and resolveMatchupTier (site_data.js)
+ * @watch the notebook editor (js/editor/notebook/notebook-entries.js) offers the same
+ */
+window.offeredMatchupTiers = function (stored) {
+    // The stored tier is resolved first: an old name ("Unwinnable") or junk would match
+    // no option, and the browser would show the first, a tier nobody set.
+    const current = window.resolveMatchupTier(stored);
+    const offered = window.MATCHUP_TIERS.some(t => t.id === current.id)
+        ? window.MATCHUP_TIERS
+        : [current, ...window.MATCHUP_TIERS];
+    return { current, offered };
+};
+
+/**
  * Adds a move to the tab: asks for its id, adds a blank move and opens it.
  */
 window.addMove = async function() {
@@ -467,18 +533,7 @@ window.addMove = async function() {
     if (!window.currentEditorFrameData[tabId]) window.currentEditorFrameData[tabId] = [];
     if (!window.currentEditorDescData.moveStrategies) window.currentEditorDescData.moveStrategies = {};
 
-    window.currentEditorFrameData[tabId].push({
-        id: newMoveMeta.id,
-        name: newMoveMeta.name,
-        input: "M1",
-        type: "Attack",
-        damageType: "Melee",
-        media: { src: "", alt: "" },
-        stats: [],
-        variants: {},
-        totalScale: 100,
-        bars: [{ type: "single", headerInfo: "Track 1", phases: [] }]
-    });
+    window.currentEditorFrameData[tabId].push(window.newMoveData(newMoveMeta));
 
     window.currentEditorDescData.moveStrategies[newMoveMeta.id] = [];
 
@@ -511,18 +566,17 @@ window.promptForMoveId = function() {
     return new Promise((resolve) => {
         let overlay = document.getElementById('move-id-modal');
         if (!overlay) {
-            overlay = document.createElement('div');
+            overlay = document.createElement('dialog');
             overlay.id = 'move-id-modal';
-            overlay.className = 'editor-modal-overlay move-id-modal-elevated';
+            overlay.className = 'site-dialog tone-green';
+            overlay.setAttribute('aria-labelledby', 'move-id-modal-title');
             document.body.appendChild(overlay);
         }
+        if (overlay.open) { resolve(null); return; }
 
         overlay.innerHTML = `
-            <div class="editor-modal-box auth-modal-box move-id-modal-box">
-                <div class="auth-header">
-                    <h3 class="move-id-modal-title">ADD NEW MOVE</h3>
-                </div>
-                <div class="auth-body">
+                <div class="dialog-header"><h3 id="move-id-modal-title">ADD NEW MOVE</h3></div>
+                <div class="dialog-body">
                     <div class="move-id-form-fields">
                         <div>
                             <label class="qa-field-label">MOVE DISPLAY NAME</label>
@@ -534,14 +588,23 @@ window.promptForMoveId = function() {
                         </div>
                     </div>
                 </div>
-                <div class="editor-modal-actions qa-modal-actions-divided">
+                <div class="dialog-footer">
                     <button id="btn-move-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
                     <button id="btn-move-confirm" class="btn-sys btn-sys-green">INITIALIZE</button>
                 </div>
-            </div>
         `;
 
-        overlay.classList.remove('hidden');
+        // Every way out but INITIALIZE is a cancel, Escape included.
+        let settled = false;
+        const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            overlay.close();
+            resolve(value);
+        };
+        overlay.addEventListener('close', () => finish(null), { once: true });
+        // No click outside: it holds what was typed.
+        window.openDialog(overlay);
 
         // The technical id follows the name as it is typed.
         const nameInp = overlay.querySelector('#new-move-name');
@@ -555,10 +618,7 @@ window.promptForMoveId = function() {
 
         idInp.addEventListener('input', () => { idInp.dataset.manuallyEdited = 'true'; });
 
-        overlay.querySelector('#btn-move-cancel').onclick = () => {
-            overlay.classList.add('hidden');
-            resolve(null);
-        };
+        overlay.querySelector('#btn-move-cancel').onclick = () => finish(null);
 
         overlay.querySelector('#btn-move-confirm').onclick = () => {
             const mName = nameInp.value.trim();
@@ -577,8 +637,7 @@ window.promptForMoveId = function() {
                 return;
             }
 
-            overlay.classList.add('hidden');
-            resolve({ name: mName, id: mId });
+            finish({ name: mName, id: mId });
         };
     });
 };
@@ -591,9 +650,9 @@ window.loadOverviewSectionIntoEditor = function(sectionId) {
         else if (oldSectionId.startsWith('extra-')) window.currentEditorDescData.extras[parseInt(oldSectionId.split('-')[1])].content = JSON.parse(JSON.stringify(currentStrategyBlocks));
     }
 
-    document.querySelectorAll('[id^="overview-nav-"]').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('[id^="overview-nav-"]').forEach(btn => btn.classList.remove('is-active'));
     const activeBtn = document.getElementById(`overview-nav-${sectionId}`);
-    if(activeBtn) activeBtn.classList.add('active');
+    if(activeBtn) activeBtn.classList.add('is-active');
 
     window.currentOverviewSection = sectionId;
     const descData = window.currentEditorDescData || {};
@@ -668,6 +727,8 @@ window.loadOverviewSectionIntoEditor = function(sectionId) {
     renderFullOverviewPreview();
 
     setTimeout(() => {
+        // The notebook editor, started meanwhile, shows the page from its top.
+        if (window.notebookEditor) return;
         let targetId = 'overview-text-subnode';
         if (sectionId === 'strategy') targetId = 'overview-strategy-subnode';
         if (sectionId.startsWith('extra-')) targetId = `overview-extra-${sectionId.split('-')[1]}`;
@@ -684,9 +745,7 @@ window.loadOverviewSectionIntoEditor = function(sectionId) {
 
 window.addMatchup = async function() {
     await window.triggerManualSync();
-    window.currentEditorDescData.matchups.push({
-        opponent: "New Character", tier: "Equal", content: [], author: ""
-    });
+    window.currentEditorDescData.matchups.push(window.newEntryData('matchups'));
     initFullTabEditor(window.currentEditorCharId, 'matchups', window.currentEditorDescData, window.currentEditorFrameData);
     window.loadMatchupIntoEditor(window.currentEditorDescData.matchups.length - 1);
 };
@@ -722,13 +781,8 @@ window.addKeyedEntry = async function(tabId) {
     if (!section) return;
     await window.triggerManualSync();
 
-    const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
-    // Only if the section has metadata: an empty field nothing reads would show as a
-    // change in review.
-    if (section.metaField) entry[section.metaField] = Object.keys(section.metaColors || {})[2] || '';
-
     if (!window.currentEditorDescData[section.field]) window.currentEditorDescData[section.field] = [];
-    window.currentEditorDescData[section.field].push(entry);
+    window.currentEditorDescData[section.field].push(window.newEntryData(section.field));
 
     initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
     window.loadKeyedEntryIntoEditor(tabId, window.currentEditorDescData[section.field].length - 1);
@@ -801,9 +855,9 @@ window.loadDocumentSectionIntoEditor = function (tabId, sectionId) {
     // Flush the section being left: the buffer reaches the data only on sync.
     flushDocumentSection();
 
-    document.querySelectorAll(`[id^="${tabId}-nav-"]`).forEach(b => b.classList.remove('active'));
+    document.querySelectorAll(`[id^="${tabId}-nav-"]`).forEach(b => b.classList.remove('is-active'));
     const activeBtn = document.getElementById(`${tabId}-nav-${sectionId}`);
-    if (activeBtn) activeBtn.classList.add('active');
+    if (activeBtn) activeBtn.classList.add('is-active');
     window.currentDocSection = sectionId;
 
     if (sectionId === 'list') {
@@ -876,21 +930,23 @@ window.renderDocumentCardsPanel = function (tabId, groupIdx) {
     const cards = group.content;
     const open = window.currentDocCardIndex;
 
-    let html = `<div class="daw-variant-tabs daw-editor-nav-row">`;
+    let html = `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
     if (cards.length === 0) {
         html += `<span class="daw-empty-state">No ${window.escapeHtml(noun.toLowerCase())} cards in this group yet.</span>`;
     } else {
+        html += `<div class="sub-tabs-list" role="tablist" aria-label="Cards">`;
         cards.forEach((card, i) => {
             // A card is known by its name, or its route; through comboCardLabel, since the
             // card's own title is unused in Multiple Sections.
             const label = window.comboCardLabel(card, i);
-            html += `<div class="daw-tab-item">`;
-            html += `<button class="daw-tab-btn daw-tab-btn-removable${i === open ? ' active' : ''}" data-card="${i}">${window.escapeHtml(label)}</button>`;
-            html += `<button class="daw-tab-remove-btn" data-remove-card="${i}" title="Remove Card">&#10006;</button>`;
+            html += `<div class="sub-tab-item">`;
+            html += `<button class="sub-tab sub-tab-removable${i === open ? ' is-active' : ''}" data-card="${i}">${window.escapeHtml(label)}</button>`;
+            html += `<button class="sub-tab-remove" data-remove-card="${i}" data-tip="Remove Card" aria-label="Remove Card">&#10006;</button>`;
             html += `</div>`;
         });
+        html += `</div>`;
     }
-    html += `<button type="button" id="combo-card-add" class="daw-tab-btn daw-add-btn btn-sys btn-sys-green">+ CARD</button>`;
+    html += `<button type="button" id="combo-card-add" class="btn-sys btn-sys-green sub-tabs-action">+ CARD</button>`;
     html += `</div><div id="combo-card-body"></div>`;
 
     host.innerHTML = html;
@@ -973,14 +1029,15 @@ function renderDocumentCardBody(tabId, groupIdx, cards) {
     const stripHTML = (multi && sections.length) ? `
         <div class="cardsec-strip">
             <div class="cardsec-label">SECTIONS</div>
-            <div class="cardsec-tabs">
+            <div class="sub-tabs cardsec-tabs">
+                <div class="sub-tabs-list" role="tablist" aria-label="Card sections">
                 ${sections.map((sec, i) =>
-                    // `cardsec-tab` too: the Block form's strip carries it, and the CSS is written
-                    // against it.
-                    `<button type="button" class="btn-sys ${i === secIdx ? 'btn-sys-blue' : 'btn-sys-regular'} cardsec-tab" data-cardsec="${i}">`
+                    // The same classes as the Block form's strip (editor-blocks.js).
+                    `<button type="button" class="sub-tab cardsec-tab${i === secIdx ? ' is-active' : ''}" data-cardsec="${i}">`
                     + `${window.escapeHtml(sec.label || sec.title || `Section ${i + 1}`)}</button>`).join('')}
-                <button type="button" class="btn-sys btn-sys-green" data-cardsec-add="1" title="Add a section">+</button>
-                ${sections.length > 1 ? `<button type="button" class="btn-sys btn-sys-red" data-cardsec-remove="${secIdx}" title="Remove this section">&#10006;</button>` : ''}
+                </div>
+                <button type="button" class="btn-sys btn-sys-green sub-tabs-action" data-cardsec-add="1" data-tip="Add a section" aria-label="Add a section">+</button>
+                ${sections.length > 1 ? `<button type="button" class="btn-sys btn-sys-red sub-tabs-action" data-cardsec-remove="${secIdx}" data-tip="Remove this section" aria-label="Remove this section">&#10006;</button>` : ''}
             </div>
             <label class="editor-field-label-sm">Tab label</label>
             <input type="text" class="editor-input" data-cardsec-label="${secIdx}" value="${window.escapeHtml(target.label || '')}" placeholder="e.g. In Corner 6H">
@@ -1203,7 +1260,7 @@ window.addDocumentGroup = async function (tabId) {
     const groups = doc.groups;
     await window.triggerManualSync();
     if (!window.currentEditorDescData[groups.field]) window.currentEditorDescData[groups.field] = [];
-    window.currentEditorDescData[groups.field].push({ [groups.keyField]: 'New Group', content: [] });
+    window.currentEditorDescData[groups.field].push(window.newEntryData(groups.field));
     initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
     window.loadDocumentSectionIntoEditor(tabId, `group-${window.currentEditorDescData[groups.field].length - 1}`);
 };
@@ -1249,18 +1306,20 @@ window.renderDocumentListEditor = function (tabId) {
     // The lists can be reordered like the groups. `section.field`, not a literal, so
     // Techs gets it from the same line.
     let html = window.reorderStripControls(`desc.${section.field}`);
-    html += `<div class="daw-variant-tabs daw-editor-nav-row">`;
+    html += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
     if (tables.length === 0) {
         html += `<span class="daw-empty-state">No ${window.escapeHtml(nounPlural)} defined yet.</span>`;
     } else {
+        html += `<div class="sub-tabs-list" role="tablist" aria-label="${window.escapeHtml(nounPlural)}">`;
         tables.forEach((t, i) => {
-            html += `<div class="daw-tab-item">`;
-            html += `<button class="daw-tab-btn daw-tab-btn-removable${i === openTable ? ' active' : ''}" data-table="${i}">${window.escapeHtml(t[section.keyField] || `${noun} ${i + 1}`)}</button>`;
-            html += `<button class="daw-tab-remove-btn" data-remove-table="${i}" title="Remove ${window.escapeHtml(noun)}">&#10006;</button>`;
+            html += `<div class="sub-tab-item">`;
+            html += `<button class="sub-tab sub-tab-removable${i === openTable ? ' is-active' : ''}" data-table="${i}">${window.escapeHtml(t[section.keyField] || `${noun} ${i + 1}`)}</button>`;
+            html += `<button class="sub-tab-remove" data-remove-table="${i}" data-tip="Remove ${window.escapeHtml(noun)}" aria-label="Remove ${window.escapeHtml(noun)}">&#10006;</button>`;
             html += `</div>`;
         });
+        html += `</div>`;
     }
-    html += `<button type="button" id="combo-table-add" class="daw-tab-btn daw-add-btn btn-sys btn-sys-green">+ ${window.escapeHtml(noun.toUpperCase())}</button>`;
+    html += `<button type="button" id="combo-table-add" class="btn-sys btn-sys-green sub-tabs-action">+ ${window.escapeHtml(noun.toUpperCase())}</button>`;
     html += `</div><div id="combo-table-body"></div>`;
 
     host.innerHTML = html;
@@ -1283,7 +1342,7 @@ window.renderDocumentListEditor = function (tabId) {
     // Shared by + STARTER and the reorder bar's insert: the latter runs this, then
     // moves what it appended.
     const appendTable = () => {
-        tables.push({ [section.keyField]: `New ${noun}`, rows: [] });
+        tables.push(window.newEntryData(section.field));
         window.currentDocTableIndex = tables.length - 1;
         window.renderDocumentListEditor(tabId);
         window.renderDocumentPreview(tabId);
@@ -1329,11 +1388,11 @@ function renderDocumentListRows(tabId, section, tables) {
         table.rows.forEach((row, i) => {
             html += `<div class="combo-row-item">
                 <span class="combo-row-move">
-                    <button type="button" class="combo-row-up btn-sys btn-sys-regular" data-row="${i}"${i === 0 ? ' disabled' : ''} title="Move up" aria-label="Move this entry up">&#9650;</button>
-                    <button type="button" class="combo-row-down btn-sys btn-sys-regular" data-row="${i}"${i === lastRow ? ' disabled' : ''} title="Move down" aria-label="Move this entry down">&#9660;</button>
+                    <button type="button" class="combo-row-up btn-sys btn-sys-regular" data-row="${i}"${i === 0 ? ' disabled' : ''} data-tip="Move up" aria-label="Move this entry up">&#9650;</button>
+                    <button type="button" class="combo-row-down btn-sys btn-sys-regular" data-row="${i}"${i === lastRow ? ' disabled' : ''} data-tip="Move down" aria-label="Move this entry down">&#9660;</button>
                 </span>
                 <button type="button" class="combo-row-open btn-sys btn-sys-regular" data-row="${i}">${window.escapeHtml(comboRowSummary(row || {}))}</button>
-                <button type="button" class="combo-row-remove btn-sys btn-sys-red" data-row="${i}" title="Remove this entry">&#10006;</button>
+                <button type="button" class="combo-row-remove btn-sys btn-sys-red" data-row="${i}" data-tip="Remove this entry" aria-label="Remove this entry">&#10006;</button>
             </div>`;
         });
     }
@@ -1377,7 +1436,7 @@ function renderDocumentListRows(tabId, section, tables) {
     const addRow = container.querySelector('#combo-row-add');
     if (addRow) {
         addRow.addEventListener('click', () => {
-            table.rows.push({ sequence: [], damage: '', difficulty: '', notes: '' });
+            table.rows.push(window.newComboRowData());
             renderDocumentListRows(tabId, section, tables);
             window.renderDocumentPreview(tabId);
             window.openDocumentRowModal(tabId, idx, table.rows.length - 1);
@@ -1386,25 +1445,27 @@ function renderDocumentListRows(tabId, section, tables) {
 }
 
 /**
- * The combo row's form, in a modal: twelve fields do not fit beside a preview.
- * @since v0.15
+ * A new Combo List or Tech List row.
+ * @since v1.3
+ * @watch the notebook editor (js/editor/notebook/notebook-tables.js) adds rows with this
+ *   too, so the two editors add the same data
  */
-window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
-    const doc = docSections(tabId);
-    const modal = document.getElementById('combo-row-modal');
-    const fields = document.getElementById('combo-row-modal-fields');
-    if (!doc || !doc.list || !modal || !fields) return;
+window.newComboRowData = function () {
+    return { sequence: [], damage: '', difficulty: '', notes: '' };
+};
 
-    const section = doc.list;
-    const table = (window.currentEditorDescData[section.field] || [])[tableIdx];
-    const rows = table ? (table[section.rowsField] || []) : [];
-    const row = rows[rowIdx];
-    if (!row) return;
-
-    const titleEl = document.getElementById('combo-row-modal-title');
-    if (titleEl) titleEl.textContent = `EDIT ROW ${rowIdx + 1}`;
-
-    fields.innerHTML = window.comboRowFields().map(f => {
+/**
+ * A Combo List row's fields, written into host: the route with its notation styles
+ * under it, then the rest. Each edit writes into the row and calls onChange; adding
+ * or removing a notation style calls onRedraw, which draws the fields again.
+ * @since v1.3
+ * @touches comboRowFields, COMBO_DIFFICULTIES, the notation style helpers
+ *   (editor-combo-card.js)
+ * @watch today's row dialog (openDocumentRowModal) and the notebook editor's open row
+ *   (js/editor/notebook/notebook-tables.js) both draw it, so the two editors have one form
+ */
+window.drawComboRowFields = function (host, row, { onChange, onRedraw }) {
+    host.innerHTML = window.comboRowFields().map(f => {
         if (f.field === 'sequence') {
             const value = Array.isArray(row.sequence) ? row.sequence.join('\n') : '';
             // Notation styles sit under the route they are alternatives to.
@@ -1433,9 +1494,8 @@ window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
             <input type="text" class="editor-input" data-combo-field="${window.escapeHtml(f.field)}" value="${window.escapeHtml(row[f.field] || '')}"></div>`;
     }).join('');
 
-    // Live, on every keystroke: the preview behind the modal is the point, and a
-    // missed Save button would lose what was typed.
-    fields.querySelectorAll('[data-combo-field]').forEach(input => {
+    // Live, on every keystroke: a missed Save button would lose what was typed.
+    host.querySelectorAll('[data-combo-field]').forEach(input => {
         const handler = () => {
             const field = input.getAttribute('data-combo-field');
             if (field === 'sequence') {
@@ -1444,37 +1504,64 @@ window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
             } else {
                 row[field] = input.value;
             }
-            window.renderDocumentPreview(tabId);
-            const btn = document.querySelector(`.combo-row-open[data-row="${rowIdx}"]`);
-            if (btn) btn.textContent = comboRowSummary(row);
+            onChange();
         };
         input.addEventListener('input', handler);
         input.addEventListener('change', handler);
     });
 
-    // Typing writes into the row; adding or removing a style reopens the modal on
-    // the same row.
-    fields.querySelectorAll('[data-nstyle-label], [data-nstyle-route]').forEach(input => {
+    // Typing writes into the row; adding or removing a style draws the fields again.
+    host.querySelectorAll('[data-nstyle-label], [data-nstyle-route]').forEach(input => {
         input.addEventListener('input', () => {
             window.applyComboNotationInput(row, input);
-            window.renderDocumentPreview(tabId);
+            onChange();
         });
     });
-    fields.querySelectorAll('[data-nstyle-add], [data-nstyle-remove]').forEach(btn => {
+    host.querySelectorAll('[data-nstyle-add], [data-nstyle-remove]').forEach(btn => {
         btn.addEventListener('click', async () => {
             if (btn.hasAttribute('data-nstyle-remove')
                 && !(await window.confirmDelete('Delete this notation style?'))) return;
             const focusAt = window.applyComboNotationClick(row, btn);
-            window.openDocumentRowModal(tabId, tableIdx, rowIdx);
-            window.renderDocumentPreview(tabId);
-            window.focusComboNotationField(fields, focusAt);
+            onRedraw();
+            onChange();
+            window.focusComboNotationField(host, focusAt);
         });
     });
+};
 
-    const close = () => {
-        modal.classList.add('hidden');
-        window.renderDocumentListEditor(tabId);
-    };
+/**
+ * The combo row's form, in a modal: twelve fields do not fit beside a preview.
+ * @since v0.15
+ */
+window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
+    const doc = docSections(tabId);
+    const modal = document.getElementById('combo-row-modal');
+    const fields = document.getElementById('combo-row-modal-fields');
+    if (!doc || !doc.list || !modal || !fields) return;
+
+    const section = doc.list;
+    const table = (window.currentEditorDescData[section.field] || [])[tableIdx];
+    const rows = table ? (table[section.rowsField] || []) : [];
+    const row = rows[rowIdx];
+    if (!row) return;
+
+    const titleEl = document.getElementById('combo-row-modal-title');
+    if (titleEl) titleEl.textContent = `EDIT ROW ${rowIdx + 1}`;
+
+    // The preview behind the modal is the point, so it follows every keystroke.
+    window.drawComboRowFields(fields, row, {
+        onChange: () => {
+            window.renderDocumentPreview(tabId);
+            const btn = document.querySelector(`.combo-row-open[data-row="${rowIdx}"]`);
+            if (btn) btn.textContent = comboRowSummary(row);
+        },
+        onRedraw: () => window.openDocumentRowModal(tabId, tableIdx, rowIdx),
+    });
+
+    // Every way of closing it (DONE, DELETE COMBO, Escape, a click outside) redraws the
+    // list with the row as it is now.
+    modal.onclose = () => window.renderDocumentListEditor(tabId);
+    const close = () => modal.close();
 
     const done = document.getElementById('combo-row-modal-done');
     const del = document.getElementById('combo-row-modal-delete');
@@ -1488,9 +1575,9 @@ window.openDocumentRowModal = function (tabId, tableIdx, rowIdx) {
             window.renderDocumentPreview(tabId);
         };
     }
-    modal.onclick = (e) => { if (e.target === modal) close(); };
 
-    modal.classList.remove('hidden');
+    // Saved as it is typed, so nothing is lost to a click outside.
+    window.openDialog(modal, { light: true });
 };
 
 window.loadKeyedEntryIntoEditor = function(tabId, idx) {
@@ -1505,9 +1592,9 @@ window.loadKeyedEntryIntoEditor = function(tabId, idx) {
         list[open].content = JSON.parse(JSON.stringify(currentStrategyBlocks));
     }
 
-    document.querySelectorAll(`[id^="${section.tab}-nav-"]`).forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll(`[id^="${section.tab}-nav-"]`).forEach(btn => btn.classList.remove('is-active'));
     const activeBtn = document.getElementById(`${section.tab}-nav-${idx}`);
-    if (activeBtn) activeBtn.classList.add('active');
+    if (activeBtn) activeBtn.classList.add('is-active');
 
     window.currentKeyedIndex[tabId] = idx;
     const entry = list[idx];
@@ -1568,21 +1655,15 @@ window.loadMatchupIntoEditor = function(idx) {
         window.currentEditorDescData.matchups[window.currentMatchupIndex].content = JSON.parse(JSON.stringify(currentStrategyBlocks));
     }
 
-    document.querySelectorAll('[id^="matchup-nav-"]').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('[id^="matchup-nav-"]').forEach(btn => btn.classList.remove('is-active'));
     const activeBtn = document.getElementById(`matchup-nav-${idx}`);
-    if(activeBtn) activeBtn.classList.add('active');
+    if(activeBtn) activeBtn.classList.add('is-active');
 
     window.currentMatchupIndex = idx;
     const matchup = window.currentEditorDescData.matchups[idx];
     const container = document.getElementById('matchup-editor-container');
 
-    // The offered tiers come from site_utils.js, and the stored one is resolved
-    // through it first: an old name ("Unwinnable") or junk would match no option,
-    // and the browser would show the first, a tier nobody set.
-    const currentTier = window.resolveMatchupTier(matchup.tier);
-    const offered = window.MATCHUP_TIERS.some(t => t.id === currentTier.id)
-        ? window.MATCHUP_TIERS
-        : [currentTier, ...window.MATCHUP_TIERS];
+    const { current: currentTier, offered } = window.offeredMatchupTiers(matchup.tier);
 
     let tierHTML = offered.map(t => {
         const value = window.escapeHtml(t.id);
@@ -1660,7 +1741,7 @@ function bindStatsSectionFold(root) {
 }
 
 window.loadMoveIntoEditor = async function(moveId) {
-    const oldActiveBtn = document.querySelector('.daw-variant-tabs .daw-tab-btn.active');
+    const oldActiveBtn = document.querySelector('[id^="move-nav-"].is-active');
     if (oldActiveBtn && window.currentEditorDescData) {
         const oldMoveId = oldActiveBtn.id.replace('move-nav-', '');
 
@@ -1670,9 +1751,9 @@ window.loadMoveIntoEditor = async function(moveId) {
         }
     }
 
-    document.querySelectorAll('[id^="move-nav-"]').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('[id^="move-nav-"]').forEach(btn => btn.classList.remove('is-active'));
     const activeBtn = document.getElementById(`move-nav-${moveId}`);
-    if(activeBtn) activeBtn.classList.add('active');
+    if(activeBtn) activeBtn.classList.add('is-active');
 
     const frameData = window.currentEditorFrameData || {};
     const descData = window.currentEditorDescData || {};
@@ -1727,16 +1808,16 @@ function initPerMoveEditor(moveId, statsData, strategyData) {
 
 // The Block editor's toolbar markup, minus CLEAR ALL: wiping a whole profile from
 // a button is not wanted.
-function structuredFormToolbar() {
+function structuredFormToolbar(withHistory = true) {
     return `
         <div class="strategy-toolbar-row">
             <div>
-                <button class="btn-sys btn-sys-blue" data-form-media title="Open Media Manager">📁 MEDIA LIBRARY</button>
+                <button class="btn-sys btn-sys-blue" data-form-media data-tip="Open Media Manager">📁 MEDIA LIBRARY</button>
             </div>
-            <div class="strategy-toolbar-actions">
-                <button class="btn-sys btn-sys-regular" data-form-undo title="Undo" disabled>⮌ UNDO</button>
-                <button class="btn-sys btn-sys-regular" data-form-redo title="Redo" disabled>⮎ REDO</button>
-            </div>
+            ${withHistory ? `<div class="strategy-toolbar-actions">
+                <button class="btn-sys btn-sys-regular" data-form-undo data-tip="Undo" disabled>⮌ UNDO</button>
+                <button class="btn-sys btn-sys-regular" data-form-redo data-tip="Redo" disabled>⮎ REDO</button>
+            </div>` : ''}
         </div>
     `;
 }
@@ -1785,8 +1866,7 @@ function bindStructuredFormToolbar(container, history) {
     if (media) {
         media.addEventListener('click', () => {
             // The library copies a URL on click, so it needs no target.
-            document.getElementById('media-modal-overlay').classList.remove('hidden');
-            if (typeof window.loadMediaGallery === 'function') window.loadMediaGallery();
+            if (typeof window.openMediaLibrary === 'function') window.openMediaLibrary();
         });
     }
 
@@ -1797,6 +1877,20 @@ function bindStructuredFormToolbar(container, history) {
     history.bindButtons(undo, redo);
 }
 
+/**
+ * The banner's hint, in today's Profile form and on the new editor's open card
+ * (notebook-profile.js).
+ * @since v1.3
+ */
+window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.';
+
+/**
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
+ * profileData in place. The new editor has a form of its own, on the card
+ * (notebook-profile.js), which writes the same data.
+ * @since v0.4
+ * @watch it fills in a missing `stats` when it opens
+ */
 function initProfileEditor(containerId, profileData) {
     const container = document.getElementById(containerId);
     if (!profileData) profileData = {};
@@ -1832,7 +1926,7 @@ function initProfileEditor(containerId, profileData) {
                 <div class="editor-row editor-row-spaced-sm">
                     <div><input type="text" class="editor-input stat-label" data-idx="${idx}" value="${window.escapeHtml(stat.label)}" placeholder="Label (e.g. Archetype)"></div>
                     <div><input type="text" class="editor-input stat-val" data-idx="${idx}" value="${window.escapeHtml(stat.value)}" placeholder="Value (e.g. M1 Merchant)"></div>
-                    <button class="btn-sys btn-sys-red btn-del-stat" data-idx="${idx}" title="Remove Stat">✖</button>
+                    <button class="btn-sys btn-sys-red btn-del-stat" data-idx="${idx}" data-tip="Remove Stat" aria-label="Remove Stat">✖</button>
                 </div>
             `;
         });
@@ -1856,7 +1950,7 @@ function initProfileEditor(containerId, profileData) {
                             <div class="portrait-focus-grid" id="portrait-focus-grid">
                                 ${window.PORTRAIT_FOCUS_VALUES.map(value => `
                                     <button type="button" class="portrait-focus-dot${(profileData.imageFocus || 'center center') === value ? ' active' : ''}"
-                                            data-focus="${value}" title="${value}" aria-label="Focus ${value}"></button>`).join('')}
+                                            data-focus="${value}" data-tip="${value}" aria-label="Focus ${value}"></button>`).join('')}
                             </div>
                         </div>
                         <div class="portrait-focus-preview">
@@ -1873,7 +1967,7 @@ function initProfileEditor(containerId, profileData) {
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">BANNER</span></div>
                     <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image URL from the Media Library">
-                    <p class="config-option-hint">Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.</p>
+                    <p class="config-option-hint">${window.escapeHtml(window.PROFILE_BANNER_HINT)}</p>
                     <div class="profile-banner-preview" id="profile-banner-preview">
                         ${profileData.banner
                             ? `<img src="${window.escapeHtml(profileData.banner)}" alt="Banner preview" id="profile-banner-img">`
@@ -1988,8 +2082,20 @@ function initProfileEditor(containerId, profileData) {
     renderProfileForm();
 }
 
-function initPlaystyleEditor(containerId, playstyleData) {
+/**
+ * The Playstyle form (likes and dislikes), editing playstyleData in place. In the
+ * 'cell' mode the notebook editor uses (js/editor/notebook/), it has no Undo of its
+ * own, reports each change, after the typing wait, to options.onChange instead of
+ * drawing the preview, and the format toolbar takes the Media Library's place over
+ * the lines.
+ * @since v0.4, changed v1.3
+ * @watch it fills in missing `likes` and `dislikes` when it opens. A line holds no
+ *   break: Enter adds a line under it, and keepFieldOneLine (editor-blocks.js) turns
+ *   a pasted one into a space
+ */
+function initPlaystyleEditor(containerId, playstyleData, options = {}) {
     const container = document.getElementById(containerId);
+    const cell = options.mode === 'cell';
     if (!playstyleData) playstyleData = { likes: [], dislikes: [] };
     if (!playstyleData.likes) playstyleData.likes = [];
     if (!playstyleData.dislikes) playstyleData.dislikes = [];
@@ -2006,27 +2112,29 @@ function initPlaystyleEditor(containerId, playstyleData) {
         window.currentEditorDescData.playstyle = playstyleData;
         clearTimeout(window.typingTimer);
         window.typingTimer = setTimeout(() => {
+            if (cell) { options.onChange(); return; }
             history.record(playstyleData);
             updateLivePreview();
         }, 400);
     };
 
+    // A line wraps and grows, and holds no break, so Enter adds a line under it. In
+    // the new editor the format toolbar sits over the lines and writes into the one
+    // last focused: they are outside its own box, so they carry data-format-field.
+    const LISTS = { like: 'likes', dislike: 'dislikes' };
+    const lineHTML = (kind, item, idx, placeholder) => `
+            <div class="editor-row editor-row-spaced-sm">
+                <textarea class="editor-textarea playstyle-line ${kind}-inp" data-idx="${idx}" rows="1"${cell ? ' data-format-field' : ''} placeholder="${placeholder}">${window.escapeHtml(item)}</textarea>
+                <button class="btn-sys btn-sys-red btn-del-${kind}" data-idx="${idx}">✖</button>
+            </div>`;
+
     const renderForm = () => {
         // Escaped, as in the profile form.
-        let likesHtml = playstyleData.likes.map((item, idx) => `
-            <div class="editor-row editor-row-spaced-sm">
-                <input type="text" class="editor-input like-inp" data-idx="${idx}" value="${window.escapeHtml(item)}" placeholder="e.g. Fast-paced rushdown">
-                <button class="btn-sys btn-sys-red btn-del-like" data-idx="${idx}">✖</button>
-            </div>`).join('');
-
-        let dislikesHtml = playstyleData.dislikes.map((item, idx) => `
-            <div class="editor-row editor-row-spaced-sm">
-                <input type="text" class="editor-input dislike-inp" data-idx="${idx}" value="${window.escapeHtml(item)}" placeholder="e.g. Long-ranged zoning">
-                <button class="btn-sys btn-sys-red btn-del-dislike" data-idx="${idx}">✖</button>
-            </div>`).join('');
+        const likesHtml = playstyleData.likes.map((item, idx) => lineHTML('like', item, idx, 'e.g. Fast-paced rushdown')).join('');
+        const dislikesHtml = playstyleData.dislikes.map((item, idx) => lineHTML('dislike', item, idx, 'e.g. Long-ranged zoning')).join('');
 
         container.innerHTML = `
-            ${structuredFormToolbar()}
+            ${cell ? `<div class="playstyle-format-row">${window.formatToolbarHTML()}</div>` : structuredFormToolbar()}
             <div class="block-editor-container block-editor-container-splitgrid">
                 <div class="block-card block-card-split">
                     <div class="block-header">
@@ -2046,22 +2154,31 @@ function initPlaystyleEditor(containerId, playstyleData) {
         `;
 
         bindStructuredFormToolbar(container, history);
+        // Its box is drawn again with the lines, so its handlers go with it.
+        if (cell) window.initFormatToolbar(container.querySelector('.playstyle-format-row'));
+        window.autoSizeEditorTextareasIn(container);
 
-        container.querySelectorAll('.like-inp').forEach(inp => inp.addEventListener('input', (e) => {
-            playstyleData.likes[e.target.dataset.idx] = e.target.value; triggerSync();
-        }));
-        container.querySelectorAll('.dislike-inp').forEach(inp => inp.addEventListener('input', (e) => {
-            playstyleData.dislikes[e.target.dataset.idx] = e.target.value; triggerSync();
-        }));
-
-        container.querySelectorAll('.btn-del-like').forEach(btn => btn.addEventListener('click', async () => {
-            if (!(await window.confirmDelete('Delete this line?'))) return;
-            playstyleData.likes.splice(btn.dataset.idx, 1); renderForm(); triggerSync();
-        }));
-        container.querySelectorAll('.btn-del-dislike').forEach(btn => btn.addEventListener('click', async () => {
-            if (!(await window.confirmDelete('Delete this line?'))) return;
-            playstyleData.dislikes.splice(btn.dataset.idx, 1); renderForm(); triggerSync();
-        }));
+        Object.entries(LISTS).forEach(([kind, field]) => {
+            container.querySelectorAll(`.${kind}-inp`).forEach(line => {
+                line.addEventListener('input', () => {
+                    window.keepFieldOneLine(line);
+                    window.autoSizeEditorTextarea(line);
+                    playstyleData[field][line.dataset.idx] = line.value; triggerSync();
+                });
+                line.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' || e.isComposing) return;
+                    e.preventDefault();
+                    const at = Number(line.dataset.idx) + 1;
+                    playstyleData[field].splice(at, 0, '');
+                    renderForm(); triggerSync();
+                    container.querySelector(`.${kind}-inp[data-idx="${at}"]`).focus();
+                });
+            });
+            container.querySelectorAll(`.btn-del-${kind}`).forEach(btn => btn.addEventListener('click', async () => {
+                if (!(await window.confirmDelete('Delete this line?'))) return;
+                playstyleData[field].splice(btn.dataset.idx, 1); renderForm(); triggerSync();
+            }));
+        });
 
         container.querySelector('#btn-add-like').addEventListener('click', () => {
             playstyleData.likes.push(""); renderForm(); triggerSync();

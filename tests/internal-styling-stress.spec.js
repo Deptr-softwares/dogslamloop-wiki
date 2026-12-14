@@ -91,6 +91,17 @@ test('three shortcodes nested inside one another all resolve', async ({ page }) 
   expect(out.handlers).toEqual([]);
 });
 
+// Different tags nested convert in one pass; a tag inside the same tag needs the
+// second, because a tag's text may not open it again. Live pages write it
+// ("[b][b]3 + R[/b][/b]").
+test('a tag inside the same tag converts both', async ({ page }) => {
+  const out = await render(page, '[b][b]twice[/b][/b] and [color=red]a [color=blue]b[/color] c[/color]');
+  const colours = await page.evaluate(() => document.querySelectorAll('#stress-probe .sc-color .sc-color').length);
+  expect(out.strong).toBe(2);
+  expect(colours, 'a colour inside a colour').toBe(1);
+  expect(out.text).toBe('twice and a b c');
+});
+
 test('shortcodes are case-insensitive, both halves', async ({ page }) => {
   const out = await render(page, '[B]shouty[/B]');
   expect(out.strong).toBe(1);

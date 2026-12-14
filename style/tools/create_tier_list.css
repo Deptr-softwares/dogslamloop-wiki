@@ -9,6 +9,8 @@
    shared on purpose, with its size scoped to .mk-entry.
    See: docs/tier-lists.md */
 
+@layer site {
+
 /* .tool-frame lines its children up at the start, so the tool asks for the whole
    width. */
 .mk-tool {
@@ -25,7 +27,7 @@
     display: block;
     font-family: var(--font-label), sans-serif;
     font-size: 1rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-transform: uppercase;
     margin: 0 0 0.6rem 0;
 }
@@ -293,4 +295,5 @@
     .mk-brand-small .mk-brand-text { font-size: 0.4rem; }
     .mk-entry .tier-portrait-name { font-size: 0.5rem; }
     .mk-control-name.editor-input { flex: 1 1 100%; }
+}
 }

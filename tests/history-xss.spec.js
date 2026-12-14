@@ -20,7 +20,8 @@ test('real bug fix: history.js renderRevision escapes author/changelog/target co
       author_name: '<img src=x onerror=alert(1)>',
       qa_metadata: { reviewed_by: '<script>alert(2)</script>', changelog: 'Line one\n<b>bold injection</b>' },
       is_delta: true,
-      target_scope: 'matchup',
+      // A gallery item is named by its title on the card, so the key reaches the page.
+      target_scope: 'gallery_item',
       target_key: '<svg onload=alert(3)>',
       page_id: 'boomcat',
       desc_data: {},
@@ -37,6 +38,7 @@ test('real bug fix: history.js renderRevision escapes author/changelog/target co
   expect(html).not.toContain('<svg onload');
   expect(html).toContain('&lt;img');
   expect(html).toContain('&lt;script&gt;');
+  expect(html).toContain('&lt;svg onload=alert(3)&gt;');
   // The <br> from the changelog's own \n->br formatting is intentional and
   // should still render as a real line break, not get escaped away too.
   expect(html).toContain('<br>');

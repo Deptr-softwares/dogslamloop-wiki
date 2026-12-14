@@ -50,7 +50,7 @@ function fuzzedBlocks(payload) {
 
     // Both as the editor makes it (an image with no file yet takes its own
     // branch) and filled in.
-    const fresh = Object.keys(blockTemplates).map(t => window.spawnBlockWithAuthor(t));
+    const fresh = Object.keys(window.BLOCK_TYPES).map(t => window.spawnBlockWithAuthor(t));
     const card = window.spawnBlockWithAuthor('theorybox');
     card.multiSections = true;
     if (typeof window.seedCardSections === 'function') window.seedCardSections(card);
@@ -65,7 +65,7 @@ function fuzzedBlocks(payload) {
         for (const at of paths(base)) blocks.push(setAt(copy(base), at));
     }
     blocks.push({ type: payload, content: payload });
-    return { types: Object.keys(blockTemplates), blocks };
+    return { types: Object.keys(window.BLOCK_TYPES), blocks };
 }
 
 async function openEditor(page) {

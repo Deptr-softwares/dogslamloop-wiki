@@ -3,7 +3,8 @@
  * newest first, 20 a page, each linking to its page. Public, like a page's own
  * history.
  * @since v0.6
- * @touches approved_revisions, primePageUrlIndex and buildPageUrl (site_utils.js)
+ * @touches approved_revisions, primePageUrlIndex and buildPageUrl (site_utils.js),
+ *   revisionPlace (revision_place.js)
  * @watch a link is the page's real path from the page list (others/ and tools/
  *   pages included), never a folder guessed from the submission's page_type
  * @see docs/records.md
@@ -85,10 +86,9 @@ function renderChangeCard(rev) {
     const pageUrl = window.buildPageUrl(rev.page_id);
     const historyUrl = `history.html?page=${encodeURIComponent(rev.page_id)}`;
 
-    let scopeText = rev.is_delta
-        ? `${(rev.target_scope || '').toUpperCase()}${rev.target_key ? ': ' + rev.target_key : ''}`
-        : 'FULL PAGE REWRITE';
-    if (rev.target_scope === 'multi') scopeText = `BATCHED MULTI-EDIT (${(rev.delta_payload || []).length} targets)`;
+    // In History's words. No page's data is loaded here, so a system tab is named
+    // from its key.
+    const place = window.revisionPlace(rev);
 
     const changelog = qa.changelog ? window.escapeHtml(qa.changelog).replace(/\n/g, '<br>') : 'No notes provided.';
 
@@ -97,7 +97,7 @@ function renderChangeCard(rev) {
             <div class="change-card-header">
                 <div>
                     <a href="${window.escapeHtml(pageUrl)}" class="change-card-page-link">${window.escapeHtml((rev.page_id || '').replace(/_/g, ' ').toUpperCase())}</a>
-                    <div class="change-card-scope">${window.escapeHtml(scopeText)}</div>
+                    <div class="change-card-scope">Changed: ${window.escapeHtml(place)}</div>
                 </div>
                 <div class="change-card-meta">
                     <div>${dateStr}</div>

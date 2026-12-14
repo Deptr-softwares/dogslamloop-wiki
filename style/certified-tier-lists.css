@@ -8,6 +8,8 @@
    board and tray load this sheet too, for .tier-badge.
    See: docs/tier-lists.md */
 
+@layer site {
+
 /* Bigger icons, less space between them, on this page only. */
 #tier-list-ui .tier-portrait {
     width: 78px;
@@ -82,7 +84,7 @@
 .ctl-author {
     font-family: var(--font-label), sans-serif;
     font-size: 1.4rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     margin: 0;
 }
 
@@ -112,7 +114,7 @@
 .ctl-game-version {
     font-family: var(--text-mono);
     font-size: 0.62rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     border: 1px solid var(--accent-blue);
     padding: 0.05rem 0.35rem;
     white-space: nowrap;
@@ -136,7 +138,7 @@
     justify-content: center;
     font-family: var(--font-label), sans-serif;
     font-size: 1.5rem;
-    color: #000;
+    color: var(--black);
     text-shadow: 1px 1px 0px rgba(255, 255, 255, 0.5);
     border-right: 2px solid var(--bg-secondary);
     box-shadow: inset -4px 0px 8px rgba(0, 0, 0, 0.2);
@@ -169,7 +171,7 @@
 .ctl-subheading {
     font-family: var(--font-label), sans-serif;
     font-size: 1rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-transform: uppercase;
     margin: 0 0 0.75rem 0;
 }
@@ -200,7 +202,7 @@
    is blue like the old changelog entries so the page still reads as the same
    section it was. */
 .ctl-change {
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--tint-2);
     border-left: 3px solid var(--accent-blue);
     padding: 0.7rem 0.9rem;
     margin-bottom: 0.6rem;
@@ -224,7 +226,7 @@
 .ctl-change-move {
     font-family: var(--text-mono);
     font-size: 0.68rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
 }
 
 .ctl-change-date {
@@ -274,12 +276,7 @@
     padding-bottom: 0.5rem;
     border-bottom: 2px solid var(--border-color);
 }
-
-.tierlist-sidebar-title {
-    margin: 0;
-    padding: 0;
-    border: none;
-}
+.tierlist-sidebar-title:not(:where(:is(.sidebar-master-title, .sidebar-nav-title, .profile-trivia-title, .profile-pager-title))) { margin: 0; padding: 0; border: none; }
 
 .tierlist-sidebar-actions {
     display: flex;
@@ -293,4 +290,16 @@
     min-width: 0;
     /* The label may wrap rather than force the row wider than the sidebar. */
     white-space: normal;
+}
+}
+
+/* The Dogslamloop look: Default's own, off when a reader picks Classic. */
+@layer dogslamloop {
+html:not(.look-classic) {
+.tierlist-sidebar-title:where(:is(.sidebar-master-title, .sidebar-nav-title, .profile-trivia-title, .profile-pager-title)) {
+    margin-bottom: 0px;
+    padding-bottom: 0px;
+    border-bottom: none;
+}
+}
 }

@@ -1,0 +1,50 @@
+{
+  "profile": {},
+  "playstyle": {},
+  "overview": [
+    { "type": "paragraph", "content": "Overview text.", "align": "left" }
+  ],
+  "strategy": [
+    { "type": "paragraph", "content": "Before the boxes.", "align": "left" },
+    { "type": "combo", "sequence": ["M1", "M1", "M1", "Dash", "Skill 1"], "damage": "40 DMG", "note": "Corner Only", "align": "left", "author": "" },
+    { "type": "accordion", "title": "More on the dash", "align": "center", "author": "",
+      "content": [
+        { "type": "heading", "content": "Why dash", "size": "h3", "align": "left" },
+        { "type": "paragraph", "content": "The dash keeps them in the corner.", "align": "left" }
+      ] },
+    { "type": "sectionedbox", "title": "Option Select", "align": "left", "author": "",
+      "intro": [ { "type": "paragraph", "content": "Two ways to answer a block.", "align": "left" } ],
+      "sections": [
+        { "title": "Grab", "content": [ { "type": "paragraph", "content": "Grab beats block.", "align": "left" } ] },
+        { "title": "Wait", "content": [
+          { "type": "paragraph", "content": "Waiting beats a mash.", "align": "left" },
+          { "type": "theorybox", "title": "Punish", "oneliner": "", "difficulty": "Easy", "practicality": "", "sequence": ["M1", "Skill 2"], "damage": "20", "video": "", "anchor": "", "align": "left", "author": "", "multiSections": false, "sections": [],
+            "content": [ { "type": "paragraph", "content": "Inside a box inside a box.", "align": "left" } ] }
+        ] }
+      ] },
+    { "type": "paragraph", "content": "After the boxes.", "align": "left" }
+  ],
+  "extras": [],
+  "matchups": [],
+  "counterplay": [],
+  "starterGuide": [],
+  "comboIntro": [],
+  "comboGroups": [
+    { "title": "True Combos", "content": [
+      { "type": "theorybox", "title": "Corner BnB", "oneliner": "The bread and butter once they are cornered.", "difficulty": "Medium", "practicality": "High",
+        "sequence": ["M1", "M1", "M1", "Dash", "Skill 1", "M1", "Skill 2", "Ult"], "damage": "38-46", "video": "", "anchor": "", "align": "left", "author": "Writer", "multiSections": false, "sections": [],
+        "content": [
+          { "type": "paragraph", "content": "Land the third M1 before the dash.", "align": "left" },
+          { "type": "paragraph", "content": "Or the Skill 1 whiffs on lighter characters.", "align": "left" }
+        ] },
+      { "type": "theorybox", "title": "Starter", "oneliner": "", "difficulty": "", "practicality": "", "sequence": ["M1", "Skill 1"], "damage": "", "video": "", "anchor": "", "align": "left", "author": "", "multiSections": false, "sections": [], "content": [] },
+      { "type": "theorybox", "title": "Ender", "oneliner": "", "difficulty": "Hard", "practicality": "", "sequence": [], "damage": "", "video": "", "anchor": "", "align": "left", "author": "", "multiSections": true, "content": [],
+        "sections": [
+          { "label": "Midscreen", "title": "Midscreen ender", "oneliner": "", "difficulty": "", "practicality": "", "sequence": ["M1", "M1", "Skill 3"], "damage": "30", "video": "", "anchor": "", "content": [ { "type": "paragraph", "content": "Midscreen note.", "align": "left" } ] },
+          { "label": "Corner", "title": "Corner ender", "oneliner": "", "difficulty": "", "practicality": "", "sequence": ["M1", "M1", "Ult"], "damage": "44", "video": "", "anchor": "", "content": [ { "type": "paragraph", "content": "Corner note.", "align": "left" } ] }
+        ] }
+    ] }
+  ],
+  "comboList": [],
+  "moveStrategies": {}
+}

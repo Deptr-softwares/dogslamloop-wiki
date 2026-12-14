@@ -1,0 +1,519 @@
+/* The notebook editor (js/editor/notebook/): its bar, the page between the site's
+   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows, the Add
+   Block menu, entry headings (a Gallery item's card among them), the profile card's
+   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
+   Since v1.3.
+   Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
+   editor's card inside an open cell (editor.css).
+   Watch: a closed cell draws no box of its own (no padding, border, margin or
+   position, and no new block formatting context), so a floated picture and the
+   margins between Blocks fall as on the reader's page. An open cell keeps the place
+   the page drew its Block in, a float's side and width among them. The open Block is
+   laid out by order over the Block editor's markup, whose wrappers are display:
+   contents.
+   See: docs/notebook-editor.md */
+
+@layer site {
+
+/* The page takes the screen at every width: no Workspace and no splitter. */
+body.notebook-on .editor-layout-split > .editor-workspace,
+body.notebook-on .editor-layout-split > .editor-splitter,
+body.notebook-on .live-preview-pane > .preview-badge,
+body.notebook-on .live-preview-pane > .mobile-back-to-editor { display: none !important; }
+body.notebook-on .editor-layout-split > .live-preview-pane {
+    display: block !important;
+    position: relative;
+    flex: 1 1 auto;
+    width: 100% !important;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.nb-bar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
+    background: var(--theme-bg-secondary, var(--grey-11));
+    border-bottom: 1px solid var(--grey-33);
+}
+.nb-bar-title { display: flex; align-items: baseline; gap: 0.5rem; margin-right: auto; min-width: 0; }
+.nb-bar-title strong { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
+.nb-bar-page { color: var(--grey-88); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The site's dropdown fills its row; here it sits among buttons. */
+.nb-bar .manga-select-wrapper { flex: 0 1 14rem; width: auto; margin-bottom: 0; }
+.nb-bar-btn { min-height: 32px; }
+.nb-bar-btn[hidden] { display: none; }
+/* The Tools dropdown holds one word, where the tab dropdown holds a tab's name. */
+#nb-tool-menu + .manga-select-wrapper { flex-basis: 8rem; }
+.nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
+/* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
+body.notebook-on .sbs-workspace-toggle { display: none; }
+/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo,
+   and the buttons some padding, so the bar keeps to three rows at 390px in a phone's
+   own monospace face, which is wider than Windows'. A name too long ends in an
+   ellipsis. */
+@media (max-width: 640px) {
+    .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
+    #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+    .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
+    /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
+       third still holds a submission's UPDATE SUBMISSION. */
+    .nb-bar > * { order: 1; }
+    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #nb-feedback) { order: 0; }
+}
+.nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
+.nb-view-only[hidden] { display: none; }
+/* The Workspace's scope tip, under the bar. */
+.live-preview-pane > .editor-scope-tip { margin: 0.5rem 0.75rem 0; }
+
+/* The site's two sidebars, empty, from the width at which a reader's page shows them
+   (1024px, Layout.css), so the page's column is a reader's and its lines and the
+   Blocks beside each other fall as they will there. Not under the side by side,
+   which compares two pages across the width. */
+@media (min-width: 1024px) {
+    body.notebook-on .live-preview-pane > .main-content { display: flex; justify-content: space-between; }
+    body.notebook-on .live-preview-pane > .main-content::before,
+    body.notebook-on .live-preview-pane > .main-content::after { content: ''; flex-shrink: 0; box-sizing: border-box; }
+    body.notebook-on .live-preview-pane > .main-content::before { width: var(--sidebar-left-width); border-right: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content::after { width: var(--sidebar-right-width); border-left: 2px solid var(--border-color); }
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::before,
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::after { display: none; }
+}
+/* The row under the bar for the page's own fields: a state's name, a tab's name and
+   place. */
+.nb-bar-panel {
+    flex-basis: 100%;
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--grey-33);
+}
+.nb-bar-field { display: flex; flex-direction: column; gap: 0.2rem; flex: 0 1 18rem; margin: 0; }
+.nb-bar-field .editor-input { margin: 0; }
+.nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
+
+.nb-cell { cursor: pointer; }
+/* Under the pointer, the Block a click opens: one inside a box, not the box too. */
+.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > *,
+.nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
+.nb-cell:focus-visible { outline: none; }
+/* A Block the page draws nothing for (an author credit, an empty combo). */
+.nb-cell:empty::before {
+    content: attr(data-nb-label);
+    display: block;
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px dashed var(--grey-44);
+    color: var(--grey-88);
+    font-size: 0.8rem;
+}
+.nb-cell:empty:hover::before, .nb-cell:empty:focus-visible::before { border-color: var(--accent-blue); }
+.nb-cell.nb-folded { display: none; }
+.nb-cell.nb-open {
+    display: flow-root;
+    box-sizing: border-box;
+    min-width: min(360px, 100%);
+    cursor: auto;
+    margin: 1rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+}
+
+/* An open Block keeps the place the page drew it in (markPlace, notebook.js): its
+   side if it floats, its width, the middle or an end; never under 360px or the
+   column's width. One that is not placed is a box of its own (flow-root) beside a
+   float, as its text was, and goes under the float where 360px does not fit. */
+.nb-cell.nb-open[data-nb-place] { width: var(--nb-open-width); }
+.nb-cell.nb-open[data-nb-place="right"] { float: right; margin: 0 0 1rem 1rem; }
+.nb-cell.nb-open[data-nb-place="left"] { float: left; margin: 0 1rem 1rem 0; }
+.nb-cell.nb-open[data-nb-place="center"] { margin-inline: auto; }
+.nb-cell.nb-open[data-nb-place="end"] { margin-left: auto; }
+
+.nb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; }
+.nb-tool { min-width: 32px; min-height: 32px; padding: 0 0.4rem; }
+.nb-tool[data-nb-tool="drag"] { cursor: grab; touch-action: none; }
+.nb-tools .manga-select-wrapper { flex: 0 1 12rem; width: auto; margin-bottom: 0; }
+.nb-done { margin-left: auto; min-height: 32px; }
+
+/* The Workspace's list and footer, fitted inside a cell: nothing reaches past the
+   Workspace's padding, the footer does not stick, and no room is kept under the
+   last card. */
+.nb-cell-editor .block-editor-container.block-editor-container-blocklist { margin: 0 0 0.5rem; }
+.nb-cell-editor .add-block-toolbar {
+    position: static; margin: 0; padding: 0.5rem 0 0;
+    background: none; border-top: none; box-shadow: none;
+}
+
+/* The open Block's own card: the tools above stand for its own, and + Add Block
+   here adds the next one. */
+.nb-cell-editor #block-list > .block-card > .block-header
+    :is(.drag-handle, .block-folder-picker, .block-card-summary, .block-actions) { display: none; }
+.nb-cell-editor .add-block-menu-wrapper { display: none; }
+
+/* The open Block is one box: its tools, type, folder and Done in
+   the first row; alignment, formatting and the Media Library in the second; the
+   Block's own one-line fields; then what it holds, in the page's own type, a little
+   smaller than the page draws it. Laid out by `order` over the Block editor's own
+   markup, whose wrappers give up their boxes (display: contents) and keep their
+   elements, so its handlers on #block-list still find each card; Tab follows the
+   markup rather than the rows. */
+.nb-cell.nb-open:has(> .nb-cell-editor) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+}
+.nb-cell.nb-open:has(> .nb-cell-editor) :is(
+    .nb-tools, .nb-cell-editor, #block-list, #block-list > .block-card, .block-card > .block-header,
+    .block-header > .block-type-row, .block-card > .block-body:not(.minimized), .block-body > .editor-row,
+    .block-body > .editor-row > div, .nb-cell-editor > .add-block-toolbar) { display: contents; }
+/* The rows end where a full-width nothing starts one. */
+.nb-cell.nb-open:has(> .nb-cell-editor)::before,
+.nb-cell.nb-open:has(> .nb-cell-editor)::after { content: ''; flex-basis: 100%; height: 0; }
+.nb-cell.nb-open:has(> .nb-cell-editor) {
+    > .nb-tools > .nb-tool { order: 1; }
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; margin: 0; }
+    > .nb-tools > .manga-select-wrapper { order: 3; }
+    /* The row breaks at their narrower size and they grow into what is left, so in a
+       column beside the profile card Done still fits in the first row. */
+    .block-type-row > :is(.manga-select-wrapper, .block-type-label), > .nb-tools > .manga-select-wrapper { flex: 1 1 8rem; max-width: 12rem; }
+    > .nb-tools > .nb-done { order: 4; }
+    &::before { order: 5; }
+    .block-body > .editor-row > div > .align-group { order: 6; flex: 0 0 auto; width: auto; margin: 0; }
+    /* A width, not a flex-basis: Firefox sizes the group from its buttons' widths and
+       not their bases, and the formatting buttons would draw over the ones past it. */
+    .align-group > .align-btn { flex: none; width: 2.5rem; min-height: 28px; }
+    .add-block-toolbar > .format-toolbar { order: 7; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .add-block-toolbar > .add-block-footer-actions { order: 8; margin-left: auto; }
+    &::after { order: 9; }
+    .block-body > *, .block-body > .editor-row > *, .block-body > .editor-row > div > * { order: 10; flex: 1 1 14rem; min-width: 0; margin: 0; }
+    .block-body > .editor-row > div > .block-field-label-sm { flex: 0 0 auto; }
+    .block-body > div:not(.editor-row) { order: 15; flex-basis: 100%; }
+    .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row) { order: 20; flex-basis: 100%; }
+    .block-body > textarea.editor-textarea {
+        font-family: inherit; font-size: 0.9375rem; line-height: 1.6; min-height: 6rem; max-height: none;
+    }
+    /* A heading's text a little under the size its Block draws it (h2, h3, h4). */
+    .block-body > .block-heading-input { font-family: inherit; font-size: 1.0625rem; font-weight: 600; }
+    .block-body:has([data-field="size"] option[value="h2"]:checked) > .block-heading-input { font-size: 1.375rem; }
+    .block-body:has([data-field="size"] option[value="h4"]:checked) > .block-heading-input { font-size: 0.9375rem; }
+    /* A group inside the form keeps its label and loses its box: one box. */
+    .block-body > .nstyle-editor { border: none; padding: 0; margin: 0; }
+    > .nb-add-row { order: 30; flex-basis: 100%; }
+    /* The pickers opened upward from the foot of the Workspace; on top they open down. */
+    .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
+}
+
+/* A Table Block's cells, also inside a container's Blocks: fields in the page's own
+   type, at the size the reader's table draws it, that wrap and grow, so a row is as
+   tall as its longest cell. The lines are the cells', so they reach the foot of the
+   row, and a field is a block, or the space under a line of text opens a gap there.
+   The columns take the table's width whatever their fields hold, and a field never
+   scrolls: where a platform draws scrollbars, one would narrow a field while it is
+   measured. */
+.nb-cell-editor .block-table { table-layout: fixed; }
+.nb-cell-editor .block-table td { vertical-align: top; padding: 0; border-right: 1px solid var(--grey-33); border-bottom: 1px solid var(--grey-22); }
+.nb-cell-editor .block-table tr:first-child > td { border-bottom: 2px solid var(--grey-44); }
+.nb-cell-editor .block-table textarea:is(.table-cell-input, .table-header-input) {
+    display: block; min-height: 0; max-height: none; margin: 0; padding: 0.45rem 0.6rem;
+    border: none; resize: none; overflow: hidden;
+    font-family: inherit; font-size: 0.85rem; line-height: 1.5;
+}
+.nb-cell-editor .block-table textarea.table-header-input { font-weight: bold; text-align: center; }
+
+/* A box (a Combo, Combo Card, Section Box or Accordion) opens on itself: its tools,
+   type and alignment on its top edge, the page's own drawing with a field over each
+   piece of its text, each step of a route a field in its chip's place, and its
+   author credit (and a Combo's notation styles) in a row at its foot. A field
+   inside a line is as wide as its text (set by the script). */
+.nb-cell.nb-open:has(> .nb-box-foot) > .nb-tools .manga-select-wrapper { flex: 1 1 8rem; max-width: 12rem; }
+.nb-align { display: flex; flex: none; width: auto; margin: 0; }
+.nb-align > .align-btn { flex: none; width: 2.5rem; min-height: 32px; }
+.combo-node.nb-step { min-width: 2.5rem; }
+/* A short value ("30") still leaves a field a finger can hit. */
+input.nb-box-field { min-width: 2rem; }
+/* A step under the pointer stays a field to type in, not a lit chip. */
+.combo-node.nb-step:hover { background-color: transparent; color: var(--text-white); }
+.nb-step-add { min-width: 24px; min-height: 24px; margin-left: 0.2rem; padding: 0 0.4rem; }
+.nb-box-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); }
+.nb-box-foot > * { order: 2; }
+.nb-box-foot > .nb-box-styles { order: 0; flex-basis: 100%; margin: 0; }
+.nb-box-foot > .nb-box-author { order: 1; flex: 1 1 14rem; width: auto; min-height: 32px; margin: 0; }
+.nb-box-foot > .btn-sys { min-height: 32px; }
+.nb-box-styles .nstyle-row-head .btn-sys { min-width: 24px; min-height: 24px; }
+.nb-box-styles .nb-style-route { margin-top: 0.3rem; }
+/* A Combo Card the same way: its name and one-liner wrap as the card draws them, its
+   difficulty a dropdown at its chip, its practicality typed after its label, its clip
+   a button opening its address, its notation styles under its route, and its foot's
+   Multiple Sections switch. In sections, each tab is a field for its name, with "-"
+   for the one shown and + after them, as a Section Box's are. */
+.nb-cell.nb-open .theorybox-head > .theorybox-title { flex: 1 1 12rem; min-width: 0; }
+.theorybox-head > .manga-select-wrapper { flex: 0 1 10rem; width: auto; margin: 0; }
+.theorybox-practicality > .nb-box-field { display: inline-block; vertical-align: baseline; min-width: 3rem; }
+.nb-card-video { position: relative; }
+.nb-card-video-panel { display: flex; flex-direction: column; gap: 0.4rem; left: auto; width: min(22rem, 80vw); }
+.nb-card-video-panel[hidden] { display: none; }
+:is(.nb-card-video-open, .nb-tab-add, .nb-tab-del) { min-width: 28px; min-height: 28px; }
+.nb-card-styles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+.nb-card-styles > .nb-box-styles { flex-basis: 100%; margin: 0; }
+input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center; }
+.nb-box-switch { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
+.nb-box-switch > input { width: 24px; height: 24px; margin: 0; }
+
+/* Every Add is a button in the middle of a line across its list, and one that adds
+   something bigger than a Block (an entry, a move, a section, a profile, a tab, an
+   empty list) draws a bolder line. The Block menu opens over the page under it. */
+.nb-add-row { display: flex; align-items: center; gap: 0.75rem; position: relative; margin: 0.6rem 0; }
+.nb-add-row::before, .nb-add-row::after { content: ''; flex: 1 1 0; border-top: 1px dashed var(--grey-44); }
+.nb-add-row:is(.nb-add-missing, :has(> :is([data-nb-add-entry], [data-nb-add-move], [data-nb-add-form], [data-nb-add-tab])))::before,
+.nb-add-row:is(.nb-add-missing, :has(> :is([data-nb-add-entry], [data-nb-add-move], [data-nb-add-form], [data-nb-add-tab])))::after {
+    border-top: 2px solid var(--accent-blue);
+}
+.nb-add-btn { min-height: 32px; flex: 0 0 auto; }
+/* A grid of items (a Gallery) ends with its Add as an item of its own. */
+.nb-add-tile { display: flex; align-items: center; justify-content: center; min-height: 8rem; border: 1px dashed var(--grey-44); }
+/* The Block menu, the open profile card's portrait panel, and an open move's list of
+   accolades to add and its media panel, over the page. */
+:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel, .nb-card-video-panel) {
+    position: absolute; top: calc(100% + 0.25rem); left: 0; right: 0; z-index: 25;
+    padding: 0.6rem;
+    background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
+    box-shadow: 4px 4px 0 var(--manga-shadow);
+}
+.nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
+.nb-add-menu[hidden] { display: none; }
+.nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
+.nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
+.nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }
+/* In a grid (the Gallery) the item a dragged one lands beside is marked on that side. */
+.nb-drop-before { box-shadow: inset 4px 0 0 var(--accent-blue); }
+.nb-drop-after { box-shadow: inset -4px 0 0 var(--accent-blue); }
+
+.nb-folder { margin: 0.5rem 0; }
+.nb-folder-toggle {
+    display: flex; align-items: center; gap: 0.5rem;
+    width: 100%; min-height: 32px; padding: 0.3rem 0.6rem;
+    background: var(--tint-3);
+    border: 1px dashed var(--grey-33); border-left: 4px solid var(--folder-color, var(--grey-55));
+    color: var(--theme-text-white, var(--white)); font: inherit; text-align: left; cursor: pointer;
+}
+.nb-folder-toggle:hover, .nb-folder-toggle:focus-visible { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder-name { font-weight: bold; }
+.nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
+
+/* A move's cell holds its Skill Card, and the card holds the move's Blocks, cells
+   of their own: a pointer over one of those outlines that Block alone. */
+.nb-move:not(.nb-open):hover:has(.nb-cell:hover) > * { outline: none; }
+
+/* The Frame Data form in an open move's card, under its media and Frame Track and
+   above its Blocks, as a row of the card: its parts fold to a row each. */
+.nb-move-fields { padding: 0.25rem 1.5rem 0.75rem; border-top: 2px solid var(--border-color); }
+.frame-part-toggle {
+    display: flex; align-items: center; gap: 0.5rem;
+    width: 100%; min-height: 32px; margin-top: 0.5rem; padding: 0.3rem 0.6rem;
+    background: var(--tint-3);
+    border: 1px solid var(--grey-33);
+    color: var(--theme-text-white, var(--white)); font: inherit; font-weight: bold; text-align: left; cursor: pointer;
+}
+.frame-part-toggle:hover, .frame-part-toggle:focus-visible { border-color: var(--accent-blue); }
+.frame-part { margin-top: 0.5rem; }
+/* The Workspace's cards reach past its padding; here they keep inside the cell. */
+.nb-move-fields .block-editor-container { margin-left: 0; margin-right: 0; }
+.nb-move-fields .btn-sys { min-height: 32px; }
+.nb-move-fields input[type="checkbox"], .nb-form-fields input[type="checkbox"] { width: 24px; height: 24px; }
+/* Inside the card's padding a timeline's name and scale go above its buttons where
+   the row is too narrow for both. */
+.nb-move-fields .daw-container-header-row { flex-wrap: wrap; gap: 0.5rem; }
+.nb-move-fields .daw-container-header-meta { flex: 1 1 14rem; width: auto; }
+
+/* An open move's name and metadata are typed over in place, as the profile card's
+   fields are; a field inside the metadata line is as wide as its text (set by the
+   script). Each accolade has its "-", and "+ Accolade" lists the rest, each in its
+   badge's colour. */
+.nb-move-meta { display: inline-block; width: auto; min-width: 24px; vertical-align: baseline; }
+.skill-accolade > .nb-accolade-del { min-width: 24px; min-height: 24px; margin-left: 0.2rem; padding: 0 0.35rem; }
+.nb-accolade-adder { margin-top: 0.5rem; }
+.nb-accolade-add { min-height: 28px; }
+/* The list opens under "+ Accolade" across the card's header, wider than the name's
+   column, which the Edit Move button narrows on a phone. */
+.nb-move.nb-open .skill-entry-header { position: relative; }
+.nb-accolade-menu { top: auto; left: 1rem; right: 1rem; margin-top: 0.25rem; display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 16rem; overflow-y: auto; }
+.nb-accolade-menu[hidden] { display: none; }
+.accolade-chip.nb-accolade-pick { min-height: 32px; color: var(--accolade-color, var(--text-primary)); border-color: var(--accolade-color, var(--border-color)); }
+/* Its stats are typed over in place, each with its Highlight toggle and "-", the
+   name and value as tall as the taller (so the name's lift is dropped, or its line
+   would sit lower). A Media button sits on its media, and a click on the media opens
+   the panel under it too. */
+.nb-move.nb-open .stat-row { gap: 0.4rem; }
+.nb-move.nb-open .stat-row > .nb-move-field:is(.stat-label, .stat-value) { flex: 1 1 0; width: auto; min-width: 2rem; }
+.nb-move.nb-open .stat-row > .nb-move-field.stat-label { margin-top: 0; }
+:is(.nb-move-stat-mark, .nb-move-stat-del) { flex: none; min-width: 24px; min-height: 24px; padding: 0 0.4rem; }
+.nb-move-stat-add { min-height: 28px; margin-top: 0.5rem; }
+.nb-move-media { position: relative; width: 100%; margin-bottom: 1rem; }
+.nb-move-media > .skill-media-wrapper { margin-bottom: 0; cursor: pointer; }
+.nb-move-media-open { position: absolute; top: 0.4rem; left: 0.4rem; z-index: 2; min-height: 28px; }
+.nb-move-media-panel { display: flex; flex-direction: column; gap: 0.4rem; }
+.nb-move-media-panel[hidden] { display: none; }
+.nb-move-media-shapes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.nb-move-media-shape { min-height: 28px; }
+
+/* A phase can be a frame wide, so the form steps along its track instead. */
+.frame-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }
+.frame-step-btn { min-width: 32px; min-height: 32px; }
+.frame-step-count { font-weight: bold; }
+.frame-step-track, .frame-pick-hint { color: var(--grey-88); font-size: 0.8rem; }
+.frame-pick-hint { margin: 0.5rem 0; }
+/* The bar clips anything drawn outside a phase, so the mark is inside it. */
+.phase-section.nb-phase-picked {
+    outline: 2px solid var(--white); outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--black);
+}
+
+/* An entry's heading (a matchup's, a topic's, a group's, a custom tab's title) is the
+   reader's own, a cell of its own, and opens in place into its fields. Inside a
+   card, which clips, its outlines are drawn inside it. */
+.nb-head:not(.nb-open) { cursor: pointer; }
+.nb-head:not(.nb-open):hover,
+.nb-head:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: -2px; }
+.nb-head.nb-open {
+    display: flow-root;
+    clear: both;
+    margin: 0.5rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+.nb-head-fields { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.nb-head-field { flex: 1 1 14rem; min-width: 0; }
+.nb-head-field .editor-input { min-height: 32px; }
+.nb-head-field .manga-select-wrapper { margin-bottom: 0; }
+/* A gallery page's search would show some of its items, so their cells' places would
+   not be the list's: it is left out here. */
+body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { display: none; }
+
+/* A box to tick sits beside its words, at the height of the fields beside it. */
+.nb-head-check { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
+.nb-head-check input[type="checkbox"] { top: 0; width: 24px; height: 24px; margin: 0; flex-shrink: 0; }
+/* A custom tab with no title, which the reader draws no heading for. */
+.nb-head-blank {
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.6rem;
+    border: 1px dashed var(--grey-44);
+    color: var(--grey-88);
+    font-size: 0.8rem;
+}
+
+/* On a phone each entry starts as its heading alone, with a button to show the rest.
+   On a computer every entry shows in full, as readers see it. */
+.nb-entry-fold { display: none; }
+@media (max-width: 640px) {
+    .nb-entry-fold {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 32px; min-height: 32px; margin-right: 0.5rem; padding: 0;
+        vertical-align: middle;
+    }
+    .nb-entry-shut[data-nb-shape="card"] > :not(.nb-head),
+    .nb-entry-shut[data-nb-shape="list"] > section > :not(.nb-head),
+    .nb-entry-shut[data-nb-shape="list"] > section:not(:has(.nb-head)),
+    .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
+    /* A shut card is its heading alone: no rule or room kept under it. */
+    .nb-entry-shut[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+}
+
+/* A character's profile card and Playstyle are the reader's own, each a cell, and
+   open in place. Playstyle opens into today's form, in a box of the editor's; the
+   profile card stays the reader's own card box (Blocks.css sizes it), so it keeps
+   its width and place, and its Add takes the whole row beside the Overview. */
+.nb-form:not(.nb-open) { cursor: pointer; }
+.nb-form:not(.nb-open):hover,
+.nb-form:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: 2px; }
+.nb-form.nb-open { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.nb-form.nb-open:not(.profile-card) {
+    display: flow-root;
+    margin: 0.5rem 0;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+}
+.profile-top-split > .nb-form-add { flex: 1 1 100%; margin-top: 0; }
+/* On the open card, a field over each piece of its text takes that text's own type
+   (the card's rules reach it through the same classes, which beat these), and is
+   at least a finger's height. The panel for the portrait's image and crop opens
+   over the stats under it. */
+.nb-form.nb-open.profile-card > .nb-tools { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+:where(.nb-profile-field, .nb-move-field, .nb-box-field, .nb-step) {
+    display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 2px 0;
+    border: none; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--grey-44);
+    color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-transform: inherit;
+    resize: none; overflow: hidden;
+}
+:is(.nb-profile-field, .nb-move-field, .nb-box-field, .nb-step):focus { outline: 1px solid var(--accent-blue); outline-offset: 1px; }
+/* A stat's name and value are not stretched to the row: each is measured by its own
+   text, then the card gives both the taller one's height. */
+.nb-form.nb-open .profile-stat-row { align-items: flex-start; }
+.nb-profile-portrait-wrap { position: relative; }
+.nb-profile-portrait { display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; }
+.nb-profile-panel { display: flex; flex-direction: column; gap: 0.4rem; top: 100%; }
+.nb-profile-panel[hidden] { display: none; }
+.nb-profile-line { display: flex; gap: 0.4rem; align-items: flex-start; }
+.nb-profile-del { flex: none; min-width: 24px; min-height: 24px; padding: 0 0.4rem; align-self: flex-start; }
+.nb-profile-add { min-height: 28px; margin-top: 0.4rem; }
+.nb-profile-banner { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px dashed var(--grey-33); }
+.nb-profile-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0.25rem; }
+.nb-profile-banner-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--grey-33); }
+/* The Workspace's cards reach past its padding; here they keep inside the cell. */
+.nb-form-fields .block-editor-container { margin-left: 0; margin-right: 0; }
+.nb-form-fields .portrait-focus-grid { width: auto; grid-template-columns: repeat(3, 32px); }
+.nb-form-fields .portrait-focus-dot { width: 32px; height: 32px; }
+/* Playstyle's lines in the page's own type, at the size the reader's lists draw
+   them, under the format toolbar, whose pickers open down from it. */
+.nb-form-fields .playstyle-line { font-family: inherit; font-size: 0.8rem; line-height: 1.4; }
+.playstyle-format-row { margin-bottom: 0.5rem; }
+.playstyle-format-row > .format-toolbar { display: flex; flex-wrap: wrap; }
+.playstyle-format-row .format-toolbar :is(.format-color-popup, .format-jump-popup) { bottom: auto; top: calc(100% + 5px); }
+
+/* A Combo List or Tech List row is a cell, and opens with its fields in a row of
+   their own under it, inside the table. The table scrolls sideways in its box, so
+   the fields keep to the box's width (set when the row opens). Where the reader's
+   rows are cards (900px and under, Blocks.css), the fields are a card under it. */
+.combo-row[data-nb-rows]:not(.nb-open) { cursor: pointer; }
+.combo-row[data-nb-rows]:not(.nb-open):hover,
+.combo-row[data-nb-rows]:not(.nb-open):focus-visible { outline: 1px dashed var(--accent-blue); outline-offset: -2px; }
+.combo-row.nb-open { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.nb-row-form > td { padding: 0; }
+.nb-row-fields {
+    position: sticky; left: 0;
+    box-sizing: border-box;
+    padding: 0.6rem;
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+}
+@media (max-width: 900px) {
+    .nb-row-form { margin: -0.6rem 0 1.1rem; }
+}
+
+/* A character's profile card folds into a row where the reader's page stacks it
+   above the Overview (640px and under, Blocks.css), so the Blocks come first. */
+.nb-profile-row { display: none; margin-bottom: 1rem; }
+@media (max-width: 640px) {
+    .nb-profile-row { display: block; }
+    .profile-card.nb-profile-folded { display: none; }
+}
+
+@media (max-width: 900px) {
+    .nb-bar { padding: 0.35rem 0.5rem; gap: 0.3rem; }
+    .nb-bar-page { display: none; }
+    .nb-cell.nb-open { margin: 0.75rem 0; padding: 0.4rem; }
+    .nb-move-fields { padding: 0.25rem 0.75rem 0.75rem; }
+}
+
+}
+
+@layer dogslamloop {
+html:not(.look-classic) {
+/* Playstyle's lines in the face the Default look draws its lists in (Blocks.css). */
+.nb-form-fields .playstyle-line { font-family: var(--text-mono); }
+/* A stat's value at the right end of its row, where the Default look draws it. The
+   row has no gap there, so its "-" keeps clear of the value's text. */
+.nb-form.nb-open.profile-card .profile-stat-val { text-align: right; }
+.nb-form.nb-open.profile-card .profile-stat-row > .nb-profile-del { margin-left: 0.4rem; }
+}
+}

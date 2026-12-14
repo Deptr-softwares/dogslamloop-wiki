@@ -134,13 +134,13 @@ test('clicking the route moves to the next style, and wraps back to the first', 
 
     await route.click();
     expect(await visibleRoute(page)).toEqual(['LMB', 'Space', '2']);
-    await expect(route).toHaveAttribute('title', 'Notation 2 of 3: Keyboard. Click the route to switch.');
+    await expect(route).toHaveAttribute('data-tip', 'Notation 2 of 3: Keyboard. Click the route to switch.');
     await route.click();
     expect(await visibleRoute(page)).toEqual(['M1', 'Up', 'S2']);
     await route.click();
     expect(await visibleRoute(page)).toEqual(['M1', 'Uppercut', 'Murmurate']);
     // The first style has no label of its own.
-    await expect(route).toHaveAttribute('title', 'Notation 1 of 3. Click the route to switch.');
+    await expect(route).toHaveAttribute('data-tip', 'Notation 1 of 3. Click the route to switch.');
 });
 
 test('the choice applies to every combo with that label, ignoring case and spaces', async ({ page }) => {
@@ -228,7 +228,7 @@ test('a hostile label or step is escaped', async ({ page }) => {
     expect(await page.locator('#render-host img').count()).toBe(0);
     // The positive form: the text survived, escaped, as the step and the name.
     expect(await visibleRoute(page)).toEqual([hostile]);
-    await expect(route).toHaveAttribute('title', `Notation 2 of 2: ${hostile}. Click the route to switch.`);
+    await expect(route).toHaveAttribute('data-tip', `Notation 2 of 2: ${hostile}. Click the route to switch.`);
 });
 
 test('dragging across the route to copy it does not switch it', async ({ page }) => {
@@ -331,7 +331,7 @@ test('a changed style is marked in the diff, and its markers never land in an at
             styles: host.querySelectorAll('.combo-notation').length,
             stepAdded: [...host.querySelectorAll('.combo-notation ins.diff-add')].map(n => n.textContent).join(''),
             nameMarked: !!host.querySelector('.combo-notation-name ins, .combo-notation-name del'),
-            attrs: [route.getAttribute('title'), route.getAttribute('aria-label'),
+            attrs: [route.getAttribute('data-tip'), route.getAttribute('aria-label'),
                 ...[...host.querySelectorAll('.combo-notation')].map(s => s.getAttribute('data-notation-label'))],
         };
     });
@@ -342,20 +342,24 @@ test('a changed style is marked in the diff, and its markers never land in an at
     for (const attr of result.attrs) expect(attr).not.toMatch(/[<>\u0011-\u0014]/);
 });
 
-test('both review screens diff styles, on the Combo Block, the Combo Card and each card section', () => {
-    // Neither screen can be rendered here with a real revision, and each keeps
-    // its own copy of the block diff. Derived from the source, so a copy that
-    // forgets styles fails here instead of in front of a reviewer.
-    const missing = [];
-    for (const file of ['js/overseer/admin-preview.js', 'js/editor/core/editor-sync.js']) {
-        const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-        const blocks = (src.match(/b\.notations = window\.diffComboNotations\(oldB\.notations, newB\.notations\)/g) || []).length;
-        if (blocks !== 2) missing.push(`${file} :: Combo Block and Combo Card (found ${blocks} of 2)`);
-        if (!/b\.sections\[j\]\.notations = window\.diffComboNotations\(oSec\.notations, nSec\.notations\)/.test(src)) {
-            missing.push(`${file} :: card section`);
-        }
-    }
-    expect(missing).toEqual([]);
+test('the diff both review screens share marks styles, on the Combo Block, the Combo Card and each card section', async ({ page }) => {
+    // VIEW DIFF and the review queue both diff through window.diffBlocks
+    // (diff-markers.js), so a type that forgot its styles would show a rewritten
+    // style as unchanged to a reviewer.
+    await boot(page);
+    await page.addScriptTag({ url: '/js/utility/diff-markers.js' });
+    const seen = await page.evaluate(() => {
+        const styles = (key) => [{ label: 'Keyboard', sequence: ['LMB', key] }];
+        const blocks = (key) => [
+            { type: 'combo', sequence: ['M1'], notations: styles(key) },
+            { type: 'theorybox', sequence: ['M1'], notations: styles(key), multiSections: true, sections: [{ label: 'One', notations: styles(key) }] },
+        ];
+        const { addOpen, addClose } = window.DIFF_MARKERS;
+        const added = (list) => (String(list[0].sequence[1]).split(addOpen)[1] || '').split(addClose)[0];
+        const [combo, card] = window.diffBlocks(blocks('Space'), blocks('Shift'));
+        return { combo: added(combo.notations), card: added(card.notations), tab: added(card.sections[0].notations) };
+    });
+    expect(seen).toEqual({ combo: 'Shift', card: 'Shift', tab: 'Shift' });
 });
 
 // --- THE EDITOR: FOUR SURFACES, ONE HELPER ---
@@ -363,7 +367,7 @@ test('both review screens diff styles, on the Combo Block, the Combo Card and ea
 test('all four editor surfaces offer styles, through the one shared helper', () => {
     // The Combo Card's two editors have drifted three times; "one surface was
     // forgotten" is not something a rendering test of any one surface can see.
-    const blocks = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'editor-blocks.js'), 'utf8');
+    const blocks = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'blocks', 'block-forms.js'), 'utf8');
     const tabs = fs.readFileSync(path.join(ROOT, 'js', 'editor', 'tabs', 'editor-tabs.js'), 'utf8');
 
     expect(blocks, 'Combo Block form, comma separated like its route').toMatch(/comboNotationFieldsHTML\(block, \{ lines: false \}\)/);
@@ -394,13 +398,12 @@ test('Combo Block: adding a style asks for its name first, then writes both fiel
     // target[data-field]. Stopped before it, so no junk key is stored.
     expect(Object.keys(block)).not.toContain('null');
 
-    // Asks first (v1.1). editor() replaces the page body, so the question is
-    // the browser's own confirm.
-    const asked = [];
-    page.on('dialog', d => { asked.push(d.message()); d.accept(); });
+    // Asks first (v1.1). editor() replaces the page body, editor confirm box and
+    // all, so the question comes in the site's own confirm.
     await page.click('[data-nstyle-remove="0"]');
+    await expect(page.locator('#site-confirm-text')).toHaveText('Delete this notation style?');
+    await page.locator('#site-confirm-ok').click();
     await expect.poll(() => page.evaluate(() => 'notations' in window.getActiveBlocks()[0])).toBe(false);
-    expect(asked).toEqual(['Delete this notation style?']);
     const after = await page.evaluate(() => window.getActiveBlocks()[0]);
     expect(Object.keys(after), 'removing the last style leaves the block as it was').not.toContain('notations');
     expect(errors).toEqual([]);

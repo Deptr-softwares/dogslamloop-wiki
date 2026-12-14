@@ -76,6 +76,11 @@ test('only the pages that apply a submission load the delta engine', () => {
     loadsExactlyWhereCalled('js/utility/submission_delta.js');
 });
 
+test('only the pages that name where an edit was, or apply one, load its keys and words', () => {
+    // Recent Changes among them, without the delta engine.
+    loadsExactlyWhereCalled('js/utility/revision_place.js');
+});
+
 test('only the Forum loads the discussion with its page; a character page loads it from page_boot.js', () => {
     const thread = /^js\/(utility\/emoji|pages\/community\/discussions)\.js$/;
     const eager = pages().filter(page => page.files.some(file => thread.test(file))).map(page => page.name);
@@ -93,6 +98,18 @@ test('no page loads the account boxes with its tags; site_account.js loads them 
     expect(pages().filter(page => page.files.includes(file)).map(page => page.name)).toEqual([]);
     expect(read('js/utility/site_account.js')).toContain(`'${file}'`);
     expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+});
+
+test('no page loads the Site Settings box with its tags; site_utils.js loads it on first open', () => {
+    const script = 'js/utility/site_settings.js';
+    const sheet = 'style/site-settings.css';
+    expect(pages().filter(page => page.files.includes(script)).map(page => page.name)).toEqual([]);
+    const { PAGE_STYLES } = require('../scripts/page-scripts.js');
+    expect(Object.keys(PAGE_STYLES).filter(kind => PAGE_STYLES[kind].includes(path.basename(sheet)))).toEqual([]);
+    for (const file of [script, sheet]) {
+        expect(read('js/utility/site_utils.js')).toContain(`'${file}'`);
+        expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+    }
 });
 
 // What draws each sheet split from Layout.css: a kind of page loads the sheet
@@ -125,6 +142,17 @@ test('each sheet split from Layout.css loads right after it, on exactly the kind
         }
     }
     expect(wrong).toEqual([]);
+});
+
+// A page that draws Blocks can draw a callout Block, which Alerts.css styles. History
+// draws a revision's Blocks and did not load it: its callouts were plain buttons.
+test('every kind that draws Blocks loads Alerts.css, which styles the callout', () => {
+    const missing = Object.entries(PAGE_STYLES)
+        .filter(([kind]) => (PAGE_SCRIPTS[kind] || []).map(e => (typeof e === 'string' ? e : e.src)).includes('pages/core/page_render.js'))
+        .filter(([, sheets]) => !sheets.includes('Alerts.css'))
+        .map(([kind]) => kind);
+    expect(read('style/Alerts.css')).toMatch(/\.inline-callout-btn\s*\{/);
+    expect(missing).toEqual([]);
 });
 
 // The classes a stylesheet's selectors name, comments left out. Each sheet read once.

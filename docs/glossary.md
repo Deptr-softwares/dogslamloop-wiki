@@ -4,16 +4,16 @@ What each thing is called on screen, in the code and in the data, where those di
 
 | On screen | In the code | In the data | Files |
 |---|---|---|---|
-| Block | a Block type, from `blockTemplates` | an item with a `type` in `page_data.desc_data` | `editor-blocks.js`, `page_render.js` |
-| Combo Card | `theorybox` | `type: "theorybox"` | `editor-blocks.js`, `editor-tabs.js` |
+| Block | a Block type, from `window.BLOCK_TYPES` | an item with a `type` in `page_data.desc_data` | `block-types.js`, `block-forms.js` (`BLOCK_FORMS`), `editor-blocks.js`, `page_render.js` (`BLOCK_RENDERERS`), `diff-markers.js` (`BLOCK_DIFFS`) |
+| Combo Card | `theorybox` | `type: "theorybox"` | `block-forms.js`, `editor-combo-card.js`, `editor-tabs.js` |
 | Innate (an editor tab) | `specials` | `page_data.frame_data.specials` | `edit.html` |
 | Ultimate (an editor tab) | `ultimateAtk` | `page_data.frame_data.ultimateAtk` | `edit.html` |
 | Skill Card: a move's box on a character page | the Frame Data Engine | a move in `page_data.frame_data` | `skill_card.js` |
-| Frame Track: the timeline in the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
+| Frame Track: a move's timeline of phases, in its Skill Card and the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
 | Micro Variant | `daw-variant-*` | a move's variants | `editor-framedata.js` |
 | A phase's colour (Startup, Active, Recovery and the rest) | `bg-tick-start`, `bg-tick-active`, `bg-tick-recov` and six more | the class name itself, stored in each phase | `ColorCoding.css` |
 | The page's text: Overview, Strategy, Matchups, Profile and the rest | the description, `desc_data` | `page_data.desc_data` | `page_render.js` |
-| Format tags: `[b]`, `[color=]`, `[url=]`, `[icon=]` and the rest | shortcodes | inside any text field | `format_tags.js`, `editor-writing-checks.js` |
+| Format tags: `[b]`, `[color=]`, `[url=]`, `[icon=]` and the rest | shortcodes; the list is `window.FORMAT_TAGS` | inside any text field | `character_tabs.js` (`FORMAT_TAGS`, `stripStyleShortcodes`), `format_tags.js` (`FORMAT_TAG_HTML`), `editor-writing-checks.js` |
 | Sidebar, dock, tabs, table of contents, footer | the page shell | | `page_shell.js` |
 | The roster, the hub columns, the Systems directory | the roster | | `hub_roster.js` |
 | Character colours, aliases, accolades and the site's icons | `CHARACTER_COLORS`, `CHARACTER_ALIASES`, `ACCOLADES`, `UI_ICONS` | `site_pages.color` (the colours) | `site_lookups.js` |
@@ -22,7 +22,15 @@ What each thing is called on screen, in the code and in the data, where those di
 | Admin, a role | `admin` | `user_roles.role` | `site_utils.js` (`window.ROLE_RANK`) |
 | A submission (the Overseer's Revision Queue) | a revision | a row of `pending_revisions`; its `scope` says which part of the page it changes (`system_tab`, `gallery_item`, `multi` and others) | `submissions.html` |
 | Workspace: the editor's main panel | `workspace` | | `edit.html` |
-| Default look, Classic look | no class, `html.look-classic` | a reader setting | `look-classic.css` |
+| The new editor, tried in the Playground ("Try the new editor"); a Block or a move's Skill Card on its page is a cell | the notebook editor, `window.notebookEditor`; a cell is `.nb-cell`, a move's `.nb-move` | the switch: `dsl_notebook_editor` in `localStorage` | `js/editor/notebook/` |
+| Custom Tab: a titled section the author adds to a character's Overview | extras; the notebook's `extras` entry kind | `page_data.desc_data.extras`, each `{ title, content }` | `page_render.js` (`drawOverviewExtras`), `editor-tabs.js` |
+| An entry: a matchup, a Counterplay or Starter Guide topic, a Combos or Techs group, a Custom Tab; its heading is a cell of its own in the notebook | a keyed section's entry (`getKeyedSections`); in the notebook an entry kind (`entryKinds`), its heading `.nb-head` | an item of `matchups`, `counterplay`, `starterGuide`, `comboGroups`, `techGroups`, `extras` | `character_tabs.js`, `js/editor/notebook/notebook-entries.js` |
+| Title text, Sub-heading text, Regular text | `--font-title`, `--font-label`, `--font-body`; a face is `--face-<key>`; Site Current Default is `''`, the look's own face | `fontTitle`, `fontLabel`, `fontBody` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
+| Count my visits | `countVisits` | `countVisits` in `dsl_site_settings` (a reader setting) | `js/others/analytics.js` |
+| Default look, Classic look | the Dogslamloop parts (`@layer dogslamloop`), the plain parts (`@layer site`); `html.look-classic` switches the Dogslamloop parts off | a reader setting | every sheet in `style/` |
+| Theme: Dark, Light, Shadow, Brown Paper, Light Blue, in two trays, Dark themes and Light themes | `html[data-theme]`, drawn by `@layer theme`; Dark is no theme; keys `light`, `shadow`, `brown-paper`, `light-blue` (`THEMES`), the light ones in `LIGHT_THEMES` | `theme` in `dsl_site_settings` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
+| Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme` gives the hue (`html.character-tone`, `--tone-h`), `Common.css` draws the tone; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `style/Common.css` |
+| Color tone, Background, Text color: Site Settings' swatches | `html[data-accent]`, `html[data-background]`, `html[data-text-color]`; keys in `SWATCHES`; Text color is `--text-regular` | `accent`, `background`, `textColor` in `dsl_site_settings` (reader settings) | `style/Common.css`, `js/utility/site_utils.js` |
 
 ## Renamed
 
@@ -37,5 +45,5 @@ Picked by the owner (2026-11-22, and the page shell's two names 2026-11-23), ren
 
 ## Kept
 
-- DAW stays until the notebook editor replaces the Frame Data editor (D-3), and goes with it (owner, 2026-11-22). `.daw-tab-btn`, which styles every editor sub-tab strip, gets its own name in C-2.
+- DAW stays until the notebook editor replaces the Frame Data editor (D-3), and goes with it (owner, 2026-11-22), after v1.4 (owner, 2026-12-12). The editor's sub-tab strips, `.daw-tab-btn` until v1.3, are the site's tab strip: `.sub-tabs` and `.sub-tab`.
 - Names stored in the data (`theorybox`, `specials`, `ultimateAtk`, `desc_data`, `frame_data`, the scope names, `bg-tick-*`) stay. Changing one means a migration and an upgrade for every saved draft. This table is how to read them.

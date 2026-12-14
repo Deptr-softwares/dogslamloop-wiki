@@ -17,6 +17,7 @@
 // courtesy that stops someone typing a post they cannot send. The policy in
 // the migration is the thing that actually stops them.
 const { test, expect } = require('@playwright/test');
+const { pickOption } = require('./helpers/site-dropdown');
 
 const PAGE = '/characters/Honored_one/index.html';
 
@@ -331,13 +332,15 @@ test('deleting goes through the RPC, which is the only path that cannot rewrite'
     });
     await open(page);
 
-    page.on('dialog', d => d.accept());
-    await page.evaluate(() => { window.customConfirm = async () => true; });
-
+    const native = [];
+    page.on('dialog', d => { native.push(d.type()); d.dismiss(); });
     await page.click('#post-mine [data-remove-post]');
+    await expect(page.locator('#site-confirm-text')).toContainText('Delete your post?');
+    await page.locator('#site-confirm-ok').click();
+    expect(native, 'asked in the box the site draws').toEqual([]);
 
-    const calls = await actionCalls(page);
-    expect(calls).toEqual([{ name: 'remove_my_discussion_post', params: { p_post_id: 'mine' } }]);
+    // The box answers when it has closed, a moment after the click.
+    await expect.poll(() => actionCalls(page)).toEqual([{ name: 'remove_my_discussion_post', params: { p_post_id: 'mine' } }]);
 });
 
 test('a removed post keeps its place so replies underneath still make sense', async ({ page }) => {
@@ -713,7 +716,7 @@ test('a report sends the reason and note, then confirms', async ({ page }) => {
     await open(page);
 
     await page.click('#post-p1 [data-report-post]');
-    await page.selectOption('.discussion-report-reason', 'harassment');
+    await pickOption(page.locator('.discussion-report-reason'), 'harassment');
     await page.fill('.discussion-report-note', 'targeting a specific person');
     await page.click('.discussion-report-confirm');
 

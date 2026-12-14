@@ -21,7 +21,7 @@ async function openSignIn(page, path) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     // The real dock button, signed out: openAuthModal shows the sign-in window.
     await page.locator('#dock-btn-auth').click();
-    await expect(page.locator('#auth-modal-overlay')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#auth-modal-overlay')).toBeVisible();
     return errors;
 }
 
@@ -51,7 +51,7 @@ test('the notice sits above every sign-in button, in both tabs', async ({ page }
     const notice = page.locator('#auth-terms-notice');
     const noticeBottom = async () => (await notice.boundingBox()).y + (await notice.boundingBox()).height;
 
-    const firstProvider = page.locator('#auth-modal-overlay button', { hasText: 'LOGIN WITH DISCORD' });
+    const firstProvider = page.locator('#auth-modal-overlay button', { hasText: 'SIGN IN WITH DISCORD' });
     expect(await noticeBottom()).toBeLessThanOrEqual((await firstProvider.boundingBox()).y);
 
     await page.locator('#auth-tab-register').click();
@@ -68,5 +68,5 @@ test('opening the Terms from the sign-in window keeps the window open', async ({
     ]);
     await terms.waitForLoadState('domcontentloaded');
     await expect(terms.locator('h1')).toHaveText('Terms of Service');
-    await expect(page.locator('#auth-modal-overlay')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#auth-modal-overlay')).toBeVisible();
 });

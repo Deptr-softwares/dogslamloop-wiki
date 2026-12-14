@@ -515,7 +515,6 @@
       "id": "Dogslamloop:Review",
       "name": "Dogslamloop:Review",
       "url": "systems/dogslamloopreview/index.html",
-      "isWip": true,
       "cms_config": {
         "pageType": "system",
         "pageId": "dogslamloopreview",

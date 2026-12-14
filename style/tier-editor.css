@@ -8,6 +8,8 @@
    restyling it would make it a second design.
    See: docs/tier-lists.md */
 
+@layer site {
+
 /* The workspace scrolls: .editor-workspace hides overflow for an inner scroll
    region, and this page does not load admin.css, whose classes it carries. */
 .editor-workspace .admin-sidebar-content {
@@ -28,7 +30,7 @@
 
 /* A move not saved yet: yellow, like the pending moves list, so it reads as
    "about to be this". */
-.ctl-change-pending { border-left: 2px solid #eab308; background: rgba(234, 179, 8, 0.05); padding-left: 0.6rem; }
+.ctl-change-pending { border-left: 2px solid var(--yellow); background: rgb(from var(--yellow) r g b / 0.05); padding-left: 0.6rem; }
 
 /* Taller than the reader's row: an empty tier must still be easy to drop on. */
 .tier-editor-row .ctl-chars { min-height: 96px; }
@@ -36,7 +38,7 @@
 .tier-dropzone-hot {
     outline: 2px dashed var(--accent-blue);
     outline-offset: -4px;
-    background: rgba(59, 130, 246, 0.08);
+    background: rgb(from var(--accent-blue) r g b / 0.08);
 }
 
 .tier-tray-header { margin-bottom: 0.5rem; }
@@ -51,8 +53,8 @@
 .tier-pending-moves { display: flex; flex-direction: column; gap: 0.5rem; }
 
 .tier-move {
-    border: 2px solid #eab308;
-    background: rgba(234, 179, 8, 0.05);
+    border: 2px solid var(--yellow);
+    background: rgb(from var(--yellow) r g b / 0.05);
     padding: 0.6rem 0.7rem;
 }
 
@@ -74,7 +76,7 @@
 .tier-move-arrow {
     font-family: var(--text-mono);
     font-size: 0.68rem;
-    color: #eab308;
+    color: var(--yellow-text);
 }
 
 .tier-move-note { width: 100%; box-sizing: border-box; font-size: 0.78rem; }
@@ -83,7 +85,7 @@
     font-family: var(--text-mono);
     font-size: 0.8rem;
     font-weight: bold;
-    color: #eab308;
+    color: var(--yellow-text);
 }
 
 .tier-save-row {
@@ -132,7 +134,7 @@
     z-index: 60;
     width: 13rem;
     padding: 0.6rem;
-    background: #0a0a0a;
+    background: var(--grey-0a);
     border: 2px solid var(--accent-blue);
     box-shadow: 6px 6px 0px var(--manga-shadow);
 }
@@ -166,5 +168,5 @@
 
 /* One Block editor, two documents: the switch reads as "which am I writing", so
    the inactive one stays a tab. */
-.tier-doc-switch { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; }
-.tier-doc-btn { flex: 1; font-size: 0.62rem; }
+.sub-tabs.tier-doc-switch { margin-bottom: 0.6rem; }
+}

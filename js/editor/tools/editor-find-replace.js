@@ -2,7 +2,8 @@
  * Find and Replace across a whole page: every tab and every character state.
  * @since v0.15
  * @touches window.currentEditorDescData and the master desc_data (editor-modes.js),
- *   triggerManualSync (editor-sync.js), reopenEditorTab (editor-tabs.js)
+ *   triggerManualSync (editor-sync.js), reopenEditorTab (editor-tabs.js), and
+ *   window.notebookEditor.dataChanged in the notebook editor, which draws its own page
  * @watch it walks the data, not a list of Block types, so a new type is searched
  *   with no change here. What it never touches is a list of field names below:
  *   structure, links and media, credit and identity (an anchor is what in-page
@@ -13,24 +14,8 @@
 (function () {
     'use strict';
 
-    const SKIP_FIELDS = new Set([
-        // Structure and enums.
-        'type', 'align', 'size', 'style', 'intent', 'layout', 'width', 'alignment',
-        'padding', 'controls', 'difficulty', 'status', 'tier', 'importance',
-        // A colour: renaming "Red" would make the bar's value invalid, and no bar.
-        'sideBar',
-        // Links and media.
-        'src', 'videoId', 'video', 'image', 'media', 'url', 'href', 'thumbnail',
-        // Credit and identity.
-        'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
-        // Editor-only organisation: renaming a folder would regroup the Block list.
-        'folder',
-        // A colour value, not text.
-        'folderColor',
-        // Which grid a Color Swatches Block draws, and a Collaborator's kind, badge
-        // colour and avatar: replacing "line" would change what the Block is.
-        'set', 'kind', 'badge', 'avatar',
-    ]);
+    // What is not text: one list, character_tabs.js's, so search reads what this does.
+    const SKIP_FIELDS = new Set(window.NOT_TEXT_FIELDS);
 
 
     window.buildFindPattern = function (needle, opts) {
@@ -309,9 +294,19 @@
     async function withFlushedData(fn) {
         if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
         const result = fn();
+        drawChange();
+        return result;
+    }
+
+    // The notebook editor (js/editor/notebook/) draws its own page and keeps its own
+    // Undo, so a change is handed to it, and the Workspace it emptied stays empty.
+    function drawChange() {
+        if (window.notebookEditor) {
+            window.notebookEditor.dataChanged();
+            return;
+        }
         if (typeof window.reopenEditorTab === 'function') window.reopenEditorTab();
         if (typeof window.updateLivePreview === 'function') window.updateLivePreview();
-        return result;
     }
 
     window.openFindReplace = async function () {
@@ -321,7 +316,8 @@
         undoSnapshot = null;
         refreshUndoButton();
         if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-        modal.classList.remove('hidden');
+        // No click outside: it holds what was typed, and UNDO lasts only while it is open.
+        window.openDialog(modal);
         const input = document.getElementById('find-input');
         if (input) input.focus();
         renderResults();
@@ -329,7 +325,7 @@
 
     function closePanel() {
         const modal = document.getElementById('find-replace-modal');
-        if (modal) modal.classList.add('hidden');
+        if (modal) modal.close();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -373,11 +369,12 @@
                 // Not flushed first: the open buffer holds the replaced Blocks, and a sync would
                 // put them back over the restored ones.
                 restoreInto(root, undoSnapshot);
+                // A state's view is a part the restore replaced: it points at the new one.
+                if (root === window.editorMasterDescData) window.applyEditorModeView();
                 undoSnapshot = null;
                 refreshUndoButton();
 
-                if (typeof window.reopenEditorTab === 'function') window.reopenEditorTab();
-                if (typeof window.updateLivePreview === 'function') window.updateLivePreview();
+                drawChange();
                 renderResults();
             });
         }
@@ -400,7 +397,7 @@
                     return window.replaceAllMatches(searchRoot(), needle, replacement, currentOptions());
                 });
                 renderResults();
-                if (typeof window.editorAlert === 'function') window.editorAlert(`Replaced ${count} occurrence(s).`);
+                window.showToast(`Replaced ${count} occurrence(s).`);
             });
         }
     });

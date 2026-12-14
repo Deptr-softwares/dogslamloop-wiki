@@ -9,6 +9,8 @@
    size is scoped to .fs-entry.
    See: docs/tier-lists.md */
 
+@layer site {
+
 .fs-tool {
     display: flex;
     flex-direction: column;
@@ -18,7 +20,7 @@
 .fs-section-title {
     font-family: var(--font-label), sans-serif;
     font-size: 1rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
     text-transform: uppercase;
     margin: 0 0 0.75rem 0;
 }
@@ -166,7 +168,7 @@
     margin: 0 0 0.75rem 0;
     font-family: var(--text-mono);
     font-size: 0.72rem;
-    color: var(--accent-blue);
+    color: var(--accent-text);
 }
 
 .fs-chart {
@@ -317,4 +319,5 @@
     .fs-ballot-row { flex-direction: column; align-items: flex-start; }
     .fs-ballot-choices { width: 100%; }
     .fs-choice { flex: 1; min-width: 2.4rem; padding: 0.45rem 0.3rem; }
+}
 }

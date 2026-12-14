@@ -1,0 +1,165 @@
+{
+  "profile": {
+    "stats": [
+      {
+        "label": "Archetype",
+        "value": "Rushdown"
+      }
+    ],
+    "image": "/medias/portraits/black_death.webp",
+    "quote": "",
+    "trivia": []
+  },
+  "playstyle": {
+    "likes": [],
+    "dislikes": []
+  },
+  "overview": [
+    {
+      "type": "paragraph",
+      "content": "The overview.",
+      "align": "left"
+    }
+  ],
+  "strategy": [],
+  "extras": [
+    {
+      "title": "Neutral Notes",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "Stay at mid range.",
+          "align": "left",
+          "author": "Writer One"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Walk",
+            "Wait"
+          ],
+          "align": "left",
+          "author": "",
+          "boxed": false
+        }
+      ]
+    },
+    {
+      "title": "Empty Tab",
+      "content": []
+    },
+    {
+      "title": "",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "No title here.",
+          "align": "left"
+        }
+      ]
+    }
+  ],
+  "matchups": [
+    {
+      "opponent": "Crow Charmer",
+      "tier": "Advantage",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "Punish the crows.",
+          "align": "left",
+          "author": "Writer Two"
+        },
+        {
+          "type": "video",
+          "src": "/medias/videos/example-video5.webm",
+          "align": "center",
+          "width": "50%",
+          "controls": false,
+          "caption": "A clip"
+        }
+      ],
+      "author": ""
+    },
+    {
+      "opponent": "Sky Bender",
+      "tier": "Unwinnable",
+      "content": [],
+      "author": ""
+    },
+    {
+      "opponent": "Vessel",
+      "tier": "Even",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "Even trades.",
+          "align": "left"
+        }
+      ],
+      "author": ""
+    }
+  ],
+  "counterplay": [
+    {
+      "topic": "Dealing with M1s",
+      "importance": "Crucial",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "Block the third hit.",
+          "align": "left"
+        }
+      ],
+      "author": ""
+    },
+    {
+      "topic": "Zoning",
+      "importance": "Sometimes",
+      "content": [],
+      "author": ""
+    }
+  ],
+  "starterGuide": [],
+  "comboIntro": [],
+  "comboGroups": [
+    {
+      "title": "True Combos",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "Start with M1.",
+          "align": "left",
+          "author": "Writer Three"
+        }
+      ]
+    },
+    {
+      "title": "Mixups",
+      "content": []
+    }
+  ],
+  "comboList": [
+    {
+      "starter": "M1 Starters",
+      "rows": [
+        {
+          "sequence": [
+            "M1",
+            "M1"
+          ],
+          "damage": "10"
+        }
+      ],
+      "content": [
+        {
+          "type": "paragraph",
+          "content": "A table note.",
+          "align": "left",
+          "author": "Table Writer"
+        }
+      ]
+    }
+  ],
+  "moveStrategies": {}
+}

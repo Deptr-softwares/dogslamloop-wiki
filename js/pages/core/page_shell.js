@@ -90,7 +90,8 @@ window.initMobileNav = function() {
     }
 
     const panels = [
-        { el: left, btn: navBtn, open: 'Open navigation menu', close: 'Close navigation menu' },
+        // The button shows the site's name, so its label starts with those words.
+        { el: left, btn: navBtn, open: 'dogslamloop wiki: open navigation menu', close: 'dogslamloop wiki: close navigation menu' },
         { el: right, btn: tocBtn, open: `Open ${drawerName}`, close: `Close ${drawerName}` },
     ].filter(p => p.el && p.btn);
 
@@ -201,7 +202,7 @@ window.syncMobileBottomAccount = function(state) {
     const icon = mobileBottomAccount.icon
         || (typeof window.roleIconHTML === 'function' ? window.roleIconHTML('guest') : '');
     btn.querySelector('.mobile-bottom-icon').innerHTML = icon;
-    btn.querySelector('.mobile-bottom-label').textContent = mobileBottomAccount.signedIn ? 'Account' : 'Login';
+    btn.querySelector('.mobile-bottom-label').textContent = mobileBottomAccount.signedIn ? 'Account' : 'Sign in';
 };
 
 /**
@@ -248,13 +249,14 @@ window.buildGlobalSidebarMenu = async function(containerId) {
 
                 let colorStyle = '';
                 if (category === 'Characters' && window.CHARACTER_COLORS && window.CHARACTER_COLORS[item.name]) {
-                    colorStyle = `color: ${window.CHARACTER_COLORS[item.name]}; font-weight: bold;`;
+                    const colour = window.escapeHtml(window.CHARACTER_COLORS[item.name]);
+                    colorStyle = `color: ${colour}; --char: ${colour}; font-weight: bold;`;
                 }
 
                 html += `
                     <li>
                         <a href="${window.escapeHtml(rootPath + item.url)}" class="btn-nav">
-                            <span class="toc-link-text" style="${colorStyle}">${window.escapeHtml(item.name)}</span>
+                            <span class="toc-link-text${colorStyle ? ' char-text' : ''}" style="${colorStyle}">${window.escapeHtml(item.name)}</span>
                             ${badge}
                         </a>
                     </li>
@@ -486,10 +488,11 @@ window.initAuthDock = async function() {
         <div class="dock-auth-row">
             <button id="dock-btn-auth" class="btn-sys ${dynamicColorClass} dock-action-btn">
                 <span class="btn-manga-icon dock-action-icon">${loginIcon}</span>
-                <span class="btn-manga-text dock-action-text">${username === 'LOGIN' ? 'Login' : window.escapeHtml(username)}</span>
+                <span class="btn-manga-text dock-action-text">${username === 'LOGIN' ? 'Sign in' : window.escapeHtml(username)}</span>
             </button>
-            <button type="button" id="dock-btn-settings" class="btn-sys btn-sys-regular dock-settings-btn" title="Site settings" aria-label="Site settings">
+            <button type="button" id="dock-btn-settings" class="btn-sys btn-sys-regular dock-settings-btn">
                 <span class="btn-manga-icon dock-action-icon">${svgSliders}</span>
+                <span class="btn-manga-text dock-settings-text">Settings</span>
             </button>
         </div>`;
 
@@ -601,8 +604,9 @@ window.setupTabs = function(buttonGroupType, contentPrefix, tabIds, tabLevel = '
         button.dataset.tabBound = groupKey;
 
         button.addEventListener('click', (event) => {
-            if (event.isTrusted) group.readerChoseTab = true;
-            if (group.address) writeTabToAddress(group, tabId, event.isTrusted);
+            const byReader = window.clickedByReader(event);
+            if (byReader) group.readerChoseTab = true;
+            if (group.address) writeTabToAddress(group, tabId, byReader);
             // Read from the group, not this call's tabIds: a later registration may have
             // added more.
             group.ids.forEach(id => {
@@ -627,6 +631,50 @@ window.setupTabs = function(buttonGroupType, contentPrefix, tabIds, tabLevel = '
     });
 
     if (group.address) openTabFromAddress(group, buttonGroupType);
+};
+
+/**
+ * A tab strip that scrolls sideways (a character page's tabs in the phone layout):
+ * marks each edge with more tabs past it (.is-more-left, .is-more-right) for its
+ * fade, and brings the open tab into view whenever a tab opens.
+ * @since v1.3
+ * @touches .character-nav (Layout.css), its scroll-padding-inline-start
+ * @watch scrolls the strip only, never the page: a section link opens its tab and
+ *   then scrolls the page to the section
+ */
+window.followTabStrip = function (strip) {
+    const edges = () => {
+        const end = strip.scrollWidth - strip.clientWidth;
+        strip.classList.toggle('is-more-left', strip.scrollLeft > 1);
+        strip.classList.toggle('is-more-right', strip.scrollLeft < end - 1);
+    };
+    const bring = () => {
+        const tab = strip.querySelector('.active');
+        if (!tab || strip.scrollWidth <= strip.clientWidth) return;
+        const pad = parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
+        const box = strip.getBoundingClientRect();
+        const at = tab.getBoundingClientRect();
+        if (at.left < box.left + pad) strip.scrollLeft -= box.left + pad - at.left;
+        else if (at.right > box.right - pad) strip.scrollLeft += at.right - (box.right - pad);
+    };
+    // Once the reader has moved the strip, a tab appearing late no longer pulls it
+    // back; their next tab does.
+    let moved = false;
+    ['pointerdown', 'touchstart', 'wheel'].forEach(type =>
+        strip.addEventListener(type, () => { moved = true; }, { passive: true }));
+    strip.addEventListener('scroll', edges, { passive: true });
+    strip.addEventListener('click', () => { moved = false; });
+    new ResizeObserver(edges).observe(strip);
+    // A tab opening moves .active, and a tab shown, hidden or added (Techs, the
+    // Ultimate tab) moves the others along. The strip's own edge classes are neither.
+    new MutationObserver(records => {
+        edges();
+        if (!moved && records.some(r => r.type === 'childList' || r.target !== strip)) bring();
+    }).observe(strip, { childList: true, subtree: true, attributeFilter: ['class'] });
+    // The title font changes every tab's width when it arrives.
+    if (document.fonts) document.fonts.ready.then(() => { edges(); if (!moved) bring(); });
+    edges();
+    bring();
 };
 
 // Section anchors: every indexable heading gets a stable id from its own text, so a
@@ -1081,15 +1129,14 @@ function jumpLinkDestination(link) {
 
 const jumpLinkAt = (node) => (node && node.closest ? node.closest('a.wiki-link-jump') : null);
 
+function showJumpDestination(link) {
+    const where = jumpLinkDestination(link);
+    if (where && typeof window.showTooltipFor === 'function') window.showTooltipFor(link, where, { text: true });
+}
+
 document.addEventListener('mouseover', (e) => {
     const link = jumpLinkAt(e.target);
-    if (!link || link === jumpLinkAt(e.relatedTarget) || typeof window.showTooltipAt !== 'function') return;
-    const where = jumpLinkDestination(link);
-    if (where) window.showTooltipAt(window.escapeHtml(where), e.clientX, e.clientY);
-});
-
-document.addEventListener('mousemove', (e) => {
-    if (jumpLinkAt(e.target) && typeof window.moveTooltipTo === 'function') window.moveTooltipTo(e.clientX, e.clientY);
+    if (link && link !== jumpLinkAt(e.relatedTarget)) showJumpDestination(link);
 });
 
 document.addEventListener('mouseout', (e) => {
@@ -1098,31 +1145,35 @@ document.addEventListener('mouseout', (e) => {
     window.hideTooltip();
 });
 
-/** Adds an alert box (wip, ea and the like) to a container. */
+// The keyboard sees where a link goes too.
+document.addEventListener('focusin', (e) => {
+    const link = jumpLinkAt(e.target);
+    if (link && link.matches(':focus-visible')) showJumpDestination(link);
+});
+document.addEventListener('focusout', (e) => {
+    if (jumpLinkAt(e.target) && typeof window.hideTooltip === 'function') window.hideTooltip();
+});
+
+/** Adds a page alert (wip, ea and the like), the site's banner, to a container. */
 window.showWikiAlert = function(containerId, type, message) {
     const container = document.getElementById(containerId);
     if (!container) return;
-    
+
     const alertMap = {
-        'wip': { icon: '🚧', class: 'alert-wip', title: 'Work In Progress' },
-        'medialess': { icon: '🎥', class: 'alert-medialess', title: 'Media Missing' },
-        'ea': { icon: '⭐', class: 'alert-ea', title: 'Early Access Content' },
-        'unverified': { icon: '⚠️', class: 'alert-unverified', title: 'Unverified Data' },
-        'subjective': { icon: '👁️', class: 'alert-subjective', title: 'Subjective Strategy' },
-        'outdated': { icon: '🕒', class: 'alert-outdated', title: 'Outdated Patch' }
+        'wip': { icon: '🚧', tone: 'yellow', title: 'Work In Progress' },
+        'medialess': { icon: '🎥', tone: 'red', title: 'Media Missing' },
+        'ea': { icon: '⭐', tone: 'orange', title: 'Early Access Content' },
+        'unverified': { icon: '⚠️', tone: 'magenta', title: 'Unverified Data' },
+        'subjective': { icon: '👁️', tone: 'cyan', title: 'Subjective Strategy' },
+        'outdated': { icon: '🕒', tone: 'grey', title: 'Outdated Patch' }
     };
+    const kind = alertMap[type] ? type : 'wip';
+    const config = alertMap[kind];
 
-    const config = alertMap[type] || alertMap['wip'];
-
-    container.innerHTML += `
-        <div class="wiki-alert ${config.class}">
-            <div class="wiki-alert-icon">${config.icon}</div>
-            <div class="wiki-alert-content">
-                <h4>${config.title}</h4>
-                <p>${message}</p>
-            </div>
-        </div>
-    `;
+    container.appendChild(window.siteBanner({
+        tone: config.tone, icon: config.icon, title: config.title, text: message,
+        className: `wiki-alert alert-${kind}`,
+    }));
 };
 
 /** The page's alerts from its navigation.json flags (WIP, Early Access, missing media). */

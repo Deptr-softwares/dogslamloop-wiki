@@ -218,11 +218,15 @@ test('the folder picker only appears once a block is expanded', async ({ page })
 test('a label made of shortcodes is stripped, not rendered raw', async ({ page }) => {
   await openWorkspace(page, [
     { type: 'heading', content: '[b]Bold Heading[/b] and [color=#ff0000]red[/color]', align: 'left', size: 'h3' },
+    // A count and a keybind are text a reader sees, so the label keeps them; only the
+    // format tags (window.FORMAT_TAGS) go, in any case.
+    { type: 'heading', content: '[B]M1[/B] [x3] then [RP]', align: 'left', size: 'h3' },
   ]);
 
   const cards = await cardState(page);
   expect(cards[0].summary, 'markup is stripped from a one-line label')
     .toBe('Bold Heading and red');
+  expect(cards[1].summary, 'brackets that are not tags stay').toBe('M1 [x3] then [RP]');
 });
 
 // --- THE STATE SURVIVES A RE-RENDER ---

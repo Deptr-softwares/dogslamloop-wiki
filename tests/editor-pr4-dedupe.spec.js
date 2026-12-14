@@ -60,8 +60,17 @@ test('real bug fix check: .block-type-badge-positive/-negative win their color t
   const badges = page.locator('#playstyle-test .block-type-badge');
   await expect(badges).toHaveCount(2);
   expect(await badges.nth(0).evaluate(el => el.hasAttribute('style'))).toBe(false);
-  expect(await badges.nth(0).evaluate(el => getComputedStyle(el).color)).toBe('rgb(34, 197, 94)'); // #22c55e, not .block-type-badge's own #000
-  expect(await badges.nth(1).evaluate(el => getComputedStyle(el).color)).toBe('rgb(239, 68, 68)'); // #ef4444
+  // The status colours' text shades, resolved by the browser, not .block-type-badge's own #000.
+  const shade = (role) => page.evaluate((r) => {
+    const i = document.createElement('i');
+    i.style.color = `var(${r})`;
+    document.body.appendChild(i);
+    const c = getComputedStyle(i).color;
+    i.remove();
+    return c;
+  }, role);
+  expect(await badges.nth(0).evaluate(el => getComputedStyle(el).color)).toBe(await shade('--green-text'));
+  expect(await badges.nth(1).evaluate(el => getComputedStyle(el).color)).toBe(await shade('--red-text'));
 
   const cards = page.locator('#playstyle-test .block-card');
   expect(await cards.nth(0).evaluate(el => el.hasAttribute('style'))).toBe(false);
@@ -154,7 +163,8 @@ test('renderMatchupsPreview/renderKeyedSectionPreview: card-tier-label keeps its
   // Starter Guide is the same shape, so one renderer serves every keyed
   // section rather than one per section. The claim here is unchanged - the
   // per-item colour is genuinely dynamic and stays inline - and the colour now
-  // comes from the section's metaColors map in js/utility/character_tabs.js.
+  // comes from the section's metaColors map in js/utility/character_tabs.js. It is set
+  // as --scale-color, which .card-tier-label draws, so a light theme can darken it.
   await page.evaluate(() => {
     if (!document.getElementById('tab-matchups')) {
       const el = document.createElement('div'); el.id = 'tab-matchups'; document.body.appendChild(el);
@@ -171,11 +181,11 @@ test('renderMatchupsPreview/renderKeyedSectionPreview: card-tier-label keeps its
 
   const tierLabel = page.locator('#tab-matchups .card-tier-label');
   const tierStyle = await tierLabel.getAttribute('style');
-  expect(tierStyle.trim()).toBe('color: #4ade80;');
+  expect(tierStyle.trim()).toBe('--scale-color: #4ade80;');
 
   const impLabel = page.locator('#tab-counterplay .card-tier-label');
   const impStyle = await impLabel.getAttribute('style');
-  expect(impStyle.trim()).toBe('color: #ef4444;');
+  expect(impStyle.trim()).toBe('--scale-color: #ef4444;');
 });
 
 test('renderFullOverviewPreview: profile-card still gets align-self: flex-start from Layout.css after the redundant inline style was removed', async ({ page }) => {

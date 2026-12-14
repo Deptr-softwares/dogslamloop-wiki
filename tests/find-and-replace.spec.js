@@ -294,12 +294,9 @@ test('the panel can undo its own replace', async ({ page }) => {
   await expect(confirmBtn).toBeVisible();
   await confirmBtn.click();
 
-  // Then it reports the count, and that alert sits over the panel until it is
-  // acknowledged - which is the point of an alert, so the test dismisses it
-  // rather than the alert being made dismissable on its own.
-  const ack = page.locator('#editor-alert-modal button');
-  await expect(ack).toBeVisible();
-  await ack.click();
+  // Then it reports the count in a toast, which needs nothing pressed.
+  await expect(page.locator('.site-toast-msg')).toHaveText(/^Replaced \d+ occurrence\(s\)\.$/);
+  await expect(page.locator('#editor-alert-modal')).toBeHidden();
   await page.waitForTimeout(700);
 
   const replaced = await page.evaluate(() => ({
@@ -407,7 +404,7 @@ test('the combo row modal can confirm a delete', async ({ page }) => {
       { starter: 'Test Starter', rows: [{ combo: 'M1 M1 Test', damage: '10' }] },
     ];
     window.openDocumentRowModal('combos', 0, 0);
-    return !document.getElementById('combo-row-modal').classList.contains('hidden');
+    return document.getElementById('combo-row-modal').open;
   });
   expect(opened).toBe(true);
 
@@ -512,7 +509,7 @@ async function openSection(page, tab, clicks) {
   await page.setViewportSize({ width: 1400, height: 900 });
   await mockOpenPage(page);
   await page.goto(`/edit.html?char=boomcat&type=character&tab=${tab}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#interactive-builder .daw-tab-btn').first()).toBeVisible({ timeout: 45000 });
+  await expect(page.locator('#interactive-builder .sub-tab').first()).toBeVisible({ timeout: 45000 });
   for (const sel of clicks) {
     await page.locator(sel).click();
   }
@@ -529,7 +526,9 @@ async function replaceAllFromPanel(page, find, replacement) {
   await page.locator('.find-replace-row').first().waitFor({ timeout: 5000 });
   await page.locator('#find-replace-all').click();
   await page.locator('#editor-modal-confirm').click();
-  await page.locator('#editor-alert-modal button').click();
+  // Said in a toast: no box to close.
+  await expect(page.locator('.site-toast-msg')).toHaveText(/^Replaced \d+ occurrence\(s\)\.$/);
+  await expect(page.locator('#editor-alert-modal')).toBeHidden();
 }
 
 // Each place: the tab, the clicks that open it, the button that says it is
@@ -594,5 +593,41 @@ test("the panel's UNDO puts back the open section's text too", async ({ page }) 
   await expect(lastField(page)).toHaveValue('typed Yuji Itadori here');
   expect(await page.evaluate(() => window.editorMasterDescData.matchups[1].content[0].content[0]))
     .toBe('typed Yuji Itadori here');
+  expect(errors).toEqual([]);
+});
+
+// On a state, the editor's data is a view onto the state's part of the page. UNDO
+// puts back fresh copies of the page's parts, the states among them, so the view
+// has to be pointed at the new copy: on the old one, what is shown is the replaced
+// text and what is typed afterwards reaches no submission. A frozen page opened as
+// the Playground's draft.
+test("the panel's UNDO on a state leaves the editor writing to the page", async ({ page }) => {
+  const PAGE = require('./fixtures/notebook-states-page.json');
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript((p) => {
+    if (sessionStorage.getItem('fr-seeded')) return;
+    sessionStorage.setItem('fr-seeded', '1');
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
+      desc_data: p.desc_data, frame_data: p.frame_data,
+    }));
+  }, PAGE);
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.locator('#editor-mode-bar [data-mode-id="awakened"]').click();
+  await expect(page.locator('#editor-mode-bar .character-mode-chip.active')).toHaveText('Awakened');
+  const field = page.locator('#block-list .block-card textarea.editor-textarea').first();
+  await expect(field).toHaveValue('The awakened overview.');
+
+  await replaceAllFromPanel(page, 'awakened overview', 'renamed overview');
+  await expect(field).toHaveValue('The renamed overview.');
+  await page.locator('#find-replace-undo').click();
+  await page.locator('#find-replace-close').click();
+  await expect(field).toHaveValue('The awakened overview.');
+
+  await field.fill('Typed after the undo.');
+  await page.evaluate(() => window.triggerManualSync());
+  expect(await page.evaluate(() => window.editorMasterDescData.modeData.awakened.overview[0].content))
+    .toEqual(['Typed after the undo.']);
   expect(errors).toEqual([]);
 });

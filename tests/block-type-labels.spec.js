@@ -95,9 +95,10 @@ test('the Add Block menu and the type dropdown offer the same vocabulary', async
 
   expect(seen.menuTypes.length, 'setup: the menu rendered').toBeGreaterThan(5);
 
-  // Same set of types, and the same name for each one.
-  expect([...seen.menuTypes].sort(), 'the menu offers exactly what the dropdown does')
-    .toEqual([...seen.selTypes].sort());
+  // Same types in the same order (both read the one list of Block types), and
+  // the same name for each one.
+  expect(seen.menuTypes, 'the menu offers exactly what the dropdown does, in its order')
+    .toEqual(seen.selTypes);
 
   const menuByType = Object.fromEntries(seen.menuTypes.map((t, i) => [t, seen.menuLabels[i]]));
   const selByType = Object.fromEntries(seen.selTypes.map((t, i) => [t, seen.selLabels[i]]));

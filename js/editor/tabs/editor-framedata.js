@@ -9,14 +9,15 @@
  * @watch initDawEditor is one closure on purpose: its family of window.*Daw*
  *   functions share its local variables (moveData, the active path, the selected
  *   phase). Every stored string is contributor text written into innerHTML, so it
- *   is escaped where it goes in.
+ *   is escaped where it goes in. The notebook editor runs it in 'cell' mode
+ *   (js/editor/notebook/notebook-moves.js).
  * @see docs/frame-data-editor.md
  */
 
 // Edits here change the move in place and never pass through the Block preview,
 // which is what writes the draft, so they are saved here on the same short
-// timer. A field edit arrives as input or change; every other change ends in
-// renderDaw().
+// timer, or handed to the notebook's onChange in 'cell' mode. A field edit arrives
+// as input or change; every other change ends in renderDaw().
 let frameDraftTimer = null;
 function saveFrameDraftSoon() {
     clearTimeout(frameDraftTimer);
@@ -44,7 +45,7 @@ function closestEstimate(frames) {
 // colour when the move has it, as its badge is on the page.
 function accoladeChipsHTML(ids) {
     const has = new Set(Array.isArray(ids) ? ids : []);
-    return (window.ACCOLADES || []).map(a => `<button type="button" class="accolade-chip" data-accolade="${window.escapeHtml(a.id)}" aria-pressed="${has.has(a.id)}" title="${window.escapeHtml(a.description)}" style="--accolade-color: ${window.escapeHtml(a.color)}">${window.accoladeIconHTML(a)}${window.escapeHtml(a.name)}</button>`).join('');
+    return (window.ACCOLADES || []).map(a => `<button type="button" class="accolade-chip" data-accolade="${window.escapeHtml(a.id)}" aria-pressed="${has.has(a.id)}" data-tip="${window.escapeHtml(a.description)}" style="--accolade-color: ${window.escapeHtml(a.color)}">${window.accoladeIconHTML(a)}${window.escapeHtml(a.name)}</button>`).join('');
 }
 
 // Ticking one of a group that cannot all be true of one move unticks the rest.
@@ -63,21 +64,67 @@ function toggleAccolade(moveData, id) {
     else delete moveData.accolades;
 }
 
+// One timer per media object, so the move's and a Micro Variant's do not cancel each
+// other.
+const dimensionTimers = new WeakMap();
+
+/**
+ * A media's real size, so a Skill Card picks its box shape before the file loads:
+ * cleared the moment its address changes, since a stale size would frame the box for
+ * the previous file, and written once the new address has stayed 600ms (each try is a
+ * network request) and the file measures; then measured() is called.
+ * @since v0.12, changed v1.3
+ * @watch the notebook editor's open move calls it from its media panel
+ *   (notebook-move-card.js) as well as this form
+ */
+window.captureMediaDimensions = function (media, src, measured) {
+    media.width = null;
+    media.height = null;
+
+    clearTimeout(dimensionTimers.get(media));
+    if (!src || typeof window.measureMediaSource !== 'function') return;
+
+    dimensionTimers.set(media, setTimeout(async () => {
+        const size = await window.measureMediaSource(src).catch(() => null);
+        // The field may have moved on while the network was busy.
+        if (!size || media.src !== src) return;
+        media.width = size.width;
+        media.height = size.height;
+        if (measured) measured();
+    }, 600));
+};
+
 /**
  * Draws the Frame Data editor for `moveData` into `containerId`.
+ * @param {{mode?: 'cell', parts?: Set<string>, onChange?: Function}} [options]
+ *   'cell' is the notebook editor's open move: the Frame Track is the reader's
+ *   Skill Card above the form, and its name, metadata, accolades, media and stats
+ *   are edited on that card (notebook-move-card.js), so the form is the Frame
+ *   Track's fields alone, folded unless `parts` holds 'frames'. It draws no
+ *   timeline of its own, steps through a track's phases instead, and reports every
+ *   change to onChange rather than saving the draft.
+ * @returns {{view: Function, redraw: Function}|undefined} the Micro Variant path and
+ *   phase on show, and a redraw
+ * @watch in 'cell' mode a phase is picked from outside, through window.setDawPath
+ *   and window.selectDawPhase
  */
-function initDawEditor(containerId, moveData) {
+function initDawEditor(containerId, moveData, options = {}) {
     const container = document.getElementById(containerId);
     if (!moveData) {
         container.innerHTML = `<p class="daw-empty-notice">No frame data configured for this move yet.</p>`;
         return;
     }
 
+    const cell = options.mode === 'cell';
+    const parts = options.parts || new Set(['frames']);
+    const changed = () => (cell ? options.onChange() : saveFrameDraftSoon());
     if (!draftSavingContainers.has(container)) {
         draftSavingContainers.add(container);
-        container.addEventListener('input', saveFrameDraftSoon);
-        container.addEventListener('change', saveFrameDraftSoon);
+        container.addEventListener('input', changed);
+        container.addEventListener('change', changed);
     }
+    // After a step from the keyboard, the redraw puts the focus back on the step.
+    let stepFocus = null;
     // The first draw only shows the move; each later one follows a change.
     let drawnOnce = false;
 
@@ -101,6 +148,16 @@ function initDawEditor(containerId, moveData) {
     function renderDaw() {
         // Every stored string below is contributor text, escaped where it goes in: a
         // reviewer opening a ticket here is who a crafted value would run as.
+        // For a passive or anything else with nothing to measure. The tracks are kept,
+        // only not drawn, so a tick by mistake costs nothing. In 'cell' mode it heads
+        // the Frame Track's fields.
+        const noFramesRow = `
+                    <div class="editor-row mt-2">
+                        <div>
+                            <label class="editor-checkbox-label"><input type="checkbox" id="move-no-frame-data" ${moveData.noFrameData === true ? 'checked' : ''}> No frame data</label>
+                            <p class="daw-no-frames-hint">For a move with nothing to measure, like a passive. Its Skill Card shows the description where the Frame Track would be.</p>
+                        </div>
+                    </div>`;
         let metaHtml = `
             <div class="block-editor-container block-editor-container-tight">
                 <div class="block-card">
@@ -133,15 +190,7 @@ function initDawEditor(containerId, moveData) {
                             </select>
                         </div>
                     </div>
-                    <!-- For a passive or anything else with nothing to measure
-                         (owner, 2026-11-16). The tracks are kept, only not
-                         drawn, so a tick by mistake costs nothing. -->
-                    <div class="editor-row mt-2">
-                        <div>
-                            <label class="editor-checkbox-label"><input type="checkbox" id="move-no-frame-data" ${moveData.noFrameData === true ? 'checked' : ''}> No frame data</label>
-                            <p class="daw-no-frames-hint">For a move with nothing to measure, like a passive. Its Skill Card shows the description where the Frame Track would be.</p>
-                        </div>
-                    </div>
+                    ${noFramesRow}
                     <!-- The badges under the move's name on its Skill Card
                          (owner's Kanban card "Skill Card accolades", v1.2). -->
                     <div class="editor-row mt-2">
@@ -162,7 +211,7 @@ function initDawEditor(containerId, moveData) {
                     <div><input type="text" class="editor-input stat-inp" data-idx="${idx}" data-field="value" value="${window.escapeHtml(stat.value)}" placeholder="Stat Value"></div>
                     <div class="daw-stat-actions">
                         <label class="editor-checkbox-label"><input type="checkbox" class="stat-highlight" data-idx="${idx}" ${stat.isHighlighted ? 'checked' : ''}> Highlight</label>
-                        <button class="btn-sys btn-sys-red btn-del-stat daw-stat-del-btn" data-idx="${idx}" title="Remove Stat">✖</button>
+                        <button class="btn-sys btn-sys-red btn-del-stat daw-stat-del-btn" data-idx="${idx}" data-tip="Remove Stat" aria-label="Remove Stat">✖</button>
                     </div>
                 </div>
             `;
@@ -188,17 +237,19 @@ function initDawEditor(containerId, moveData) {
             let keys = Object.keys(walkNode.variants);
             let activeKey = activePath[depth];
 
-            variantTabsHtml += `<div class="daw-variant-tabs" style="margin-left: ${depth * 1}rem; padding-left: ${depth > 0 ? '0.5rem' : '0'}; border-left: ${depth > 0 ? '2px solid #333' : 'none'}; border-bottom: ${depth === activePath.length ? '1px solid #222' : 'none'};">`;
+            variantTabsHtml += `<div class="sub-tabs" style="margin-left: ${depth * 1}rem; padding-left: ${depth > 0 ? '0.5rem' : '0'}; border-left: ${depth > 0 ? '2px solid #333' : 'none'};">`;
 
+            if (keys.length) variantTabsHtml += `<div class="sub-tabs-list" role="tablist" aria-label="Micro Variants">`;
             keys.forEach(k => {
                 let v = walkNode.variants[k];
                 let isActive = (k === activeKey);
                 let pathStr = JSON.stringify(activePath.slice(0, depth).concat(k));
-                variantTabsHtml += `<button class="daw-tab-btn ${isActive ? 'active' : ''}" data-daw-path="${window.escapeHtml(pathStr)}">${window.escapeHtml(v.label || k)}</button>`;
+                variantTabsHtml += `<button class="sub-tab${isActive ? ' is-active' : ''}" data-daw-path="${window.escapeHtml(pathStr)}">${window.escapeHtml(v.label || k)}</button>`;
             });
 
+            if (keys.length) variantTabsHtml += `</div>`;
             let parentPathStr = JSON.stringify(activePath.slice(0, depth));
-            variantTabsHtml += `<button class="daw-tab-btn daw-tab-btn-add-variant" data-daw-add-variant="${window.escapeHtml(parentPathStr)}">+ ADD MICRO VARIANT</button></div>`;
+            variantTabsHtml += `<button class="btn-sys btn-sys-green sub-tabs-action" data-daw-add-variant="${window.escapeHtml(parentPathStr)}">+ ADD MICRO VARIANT</button></div>`;
 
             if (activeKey && walkNode.variants[activeKey]) {
                 walkNode = walkNode.variants[activeKey];
@@ -221,7 +272,9 @@ function initDawEditor(containerId, moveData) {
                     <p class="daw-branch-hint">Frame data is turned off for this move. Nothing is deleted: untick "No frame data" to bring the Frame Track back.</p>
                 </div>
             `;
-        } else if (currentObj && currentObj.bars) {
+        } else if (currentObj && currentObj.bars && activePath.length > 0) {
+            // A Frame Track lives in a Micro Variant: the Skill Card draws none from the
+            // move itself, so a timeline stored there is never offered.
             let totalScale = currentObj.totalScale || 100;
             let tracksHtml = '';
 
@@ -267,13 +320,13 @@ function initDawEditor(containerId, moveData) {
 
                             <div class="daw-track-input-row">
                                 <input type="text" class="editor-input daw-track-inp daw-track-inp-flex" data-bidx="${bIdx}" data-field="headerInfo" value="${window.escapeHtml(bar.headerInfo || '')}" placeholder="Header Title (Top)">
-                                <button onclick="window.addDawPhase(${bIdx})" class="btn-sys btn-sys-green" title="Add Phase">+</button>
-                                <button onclick="window.deleteDawTrack(${bIdx})" class="btn-sys btn-sys-red" title="Delete Track">✖</button>
+                                <button onclick="window.addDawPhase(${bIdx})" class="btn-sys btn-sys-green" data-tip="Add Phase" aria-label="Add Phase">+</button>
+                                <button onclick="window.deleteDawTrack(${bIdx})" class="btn-sys btn-sys-red" data-tip="Delete Track" aria-label="Delete Track">✖</button>
                             </div>
 
                             <div class="daw-track-input-row">
                                 <input type="text" class="editor-input daw-track-inp daw-track-inp-flex" data-bidx="${bIdx}" data-field="footerInfo" value="${window.escapeHtml(bar.footerInfo || '')}" placeholder="Footer Title (Bottom)">
-                                <select class="editor-select daw-track-color daw-track-color-select ${window.escapeHtml(bar.headerClass || '')}" data-bidx="${bIdx}">
+                                <select aria-label="Header color" class="editor-select daw-track-color daw-track-color-select ${window.escapeHtml(bar.headerClass || '')}" data-bidx="${bIdx}">
                                     <option value="" class="daw-option-default" ${!bar.headerClass ? 'selected' : ''}>Default</option>
                                     <option value="text-red-400" class="daw-option-red-400" ${bar.headerClass === 'text-red-400' ? 'selected' : ''}>Red (L)</option>
                                     <option value="text-red-600" class="daw-option-red-600" ${bar.headerClass === 'text-red-600' ? 'selected' : ''}>Red (D)</option>
@@ -288,7 +341,7 @@ function initDawEditor(containerId, moveData) {
                             </div>
 
                         </div>
-                        <div class="daw-track" style="min-width: ${totalScale * 5}px;">${phasesHtml}</div>
+                        ${cell ? '' : `<div class="daw-track" style="min-width: ${totalScale * 5}px;">${phasesHtml}</div>`}
                     </div>
                 `;
             });
@@ -296,6 +349,16 @@ function initDawEditor(containerId, moveData) {
             let inspectorHtml = '';
             if (selectedBarIdx !== null && selectedPhaseIdx !== null && currentObj.bars[selectedBarIdx]?.phases[selectedPhaseIdx]) {
                 let p = currentObj.bars[selectedBarIdx].phases[selectedPhaseIdx];
+                // A phase can be a frame wide, too thin to tap, so the open move steps
+                // along its track instead.
+                const trackPhases = currentObj.bars[selectedBarIdx].phases.length;
+                const stepHtml = cell ? `
+                    <div class="frame-step" role="group" aria-label="Pick a phase" tabindex="-1">
+                        <button type="button" class="btn-sys btn-sys-regular frame-step-btn" data-frame-step="-1" aria-label="Previous phase" data-tip="Previous phase"${selectedPhaseIdx <= 0 ? ' disabled' : ''}>◀</button>
+                        <span class="frame-step-count">Phase ${selectedPhaseIdx + 1} of ${trackPhases}</span>
+                        <button type="button" class="btn-sys btn-sys-regular frame-step-btn" data-frame-step="1" aria-label="Next phase" data-tip="Next phase"${selectedPhaseIdx >= trackPhases - 1 ? ' disabled' : ''}>▶</button>
+                        <span class="frame-step-track">${window.escapeHtml(currentObj.bars[selectedBarIdx].headerInfo || `Track ${selectedBarIdx + 1}`)}</span>
+                    </div>` : '';
                 let pOverlays = p.overlays || [];
 
                 const overlayOptions = [
@@ -318,7 +381,7 @@ function initDawEditor(containerId, moveData) {
                         <div class="daw-inspector-header">
                             <span class="block-type-badge">PHASE INSPECTOR</span>
                             <button onclick="window.deleteDawPhase()" class="btn-sys btn-sys-red">✖ DELETE PHASE</button>
-                        </div>
+                        </div>${stepHtml}
                         <div class="editor-row">
                             <div>
                                 <!-- Not everyone counts frames. A player who
@@ -405,6 +468,8 @@ function initDawEditor(containerId, moveData) {
                         </div>
                     </div>
                 `;
+            } else if (cell && currentObj.bars.some(bar => bar.phases.length)) {
+                inspectorHtml = `<p class="frame-pick-hint">Tap a phase in the Frame Track above to change it.</p>`;
             }
 
             dawHtml = `
@@ -415,7 +480,7 @@ function initDawEditor(containerId, moveData) {
                             <input type="number" class="editor-input daw-variant-scale-inp" placeholder="Scale" id="daw-variant-scale" value="${window.escapeHtml(totalScale)}">
                         </div>
                         <div class="daw-container-header-actions">
-                            <button onclick="window.deleteDawVariant()" class="btn-sys btn-sys-red" title="Delete this Micro Variant completely">✖ DELETE</button>
+                            <button onclick="window.deleteDawVariant()" class="btn-sys btn-sys-red" data-tip="Delete this Micro Variant completely">✖ DELETE</button>
                             <button onclick="window.addDawTrack()" class="btn-sys btn-sys-blue">+ Add Track</button>
                         </div>
                     </div>
@@ -463,6 +528,12 @@ function initDawEditor(containerId, moveData) {
                     </div>
                 </div>
             `;
+        } else {
+            dawHtml = `
+                <div class="daw-container daw-branch-empty-notice">
+                    <p class="daw-branch-hint">Add a Micro Variant to start this move's Frame Track.</p>
+                </div>
+            `;
         }
 
         // Every click in the timeline rebuilds it, and a rebuilt scroll box starts at 0,
@@ -472,35 +543,32 @@ function initDawEditor(containerId, moveData) {
         const keptScroll = oldTimeline && oldTimeline.dataset.timelinePath === JSON.stringify(activePath)
             ? oldTimeline.scrollLeft : 0;
 
-        container.innerHTML = metaHtml + statsCard + variantTabsHtml + dawHtml;
+        // The open move's parts fold to a row each; a folded one is not drawn at all.
+        const part = (id, label, html) => `<button type="button" class="frame-part-toggle" data-frame-part="${id}" aria-expanded="${parts.has(id)}">`
+            + `<span class="frame-part-chevron" aria-hidden="true">${parts.has(id) ? '▾' : '▸'}</span>${label}</button>`
+            + (parts.has(id) ? `<div class="frame-part" data-frame-part-body="${id}">${html}</div>` : '');
+        container.innerHTML = cell
+            ? part('frames', 'Frame Track', noFramesRow + variantTabsHtml + dawHtml)
+            : metaHtml + statsCard + variantTabsHtml + dawHtml;
         bindDawEvents(container, currentObj);
 
         const newTimeline = container.querySelector('.daw-timeline-wrapper');
         if (newTimeline && keptScroll) newTimeline.scrollLeft = keptScroll;
+        if (stepFocus) {
+            const steps = Array.from(container.querySelectorAll('[data-frame-step]'));
+            const target = steps.find(b => b.dataset.frameStep === stepFocus && !b.disabled) || steps.find(b => !b.disabled)
+                || container.querySelector('.frame-step');
+            if (target) target.focus();
+            stepFocus = null;
+        }
 
-        if (drawnOnce) saveFrameDraftSoon();
+        if (drawnOnce) changed();
         drawnOnce = true;
     }
 
-    // Dimensions are cleared the moment the src changes and written once the new one
-    // measures: stale ones would frame the box for the previous file. One timer per
-    // media object, so the move's and a Micro Variant's do not cancel each other.
-    const dimensionTimers = new WeakMap();
-    function captureMediaDimensions(media, src) {
-        media.width = null;
-        media.height = null;
-
-        clearTimeout(dimensionTimers.get(media));
-        if (!src || typeof window.measureMediaSource !== 'function') return;
-
-        dimensionTimers.set(media, setTimeout(async () => {
-            const size = await window.measureMediaSource(src).catch(() => null);
-            // The field may have moved on while the network was busy.
-            if (!size || media.src !== src) return;
-            media.width = size.width;
-            media.height = size.height;
-        }, 600));
-    }
+    const captureMediaDimensions = (media, src) => window.captureMediaDimensions(media, src, () => {
+        if (cell) options.onChange();
+    });
 
     function bindDawEvents(container, currentObj) {
         // Variant paths come from stored keys, so they ride in data- attributes, never an
@@ -552,12 +620,40 @@ function initDawEditor(containerId, moveData) {
             });
         });
 
+        container.querySelectorAll('[data-frame-part]').forEach(btn => btn.addEventListener('click', () => {
+            const id = btn.dataset.framePart;
+            if (parts.has(id)) parts.delete(id);
+            else parts.add(id);
+            renderDaw();
+            const again = container.querySelector(`[data-frame-part="${id}"]`);
+            if (again) again.focus();
+        }));
+
         if (!currentObj) return;
+
+        const step = (by) => {
+            const phases = currentObj.bars?.[selectedBarIdx]?.phases || [];
+            const to = selectedPhaseIdx + by;
+            if (to < 0 || to >= phases.length) return;
+            window.selectDawPhase(selectedBarIdx, to);
+        };
+        container.querySelectorAll('[data-frame-step]').forEach(btn => btn.addEventListener('click', () => {
+            stepFocus = btn.dataset.frameStep;
+            step(Number(btn.dataset.frameStep));
+        }));
+        const stepGroup = container.querySelector('.frame-step');
+        if (stepGroup) stepGroup.addEventListener('keydown', (e) => {
+            const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!by) return;
+            e.preventDefault();
+            stepFocus = String(by);
+            step(by);
+        });
 
         const varLabel = container.querySelector('#daw-variant-label');
         if (varLabel) varLabel.addEventListener('input', (e) => {
             currentObj.label = e.target.value;
-            const activeBtns = container.querySelectorAll('.daw-variant-tabs .active');
+            const activeBtns = container.querySelectorAll('.sub-tabs .sub-tab.is-active');
             if(activeBtns.length > 0) activeBtns[activeBtns.length - 1].textContent = e.target.value;
         });
 
@@ -777,4 +873,5 @@ function initDawEditor(containerId, moveData) {
     };
 
     renderDaw();
+    return { view: () => ({ path: activePath.slice(), bar: selectedBarIdx, phase: selectedPhaseIdx }), redraw: renderDaw };
 }

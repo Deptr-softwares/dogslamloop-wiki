@@ -5,12 +5,12 @@ edit.html: where editors write a page and send it for review. The header and its
 ## Files
 
 - `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
-- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page).
+- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch to the new editor (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
 - `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
 - `js/editor/core/editor-sync.js`: Sync, the live preview, VIEW DIFF and the change list.
-- `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), and the Profile and Playstyle forms.
+- `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), the Profile and Playstyle forms, and a Combo List row's fields (`drawComboRowFields`), which the row dialog and the notebook editor share.
 - `js/editor/tabs/editor-system.js`: the system page editor, and the deltas a system or tier list page sends.
 - `js/editor/tabs/editor-gallery.js`: a gallery page's bin and a character's Gallery tab.
 - `js/editor/tabs/editor-tool.js`: the tool page editor.
@@ -21,7 +21,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `style/editor.css`: the editor's look, which the Overseer, the owner tools, the Post editor and the tier editor load too.
-- `js/utility/diff-markers.js`: the inline text diff, shared with the review queue.
+- `js/utility/diff-markers.js`: the inline text diff and each Block type's diff (`window.diffBlocks`, `BLOCK_DIFFS`), shared with the review queue.
 - `js/utility/side-by-side.js`: the side-by-side diff, shared with the Overseer.
 
 ## Data
@@ -30,7 +30,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
-- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`.
+- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_notebook_editor` (its switch to the notebook editor).
 - The Writing Guide's `page_data` row: the tour's steps and the Manual of Style's Basics.
 
 ## Watch for
@@ -40,13 +40,22 @@ edit.html: where editors write a page and send it for review. The header and its
 - On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views.
 - `triggerManualSync` and `updateLivePreview` branch on the page type and tab almost alike: a new tab or page type needs both.
 - The Block buffer reaches the page's data only on sync, so anything that switches what is on screen (a tab, a state, Find and Replace, VIEW DIFF) flushes first.
-- The tour's and the MoS's words come from the Writing Guide, never from code: a heading added there is a step in the tour.
+- The tour's and the MoS's words come from the Writing Guide, never from code: a heading added there is a step in the tour. The notebook editor's tour reads its own section, "How to use the new editor?" (`docs/notebook-editor.md`).
+- The tour listens for keys on the whole page and leaves them alone while a box is open, so a box's Escape closes that box and not the tour behind it.
 - What the Playground cannot do is switched off where it happens (Submit, uploads, the Conflict Check, page drafts), not hidden from one place.
+- With the notebook editor on, `updateLivePreview` and the Block buffer's sync hand over to it (`window.notebookEditor`, `docs/notebook-editor.md`).
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-11, v1.3, #337.** Find & Replace's UNDO on a character state other than the base kit points the editor at the state it puts back (`applyEditorModeView`), as switching states does. It left the editor on the copy it replaced, since 2026-08-18 (7c796fce): the Workspace kept showing the replaced words, and what was typed afterwards went into a copy no submission reads. Found while bringing Find & Replace into the notebook editor.
+- **2026-12-11, v1.3, #336.** A system tab whose id is one of the editor's own character tab boxes (`combos`, `matchups` and the rest in `edit.html`) gets a box of its own in the preview, as on the reader's page. It was drawn into the editor's box, which is not laid out as a system tab (a block, not a wrapping row, and 0.5rem in on each side), so half-width sections there stacked. The Writing Guide has two such tabs, Combos/Techs and Matchups & Counterplay. Found by comparing the notebook with the reader on every live system page. Claude's call.
+- **2026-12-11, v1.3, #336.** A system section stored as a layout name (`'full'`, `'centered'`) is compared as the page draws it (`systemSectionLayout`), so the width, alignment and row that drawing writes into the editor's copy are no change. Opened and left alone, Color Codes sent its 4 sections again and Collaborators its 3, on every submission since v1.2 made them editor pages; approving two such submissions in turn could put back what the first changed, which per-section deltas exist to prevent (since 2026-08-17). Measured on live data: 7 of 89 sections, all on those two pages. Found while building the notebook's section fields; the drawing still writes the layout in, so a section edited once keeps all three. Claude's call.
+- **2026-12-05, v1.3, #332.** A system, tool, gallery or tier list page's first preview draws the page's own data. `initEditorModes` pointed the editor at the page's data only for a character, so the first preview fetched the cloud copy: a restored draft or an intercepted ticket on a system page looked unedited until the first Sync, and the Playground drew a blank page. Since v0.12; found while building the notebook editor. Claude's call.
+
+- **2026-12-04, v1.3, #329.** VIEW DIFF and the review queue mark changes inside Blocks through one diff, `window.diffBlocks` in `diff-markers.js`, which both pages already loaded. `BLOCK_DIFFS` says per type what it compares; null is a type with no text of its own (image, video, YouTube, divider, author, colour swatches, collaborator), whose caption and credit are diffed as every type's are. The two copies, in `editor-sync.js` and `admin-preview.js`, were the same but for comments. A Collaborator Block is not marked: its name is also its picture's alt text, and a marker in an attribute would become a tag inside it (noticed, not changed). Text saved as several lines is diffed as one text and split again, so the renderer draws the line breaks: joined with a "<br>", which the renderer escapes, they printed as text from 2026-09-28. Claude's calls.
+- **2026-12-03, v1.3, #326.** In Config, Escape closes a word's colour picker and leaves Config open: the picker stops the key, and a second Escape is Config's own. Claude's call.
 - **2026-11-19, v1.2, #283.** A base-only character can have states too (other forms, like an install), and + STATE asks whether to start empty or as a copy of the base kit: an ultimate replaces the whole kit, so it starts empty, and an install is mostly the kit buffed.
 - **2026-11-18, v1.2, #280.** VIEW DIFF compares side by side, from the owner's Overseer card ("There is no way to compare historical page versions from the current version in the editor") and their pick from the mockups (2026-11-18): a "Compare with" picker, the live page or a past approved version on the left, the page in the editor on the right. The old list is CHANGE LIST. The Workspace folds away meanwhile, since the halves were "way too compressed" (owner, 2026-11-18), and a WORKSPACE button brings it back.
 - **2026-11-02, v1.2, #268.** The Workspace footer is moved only when it needs to move, and one sent back and forth three times in two seconds stays unpinned for that section: it jittered many times a second (reported from macOS).

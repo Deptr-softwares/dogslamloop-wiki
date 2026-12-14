@@ -179,6 +179,19 @@ test('switching mode leaves the Gallery tab alone', async ({ page }) => {
   await expect(page.locator('#gallery-sentinel')).toHaveText('universal');
 });
 
+test('a link into a state shows the character\'s Gallery', async ({ page }) => {
+  // A state's own data holds no Gallery: the Gallery is the character's.
+  await mockPageData(page, {
+    frame: MODED.frame,
+    desc: { ...MODED.desc, gallery: [{ name: 'Launcher', src: '', alt: 'Launcher', note: 'A launcher', tags: [] }] },
+  });
+  await page.goto('/characters/Boomcat/index.html?mode=shrine', { waitUntil: 'networkidle' });
+
+  await expect(page.locator('#tab-skills')).toContainText('Dismantle');
+  await expect(page.locator('#tab-gallery .gallery-card')).toHaveCount(1);
+  await expect(page.locator('#tab-gallery .gallery-card-name')).toHaveText('Launcher');
+});
+
 test('the mode lands in the URL so a link opens on the state that was shared', async ({ page }) => {
   await mockPageData(page, MODED);
   await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });

@@ -37,21 +37,18 @@ test('all seven sites handle the block, or it breaks somewhere invisible', () =>
   //
   // Site 2 used to look for the literal `data-type="theorybox"`, which was a
   // hand-written button in the Add Block menu. v0.16 generates that menu from
-  // ADD_BLOCK_GROUPS so it cannot drift from the label map, so the declaration
+  // the one list of Block types, so it cannot drift from the names, so the declaration
   // is what this checks now. The rendered button is covered by "the editor
   // offers the card" further down, which drives the real menu - between the
   // two, both the declaration and the thing it produces are pinned.
   const sites = {
-    'js/editor/blocks/editor-blocks.js': [
-      /theorybox: \{ type: 'theorybox'/,          // 1. registry default shape
-      /types: \[[^\]]*'theorybox'/,                // 2. offered by the picker
-      /theorybox: '[^']+'/,                        // 3. has a human-readable name
-      /block\.type === 'theorybox'/,               // 4. the editor form
-      /field === 'sequence-lines'/,                // the route is an ARRAY
-    ],
-    'js/pages/core/page_render.js': [/block\.type === 'theorybox'/],   // 5. reader
-    'js/overseer/admin-preview.js': [/b\.type === 'theorybox'/],     // 6. reviewer preview
-    'js/editor/core/editor-sync.js': [/b\.type === 'theorybox'/],       // 7. draft sync
+    // 1-3. its default shape, its menu group and its name, in one entry
+    'js/editor/blocks/block-types.js': [/theorybox: \{ label: '[^']+', group: '[^']+', template: \{/],
+    'js/editor/blocks/block-forms.js': [/^    theorybox: \{$/m],   // 4. the editor form
+    'js/editor/blocks/editor-blocks.js': [/field === 'sequence-lines'/],   // the route is an ARRAY
+    'js/pages/core/page_render.js': [/\btheorybox\(block, contextClass\) \{/],   // 5. reader
+    // 6-7. the reviewer preview and VIEW DIFF, through the one Block diff
+    'js/utility/diff-markers.js': [/\btheorybox: \(b, oldB, newB\) =>/],
   };
 
   const missing = [];
@@ -81,6 +78,17 @@ test('the card renders its route, numbers and nested write-up', async ({ page })
       // The ramp class, so difficulty reads the same here as in the table.
       difficultyClass: [...(box.querySelector('.theorybox-difficulty')?.classList || [])]
         .find(c => /^combo-difficulty-\d+$/.test(c)),
+      // And its colour, drawn: the one its slot names (--scale-color), read through a probe.
+      ...(() => {
+        const diff = box.querySelector('.theorybox-difficulty');
+        const slot = getComputedStyle(diff).getPropertyValue('--scale-color').trim();
+        const probe = document.createElement('span');
+        probe.style.color = slot;
+        host.appendChild(probe);
+        const out = { slot, slotColour: getComputedStyle(probe).color, difficultyColour: getComputedStyle(diff).color };
+        probe.remove();
+        return out;
+      })(),
       chips: [...box.querySelectorAll('.theorybox-route .combo-node')].map(n => n.textContent),
       seps: [...box.querySelectorAll('.theorybox-route .combo-sep')].map(s => s.textContent.trim()),
       damage: box.querySelector('.combo-damage')?.textContent,
@@ -99,6 +107,8 @@ test('the card renders its route, numbers and nested write-up', async ({ page })
   expect(card.oneliner).toBe('The one you land 90% of the time.');
   expect(card.difficulty).toBe('Medium');
   expect(card.difficultyClass, 'difficulty uses the same ordinal ramp as the table').toBe('combo-difficulty-2');
+  expect(card.slot, 'the slot names a colour').not.toBe('');
+  expect(card.difficultyColour, 'difficulty draws its slot\'s colour').toBe(card.slotColour);
   expect(card.chips).toEqual(['M1', 'M1', 'MURMURATE', 'R↑']);
   expect(card.seps).toEqual(['>', '>', '>']);
   expect(card.damage).toBe('38-46');

@@ -29,6 +29,9 @@ test('customConfirm: non-danger button is a blue .btn-sys, no inline color/borde
 
 test('customConfirm: danger button still uses btn-danger-fill, no leftover inline styles from a prior non-danger call', async ({ page }) => {
   await page.evaluate(() => { window.customConfirm('First', 'OK', false); });
+  // Answered first: a box already asking refuses a second question.
+  await page.locator('#editor-modal-cancel').click();
+  await expect(page.locator('#editor-custom-modal')).toBeHidden();
   page.evaluate(() => { window.customConfirm('Second', 'DELETE', true); });
   const btn = page.locator('#editor-modal-confirm');
   await expect(btn).toBeVisible();
@@ -36,26 +39,39 @@ test('customConfirm: danger button still uses btn-danger-fill, no leftover inlin
   expect(await btn.evaluate(el => el.hasAttribute('style'))).toBe(false);
 });
 
-test('openQAModal: renders with no inline styles beyond the dynamic max-width, tab switching works', async ({ page }) => {
+test('openQAModal: the site dialog with no inline styles, 400 wide for Short and 650 for Long, tab switching works', async ({ page }) => {
   page.evaluate(() => { window.openQAModal(false); });
   const overlay = page.locator('#dynamic-qa-modal-overlay');
   await expect(overlay).toBeVisible();
-  expect(await overlay.evaluate(el => el.className)).toBe('editor-modal-overlay qa-modal-elevated');
-
-  const box = overlay.locator('.qa-modal-box');
-  const boxStyle = await box.getAttribute('style');
-  expect(boxStyle.trim()).toBe('max-width: 400px;');
+  expect(await overlay.evaluate(el => el.matches('dialog.site-dialog:modal'))).toBe(true);
+  expect(await overlay.evaluate(el => el.hasAttribute('style'))).toBe(false);
+  const width = () => overlay.evaluate(el => Math.round(el.getBoundingClientRect().width));
+  expect(await width()).toBe(400);
 
   // Short form's textarea: qa-textarea-short must win over .editor-textarea's own min-height: 50px default.
   expect(await overlay.locator('#qa-changelog').evaluate(el => getComputedStyle(el).minHeight)).toBe('80px');
 
   // Switch to the "Long" form and confirm the width grows + textarea gets the long variant.
   await page.locator('#qa-tab-long').click();
-  expect((await box.getAttribute('style')).trim()).toBe('max-width: 600px;');
+  expect(await width()).toBe(650);
   await expect(overlay.locator('#qa-changelog')).toHaveClass(/qa-textarea-long/);
   expect(await overlay.locator('#qa-changelog').evaluate(el => getComputedStyle(el).minHeight)).toBe('150px');
 
   // Confirm button carries no redundant inline color/border override.
   const confirmBtn = overlay.locator('#btn-qa-confirm');
   expect(await confirmBtn.evaluate(el => el.hasAttribute('style'))).toBe(false);
+});
+
+// edit.html carried a second submit box that nothing opened, with the live box's
+// field ids, so a lookup by id could find the dead box's field first.
+test('the submit box is the only thing on the page with its field ids', async ({ page }) => {
+  page.evaluate(() => { window.openQAModal(false); });
+  await expect(page.locator('#dynamic-qa-modal-overlay')).toBeVisible();
+  const counts = await page.evaluate(() => ['qa-changelog', 'qa-confidence', 'qa-evidence']
+    .map(id => [id, document.querySelectorAll(`#${id}`).length]));
+  for (const [id, n] of counts) expect(n, `#${id} at most once`).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => {
+    const field = document.getElementById('qa-changelog');
+    return !!field && !!field.closest('#dynamic-qa-modal-overlay');
+  }), 'a lookup by id finds the field in the box that is open').toBe(true);
 });

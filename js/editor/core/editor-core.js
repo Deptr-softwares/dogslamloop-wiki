@@ -6,7 +6,9 @@
  * @since v0.4, as part of editor.js
  * @touches page_data, pending_revisions, page_permissions, user_roles,
  *   site_settings, window.currentEditorDescData and currentEditorFrameData,
- *   editorMasterDescData (editor-modes.js), localStorage dsl_editor_*
+ *   currentEditorPageName (the new editor's bar),
+ *   editorMasterDescData (editor-modes.js), listOrderToSend (submission_delta.js),
+ *   localStorage dsl_editor_*
  * @watch the role and cooldown checks here only choose the message: RLS and
  *   check_revision_rate_limit() are the boundary, and the two must agree. An
  *   intercept whose ticket did not load is refused, never sent as a new
@@ -50,7 +52,10 @@ window.setEditorChromeCollapsed = function (collapsed) {
     header.classList.toggle('is-collapsed', collapsed);
     toggle.textContent = collapsed ? '▸' : '▾';
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.title = collapsed ? 'Expand the editor header' : 'Collapse the editor header';
+    // Its glyph says nothing to a screen reader, so the hint is its name too.
+    const tip = collapsed ? 'Expand the editor header' : 'Collapse the editor header';
+    toggle.dataset.tip = tip;
+    toggle.setAttribute('aria-label', tip);
     editorPrefWrite(EDITOR_CHROME_KEY, collapsed);
 };
 
@@ -365,13 +370,17 @@ window.collectEditorDeltas = async function () {
     // A gallery: one delta per item, keyed by name, so two people adding different
     // items never collide, and approving one never carries the other.
     if (pageType === 'gallery') {
-        const localItems = (typeof window.getGalleryEditorItems === 'function'
-            ? window.getGalleryEditorItems() : []) || [];
+        // The page's own items: today's bin writes through to them on every change, and
+        // the notebook editor edits them in place.
+        const localItems = (window.currentEditorDescData && window.currentEditorDescData.items) || [];
         const cloudItems = (window.originalCloudDescData && window.originalCloudDescData.items) || [];
 
         window.buildGalleryDeltas(localItems, cloudItems).forEach(d => {
             add(d.scope, d.key, d.payload);
         });
+        // Last, so an order that names a new item is applied once it is there.
+        const order = window.listOrderToSend(localItems.map(i => i.name), cloudItems.map(i => i.name));
+        if (order) add('order', 'desc.items', order);
     }
     // A tool page: config and prose are separate scopes, since the config is the
     // owner's and the prose everyone's.
@@ -456,29 +465,12 @@ window.collectEditorDeltas = async function () {
         };
 
         // Order. The scans pair entries by identity, so a list whose entries only moved
-        // would report "no changes". One payload per list names the new sequence, only
-        // when it differs, keyed by the path editor-reorder.js names the strip by.
+        // would report "no changes", and an added entry lands at the end of its list.
+        // One payload per list names the sequence whenever approval would leave it
+        // otherwise, keyed by the path editor-reorder.js names the strip by.
         const scanOrder = (spec, localList, cloudList, identity) => {
-            const local = (localList || []).map(identity);
-            const cloud = (cloudList || []).map(identity);
-
-            // Only when every entry has a unique identity (combo group titles may repeat):
-            // otherwise nothing is recorded, since a lost reorder is visible and repeatable
-            // and a shuffled page is neither. applyDeltaToData refuses the same shapes.
-            const usable = (arr) => arr.length > 0
-                && arr.every(v => v !== null && v !== undefined && v !== '')
-                && new Set(arr.map(String)).size === arr.length;
-            if (!usable(local) || !usable(cloud)) return;
-
-            const l = local.map(String);
-            const c = cloud.map(String);
-
-            // Same members only: an added or removed entry is the entry scans' job.
-            if (l.length !== c.length) return;
-            if (l.join(' ') === c.join(' ')) return;
-            if ([...l].sort().join(' ') !== [...c].sort().join(' ')) return;
-
-            add('order', spec, l);
+            const order = window.listOrderToSend((localList || []).map(identity), (cloudList || []).map(identity));
+            if (order) add('order', spec, order);
         };
 
         const scanEveryOrder = () => {
@@ -504,7 +496,6 @@ window.collectEditorDeltas = async function () {
         const scanEveryTab = () => {
             (window.FRAME_MOVE_CATEGORIES || []).forEach(scanMoveTab);
             scanOverview();
-            scanEveryOrder();
             // From the vocabulary: a section missed here would never become a delta.
             (window.getKeyedSections ? window.getKeyedSections() : []).forEach(
                 s => scanKeyedList(s.field, s.keyField, s.scope));
@@ -517,6 +508,8 @@ window.collectEditorDeltas = async function () {
                     add(f.scope, 'full', local || []);
                 }
             });
+            // Last, so an order that names a new entry is applied once it is there.
+            scanEveryOrder();
         };
 
         // Every character state, not only the open one: the scans read
@@ -559,6 +552,27 @@ window.collectEditorDeltas = async function () {
     return deltas;
 };
 
+/**
+ * Starts the new editor (js/editor/notebook/) on the page the editor has open,
+ * when Config's switch is on. Its files load only then: the stylesheet and
+ * notebook.js first, then its parts, which read what notebook.js shares as they
+ * load.
+ * @since v1.3
+ * @touches window.loadSiteFile, window.startNotebook (notebook.js), the switch
+ *   (window.editorConfig, editor-config.js)
+ */
+async function startNewEditor() {
+    try {
+        await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
+        await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js']
+            .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
+        await window.startNotebook();
+    } catch (e) {
+        console.error('[Editor] The new editor did not start:', e);
+        window.editorConfig.turnOffNewEditor();
+        window.editorAlert('The new editor could not start, so it is switched off. Reload the page for the current editor.');
+    }
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -631,15 +645,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     fakeTitle.classList.add('hidden');
     fakeTitle.textContent = exactCharName;
     document.body.appendChild(fakeTitle);
-
-    const confidenceSelect = document.getElementById('qa-confidence');
-    if (confidenceSelect) {
-        confidenceSelect.innerHTML = `
-            <option value="high">HIGH - I am 100% certain. Verified in-game or via files.</option>
-            <option value="medium" selected>MEDIUM - Fairly confident, based on strong observation.</option>
-            <option value="low">LOW - I am guessing or estimating. Staff please verify.</option>
-        `;
-    }
 
     if (typeof window.applyCharacterTheme === 'function') {
         window.applyCharacterTheme();
@@ -878,6 +883,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         window.currentEditorTabId = tabId;
         window.currentEditorCharId = pageId;
+        // The new editor's bar shows it.
+        window.currentEditorPageName = exactCharName;
 
         // applyEditorModeView points these at the active state; the masters here would
         // send every edit into the base kit.
@@ -899,6 +906,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const moveStrats = editDesc ? editDesc.moveStrategies?.[moveId] : null;
             initPerMoveEditor(moveId, moveStats, moveStrats);
             setTimeout(() => {
+                // The new editor puts the move under its bar itself, and this would scroll
+                // after it when it starts within the wait.
+                if (window.editorConfig && window.editorConfig.newEditor()) return;
                 const previewCard = document.querySelector(`.live-preview-pane #strategy-${CSS.escape(String(moveId))}`);
                 if (previewCard) previewCard.scrollIntoView({ behavior: window.scrollMotion(), block: 'center' });
             }, 300);
@@ -907,6 +917,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (window.editorPlayground && typeof window.playgroundBooted === 'function') await window.playgroundBooted();
+        if (window.editorConfig && window.editorConfig.newEditor()) await startNewEditor();
 
     } catch (error) {
         console.error("Editor failed to initialize context:", error);
@@ -918,23 +929,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         return new Promise((resolve) => {
             let overlay = document.getElementById('dynamic-qa-modal-overlay');
             if (!overlay) {
-                overlay = document.createElement('div');
+                overlay = document.createElement('dialog');
                 overlay.id = 'dynamic-qa-modal-overlay';
-                overlay.className = 'editor-modal-overlay qa-modal-elevated';
+                overlay.className = 'site-dialog';
+                overlay.setAttribute('aria-labelledby', 'qa-modal-title');
                 document.body.appendChild(overlay);
             }
+            if (overlay.open) { resolve(null); return; }
 
-            let currentForm = 'short'; 
-            
+            // Every way out but CONFIRM is a cancel, Escape included, or the submit
+            // would wait on this box for good.
+            let settled = false;
+            const finish = (value) => {
+                if (settled) return;
+                settled = true;
+                overlay.close();
+                resolve(value);
+            };
+            overlay.addEventListener('close', () => finish(null), { once: true });
+
+            let currentForm = 'short';
+
             const renderForm = () => {
                 let formHtml = '';
-                let modalWidth = '400px';
 
                 const tabsHtml = `
-                    <div class="qa-tabs-row">
-                        <button class="btn-sys ${currentForm === 'short' ? 'btn-sys-blue' : 'btn-sys-regular'} qa-tab-btn" id="qa-tab-short">Short</button>
-                        <button class="btn-sys ${currentForm === 'long' ? 'btn-sys-blue' : 'btn-sys-regular'} qa-tab-btn" id="qa-tab-long">Long</button>
-                        <button class="btn-sys ${currentForm === 'technical' ? 'btn-sys-blue' : 'btn-sys-regular'} qa-tab-btn" id="qa-tab-technical">Technical</button>
+                    <div class="sub-tabs qa-tabs-row" role="tablist" aria-label="Form">
+                        <button type="button" class="sub-tab qa-tab-btn${currentForm === 'short' ? ' is-active' : ''}" id="qa-tab-short">Short</button>
+                        <button type="button" class="sub-tab qa-tab-btn${currentForm === 'long' ? ' is-active' : ''}" id="qa-tab-long">Long</button>
+                        <button type="button" class="sub-tab qa-tab-btn${currentForm === 'technical' ? ' is-active' : ''}" id="qa-tab-technical">Technical</button>
                     </div>
                 `;
 
@@ -946,7 +969,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <input type="text" id="qa-evidence" class="editor-input" placeholder="URL or link to proof...">
                     `;
                 } else if (currentForm === 'long') {
-                    modalWidth = '600px';
                     formHtml = `
                         <label class="qa-field-label">DETAILED CHANGELOG (Max 500 Words)</label>
                         <textarea id="qa-changelog" class="editor-textarea qa-textarea-long" placeholder="Provide a detailed explanation of your edits, reasoning, and context..."></textarea>
@@ -954,7 +976,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <input type="text" id="qa-evidence" class="editor-input" placeholder="URL or link to proof...">
                     `;
                 } else if (currentForm === 'technical') {
-                    modalWidth = '600px';
                     formHtml = `
                         <div class="qa-field-row">
                             <div class="qa-field-col">
@@ -976,21 +997,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     `;
                 }
 
+                // The Long and Technical forms hold the longer changelog.
+                overlay.classList.toggle('dialog-lg', currentForm !== 'short');
                 overlay.innerHTML = `
-                    <div class="editor-modal-box auth-modal-box qa-modal-box" style="max-width: ${modalWidth};">
-                        <div class="auth-header">
-                            <h3 class="qa-modal-title">QUALITY ASSURANCE</h3>
+                    <div class="dialog-header"><h3 id="qa-modal-title">QUALITY ASSURANCE</h3></div>
+                    <div class="dialog-body">
+                        ${tabsHtml}
+                        <div id="qa-form-container" class="qa-form-container">
+                            ${formHtml}
                         </div>
-                        <div class="auth-body">
-                            ${tabsHtml}
-                            <div id="qa-form-container" class="qa-form-container">
-                                ${formHtml}
-                            </div>
-                        </div>
-                        <div class="editor-modal-actions qa-modal-actions-divided">
-                            <button id="btn-qa-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
-                            <button id="btn-qa-confirm" class="btn-sys btn-sys-blue">${isIntercept ? 'UPDATE SUBMISSION' : 'CONFIRM & UPLOAD'}</button>
-                        </div>
+                    </div>
+                    <div class="dialog-footer">
+                        <button id="btn-qa-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
+                        <button id="btn-qa-confirm" class="btn-sys btn-sys-blue">${isIntercept ? 'UPDATE SUBMISSION' : 'CONFIRM & UPLOAD'}</button>
                     </div>
                 `;
 
@@ -998,10 +1017,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 overlay.querySelector('#qa-tab-long').onclick = () => { currentForm = 'long'; renderForm(); };
                 overlay.querySelector('#qa-tab-technical').onclick = () => { currentForm = 'technical'; renderForm(); };
 
-                overlay.querySelector('#btn-qa-cancel').onclick = () => {
-                    overlay.classList.add('hidden');
-                    resolve(null);
-                };
+                overlay.querySelector('#btn-qa-cancel').onclick = () => finish(null);
 
                 overlay.querySelector('#btn-qa-confirm').onclick = () => {
                     const changelog = overlay.querySelector('#qa-changelog').value.trim();
@@ -1023,13 +1039,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         return;
                     }
 
-                    overlay.classList.add('hidden');
-                    resolve({ changelog, confidence, evidence });
+                    finish({ changelog, confidence, evidence });
                 };
             };
 
             renderForm();
-            overlay.classList.remove('hidden');
+            // No click outside: it holds the changelog being typed.
+            window.openDialog(overlay);
         });
     };
 
@@ -1143,7 +1159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if ((window.FRAME_MOVE_CATEGORIES || []).includes(tabId)) {
                         let moveId = new URLSearchParams(window.location.search).get('move');
                         if (!moveId) {
-                            const activeBtn = document.querySelector('.daw-variant-tabs .daw-tab-btn.active');
+                            const activeBtn = document.querySelector('[id^="move-nav-"].is-active');
                             if (activeBtn) moveId = activeBtn.id.replace('move-nav-', '');
                         }
                         if (moveId) {
@@ -1307,8 +1323,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.markPageSubmitted(pageId);
 
                 submitBtn.textContent = wasUpdate ? "UPDATED!" : "SUBMITTED!";
-                submitBtn.style.backgroundColor = "#22c55e";
-                submitBtn.style.color = "#000";
+                submitBtn.style.backgroundColor = "var(--green)";
+                submitBtn.style.color = "var(--black)";
 
                 // From here, the button updates the submission it just made.
                 if (newTicket) window.adoptOwnSubmission(newTicket);
@@ -1322,7 +1338,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     submitBtn.style.color = "";
 
                     if (wasUpdate) {
-                        window.editorAlert(isSelfEdit
+                        window.showToast(isSelfEdit
                             ? "Your submission is updated."
                             : "Ticket successfully updated! You can now close this tab and return to the Admin Panel.");
                     }

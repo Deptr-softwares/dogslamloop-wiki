@@ -1,11 +1,11 @@
 /**
  * The delta engine: applies a submission's change (a scope, a key and a payload)
- * to a page's data, and the system page keys both sides of a change derive. The
- * editor, the Overseer and History load it; reader pages do not.
+ * to a page's data. The editor, the Overseer and History load it, after
+ * revision_place.js, whose keys it reads; reader pages do not.
  * @since v0.4, as part of site_utils.js
  * @touches page_data (desc_data, frame_data), pending_revisions (target_scope,
  *   target_key, delta_payload), isBaseMode (site_data.js), getKeyedSectionByScope
- *   (character_tabs.js)
+ *   (character_tabs.js), unwrapModeDelta and the system page keys (revision_place.js)
  * @watch applyDeltaToData is the last step of approving a ticket: a scope it does
  *   not know is a console error and changes nothing, so a new scope needs its
  *   branch here. A reorder never deletes, and a delta is applied to a snapshot, so
@@ -14,66 +14,28 @@
  */
 
 /**
- * Splits a delta aimed at one state into { modeId, scope, key }, modeId null for an
- * ordinary delta. Everything that reads a revision's scope splits it here, the same
- * way.
+ * The order a submission sends for one list, or null when approval leaves the list
+ * in that order anyway: what is kept in its old order, then what is new, in the
+ * order the editor sends it (an added entry goes to the end of its list). Entries
+ * are named by identity, a move's id or a keyed entry's key. A list with an entry
+ * that has none, or two sharing one, sends nothing: applying an order refuses those.
+ * @param {Array} localIds the list in the editor, in order
+ * @param {Array} cloudIds the list as the page was loaded, in order
+ * @returns {string[]|null}
+ * @since v1.3
+ * @watch every editor that sends a list's entries one by one sends its order
+ *   through this, and after the entries, so an order naming a new entry finds it
  */
-window.unwrapModeDelta = function(scope, key) {
-    if (scope !== 'mode' || typeof key !== 'string') return { modeId: null, scope, key };
+window.listOrderToSend = function(localIds, cloudIds) {
+    const usable = (ids) => ids.every(v => v !== null && v !== undefined && v !== '')
+        && new Set(ids.map(String)).size === ids.length;
+    if (!usable(localIds || []) || !usable(cloudIds || [])) return null;
 
-    const parts = key.split('::');
-    const modeId = parts.shift();
-    const innerScope = parts.shift() || '';
-    return { modeId, scope: innerScope, key: parts.join('::') || 'full' };
-};
-
-/**
- * A system page's tab or section key, derived from its title. Nothing in a system
- * page has a stored id (tabId is re-slugged on every rename), so both sides of a
- * delta derive the same key; a rename reads as a delete plus an add. Position is
- * never part of a key, so a reorder does not look like every section changing.
- */
-window.slugifySystemKey = function(text) {
-    return String(text == null ? '' : text)
-        .trim().toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'untitled';
-};
-
-window.indexSystemTabs = function(descData) {
-    const tabs = (descData && Array.isArray(descData.tabs)) ? descData.tabs : [];
-    const seen = Object.create(null);
-    return tabs.map((tab, tabIdx) => {
-        const base = window.slugifySystemKey((tab && (tab.tabId || tab.tabLabel)) || '');
-        seen[base] = (seen[base] || 0) + 1;
-        const tabKey = seen[base] === 1 ? base : `${base}-${seen[base]}`;
-        return { tabKey, tabIdx, tab };
-    });
-};
-
-window.indexSystemSections = function(descData) {
-    const out = [];
-    window.indexSystemTabs(descData).forEach(({ tabKey, tabIdx, tab }) => {
-        const sections = (tab && Array.isArray(tab.sections)) ? tab.sections : [];
-        const seen = Object.create(null);
-        sections.forEach((section, secIdx) => {
-            const base = window.slugifySystemKey((section && section.sectionTitle) || '');
-            seen[base] = (seen[base] || 0) + 1;
-            const secKey = seen[base] === 1 ? base : `${base}-${seen[base]}`;
-            out.push({ tabKey, secKey, key: `${tabKey}::${secKey}`, tabIdx, secIdx, tab, section });
-        });
-    });
-    return out;
-};
-
-window.splitSystemKey = function(key) {
-    const parts = String(key == null ? '' : key).split('::');
-    return { tabKey: parts[0] || '', secKey: parts.slice(1).join('::') || '' };
-};
-
-window.findSystemTab = function(descData, tabKey) {
-    const hit = window.indexSystemTabs(descData).find(t => t.tabKey === tabKey);
-    return hit ? hit.tab : null;
+    const local = (localIds || []).map(String);
+    const cloud = (cloudIds || []).map(String);
+    const withoutOrder = cloud.filter(id => local.includes(id))
+        .concat(local.filter(id => !cloud.includes(id)));
+    return JSON.stringify(local) === JSON.stringify(withoutOrder) ? null : local;
 };
 
 /**

@@ -26,8 +26,8 @@ function renderTicketWorkspace(rev, isOwnSubmission, hasSupported, hasOpposed) {
     const netScore = rev.supporters.length - rev.opposers.length;
 
     let scoreColor = "var(--text-white)";
-    if (netScore > 0) scoreColor = "#22c55e";
-    if (netScore < 0) scoreColor = "#ef4444";
+    if (netScore > 0) scoreColor = "var(--green-text)";
+    if (netScore < 0) scoreColor = "var(--red-text)";
 
     supportText.innerHTML = `Net Approval Score: <strong class="ticket-score-value" style="color:${scoreColor};">${netScore > 0 ? '+' : ''}${netScore}</strong>`;
 

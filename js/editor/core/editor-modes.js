@@ -7,7 +7,8 @@
  * base state the slice is the master itself.
  * @since v0.12
  * @touches window.editorMasterDescData and editorMasterFrameData, frame_data.modes,
- *   modeData, ?mode=, window.interceptedTicketData
+ *   modeData, ?mode=, window.interceptedTicketData, window.notebookEditor (the
+ *   notebook editor draws a state itself: notebook.js)
  * @watch only two paths know about states: drafts and Submit persist the
  *   masters, and scopeEditorDelta wraps each scope so a state's edit lands in
  *   modeData. An IIFE, since other files declare a top-level `esc`.
@@ -152,8 +153,13 @@
         await window.setEditorMode(id);
     };
 
-    // An ultimate replaces the whole kit, so it starts empty; an install is mostly
-    // the kit buffed, quicker as a copy. Asked first, so CANCEL changes nothing.
+    /**
+     * + STATE: asks whether the new state starts empty or as a copy of the base kit,
+     * then adds it. An ultimate replaces the whole kit, so it starts empty; an
+     * install is mostly the kit buffed, quicker as a copy. Asked first, so CANCEL
+     * changes nothing. The notebook editor's state picker calls it too.
+     * @since v1.2
+     */
     async function addStateFromBar() {
         if (declaredModes().length >= MAX_STATES) {
             window.editorAlert(TOO_MANY_STATES);
@@ -170,6 +176,7 @@
         }
         await window.addEditorMode(start);
     }
+    window.askAndAddEditorMode = addStateFromBar;
 
     window.renameEditorMode = function(label) {
         const master = window.editorMasterFrameData;
@@ -231,6 +238,12 @@
 
         renderEditorModeBar();
 
+        // The notebook editor draws the page itself, and the Workspace stays empty.
+        if (window.notebookEditor && typeof window.notebookEditor.stateChanged === 'function') {
+            await window.notebookEditor.stateChanged();
+            return;
+        }
+
         const tabId = window.currentEditorTabId || 'overview';
 
         if (typeof initFullTabEditor === 'function') {
@@ -271,11 +284,12 @@
         const chips = modes.map(m => {
             const isActive = m.id === active;
             return `<button type="button" class="character-mode-chip${isActive ? ' active' : ''}"` +
-                ` aria-pressed="${isActive ? 'true' : 'false'}" data-mode-id="${window.escapeHtml(m.id)}">${window.escapeHtml(m.label)}</button>`;
+                ` data-mode-id="${window.escapeHtml(m.id)}">${window.escapeHtml(m.label)}</button>`;
         }).join('');
 
         // The add button carries no mode id, so the delegated handler tells it apart.
-        bar.innerHTML = `${chips}<button type="button" class="character-mode-chip editor-mode-add" data-mode-add="true">+ STATE</button>`;
+        bar.innerHTML = `<div class="sub-tabs-list" role="tablist" aria-label="Character state">${chips}</div>`
+            + `<button type="button" class="character-mode-chip editor-mode-add" data-mode-add="true">+ STATE</button>`;
 
         if (!controls) return;
 
@@ -352,6 +366,8 @@
 
         if (!editorSupportsModes()) {
             window.editorActiveMode = BASE();
+            // The views, as on a character page: the first preview draws from them.
+            window.applyEditorModeView();
             return;
         }
 

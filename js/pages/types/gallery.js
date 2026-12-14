@@ -3,8 +3,8 @@
  * Emotes, where the only navigation anyone wants is typing the name.
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
  * @since v0.12
- * @touches page_data.desc_data.items and intro, wikiClipHTML and initLazyMedia
- *   (page_render.js)
+ * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
+ *   the editor), wikiClipHTML and initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
  *   index rather than the DOM, and the grid is rebuilt from a fragment
  * @see docs/page-shell.md
@@ -114,12 +114,19 @@ function applyGalleryFilter(query) {
     renderGrid(q ? galleryItems.filter(item => item._haystack.includes(q)) : galleryItems);
 }
 
-/** Draws a gallery page: its intro Blocks, the search box and the grid. */
+/**
+ * Draws a gallery page: its intro Blocks, the search box and the grid.
+ * @watch the notebook editor draws it again after each change, from its own data
+ */
 window.renderGalleryPage = async function(pageId) {
     galleryPageId = pageId;
 
     const main = document.querySelector('.main-content-area');
     if (!main) return;
+
+    // Drawn again, it replaces the last drawing rather than stacking under it.
+    const previous = main.querySelector(':scope > .gallery-shell');
+    if (previous) previous.remove();
 
     const shell = document.createElement('div');
     shell.className = 'gallery-shell';
@@ -135,8 +142,10 @@ window.renderGalleryPage = async function(pageId) {
     `;
     main.appendChild(shell);
 
-    let data = null;
-    if (window.supabaseClient) {
+    // The editor's own object wins, as on a tool page, so the notebook editor shows
+    // unsaved work.
+    let data = window.currentEditorDescData || null;
+    if (!data && window.supabaseClient) {
         const { data: row } = await window.supabaseClient
             .from('page_data').select('desc_data').eq('page_id', pageId).maybeSingle();
         data = row ? row.desc_data : null;

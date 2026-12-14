@@ -87,6 +87,32 @@ test('an untouched page produces no deltas at all', async ({ page }) => {
   expect(deltas).toEqual([]);
 });
 
+// Color Codes and Collaborators store their sections as a layout name ('full'), and
+// drawing the page writes the width, alignment and row that name means into the
+// editor's copy. Opened and left alone, such a page sent every section again.
+test('an untouched page whose sections store a layout name sends nothing, and an edit sends its section', async ({ page }) => {
+  const OLD = { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [
+    { sectionTitle: 'Swatches', layout: 'full', blocks: [{ type: 'paragraph', content: ['Red is a rushdown.'] }] },
+    { sectionTitle: 'Beside', layout: 'centered', blocks: [{ type: 'paragraph', content: ['Centred.'] }] },
+  ] }] };
+  await page.route('**/rest/v1/page_data*', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ page_id: 'm1_trading', page_type: 'system', desc_data: OLD }),
+  }));
+  await page.goto(EDITOR, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#standard-preview-container .system-content-grid-section');
+  // Drawn, so the layout is in the editor's copy as it always was.
+  expect(await page.evaluate(() => window.currentEditorDescData.tabs[0].sections[1].width)).toBe(80);
+  const sent = () => page.evaluate(async () => (await window.collectEditorDeltas()).map(d => `${d.scope} ${d.key}`));
+  expect(await sent()).toEqual([]);
+
+  // Today's form on the second section: a narrower width is that section's change.
+  await page.locator('#interactive-builder .system-section-tab-btn', { hasText: 'Beside' }).click();
+  await page.locator('#interactive-builder .editor-row > div', { has: page.locator('label', { hasText: 'Width' }) }).locator('input').fill('60');
+  await page.waitForTimeout(500);
+  expect(await sent()).toEqual(['system_section overview::beside']);
+});
+
 test('adding and removing a section ships only that section', async ({ page }) => {
   await page.goto(EDITOR, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.buildSystemDeltas === 'function', { timeout: 15000 });

@@ -127,6 +127,10 @@ test('opens as a blank character page for anyone, with the banner, and Pull wher
     await expect(page.locator('#editor-subtitle')).toHaveText('A blank character page.');
     await expect(page.locator('.playground-banner')).toBeVisible();
     await expect(page.locator('.playground-banner')).toContainText('Nothing you do here is sent anywhere or seen by anyone.');
+    // The site's banner: a yellow bar on its left.
+    await expect(page.locator('.playground-banner .site-banner-title')).toHaveText('Playground');
+    await expect(page.locator('.playground-banner')).toHaveCSS('border-left-width', '5px');
+    await expect(page.locator('.playground-banner')).toHaveCSS('border-left-color', 'rgb(231, 176, 8)');
     await expect(page.locator('#submit-payload-btn')).toHaveText('Pull');
     await expect(page.locator('#btn-playground-new')).toBeVisible();
     await expect(page.locator('#btn-drafts')).toBeHidden();
@@ -137,6 +141,30 @@ test('opens as a blank character page for anyone, with the banner, and Pull wher
     // Blank, and not fetched: the blank page is not a page.
     expect(await page.evaluate(() => window.__calls.tables.includes('page_data'))).toBe(false);
     await expect(page.locator('#block-list .block-card')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('the Pull list is a 500 site dialog that Escape, CLOSE and a click outside all close', async ({ page }) => {
+    const errors = await open(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const picker = page.locator('#playground-pull-modal');
+
+    await page.locator('#submit-payload-btn').click();
+    await expect(picker).toBeVisible();
+    const seen = await picker.evaluate(d => ({ modal: d.matches('dialog.site-dialog:modal'), width: Math.round(d.getBoundingClientRect().width) }));
+    expect(seen).toEqual({ modal: true, width: 500 });
+    await expect(page.locator('#playground-pull-search'), 'focus in its search').toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeHidden();
+
+    await page.locator('#submit-payload-btn').click();
+    await expect(picker).toBeVisible();
+    await page.mouse.click(6, 6);
+    await expect(picker, 'only a page to pick in it: a click outside closes it').toBeHidden();
+
+    await page.locator('#submit-payload-btn').click();
+    await picker.locator('#playground-pull-close').click();
+    await expect(picker).toBeHidden();
     expect(errors).toEqual([]);
 });
 
@@ -230,7 +258,7 @@ test('nothing is ever sent: no submission, no upload, no Conflict Check, no offe
     await page.locator('#playground-pull-close').click();
     // No QA form, no writing checks, no alert: Pull opened its list and
     // nothing else ran.
-    await expect(page.locator('.editor-modal-overlay:visible')).toHaveCount(0);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
 
     // The library opens and still lists media, but takes no files.
     await page.evaluate(() => window.loadMediaGallery());
@@ -327,4 +355,23 @@ test('the Playground\'s page says what it is and opens it', async ({ page }) => 
     await link.click();
     await expect(page.locator('#editor-title')).toHaveText('Editor Playground', { timeout: 45000 });
     expect(new URL(page.url()).pathname).toBe('/edit.html');
+});
+
+// The editor drew a system page's first preview before it pointed at the page's
+// data, so the preview showed the cloud copy, or a blank page in the Playground,
+// until the first Sync: a restored draft or an intercepted ticket looked unedited.
+test('a system page opens with its own data in the preview, not the cloud copy', async ({ page }) => {
+    await mockEditor(page);
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('dsl_playground', JSON.stringify({
+            timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview',
+            desc_data: { tabs: [{ tabId: 'guide', tabLabel: 'Guide', sections: [{ sectionTitle: 'Kept', width: 100, blocks: [{ type: 'paragraph', content: 'KEPT DRAFT TEXT' }] }] }] },
+            frame_data: null,
+        }));
+    });
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#block-list textarea').first()).toHaveValue('KEPT DRAFT TEXT', { timeout: 45000 });
+    await expect(page.locator('.live-preview-pane #tab-guide')).toContainText('KEPT DRAFT TEXT');
 });

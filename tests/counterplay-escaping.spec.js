@@ -10,8 +10,20 @@
 
 const { test, expect } = require('@playwright/test');
 
-const CRUCIAL_COLOR = 'rgb(239, 68, 68)';
-const FALLBACK_COLOR = 'rgb(156, 163, 175)';
+const CRUCIAL_COLOR = '#ef4444';
+const FALLBACK_COLOR = '#9ca3af';
+// What a label in this colour draws, read from a copy of it beside it: a label draws
+// its colour through --scale-color, which the theme shades for reading.
+const drawnAs = (locator, colour) => locator.evaluate((el, colour) => {
+    const probe = el.cloneNode(false);
+    probe.removeAttribute('style');
+    probe.style.setProperty('--scale-color', colour);
+    el.after(probe);
+    const out = getComputedStyle(probe).color;
+    probe.remove();
+    return out;
+}, colour);
+
 
 const desc = (counterplay) => ({
     overview: [], strategy: [], extras: [], matchups: [], moveStrategies: {},
@@ -79,8 +91,11 @@ test('importance still picks its colour, and an unknown one falls back', async (
     const labels = page.locator('#tab-counterplay .card-tier-label');
     await expect(labels).toHaveCount(2);
 
-    expect(await labels.nth(0).evaluate(el => getComputedStyle(el).color)).toBe(CRUCIAL_COLOR);
-    expect(await labels.nth(1).evaluate(el => getComputedStyle(el).color)).toBe(FALLBACK_COLOR);
+    const crucial = await labels.nth(0).evaluate(el => getComputedStyle(el).color);
+    expect(crucial).toBe(await drawnAs(labels.nth(0), CRUCIAL_COLOR));
+    const fallback = await labels.nth(1).evaluate(el => getComputedStyle(el).color);
+    expect(fallback).toBe(await drawnAs(labels.nth(1), FALLBACK_COLOR));
+    expect(crucial, 'each importance draws its own colour').not.toBe(fallback);
 
     // A hostile importance cannot smuggle a colour in through the map either.
     await expect(labels.nth(1)).toHaveText('Not A Real Importance');

@@ -3,7 +3,7 @@
  * from the owner's browser, and the ones that load nothing listed by page and by
  * where on the page.
  * @since v0.20
- * @touches site_pages, page_data
+ * @touches site_pages, page_data, stripStyleShortcodes (character_tabs.js)
  * @watch on demand, never a check: it reads owner content, and a test that failed
  *   on a dead link would stop regeneration. Only "not there" (a 4xx) is missing;
  *   a 429, a 408 or a 5xx is the host, retried and then "not checked", and so is
@@ -37,7 +37,7 @@
     }
 
     function plain(s) {
-        return String(s).replace(/\[\/?[a-z]+(=[^\]]*)?\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        return window.stripStyleShortcodes(s).replace(/\s+/g, ' ').trim().slice(0, 60);
     }
 
     // A trail a person can follow on the page: the tab or section, the thing the link
@@ -199,7 +199,7 @@
                     const abs = absolute(r.url);
                     const file = abs && /^https?:/i.test(abs) ? el('a', 'media-report-file') : el('span', 'media-report-file');
                     file.textContent = fileName(r.url);
-                    file.title = r.url;
+                    file.dataset.tip = r.url;
                     if (file.tagName === 'A') { file.href = abs; file.target = '_blank'; file.rel = 'noopener'; }
                     li.appendChild(file);
                     li.appendChild(el('span', `media-report-state is-${status.get(r.url)}`,

@@ -7,49 +7,66 @@
     <link rel="icon" type="image/jpg" href="medias/images/DogslamloopIcon.webp">
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=44b859a9">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Buttons.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Modals.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Forms.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Badges.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Alerts.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Cards.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Layout.css?v=44b859a9">
-    <link rel="stylesheet" href="style/Blocks.css?v=44b859a9">
-    <link rel="stylesheet" href="style/posts.css?v=44b859a9">
-    <link rel="stylesheet" href="style/post-editor.css?v=44b859a9">
-    <link rel="stylesheet" href="style/editor.css?v=44b859a9">
-    <link rel="stylesheet" href="style/admin.css?v=44b859a9">
+    <link rel="stylesheet" href="style/Common.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Buttons.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Modals.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Forms.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Badges.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Alerts.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Cards.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Layout.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Blocks.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/posts.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/post-editor.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/editor.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/admin.css?v=d52c5f27">
     <!-- END GENERATED: styles -->
+    <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
+    <script>window.applySiteSettings = function (s) {
+        var html = document.documentElement;
+        html.classList.toggle('look-classic', s.look === 'classic');
+        html.classList.toggle('character-colors-off', s.characterColors === false);
+        html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+        ['Title', 'Label', 'Body'].forEach(function (role) {
+            var face = s['font' + role], prop = '--font-' + role.toLowerCase();
+            if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
+            else html.style.removeProperty(prop);
+        });
+        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
+    };
+    try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
+    <!-- END GENERATED: settings -->
 </head>
 <body class="admin-body">
 
     <!-- Modal shells for the two helpers this page defines locally instead of
          pulling in js/editor/core/editor-core.js (whose DOMContentLoaded boots the whole
          page-revision editor and throws without a ?page= parameter). -->
-    <div id="editor-custom-modal" class="editor-modal-overlay modal-danger hidden">
-        <div class="editor-modal-box auth-modal-box">
-            <div class="auth-header"><h3>SYSTEM CONFIRMATION</h3></div>
-            <div class="auth-body auth-body-centered">
-                <p id="editor-modal-text" class="modal-prompt-text">Are you sure?</p>
-                <div class="modal-actions-centered">
-                    <button id="editor-modal-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
-                    <button id="editor-modal-confirm" class="btn-sys btn-sys-red btn-danger-fill">DELETE</button>
-                </div>
+    <dialog id="editor-custom-modal" class="site-dialog tone-red" aria-labelledby="editor-custom-modal-title">
+        <div class="dialog-header"><h3 id="editor-custom-modal-title">SYSTEM CONFIRMATION</h3></div>
+        <div class="dialog-body dialog-question">
+            <p id="editor-modal-text" class="dialog-text">Are you sure?</p>
+            <div class="dialog-actions">
+                <button type="button" id="editor-modal-cancel" class="btn-sys btn-sys-regular">CANCEL</button>
+                <button type="button" id="editor-modal-confirm" class="btn-sys btn-sys-red btn-danger-fill">DELETE</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <div id="editor-alert-modal" class="editor-modal-overlay alert-layer modal-warning hidden">
-        <div class="editor-modal-box auth-modal-box">
-            <div class="auth-header"><h3>SYSTEM WARNING</h3></div>
-            <div class="auth-body auth-body-centered">
-                <p id="editor-alert-msg" class="modal-prompt-text pre-wrap"></p>
-                <button id="editor-alert-ok" class="btn-sys btn-sys-yellow">ACKNOWLEDGE</button>
+    <dialog id="editor-alert-modal" class="site-dialog tone-yellow" aria-labelledby="editor-alert-modal-title">
+        <div class="dialog-header"><h3 id="editor-alert-modal-title">SYSTEM WARNING</h3></div>
+        <div class="dialog-body dialog-question">
+            <p id="editor-alert-msg" class="dialog-text"></p>
+            <div class="dialog-actions">
+                <button type="button" id="editor-alert-ok" class="btn-sys btn-sys-yellow">ACKNOWLEDGE</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <div class="editor-layout">
 
@@ -87,7 +104,7 @@
                     <input type="text" id="post-summary" class="editor-input admin-input-full" placeholder="Optional one-line teaser">
 
                     <label class="block-field-label-sm" for="post-kind">TYPE</label>
-                    <select id="post-kind" class="editor-input admin-input-full select">
+                    <select id="post-kind" class="editor-input admin-input-full select editor-select">
                         <option value="blog">Blog post, appears on blog.html and the homepage</option>
                         <option value="hotfix">Hotfix note, appears in the Update Log</option>
                     </select>
@@ -190,21 +207,28 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=44b859a9"></script>
-    <script src="js/utility/input_slots.js?v=44b859a9"></script>
-    <script src="js/utility/site_utils.js?v=44b859a9"></script>
-    <script src="js/utility/site_data.js?v=44b859a9"></script>
-    <script src="js/utility/site_media.js?v=44b859a9"></script>
-    <script src="js/utility/site_account.js?v=44b859a9"></script>
-    <script src="js/utility/site_lookups.js?v=44b859a9"></script>
-    <script src="js/pages/core/page_render.js?v=44b859a9"></script>
-    <script src="js/pages/core/format_tags.js?v=44b859a9"></script>
-    <script src="js/editor/core/editor-dialogs.js?v=44b859a9"></script>
-    <script src="js/pages/community/posts.js?v=44b859a9"></script>
-    <script src="js/editor/blocks/editor-folders.js?v=44b859a9"></script>
-    <script src="js/editor/blocks/editor-blocks.js?v=44b859a9"></script>
-    <script src="js/editor/tools/editor-media.js?v=44b859a9"></script>
-    <script src="js/owner/post-editor.js?v=44b859a9"></script>
+    <script src="js/utility/character_tabs.js?v=d52c5f27"></script>
+    <script src="js/utility/input_slots.js?v=d52c5f27"></script>
+    <script src="js/utility/site_utils.js?v=d52c5f27"></script>
+    <script src="js/utility/site_data.js?v=d52c5f27"></script>
+    <script src="js/utility/site_media.js?v=d52c5f27"></script>
+    <script src="js/utility/site_account.js?v=d52c5f27"></script>
+    <script src="js/utility/site_lookups.js?v=d52c5f27"></script>
+    <script src="js/pages/core/page_render.js?v=d52c5f27"></script>
+    <script src="js/pages/core/format_tags.js?v=d52c5f27"></script>
+    <script src="js/editor/core/editor-dialogs.js?v=d52c5f27"></script>
+    <script src="js/pages/community/posts.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-folders.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/block-types.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/block-forms.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-colors.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-combo-card.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-format-toolbar.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-block-drag.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-block-selection.js?v=d52c5f27"></script>
+    <script src="js/editor/blocks/editor-blocks.js?v=d52c5f27"></script>
+    <script src="js/editor/tools/editor-media.js?v=d52c5f27"></script>
+    <script src="js/owner/post-editor.js?v=d52c5f27"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

@@ -3,7 +3,8 @@
  * for a gallery page and for a character's Gallery tab. Not the Block editor: a
  * gallery is a flat list of named media.
  * @since v0.12
- * @touches desc_data.items (a gallery page), desc_data.gallery (the Gallery tab),
+ * @touches desc_data.items (a gallery page), desc_data.gallery (the Gallery tab, the
+ *   character's on every state: editorMasterDescData, editor-modes.js),
  *   uploadWikiMedia and openMediaLibraryPicker (editor-media.js), gallery.js's
  *   renderer for the preview
  * @watch each item submits as its own delta (scope 'gallery_item', keyed by
@@ -12,8 +13,8 @@
  * @see docs/editor.md
  */
 
-// The working copy the bin draws and Submit reads, so an abandoned modal leaves
-// nothing behind.
+// The working copy the bin draws, so an abandoned modal leaves nothing behind; every
+// change is copied into the page's items, which Submit reads.
 let galleryEditorItems = [];
 
 function renderGalleryBin() {
@@ -80,7 +81,8 @@ function renderGalleryBin() {
         const remove = document.createElement('button');
         remove.className = 'btn-sys btn-sys-red gallery-bin-remove';
         remove.textContent = '✖';
-        remove.title = 'Remove this item';
+        remove.dataset.tip = 'Remove this item';
+        remove.setAttribute('aria-label', 'Remove this item');
         remove.addEventListener('click', async () => {
             if (!(await window.confirmDelete(`Remove "${item.name || 'this item'}" from the gallery?`))) return;
             galleryEditorItems.splice(idx, 1);
@@ -131,7 +133,7 @@ function syncGalleryPreview() {
 // ADD is pressed, so the duplicate check sees the list as it is then.
 function openMediaItemModal(ctx) {
     const overlay = document.getElementById('gallery-item-modal');
-    if (!overlay) return;
+    if (!overlay || overlay.open) return;
 
     const fileInput = document.getElementById('gallery-item-file');
     const nameInput = document.getElementById('gallery-item-name');
@@ -149,7 +151,8 @@ function openMediaItemModal(ctx) {
     status.textContent = '';
     if (picked) picked.textContent = '';
     confirm.disabled = false;
-    overlay.classList.remove('hidden');
+    // No click outside: it holds a file and a name.
+    window.openDialog(overlay);
     nameInput.focus();
 
     // "Wave" from wave.mp4 or .../wave_emote.webp, as for a picked file.
@@ -197,13 +200,14 @@ function openMediaItemModal(ctx) {
         nameInput.value = nameFromFilename(file.name);
     };
 
-    const close = () => {
-        overlay.classList.add('hidden');
+    // Every way of closing it (CANCEL, ADD, Escape) drops this open's handlers.
+    overlay.addEventListener('close', () => {
         confirm.onclick = null;
         cancel.onclick = null;
         fileInput.onchange = null;
         if (pickBtn) pickBtn.onclick = null;
-    };
+    }, { once: true });
+    const close = () => overlay.close();
 
     cancel.onclick = close;
 
@@ -299,8 +303,8 @@ window.buildGalleryDeltas = function(localItems, cloudItems) {
 };
 
 /**
- * The bin's items for Submit, which reads this, not the page: the fields write
- * through on every keystroke.
+ * The bin's items. Submit reads the page's items, which the bin writes through to on
+ * every change (syncGalleryPreview).
  */
 window.getGalleryEditorItems = function() {
     return galleryEditorItems;
@@ -310,19 +314,21 @@ window.setGalleryEditorItems = function(items) {
 };
 
 
-// A character's Gallery tab: the same bin and modal. It writes into
-// window.currentEditorDescData.gallery directly, because the keyed-section scan
-// in collectEditorDeltas reads that: a working copy would edit and preview
-// cleanly and submit nothing.
+// A character's Gallery tab: the same bin and modal. It writes into the page's data
+// directly, because the keyed-section scan in collectEditorDeltas reads that: a
+// working copy would edit and preview cleanly and submit nothing. The character's
+// data, not a state's: the Gallery is the same on every state.
+const characterGalleryDesc = () => window.editorMasterDescData || window.currentEditorDescData || {};
+
 function characterGalleryItems() {
-    const desc = window.currentEditorDescData || {};
+    const desc = characterGalleryDesc();
     if (!Array.isArray(desc.gallery)) desc.gallery = [];
     return desc.gallery;
 }
 
 function syncCharacterGalleryPreview() {
     if (typeof window.renderCharacterGalleryTab === 'function') {
-        window.renderCharacterGalleryTab(window.currentEditorDescData || {});
+        window.renderCharacterGalleryTab(characterGalleryDesc());
     }
     if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
 }
@@ -396,7 +402,8 @@ function renderCharacterGalleryBin() {
         const remove = document.createElement('button');
         remove.className = 'btn-sys btn-sys-red gallery-bin-remove';
         remove.textContent = '✖';
-        remove.title = 'Remove this item';
+        remove.dataset.tip = 'Remove this item';
+        remove.setAttribute('aria-label', 'Remove this item');
         remove.addEventListener('click', async () => {
             if (!(await window.confirmDelete(`Remove "${item.name || 'this item'}" from this character's gallery?`))) return;
             characterGalleryItems().splice(idx, 1);
@@ -473,7 +480,7 @@ window.renderCharacterGalleryEditor = function(builder) {
     // A listener, never an inline onclick.
     const addBtn = document.getElementById('char-gallery-add');
     if (addBtn) {
-        addBtn.title = `Add a ${noun}`;
+        addBtn.dataset.tip = `Add a ${noun}`;
         addBtn.addEventListener('click', () => window.openCharacterGalleryItemModal());
     }
 

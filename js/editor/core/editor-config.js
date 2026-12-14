@@ -1,15 +1,17 @@
 /**
- * The Config panel, in three parts. Editor: settings saved per device, one JSON
- * object in localStorage, most of them a class on <body> that editor.css does
- * the rest for. Actions: mass minimize and maximize, and the Edit Conflict
- * Check. Page: settings that belong to the page and travel with it through
- * review (desc_data.pageConfig).
+ * The Config panel, in three parts. Editor: the switch to the new editor, and
+ * settings saved per device, one JSON object in localStorage, most of them a class
+ * on <body> that editor.css does the rest for. Actions: mass minimize and maximize,
+ * and the Edit Conflict Check. Page: settings that belong to the page and travel
+ * with it through review (desc_data.pageConfig).
  * @since v1.1
- * @touches localStorage dsl_editor_config, desc_data.pageConfig,
+ * @touches localStorage dsl_editor_config and dsl_notebook_editor, desc_data.pageConfig,
  *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
- *   popup (editor-blocks.js), window.editorConfig
+ *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
+ *   in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
- *   the switch through window.editorConfig where it exists
+ *   the switch through window.editorConfig where it exists. In the notebook editor
+ *   only what acts on its Blocks is offered (`workspaceOnly` marks one that does not)
  * @see docs/editor.md
  */
 (function () {
@@ -75,7 +77,58 @@
         apply();
     }
 
-    window.editorConfig = { get, set, DEFAULTS };
+    // The switch to the new editor (js/editor/notebook/), in a key of its own: the
+    // editor's boot reads it to decide which editor starts.
+    const NEW_EDITOR_KEY = 'dsl_notebook_editor';
+
+    function newEditor() {
+        try {
+            return window.localStorage.getItem(NEW_EDITOR_KEY) === '1';
+        } catch (e) {
+            // Blocked storage: today's editor, which needs nothing kept.
+            return false;
+        }
+    }
+
+    // Throws where storage is blocked.
+    function storeNewEditor(on) {
+        if (on) window.localStorage.setItem(NEW_EDITOR_KEY, '1');
+        else window.localStorage.removeItem(NEW_EDITOR_KEY);
+    }
+
+    // The page opens again in the other editor, from a draft of what is on screen.
+    // A submission keeps no draft (saveLocalDraft), so its unsent changes would go.
+    async function switchEditor(on) {
+        const ticket = !!window.activeEditTicketId;
+        if (ticket && !(await window.customConfirm('Switching editors opens this submission again as the review queue has it, so changes not yet sent with UPDATE SUBMISSION are lost.', 'SWITCH', true))) return false;
+        // Sync writes the auto-save, in either editor.
+        if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
+        try {
+            storeNewEditor(on);
+        } catch (e) {
+            window.editorAlert('This browser blocked the switch, so the editor stays as it is.');
+            return false;
+        }
+        const next = new URL(window.location.href);
+        // The auto-save just written, without asking; a Saved version opened from
+        // Drafts is older than it.
+        if (!window.editorPlayground && !ticket) next.searchParams.set('loadDraft', 'true');
+        next.searchParams.delete('draftKey');
+        // In place of this visit, so Cancel's step back leaves the editor rather than
+        // opening it again in the editor just left.
+        if (next.toString() === window.location.href) window.location.reload();
+        else window.location.replace(next.toString());
+        return true;
+    }
+
+    window.editorConfig = {
+        get, set, DEFAULTS, newEditor,
+        // A new editor that failed to start is switched off, or every reload would
+        // fail the same way.
+        turnOffNewEditor() {
+            try { storeNewEditor(false); } catch (err) { /* blocked storage never held it on */ }
+        },
+    };
 
     // Sticky top elements. At the defaults nothing here runs: the header and the tab
     // strip sit above #interactive-builder, which scrolls. Otherwise the whole
@@ -85,7 +138,7 @@
     const STICKY_GROUPS = [
         { key: 'stickHeader', find: () => ['editor-header', 'editor-scope-tip'].map(id => document.getElementById(id)) },
         { key: 'stickPageNav', find: () => ['editor-mode-bar', 'editor-mode-controls', 'editor-tab-nav'].map(id => document.getElementById(id)) },
-        { key: 'stickSectionNav', find: () => Array.from(document.querySelectorAll('#interactive-builder > .daw-editor-nav-row')) },
+        { key: 'stickSectionNav', find: () => Array.from(document.querySelectorAll('#interactive-builder > .editor-nav-row')) },
         { key: 'stickActions', find: () => {
             const undo = document.getElementById('btn-undo');
             return [undo && undo.closest('.strategy-toolbar-row')];
@@ -259,7 +312,9 @@
         return (hash >>> 0).toString(36);
     }
 
-    function anchorBlock(html, index, block) {
+    // The outermost list only: inside an accordion the Workspace follows the accordion.
+    function anchorBlock(html, index, block, depth) {
+        if (depth > 0) return html;
         return html.replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 data-preview-block="${Number(index)}" data-preview-sig="${blockSignature(block)}"`);
     }
 
@@ -567,36 +622,26 @@
             : `<p class="house-style-empty">This page's house style hasn't been written yet.</p>
                <p class="mos-footnote">Anyone can write it in Config &gt; Page.</p>`;
 
-        const box = document.createElement('div');
-        box.className = 'editor-modal-overlay editor-notice-overlay';
+        const box = document.createElement('dialog');
+        box.className = 'site-dialog dialog-lg';
         box.id = 'editor-house-style-modal';
-        box.setAttribute('role', 'dialog');
-        box.setAttribute('aria-modal', 'true');
-        box.setAttribute('aria-label', 'House Style');
+        box.setAttribute('aria-labelledby', 'editor-house-style-title');
 
         // The renderer escapes the text, then the styling pass turns its tags into
         // formatting, as on a page.
         box.innerHTML = `
-            <div class="editor-modal-box auth-modal-box mos-modal-box">
-                <div class="auth-header"><h3>HOUSE STYLE</h3></div>
-                <div class="auth-body mos-body">
-                    ${body}
-                    <div class="modal-actions-centered mos-actions">
-                        <button type="button" class="btn-sys btn-sys-green" data-house-style-ok>OK</button>
-                    </div>
-                </div>
-            </div>`;
+                <div class="dialog-header"><h3 id="editor-house-style-title">HOUSE STYLE</h3></div>
+                <div class="dialog-body mos-body">${body}</div>
+                <div class="dialog-footer">
+                    <button type="button" class="btn-sys btn-sys-green" data-dialog-close data-house-style-ok>OK</button>
+                </div>`;
 
         document.body.appendChild(box);
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
 
-        const shut = () => {
-            if (box.parentNode) box.parentNode.removeChild(box);
-            document.removeEventListener('keydown', onKey);
-        };
-        function onKey(e) { if (e.key === 'Escape') shut(); }
-        box.addEventListener('click', (e) => { if (e.target.closest('[data-house-style-ok]')) shut(); });
-        document.addEventListener('keydown', onKey);
+        box.addEventListener('close', () => box.remove());
+        // Only reading in it: a click outside closes it.
+        window.openDialog(box, { light: true });
 
         const ok = box.querySelector('[data-house-style-ok]');
         if (ok) ok.focus();
@@ -695,6 +740,18 @@
             list.querySelectorAll('[data-word-swatch]').forEach(s => s.setAttribute('aria-expanded', 'false'));
         }
 
+        // Escape puts the colours away and leaves Config open: stopped here, so the box
+        // never hears it.
+        panel.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || popup.classList.contains('hidden')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const row = list.querySelector(`[data-word-index="${popupIndex}"]`);
+            closePopup();
+            const swatch = row && row.querySelector('[data-word-swatch]');
+            if (swatch) swatch.focus();
+        });
+
         function renderRows() {
             closePopup();
             popup.remove();
@@ -704,7 +761,7 @@
                         <button type="button" class="config-word-swatch" data-word-swatch aria-label="Color for this word" aria-expanded="false"></button>
                         <input type="text" class="editor-input config-word-text" data-word-text value="${window.escapeHtml(w.word)}"
                                placeholder="Word or phrase" aria-label="Word" spellcheck="false" autocomplete="off">
-                        <button type="button" class="btn-sys btn-sys-red config-word-remove" data-word-remove title="Delete this word">✖</button>
+                        <button type="button" class="btn-sys btn-sys-red config-word-remove" data-word-remove data-tip="Delete this word" aria-label="Delete this word">✖</button>
                     </div>
                     <span class="config-option-hint config-word-note" data-word-note></span>
                 </div>`).join('');
@@ -811,7 +868,7 @@
         { key: 'hideFolderPicker', label: 'Hide Block Folder dropdown', hint: 'Each Block no longer shows the folder dropdown menu. Put a Block in a folder by dragging it onto the folder.' },
         { key: 'formattingOnTop', label: 'Formatting on top', hint: 'Alignment, and the options beside it, sit above a Block\'s content.' },
         { key: 'compactBlocks', label: 'Compact Blocks', hint: 'Less padding and smaller text on each Block, so more of them fit on screen.' },
-        { key: 'openMinimized', label: 'Open sections minimized', hint: 'Every section opens with its Blocks minimized, the same as MINIMIZE ALL in Actions.' },
+        { key: 'openMinimized', label: 'Open sections minimized', hint: 'Every section opens with its Blocks minimized, the same as MINIMIZE ALL in Actions.', workspaceOnly: true },
     ];
 
     const PREVIEW_OPTIONS = [
@@ -843,26 +900,43 @@
     window.openEditorConfig = function () {
         if (document.getElementById('editor-config-modal')) return false;
 
-        const box = document.createElement('div');
-        box.className = 'editor-modal-overlay editor-notice-overlay';
+        const box = document.createElement('dialog');
+        box.className = 'site-dialog dialog-md';
         box.id = 'editor-config-modal';
-        box.setAttribute('role', 'dialog');
-        box.setAttribute('aria-modal', 'true');
-        box.setAttribute('aria-label', 'Config');
+        box.setAttribute('aria-labelledby', 'editor-config-title');
 
         const withPage = pageSettingsHere();
+        // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
+        // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
+        // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
+        // Playground has no queue to check for conflicts.
+        const notebook = !!window.notebookEditor;
+        const blockActions = !notebook;
+        const conflictCheck = !window.editorPlayground;
 
         box.innerHTML = `
-            <div class="editor-modal-box auth-modal-box config-modal-box">
-                <div class="auth-header"><h3>CONFIG</h3></div>
-                <div class="auth-body config-body">
-                    <div class="daw-variant-tabs config-tabs" role="tablist">
-                        <button type="button" class="daw-tab-btn active" role="tab" aria-selected="true" data-config-tab="editor">Editor</button>
-                        <button type="button" class="daw-tab-btn" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>
-                        ${withPage ? '<button type="button" class="daw-tab-btn" role="tab" aria-selected="false" data-config-tab="page">Page</button>' : ''}
+                <div class="dialog-header"><h3 id="editor-config-title">CONFIG</h3></div>
+                <div class="dialog-body config-body">
+                    <div class="sub-tabs config-tabs" role="tablist" aria-label="Config">
+                        <button type="button" class="sub-tab is-active" role="tab" aria-selected="true" data-config-tab="editor">Editor</button>
+                        ${blockActions || conflictCheck ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="actions">Actions</button>' : ''}
+                        ${withPage ? '<button type="button" class="sub-tab" role="tab" aria-selected="false" data-config-tab="page">Page</button>' : ''}
                     </div>
 
                     <div class="config-panel" data-config-panel="editor">
+                        <section class="config-section" data-config-section="new-editor">
+                            <h4 class="config-section-title">New editor</h4>
+                            <label class="config-option">
+                                <input type="checkbox" data-config-switch ${newEditor() ? 'checked' : ''}>
+                                <span class="config-option-text">
+                                    <span class="config-option-label">Try the new editor</span>
+                                </span>
+                            </label>
+                        </section>${notebook ? `
+                        <section class="config-section" data-config-section="block">
+                            <h4 class="config-section-title">Block</h4>
+                            ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
+                        </section>` : `
                         <section class="config-section" data-config-section="workspace">
                             <h4 class="config-section-title">Workspace</h4>
                             <fieldset class="config-group">
@@ -879,11 +953,11 @@
                         <section class="config-section" data-config-section="preview">
                             <h4 class="config-section-title">Preview Panel</h4>
                             ${PREVIEW_OPTIONS.map(checkbox).join('')}
-                        </section>
+                        </section>`}
                         <p class="config-footnote">Saved on this device only.</p>
                     </div>
 
-                    <div class="config-panel hidden" data-config-panel="actions">
+                    <div class="config-panel hidden" data-config-panel="actions">${blockActions ? `
                         <fieldset class="config-group">
                             <legend class="config-option-label">Blocks</legend>
                             <span class="config-option-hint">For the Blocks in the section on screen.</span>
@@ -892,7 +966,7 @@
                                 <button type="button" class="btn-sys btn-sys-regular" data-config-action="maximize">MAXIMIZE ALL</button>
                             </div>
                             <p class="config-option-hint config-action-note" data-config-note aria-live="polite"></p>
-                        </fieldset>${window.editorPlayground ? '' : `
+                        </fieldset>` : ''}${conflictCheck ? `
                         <fieldset class="config-group">
                             <legend class="config-option-label">Edit Conflict Check</legend>
                             <span class="config-option-hint">Compares your unsent edits with this page's submissions waiting for review, and lists the ones that change the same part. It shows who and when, never what they wrote.</span>
@@ -900,27 +974,36 @@
                                 <button type="button" class="btn-sys btn-sys-regular" data-conflict-run>CHECK FOR CONFLICTS</button>
                             </div>
                             <div class="config-conflict-result" data-conflict-result aria-live="polite"></div>
-                        </fieldset>`}
+                        </fieldset>` : ''}
                     </div>
 
                     ${withPage ? pagePanelHTML() : ''}
-
-                    <div class="modal-actions-centered">
-                        <button type="button" class="btn-sys btn-sys-green" data-config-close>DONE</button>
-                    </div>
                 </div>
-            </div>`;
+                <div class="dialog-footer">
+                    <button type="button" class="btn-sys btn-sys-green" data-config-close>DONE</button>
+                </div>`;
 
         document.body.appendChild(box);
         if (withPage) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
 
-        const shut = () => {
-            if (box.parentNode) box.parentNode.removeChild(box);
-            document.removeEventListener('keydown', onKey);
-        };
-        function onKey(e) { if (e.key === 'Escape') shut(); }
+        // Built per open, so every way of closing it takes it away. In the notebook a
+        // change on the Page tab is one step of its Undo.
+        box.addEventListener('close', () => {
+            box.remove();
+            if (notebook) window.notebookEditor.dataChanged();
+        });
+        const shut = () => box.close();
 
-        box.addEventListener('change', (e) => {
+        box.addEventListener('change', async (e) => {
+            const toggle = e.target.closest('[data-config-switch]');
+            if (toggle) {
+                toggle.disabled = true;
+                if (!(await switchEditor(toggle.checked))) {
+                    toggle.checked = !toggle.checked;
+                    toggle.disabled = false;
+                }
+                return;
+            }
             const input = e.target.closest('[data-config-key]');
             if (!input) return;
             const key = input.getAttribute('data-config-key');
@@ -940,7 +1023,7 @@
                 const name = tab.getAttribute('data-config-tab');
                 box.querySelectorAll('[data-config-tab]').forEach(t => {
                     const on = t === tab;
-                    t.classList.toggle('active', on);
+                    t.classList.toggle('is-active', on);
                     t.setAttribute('aria-selected', String(on));
                 });
                 box.querySelectorAll('[data-config-panel]').forEach(p =>
@@ -965,7 +1048,8 @@
             }
         });
 
-        document.addEventListener('keydown', onKey);
+        // No click outside: the Page panel holds what was typed.
+        window.openDialog(box);
         const done = box.querySelector('[data-config-close]');
         if (done) done.focus();
         return true;
