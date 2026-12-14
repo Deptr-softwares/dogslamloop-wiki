@@ -1,9 +1,11 @@
 /**
  * The notebook editor, the new editor that Config's switch turns on in edit.html
  * and the Editor Playground: the page drawn full width
- * by the reader's own renderer, each Block and each move's Skill Card a cell.
+ * by the reader's own renderer, each Block and each move's Skill Card a cell, a
+ * Block inside a box (an Accordion, a Section Box, a Combo Card) among them.
  * Clicking a Block opens its form in its place (the Block editor's own, over that
- * one Block), with its tools on its top edge, and closing it draws the Block again.
+ * one Block), or a box on itself, with its tools on its top edge, and closing it
+ * draws the Block again.
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js) and the open move's card (notebook-move-card.js),

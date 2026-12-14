@@ -218,10 +218,11 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 }
 .nb-cell-editor .block-table textarea.table-header-input { font-weight: bold; text-align: center; }
 
-/* A box (a Combo) opens on itself: its tools, type and alignment on its top edge,
-   the page's own drawing with a field over each piece of its text, each step of a
-   route a field in its chip's place, and its author credit and notation styles in a
-   row at its foot. A field inside a line is as wide as its text (set by the script). */
+/* A box (a Combo, Combo Card, Section Box or Accordion) opens on itself: its tools,
+   type and alignment on its top edge, the page's own drawing with a field over each
+   piece of its text, each step of a route a field in its chip's place, and its
+   author credit (and a Combo's notation styles) in a row at its foot. A field
+   inside a line is as wide as its text (set by the script). */
 .nb-cell.nb-open:has(> .nb-box-foot) > .nb-tools .manga-select-wrapper { flex: 1 1 8rem; max-width: 12rem; }
 .nb-align { display: flex; flex: none; width: auto; margin: 0; }
 .nb-align > .align-btn { flex: none; width: 2.5rem; min-height: 32px; }

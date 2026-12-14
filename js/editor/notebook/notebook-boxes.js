@@ -1,20 +1,25 @@
 /**
- * The notebook editor's boxes, opened on themselves: the page's own drawing of the
- * Block, with a field in place of each piece of its text, in that text's look. A
- * route's steps are typed over one by one (routeFields), for the Combo and its
- * notation styles. The box's type and alignment sit with its tools, and its author
- * credit and notation styles in a row at its foot. A part of the notebook
- * (notebook.js), which loads first and opens a box with it.
+ * The notebook editor's boxes, the Combo, the Combo Card, the Section Box and the
+ * Accordion, opened on themselves: the page's own drawing of the Block, with a field
+ * in place of each piece of its text, in that text's look. A route's steps are typed
+ * over one by one (routeFields), for a Combo, a card and their notation styles, and
+ * a tabbed box's sections are named in its tabs (dressTabs). The box's type and
+ * alignment sit with its tools, and its author credit in a row at its foot. The
+ * Blocks inside a box stay cells of their own (notebook.js). A part of the notebook,
+ * which loads first and opens a box with it.
  * @since v1.3
  * @touches the Block it is handed (desc_data, written in place), BLOCK_TYPES,
  *   blockOfferedHere and blockTypeLabel, uiIcon (site_lookups.js),
- *   applyComboNotationInput and applyComboNotationClick (editor-combo-card.js),
- *   confirmDelete, window.notebookParts and its fitWidth
+ *   COMBO_DIFFICULTIES and stripStyleShortcodes, applyComboNotationInput,
+ *   applyComboNotationClick, seedCardSections and setEditorCardSection
+ *   (editor-combo-card.js), openMediaLibraryPicker, autoSizeEditorTextarea,
+ *   confirmDelete, window.notebookParts and its oneLine, fitWidth and popUp
  * @watch a field typed in writes the Block in place and draws nothing again, so it
- *   keeps the focus; a change the drawing must show (alignment, a style added or
- *   taken out) draws the box again (hooks.redraw) and names the control to focus.
- *   It writes what today's form writes (block-forms.js): a route's steps trimmed,
- *   with empty ones left out.
+ *   keeps the focus; a change the drawing must show (alignment, a section or a style
+ *   added or taken out, Multiple Sections) draws the box again (hooks.redraw) and
+ *   names the control to focus. It writes what today's forms write (block-forms.js):
+ *   a route's steps trimmed, with empty ones left out. A card in sections writes each
+ *   section's text into that section, and its author credit into the card.
  * @see docs/notebook-editor.md
  */
 (function () {
