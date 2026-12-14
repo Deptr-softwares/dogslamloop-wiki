@@ -103,12 +103,12 @@ window.blockAsType = function (oldBlock, newType) {
         newBlock.author = oldBlock.author;
     }
 
-    let oldText = "";
-    if (oldBlock.content !== undefined && !Array.isArray(oldBlock.content[0])) {
-        oldText = Array.isArray(oldBlock.content) ? oldBlock.content.join('\n') : oldBlock.content;
-    } else if (oldBlock.items !== undefined) {
-        oldText = Array.isArray(oldBlock.items) ? oldBlock.items.join('\n') : oldBlock.items;
-    }
+    // Text is a string or lines of it; a box's content is its Blocks, which are not.
+    const textOf = (value) => {
+        if (typeof value === 'string') return value;
+        return Array.isArray(value) && value.every(line => typeof line === 'string') ? value.join('\n') : '';
+    };
+    const oldText = textOf(oldBlock.content) || textOf(oldBlock.items);
 
     if (oldText) {
         if (newType === 'paragraph' || newType === 'callout') newBlock.content = oldText.split('\n');

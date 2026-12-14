@@ -875,3 +875,24 @@ test('the open Section Box and Accordion write what today\'s Block forms write f
     expect(errors).toEqual([]);
     await page.close();
 });
+
+// The type dropdowns' rule carried a box's text over as text, and a box's text is
+// its Blocks, so they came out as "[object Object]".
+test('a box made a Paragraph or a List holds no "[object Object]", in either editor', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = accordionCell(page);
+    await cell.locator('summary').click();
+    await pickIn(page, cell.locator('.nb-tools .manga-select-wrapper').first(), 'Paragraph');
+    await expect(cell.locator('.nb-cell-editor textarea[data-field="content-array"]')).toBeVisible();
+    const made = (await desc(page)).strategy[2];
+    expect(made.type).toBe('paragraph');
+    expect(JSON.stringify(made)).not.toContain('[object Object]');
+    // Today's rule, the one both editors call, on a card made a List.
+    const list = await page.evaluate(() => window.blockAsType(JSON.parse(JSON.stringify(window.currentEditorDescData.comboGroups[0].content[0])), 'list'));
+    expect(list.type).toBe('list');
+    expect(JSON.stringify(list)).not.toContain('[object Object]');
+    // Text still carries over, as before.
+    expect(await page.evaluate(() => window.blockAsType({ type: 'paragraph', content: ['One', 'Two'] }, 'list').items)).toEqual(['One', 'Two']);
+    expect(await page.evaluate(() => window.blockAsType({ type: 'list', items: ['A', 'B'] }, 'paragraph').content)).toEqual(['A', 'B']);
+    expect(errors).toEqual([]);
+});
