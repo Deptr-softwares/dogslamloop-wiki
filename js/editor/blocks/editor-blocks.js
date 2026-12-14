@@ -91,6 +91,34 @@ window.spawnBlockWithAuthor = function(type) {
     return block;
 };
 
+/**
+ * A Block turned into another type: a fresh one of `newType`, keeping the old one's
+ * author credit and its text where the new type holds text. Both editors' type
+ * dropdowns call it.
+ * @since v1.3
+ */
+window.blockAsType = function (oldBlock, newType) {
+    const newBlock = window.spawnBlockWithAuthor(newType);
+    if (oldBlock.author !== undefined && newBlock.author !== undefined) {
+        newBlock.author = oldBlock.author;
+    }
+
+    // Text is a string or lines of it; a box's content is its Blocks, which are not.
+    const textOf = (value) => {
+        if (typeof value === 'string') return value;
+        return Array.isArray(value) && value.every(line => typeof line === 'string') ? value.join('\n') : '';
+    };
+    const oldText = textOf(oldBlock.content) || textOf(oldBlock.items);
+
+    if (oldText) {
+        if (newType === 'paragraph' || newType === 'callout') newBlock.content = oldText.split('\n');
+        else if (newType === 'heading') newBlock.content = oldText.replace(/\n/g, ' ');
+        else if (newType === 'list') newBlock.items = oldText.split('\n').filter(i => i.trim() !== '');
+        else if (newType === 'accordion') newBlock.content[0].content = oldText.split('\n');
+    }
+    return newBlock;
+};
+
 // One link per line, "Label | address"; a line with no bar is its own label.
 function parseLinkLines(text) {
     return String(text || '').split('\n').map(line => {
@@ -674,31 +702,9 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         }
 
         if (e.target.classList.contains('block-type-selector')) {
-            const activeBlocks = window.getActiveBlocks(); 
+            const activeBlocks = window.getActiveBlocks();
             const index = parseInt(e.target.closest('.block-card').getAttribute('data-index'));
-            const newType = e.target.value;
-            const oldBlock = activeBlocks[index]; 
-
-            let newBlock = window.spawnBlockWithAuthor(newType);
-            if (oldBlock.author !== undefined && newBlock.author !== undefined) {
-                newBlock.author = oldBlock.author; 
-            }
-            
-            let oldText = "";
-            if (oldBlock.content !== undefined && !Array.isArray(oldBlock.content[0])) {
-                oldText = Array.isArray(oldBlock.content) ? oldBlock.content.join('\n') : oldBlock.content;
-            } else if (oldBlock.items !== undefined) {
-                oldText = Array.isArray(oldBlock.items) ? oldBlock.items.join('\n') : oldBlock.items;
-            }
-
-            if (oldText) {
-                if (newType === 'paragraph' || newType === 'callout') newBlock.content = oldText.split('\n');
-                else if (newType === 'heading') newBlock.content = oldText.replace(/\n/g, ' '); 
-                else if (newType === 'list') newBlock.items = oldText.split('\n').filter(i => i.trim() !== '');
-                else if (newType === 'accordion') newBlock.content[0].content = oldText.split('\n');
-            }
-
-            activeBlocks[index] = newBlock; 
+            activeBlocks[index] = window.blockAsType(activeBlocks[index], e.target.value);
             renderBlockList();
             updateLivePreview();
             return; 
@@ -846,6 +852,10 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
                 updateLivePreview();
                 return;
             }
+
+            // A field with no data-field (a section's name, a card's tab label) is
+            // written by its own listener above.
+            if (!field) return;
 
             // A Combo Card in Multiple Sections edits the section on screen.
             const target = window.editorCardFieldTarget(activeBlocks[index]);

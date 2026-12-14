@@ -312,7 +312,9 @@
         return (hash >>> 0).toString(36);
     }
 
-    function anchorBlock(html, index, block) {
+    // The outermost list only: inside an accordion the Workspace follows the accordion.
+    function anchorBlock(html, index, block, depth) {
+        if (depth > 0) return html;
         return html.replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 data-preview-block="${Number(index)}" data-preview-sig="${blockSignature(block)}"`);
     }
 

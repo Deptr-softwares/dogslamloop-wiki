@@ -271,6 +271,23 @@ test('sections are add and remove, and the box renders a tab for each', async ({
     expect(titles, 'the one removed is the one named, not the last').toEqual(['Whiff Punish', 'Section 3']);
 });
 
+// The general field handler wrote every field into block[data-field], and these two
+// have none, so each keystroke also stored the text under a "null" key.
+test('a section\'s name and a card\'s tab label are stored where they belong and nowhere else', async ({ page }) => {
+    const card = {
+        type: 'theorybox', title: 'Card', sequence: [], content: [], multiSections: true,
+        sections: [{ label: 'One', title: 'First', sequence: [], content: [] }, { label: 'Two', title: 'Second', sequence: [], content: [] }],
+    };
+    await editor(page, [JSON.parse(JSON.stringify(BOX)), card]);
+    await page.locator('[data-sbox-title="1"]').fill('Whiff');
+    await page.locator('[data-cardsec-label="0"]').fill('Uno');
+    const [box, made] = await page.evaluate(() => JSON.parse(JSON.stringify(window.getActiveBlocks())));
+    expect(box.sections.map(s => s.title)).toEqual(['Poking', 'Whiff']);
+    expect(made.sections.map(s => s.label)).toEqual(['Uno', 'Two']);
+    expect(Object.keys(box)).not.toContain('null');
+    expect([made, ...made.sections].filter(item => 'null' in item)).toEqual([]);
+});
+
 test('the introduction and each section are edited as blocks, like an accordion', async ({ page }) => {
     await editor(page, [JSON.parse(JSON.stringify(BOX))]);
 

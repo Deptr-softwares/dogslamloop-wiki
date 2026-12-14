@@ -92,7 +92,8 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
 
 .nb-cell { cursor: pointer; }
-.nb-cell:not(.nb-open):hover > *,
+/* Under the pointer, the Block a click opens: one inside a box, not the box too. */
+.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > *,
 .nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
 .nb-cell:focus-visible { outline: none; }
 /* A Block the page draws nothing for (an author credit, an empty combo). */
@@ -143,31 +144,30 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     background: none; border-top: none; box-shadow: none;
 }
 
-/* The open Block's own card at its top level: the tools above stand for its own,
-   and + Add Block here adds the next one. Inside a container's Blocks, where the
-   back banner shows, the card is as in the Workspace. */
-.nb-cell-editor #block-list:not(:has(> .accordion-back-banner)) > .block-card > .block-header
+/* The open Block's own card: the tools above stand for its own, and + Add Block
+   here adds the next one. */
+.nb-cell-editor #block-list > .block-card > .block-header
     :is(.drag-handle, .block-folder-picker, .block-card-summary, .block-actions) { display: none; }
-.nb-cell-editor:not(:has(.accordion-back-banner)) .add-block-menu-wrapper { display: none; }
+.nb-cell-editor .add-block-menu-wrapper { display: none; }
 
-/* The open Block at its top level is one box: its tools, type, folder and Done in
+/* The open Block is one box: its tools, type, folder and Done in
    the first row; alignment, formatting and the Media Library in the second; the
    Block's own one-line fields; then what it holds, in the page's own type, a little
    smaller than the page draws it. Laid out by `order` over the Block editor's own
    markup, whose wrappers give up their boxes (display: contents) and keep their
    elements, so its handlers on #block-list still find each card; Tab follows the
    markup rather than the rows. */
-.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+.nb-cell.nb-open:has(> .nb-cell-editor) {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
 }
-.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) :is(
+.nb-cell.nb-open:has(> .nb-cell-editor) :is(
     .nb-tools, .nb-cell-editor, #block-list, #block-list > .block-card, .block-card > .block-header,
     .block-header > .block-type-row, .block-card > .block-body:not(.minimized), .block-body > .editor-row,
     .block-body > .editor-row > div, .nb-cell-editor > .add-block-toolbar) { display: contents; }
 /* The rows end where a full-width nothing starts one. */
-.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::before,
-.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner))::after { content: ''; flex-basis: 100%; height: 0; }
-.nb-cell.nb-open:has(> .nb-cell-editor):not(:has(.accordion-back-banner)) {
+.nb-cell.nb-open:has(> .nb-cell-editor)::before,
+.nb-cell.nb-open:has(> .nb-cell-editor)::after { content: ''; flex-basis: 100%; height: 0; }
+.nb-cell.nb-open:has(> .nb-cell-editor) {
     > .nb-tools > .nb-tool { order: 1; }
     .block-type-row > :is(.manga-select-wrapper, .block-type-label) { order: 2; margin: 0; }
     > .nb-tools > .manga-select-wrapper { order: 3; }
@@ -186,8 +186,7 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     .block-body > *, .block-body > .editor-row > *, .block-body > .editor-row > div > * { order: 10; flex: 1 1 14rem; min-width: 0; margin: 0; }
     .block-body > .editor-row > div > .block-field-label-sm { flex: 0 0 auto; }
     .block-body > div:not(.editor-row) { order: 15; flex-basis: 100%; }
-    .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row,
-        .accordion-inner-block-wrapper, .sbox-editor-sections) { order: 20; flex-basis: 100%; }
+    .block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .block-table-actions-row) { order: 20; flex-basis: 100%; }
     .block-body > textarea.editor-textarea {
         font-family: inherit; font-size: 0.9375rem; line-height: 1.6; min-height: 6rem; max-height: none;
     }
@@ -219,6 +218,45 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 }
 .nb-cell-editor .block-table textarea.table-header-input { font-weight: bold; text-align: center; }
 
+/* A box (a Combo, Combo Card, Section Box or Accordion) opens on itself: its tools,
+   type and alignment on its top edge, the page's own drawing with a field over each
+   piece of its text, each step of a route a field in its chip's place, and its
+   author credit (and a Combo's notation styles) in a row at its foot. A field
+   inside a line is as wide as its text (set by the script). */
+.nb-cell.nb-open:has(> .nb-box-foot) > .nb-tools .manga-select-wrapper { flex: 1 1 8rem; max-width: 12rem; }
+.nb-align { display: flex; flex: none; width: auto; margin: 0; }
+.nb-align > .align-btn { flex: none; width: 2.5rem; min-height: 32px; }
+.combo-node.nb-step { min-width: 2.5rem; }
+/* A short value ("30") still leaves a field a finger can hit. */
+input.nb-box-field { min-width: 2rem; }
+/* A step under the pointer stays a field to type in, not a lit chip. */
+.combo-node.nb-step:hover { background-color: transparent; color: var(--text-white); }
+.nb-step-add { min-width: 24px; min-height: 24px; margin-left: 0.2rem; padding: 0 0.4rem; }
+.nb-box-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--grey-33); }
+.nb-box-foot > * { order: 2; }
+.nb-box-foot > .nb-box-styles { order: 0; flex-basis: 100%; margin: 0; }
+.nb-box-foot > .nb-box-author { order: 1; flex: 1 1 14rem; width: auto; min-height: 32px; margin: 0; }
+.nb-box-foot > .btn-sys { min-height: 32px; }
+.nb-box-styles .nstyle-row-head .btn-sys { min-width: 24px; min-height: 24px; }
+.nb-box-styles .nb-style-route { margin-top: 0.3rem; }
+/* A Combo Card the same way: its name and one-liner wrap as the card draws them, its
+   difficulty a dropdown at its chip, its practicality typed after its label, its clip
+   a button opening its address, its notation styles under its route, and its foot's
+   Multiple Sections switch. In sections, each tab is a field for its name, with "-"
+   for the one shown and + after them, as a Section Box's are. */
+.nb-cell.nb-open .theorybox-head > .theorybox-title { flex: 1 1 12rem; min-width: 0; }
+.theorybox-head > .manga-select-wrapper { flex: 0 1 10rem; width: auto; margin: 0; }
+.theorybox-practicality > .nb-box-field { display: inline-block; vertical-align: baseline; min-width: 3rem; }
+.nb-card-video { position: relative; }
+.nb-card-video-panel { display: flex; flex-direction: column; gap: 0.4rem; left: auto; width: min(22rem, 80vw); }
+.nb-card-video-panel[hidden] { display: none; }
+:is(.nb-card-video-open, .nb-tab-add, .nb-tab-del) { min-width: 28px; min-height: 28px; }
+.nb-card-styles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+.nb-card-styles > .nb-box-styles { flex-basis: 100%; margin: 0; }
+input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center; }
+.nb-box-switch { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
+.nb-box-switch > input { width: 24px; height: 24px; margin: 0; }
+
 /* Every Add is a button in the middle of a line across its list, and one that adds
    something bigger than a Block (an entry, a move, a section, a profile, a tab, an
    empty list) draws a bolder line. The Block menu opens over the page under it. */
@@ -233,7 +271,7 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-add-tile { display: flex; align-items: center; justify-content: center; min-height: 8rem; border: 1px dashed var(--grey-44); }
 /* The Block menu, the open profile card's portrait panel, and an open move's list of
    accolades to add and its media panel, over the page. */
-:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel) {
+:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel, .nb-card-video-panel) {
     position: absolute; top: calc(100% + 0.25rem); left: 0; right: 0; z-index: 25;
     padding: 0.6rem;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
@@ -400,13 +438,13 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
    at least a finger's height. The panel for the portrait's image and crop opens
    over the stats under it. */
 .nb-form.nb-open.profile-card > .nb-tools { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
-:where(.nb-profile-field, .nb-move-field) {
+:where(.nb-profile-field, .nb-move-field, .nb-box-field, .nb-step) {
     display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 2px 0;
     border: none; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--grey-44);
     color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-transform: inherit;
     resize: none; overflow: hidden;
 }
-:is(.nb-profile-field, .nb-move-field):focus { outline: 1px solid var(--accent-blue); outline-offset: 1px; }
+:is(.nb-profile-field, .nb-move-field, .nb-box-field, .nb-step):focus { outline: 1px solid var(--accent-blue); outline-offset: 1px; }
 /* A stat's name and value are not stretched to the row: each is measured by its own
    text, then the card gives both the taller one's height. */
 .nb-form.nb-open .profile-stat-row { align-items: flex-start; }
