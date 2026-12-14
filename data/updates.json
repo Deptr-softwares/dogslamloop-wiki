@@ -1,6 +1,53 @@
 {
   "changelogs": [
     {
+      "version": "Stable v1.3",
+      "date": "12/15/2026",
+      "type": "site",
+      "title": "The Tuff Update",
+      "description": "",
+      "changes": [
+        {
+          "heading": "Features"
+        },
+        "Added a bunch of customizations in the Site Settings",
+        "Added \"Count my visits\" in the Site Settings to turn off the site tracking",
+        "Added a new editor, holy tuff",
+        {
+          "heading": "Fine-tuning"
+        },
+        "Made pages lighter so they load faster",
+        "Made every pop-up in the site similar to each other",
+        "Made dropdowns, tooltips, etc. work with a keyboard",
+        "Slightly changed how tooltips behave when hovered over",
+        "Success messages now pop up in the top right instead of a pop-up",
+        "Made a bunch of tiny changes to the UI",
+        "The Classic look now covers the editor and staff pages too",
+        "On phones, the tabs are one row to swipe and the color legend can be folded",
+        "Updated the Sign In box with labels above its fields",
+        "The dock's settings button now says SETTINGS",
+        "History and Recent Changes now say what changed in actual words",
+        "Search function now finds text inside Section Boxes and every character's ults and such",
+        "Format tags now work in capitals and inside tooltips <code>[B]Bold text[/B]</code>",
+        "Frame data edits are now auto-saved to the draft",
+        "Updated the roster icons of Black Death, Locust Guy, Sky Bender and True Cannon, and added one for Hired Hunter",
+        "Removed the Evasive Punishable and Frame Perfect Evasive Punishable accolades",
+        {
+          "heading": "Bug fixes"
+        },
+        "Fixed the M1 color in combo notation showing as plain text",
+        "Fixed links with \"&\" in their address losing part of it, like a YouTube timestamp",
+        "Fixed search results showing format tags",
+        "Fixed error messages showing grey instead of red",
+        "Fixed Micro Variant tabs jittering in the diff view mode",
+        "Fixed paragraphs on several lines showing \"&lt;br&gt;\" in diff view mode",
+        "Fixed phases added to a new move never showing on its Skill Card",
+        "Fixed mini icons getting a warning in the editor's writing checks",
+        "Fixed some system buttons missing the top of their border",
+        "Fixed turning a Section Box or Accordion into a Paragraph filling it with \"[object Object]\""
+      ]
+    },
+    {
       "version": "Stable v1.2",
       "date": "11/20/2026",
       "type": "site",
