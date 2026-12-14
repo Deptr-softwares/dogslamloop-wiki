@@ -117,7 +117,11 @@ const layout = (page) => page.evaluate(() => {
 test('every Block type opens as one box, with every control in two rows above its own fields and what it holds', async ({ page }) => {
     test.setTimeout(180000);
     const { errors, types } = await openEveryBlock(page);
+    // A box opens on itself, laid out as the page draws it (notebook-boxes.spec.js).
+    const boxes = await page.evaluate((types) => types.filter(type => window.notebookParts.isBox({ type })), types);
+    expect(boxes).toContain('combo');
     for (let i = 0; i < types.length; i++) {
+        if (boxes.includes(types[i])) continue;
         await openBlock(page, i);
         const l = await layout(page);
         expect(l.rows, types[i]).toBe(2);

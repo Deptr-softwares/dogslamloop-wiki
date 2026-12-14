@@ -250,3 +250,241 @@ test('today\'s editor still marks only the outermost Blocks in its Preview, so c
     expect(inside).toBe(0);
     expect(errors).toEqual([]);
 });
+
+// --- A box opened on itself: the Combo ---
+
+const comboCell = (page) => page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="1"]');
+const steps = (page) => openCell(page).locator('.combo-block > .combo-container > .nb-step');
+// An element's background once its colour has finished fading in (a chip's transition).
+async function settled(el) {
+    await expect.poll(() => el.evaluate(x => x.getAnimations().length)).toBe(0);
+    return el.evaluate(x => getComputedStyle(x).backgroundColor);
+}
+const stepValues = (page) => steps(page).evaluateAll(fields => fields.map(f => f.value));
+
+test('a Combo opens on itself: each step, the damage and the note typed over where the page draws them, its type and alignment with its tools', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = comboCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const closed = await cell.evaluate((el) => {
+        const r = (x) => x.getBoundingClientRect();
+        return { box: r(el.querySelector('.combo-block')), chip: r(el.querySelector('.combo-node')) };
+    });
+    // A click on the third step opens the Combo on that step.
+    await cell.locator('.combo-node').nth(2).click();
+    await expect(cell).toHaveClass(/nb-open/);
+    await expect(cell.locator('.nb-cell-editor')).toHaveCount(0);
+    expect(await stepValues(page)).toEqual(['M1', 'M1', 'M1', 'Dash', 'Skill 1']);
+    await expect(steps(page).nth(2)).toBeFocused();
+    await expect(cell.locator('.combo-block > .combo-container > .combo-sep')).toHaveCount(4);
+    await expect(cell.locator('.combo-block input.combo-damage')).toHaveValue('40 DMG');
+    await expect(cell.locator('.combo-block .combo-note-row > input.combo-note')).toHaveValue('Corner Only');
+    await expect(cell.locator('.nb-tools .nb-type-pick')).toHaveValue('combo');
+    await expect(cell.locator('.nb-tools [data-nb-align="left"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // In the page's place, in the chips' own look, no taller than the page drew it.
+    const now = await cell.evaluate((el) => {
+        const r = (x) => x.getBoundingClientRect();
+        const step = el.querySelector('.nb-step');
+        return { box: r(el.querySelector('.combo-block')), chip: r(step), font: getComputedStyle(step).fontFamily, upper: getComputedStyle(step).textTransform, cut: Array.from(el.querySelectorAll('.nb-step, .nb-box-field')).filter(f => f.scrollWidth > f.clientWidth + 1).length };
+    });
+    expect(Math.abs((now.chip.left - now.box.left) - (closed.chip.left - closed.box.left))).toBeLessThanOrEqual(1);
+    expect(Math.abs((now.chip.top - now.box.top) - (closed.chip.top - closed.box.top))).toBeLessThanOrEqual(3);
+    expect(now.box.height).toBeLessThanOrEqual(closed.box.height + 8);
+    expect(now.upper).toBe('uppercase');
+    // A step under the pointer stays a field to type in, not a lit chip.
+    await steps(page).nth(1).hover();
+    expect(await settled(steps(page).nth(1))).toBe('rgba(0, 0, 0, 0)');
+    expect(now.cut).toBe(0);
+    // Measured: today's form opened the same Combo 294px tall.
+    expect(await openCell(page).evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(294);
+
+    await steps(page).nth(4).fill('Skill 1 Hold');
+    await steps(page).nth(4).press('End');
+    await steps(page).nth(4).press('Enter');
+    await expect(steps(page).nth(5)).toBeFocused();
+    await page.keyboard.type('Ult');
+    await cell.locator('input.combo-damage').fill('44 DMG');
+    await cell.locator('input.combo-note').fill('Midscreen');
+    await done(page);
+
+    const d = await desc(page);
+    expect(d.strategy[1]).toEqual(expect.objectContaining({ sequence: ['M1', 'M1', 'M1', 'Dash', 'Skill 1 Hold', 'Ult'], damage: '44 DMG', note: 'Midscreen' }));
+    await expect(cell.locator('.combo-node')).toHaveText(['M1', 'M1', 'M1', 'Dash', 'Skill 1 Hold', 'Ult']);
+    // One step of Undo for the whole open Combo.
+    await page.locator('#btn-undo').click();
+    expect((await desc(page)).strategy[1]).toEqual(DESC.strategy[1]);
+    const { mine, reader } = await readerAndMine(page, 'strategy');
+    expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+test('in the Classic look too, each step is as wide as its text and stays a field under the pointer', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await page.evaluate(() => document.documentElement.classList.add('look-classic'));
+    const cell = comboCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    // Classic draws a step in a proportional face, in capitals, and tints it under the pointer.
+    await cell.locator('.combo-node').nth(1).hover();
+    expect(await settled(cell.locator('.combo-node').nth(1))).not.toBe('rgba(0, 0, 0, 0)');
+    await cell.locator('.combo-damage').click();
+    const cut = await openCell(page).evaluate(el => Array.from(el.querySelectorAll('.nb-step, .nb-box-field')).filter(f => f.scrollWidth > f.clientWidth + 1).map(f => f.value));
+    expect(cut).toEqual([]);
+    await steps(page).nth(1).hover();
+    expect(await settled(steps(page).nth(1))).toBe('rgba(0, 0, 0, 0)');
+    expect(errors).toEqual([]);
+});
+
+test('a route\'s steps: Backspace in an empty step takes it out, + adds one, pasted lines are a step each, and a comma or ">" stays inside its step', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = comboCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await cell.locator('.combo-damage').click();
+    await expect(cell.locator('input.combo-damage')).toBeFocused();
+
+    await steps(page).nth(3).fill('');
+    await steps(page).nth(3).press('Backspace');
+    expect(await stepValues(page)).toEqual(['M1', 'M1', 'M1', 'Skill 1']);
+    await expect(steps(page).nth(2)).toBeFocused();
+    // The first step, emptied, goes too, and the next takes the focus.
+    await steps(page).nth(0).fill('');
+    await steps(page).nth(0).press('Backspace');
+    expect(await stepValues(page)).toEqual(['M1', 'M1', 'Skill 1']);
+    await expect(steps(page).nth(0)).toBeFocused();
+
+    await cell.locator('.nb-step-add').click();
+    await expect(steps(page)).toHaveCount(4);
+    await expect(steps(page).nth(3)).toBeFocused();
+    await page.evaluate(() => {
+        const field = document.activeElement;
+        const data = new DataTransfer();
+        data.setData('text', 'Garuda rebound, hold variant\nDash > M1\n\n Ult ');
+        field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    expect(await stepValues(page)).toEqual(['M1', 'M1', 'Skill 1', 'Garuda rebound, hold variant', 'Dash > M1', 'Ult']);
+    await expect(steps(page).nth(5)).toBeFocused();
+    // The last step left empty is not a step.
+    await steps(page).nth(5).press('Enter');
+    await done(page);
+    expect((await desc(page)).strategy[1].sequence).toEqual(['M1', 'M1', 'Skill 1', 'Garuda rebound, hold variant', 'Dash > M1', 'Ult']);
+    await expect(cell.locator('.combo-node')).toHaveCount(6);
+    expect(errors).toEqual([]);
+});
+
+// The same edits to the Combo in today's Block form and on the open Combo.
+const COMBO_EDITS = { route: ['M1', 'M1', 'Skill 2', 'Ult'], damage: '44 DMG', note: 'Midscreen', author: 'Writer Two', align: 'center', style: { label: 'Keyboard', route: ['1', '2', 'R'] } };
+
+test('the open Combo writes what today\'s Block form writes for the same edits, notation style included', async ({ browser }) => {
+    test.setTimeout(90000);
+    const today = await browser.newPage();
+    await today.setViewportSize({ width: 1400, height: 900 });
+    await seed(today, false);
+    await today.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await today.click('#overview-nav-strategy');
+    const card = today.locator('#block-list > .block-card[data-index="1"]');
+    await card.locator('[data-field="combo-sequence"]').fill(COMBO_EDITS.route.join(', '));
+    await card.locator('[data-field="damage"]').fill(COMBO_EDITS.damage);
+    await card.locator('[data-field="note"]').fill(COMBO_EDITS.note);
+    await card.locator('[data-field="author"]').fill(COMBO_EDITS.author);
+    await card.locator(`.align-btn[data-val="${COMBO_EDITS.align}"]`).click();
+    await today.locator('#block-list > .block-card[data-index="1"] [data-nstyle-add]').click();
+    await today.locator('#block-list > .block-card[data-index="1"] [data-nstyle-label="0"]').fill(COMBO_EDITS.style.label);
+    await today.locator('#block-list > .block-card[data-index="1"] [data-nstyle-route="0"]').fill(COMBO_EDITS.style.route.join(', '));
+    await today.evaluate(() => window.triggerManualSync());
+    const expected = (await desc(today)).strategy[1];
+    await today.close();
+    expect(expected.notations).toEqual([{ label: 'Keyboard', sequence: ['1', '2', 'R'] }]);
+
+    const page = await browser.newPage();
+    const errors = await openNotebook(page);
+    const cell = comboCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await cell.locator('.combo-damage').click();
+    await steps(page).nth(2).fill('Skill 2');
+    await steps(page).nth(3).fill('Ult');
+    await steps(page).nth(4).fill('');
+    await steps(page).nth(4).press('Backspace');
+    await cell.locator('input.combo-damage').fill(COMBO_EDITS.damage);
+    await cell.locator('input.combo-note').fill(COMBO_EDITS.note);
+    await cell.locator('.nb-box-author').fill(COMBO_EDITS.author);
+    await cell.locator(`[data-nb-align="${COMBO_EDITS.align}"]`).click();
+    await expect(cell.locator(`[data-nb-align="${COMBO_EDITS.align}"]`)).toBeFocused();
+    await expect(cell.locator('.combo-block > .combo-container')).toHaveCSS('justify-content', 'center');
+    await cell.locator('[data-nstyle-add]').click();
+    await expect(cell.locator('[data-nstyle-label="0"]')).toBeFocused();
+    await page.keyboard.type(COMBO_EDITS.style.label);
+    const styleSteps = cell.locator('[data-nstyle-row="0"] .nb-step');
+    await styleSteps.first().click();
+    await page.keyboard.type('1');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('2');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('R');
+    await done(page);
+    expect((await desc(page)).strategy[1]).toEqual(expected);
+    // The page draws the style: its route switches between the two.
+    await expect(cell.locator('.combo-has-notations')).toHaveCount(1);
+
+    // Taking the only style out leaves the Combo with none, as today's form does.
+    await page.evaluate(() => { window.confirmDelete = async () => true; });
+    await cell.locator('.combo-damage').click();
+    await cell.locator('[data-nstyle-remove="0"]').click();
+    await expect(cell.locator('[data-nstyle-add]')).toBeFocused();
+    await done(page);
+    expect('notations' in (await desc(page)).strategy[1]).toBe(false);
+    expect(errors).toEqual([]);
+    await page.close();
+});
+
+test('a Combo\'s type dropdown makes it another Block, as the Block editor does, and a Block made a Combo there opens on itself', async ({ page }) => {
+    const errors = await openNotebook(page);
+    await clickWords(page, 'Before the boxes.');
+    // The Block editor's own type dropdown, on an open paragraph.
+    const pick = openCell(page).locator('.block-type-row .manga-select-wrapper');
+    await pick.locator('.manga-select-trigger').click();
+    await pick.locator('.manga-option', { hasText: /^\s*Combo\s*$/ }).click();
+    const first = page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="0"]');
+    await expect(first).toHaveClass(/nb-open/);
+    await expect(first.locator('.nb-cell-editor')).toHaveCount(0);
+    await expect(first.locator('.combo-block > .combo-container > .nb-step').first()).toBeFocused();
+    expect((await desc(page)).strategy[0].type).toBe('combo');
+
+    // And back, from the box's own dropdown.
+    const own = first.locator('.nb-tools .manga-select-wrapper').first();
+    await own.locator('.manga-select-trigger').click();
+    await own.locator('.manga-option', { hasText: /^\s*Paragraph\s*$/ }).click();
+    await expect(first.locator('.nb-cell-editor textarea[data-field="content-array"]')).toBeVisible();
+    expect((await desc(page)).strategy[0].type).toBe('paragraph');
+    expect(errors).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('an open box fits the width, its tools in three rows at most, and nothing in it is too small to tap', async ({ page }) => {
+        const errors = await openNotebook(page, 390);
+        const opened = [
+            ['Combo', comboCell(page), '.combo-damage'],
+        ];
+        for (const [name, cell, hit] of opened) {
+            await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+            await cell.locator(hit).first().click();
+            await expect(cell, name).toHaveClass(/nb-open/);
+            const fit = await page.evaluate(() => {
+                const pane = document.querySelector('.live-preview-pane');
+                const open = document.querySelector('.nb-cell.nb-open');
+                const small = Array.from(open.querySelectorAll('button, input, select + .manga-select-wrapper .manga-select-trigger'))
+                    .filter(el => el.checkVisibility() && !el.closest('.nb-cell .nb-cell'))
+                    .filter(el => { const r = el.getBoundingClientRect(); return r.width < 24 || r.height < 24; })
+                    .map(el => el.getAttribute('aria-label') || el.className);
+                const tops = new Set(Array.from(open.querySelectorAll(':scope > .nb-tools > *')).filter(el => el.checkVisibility())
+                    .map(el => Math.round(el.getBoundingClientRect().top / 20)));
+                return { sideways: pane.scrollWidth > pane.clientWidth, right: open.getBoundingClientRect().right <= innerWidth, small, toolRows: tops.size };
+            });
+            expect(fit.toolRows, name).toBeLessThanOrEqual(3);
+            expect({ ...fit, toolRows: 0 }, name).toEqual({ sideways: false, right: true, small: [], toolRows: 0 });
+            await done(page);
+        }
+        expect(errors).toEqual([]);
+    });
+});

@@ -6,7 +6,8 @@
  * for Highlight, a "-" and "+ Stat"; and the media opens a panel for its address, alt
  * text, the Media Library and the box's shape. A part of the notebook (notebook.js),
  * which loads first; the moves part (notebook-moves.js) dresses the open card with it
- * each time the card is drawn.
+ * each time the card is drawn. Its one-line field, a field's width fitted to its
+ * text and its pop-up panel are shared with the boxes (notebook-boxes.js).
  * @since v1.3
  * @touches the move it is handed (frame data, written in place), window.ACCOLADES
  *   and accoladeIcon (site_lookups.js), drawSkillMedia (skill_card.js),
@@ -64,13 +65,17 @@
             onInput();
         });
     };
-    // A field inside a line of text is as wide as what it holds, or its placeholder.
+    // A field inside a line of text is as wide as what it holds, or its placeholder, as
+    // drawn: in capitals where its look draws capitals, and with its padding and border,
+    // which its width includes.
     const fitWidth = (input) => {
         const cs = getComputedStyle(input);
         measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-        const text = input.value || input.placeholder;
+        const typed = input.value || input.placeholder;
+        const text = cs.textTransform === 'uppercase' ? typed.toUpperCase() : typed;
         const spacing = (parseFloat(cs.letterSpacing) || 0) * text.length;
-        input.style.width = `${Math.ceil(measure.measureText(text).width + spacing) + 2}px`;
+        const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, side) => sum + (parseFloat(cs[side]) || 0), 0);
+        input.style.width = `${Math.ceil(measure.measureText(text).width + spacing + edges) + 2}px`;
     };
     // A list or panel opened by a button: Escape puts it away and leaves the move
     // open, and so does leaving it.
@@ -370,5 +375,5 @@
         box.appendChild(add);
     }
 
-    nb.share({ dressMoveCard, moveFieldFor });
+    nb.share({ dressMoveCard, moveFieldFor, oneLine, fitWidth, popUp });
 })();

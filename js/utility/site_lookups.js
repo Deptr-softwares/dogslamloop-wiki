@@ -185,18 +185,30 @@ window.UI_ICONS = [
 ];
 
 /**
- * A site icon: on a button it takes the button's colour and is hidden from screen
- * readers; in text it stands for a word, so it is named. An unknown id draws nothing.
- * @since v1.2
+ * A site icon as an element: on a button it takes the button's colour and is hidden
+ * from screen readers; in text it stands for a word, so it is named. An unknown id
+ * gives null. uiIconHTML is the same icon as markup.
+ * @since v1.2, changed v1.3
  */
-window.uiIconHTML = function (id, { className = '', inText = false } = {}) {
+window.uiIcon = function (id, { className = '', inText = false } = {}) {
     const icon = window.UI_ICONS.find(i => i.id === id);
-    if (!icon) return '';
-    const cls = window.escapeHtml(['px-icon', inText ? 'text-icon' : '', className].filter(Boolean).join(' '));
-    const file = `--px-icon: url('/medias/icons/${icon.id}.png')`;
-    if (!inText) return `<span class="${cls}" aria-hidden="true" style="${file}"></span>`;
-    const name = window.escapeHtml(icon.name);
-    return `<span class="${cls}" role="img" aria-label="${name}" data-tip="${name}" style="${file}"></span>`;
+    if (!icon) return null;
+    const span = document.createElement('span');
+    span.className = ['px-icon', inText ? 'text-icon' : '', className].filter(Boolean).join(' ');
+    if (inText) {
+        span.setAttribute('role', 'img');
+        span.setAttribute('aria-label', icon.name);
+        span.setAttribute('data-tip', icon.name);
+    } else {
+        span.setAttribute('aria-hidden', 'true');
+    }
+    span.setAttribute('style', `--px-icon: url('/medias/icons/${icon.id}.png')`);
+    return span;
+};
+
+window.uiIconHTML = function (id, options) {
+    const icon = window.uiIcon(id, options);
+    return icon ? icon.outerHTML : '';
 };
 
 /**

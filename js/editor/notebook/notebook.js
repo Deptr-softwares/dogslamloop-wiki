@@ -7,6 +7,7 @@
  * Edits go straight into the page's data, so nothing waits for a Sync. This file
  * draws the page and runs the Blocks, Undo, the tabs, the bar and every click and
  * key; the moves (notebook-moves.js) and the open move's card (notebook-move-card.js),
+ * the boxes opened on themselves (notebook-boxes.js),
  * the entries (notebook-entries.js), the
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
@@ -311,10 +312,12 @@
 
     // drawSection without the tab's credits, for a tab whose lists are all drawn again.
     function drawList(section) {
+        // A list inside a Block is drawn with that Block, which draws its box when the
+        // list has a Block.
+        if (section.inner) return section.redraw();
         const box = boxOf(section);
         if (!box) return false;
-        // An entry's list is drawn with its entry, by the reader's own function, and a
-        // list inside a Block with that Block.
+        // An entry's list is drawn with its entry, by the reader's own function.
         if (section.redraw) return section.redraw();
         if (section.blank && !Array.isArray(section.list())) box.replaceChildren();
         else withCells(() => window.populateTextSection(section.containerId, section.title, section.list() || [], section.context));
@@ -421,8 +424,10 @@
         { type: 'button', class: 'btn-sys btn-sys-regular nb-tool', 'data-nb-tool': name, 'aria-label': label, 'data-tip': label }, glyph);
     const doneButton = () => make('button', { type: 'button', class: 'btn-sys btn-sys-green nb-done', 'data-nb-tool': 'done' }, 'Done');
 
-    // A Block inside a box has no folder: none is kept in one there.
+    // A box opened on itself has its type and alignment here, where another Block's
+    // form has them. A Block inside a box has no folder: none is kept in one there.
     function openParts(section, index) {
+        const block = (section.list() || [])[index];
         const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': 'This block' });
         tools.append(
             tool('drag', '⠿', 'Drag to move this block'),
@@ -430,6 +435,7 @@
             tool('down', '▼', 'Move down'),
             tool('copy', '⧉', 'Copy this block below it'),
             tool('delete', '✖', 'Delete this block'));
+        if (nb.isBox(block)) tools.append(...nb.boxTools(block));
         if (!section.inner) {
             const pick = make('select', { class: 'editor-select nb-folder-pick', 'aria-label': 'Folder' });
             fillFolderPick(pick, section.list() || [], index);
@@ -439,7 +445,8 @@
         return [tools, make('div', { id: HOST_ID, class: 'nb-cell-editor' }), addRow('nb-add-row', '+ Add Block here')];
     }
 
-    function openCell(cell) {
+    // `clickedAt`, the click that opened it, picks the field a box opens on.
+    function openCell(cell, clickedAt = null) {
         if (open && open.cell === cell) return;
         const section = sectionByKey(cell.dataset.nbSection);
         const index = Number(cell.dataset.nbIndex);
@@ -455,6 +462,14 @@
         for (let d = cell.parentElement.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
+        // A box opens on itself: the page's own drawing, with fields over its text, and
+        // the Blocks inside it still cells of their own.
+        if (nb.isBox(list[index])) {
+            open = { cell, section, index, box: JSON.stringify(list[index]) };
+            dressOpenBox(nb.boxFieldFor(cell, clickedAt));
+            cell.scrollIntoView({ block: 'nearest' });
+            return;
+        }
         cell.replaceChildren(...openParts(section, index));
         window.initStrategyBlockBuilder(HOST_ID, [list[index]], { mode: 'cell' });
         open = { cell, section, index };
@@ -468,8 +483,36 @@
         cell.scrollIntoView({ block: 'nearest' });
     }
 
+    // The open box's tools, fields and Add, put into its drawing. `focus` names the
+    // control to focus.
+    function dressOpenBox(focus = null) {
+        const { cell, section, index } = open;
+        const [tools, , add] = openParts(section, index);
+        cell.prepend(tools);
+        cell.append(add);
+        nb.dressBox(cell, section.list()[index], { redraw: redrawOpenBox, focus });
+        // A list inside it drawn empty gets its Add once the box has drawn a place for it.
+        innerSections(section, index).forEach(bindSection);
+    }
+
+    // The open box drawn again for a change its fields cannot show by themselves (a
+    // section added, a style taken out), on the section it showed.
+    function redrawOpenBox(focus = null) {
+        const { cell, section, index } = open;
+        drawCell(cell, section.list()[index], section);
+        hydrate(cell);
+        dressOpenBox(focus);
+    }
+
     // The open Block into its place in the page, if it changed. Returns whether it did.
+    // A box writes into the page as it is typed, so for one this records the step.
     function commitOpen() {
+        if (open && open.box) {
+            const now = JSON.stringify(open.section.list()[open.index]);
+            if (now === open.box) return false;
+            recordChange();
+            return true;
+        }
         if (!open || typeof currentStrategyBlocks === 'undefined' || !currentStrategyBlocks[0]) return false;
         const list = open.section.own();
         const edited = JSON.stringify(currentStrategyBlocks[0]);
@@ -661,6 +704,27 @@
         if (pick) fillFolderPick(pick, open.section.list(), open.index);
     }
 
+    // An open box made another type, by the Block editor's own rule, and opened again
+    // as that type: on itself if it is a box, in its form if not.
+    function setOpenType(type) {
+        commitOpen();
+        const { section, index } = open;
+        const list = section.own();
+        list[index] = window.blockAsType(list[index], type);
+        reopenAt(section, index);
+    }
+
+    // A Block the Block editor made a box opens again on itself.
+    function blockChanged() {
+        commitOpen();
+        if (!open || open.box || !nb.isBox(open.section.list()[open.index])) return;
+        const { section, index } = open;
+        // After the Block editor's own handler, which is still drawing its form.
+        queueMicrotask(() => {
+            if (open && open.section === section && open.index === index) reopenAt(section, index);
+        });
+    }
+
     function dragOpen(e) {
         const { section } = open;
         dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
@@ -759,21 +823,24 @@
     async function addBlock(type) {
         const row = addFor && addFor.closest('.nb-add-row');
         if (!row) return;
-        const inOpen = open && open.cell.contains(row);
         const box = row.closest('.nb-section');
+        // The open Block's own + Add Block here, or the Add of a list inside an open box.
+        const inOpen = open && open.cell.contains(row) && !(box && open.cell.contains(box));
         const to = addFor.getAttribute('data-nb-add-to');
         const section = inOpen ? open.section
             : (to ? sectionByKey(to) : blockSections().find(s => boxOf(s) === box));
         closeAddMenu();
         if (!section) return;
         if (inOpen) commitOpen();
+        // The box closes into the page first, and its new Block opens.
+        else if (open && open.cell.contains(row)) closeAny();
         const list = section.own();
         const at = inOpen ? open.index + 1 : list.length;
         list.splice(at, 0, window.spawnBlockWithAuthor(type));
         window.reconcileFolderAt(list, at);
         recordChange();
 
-        if (!boxOf(section)) {
+        if (!section.inner && !boxOf(section)) {
             // A list the reader draws only once it has a Block: the page draws it.
             closeAny();
             await drawPage();
@@ -1060,7 +1127,9 @@
             return;
         }
 
-        if (open && open.cell.contains(t)) {
+        // A Block inside an open box is a cell of its own, opened below.
+        const inner = open && open.box && t.closest('.nb-cell[data-nb-section]');
+        if (open && open.cell.contains(t) && !(inner && inner !== open.cell)) {
             const tool = t.closest('[data-nb-tool]');
             if (!tool) return;
             const name = tool.getAttribute('data-nb-tool');
@@ -1081,10 +1150,14 @@
         const cell = t.closest('.nb-cell[data-nb-section]');
         const moveCell = nb.openMoveCell();
         if (moveCell && moveCell.contains(t) && !cell) { nb.onOpenMoveClick(e); return; }
-        if (cell && !t.closest(CELL_CONTROLS)) {
+        // A route with notation styles is a button on the page, which switches style;
+        // here it opens its Block, which shows every style, and the route it is drawn
+        // into is gone before the page's switch reads the click.
+        const control = t.closest(CELL_CONTROLS);
+        if (cell && (!control || control.matches('.combo-has-notations'))) {
             // A link in a Block is text to edit here, not a way off the page.
             if (t.closest('a')) e.preventDefault();
-            openCell(cell);
+            openCell(cell, e);
             return;
         }
         const move = !cell && t.closest('.nb-move[data-nb-tab]');
@@ -1189,7 +1262,7 @@
         builder.innerHTML = '';
         // setEditorMode (editor-modes.js) hands a state it switched to over to be drawn.
         window.notebookEditor = {
-            blockChanged: commitOpen,
+            blockChanged,
             stateChanged: async () => {
                 closeAny();
                 await drawPage();
@@ -1226,6 +1299,7 @@
         pane.addEventListener('input', nb.onHeadInput);
         pane.addEventListener('change', (e) => {
             if (open && e.target.matches('.nb-folder-pick') && open.cell.contains(e.target)) setOpenFolder(e.target.value);
+            if (open && open.box && e.target.matches('.nb-type-pick') && open.cell.contains(e.target)) setOpenType(e.target.value);
             nb.onHeadInput(e);
         });
         // Leaving inside the builder's typing wait keeps the last keystrokes. A
