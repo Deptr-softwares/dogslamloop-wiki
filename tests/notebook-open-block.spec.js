@@ -67,7 +67,7 @@ const layout = (page) => page.evaluate(() => {
         const row = rows.find(rw => r.top < rw.bottom && r.bottom > rw.top);
         if (row) { row.top = Math.min(row.top, r.top); row.bottom = Math.max(row.bottom, r.bottom); } else rows.push({ top: r.top, bottom: r.bottom });
     });
-    const held = Array.from(open.querySelectorAll('.block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper, .accordion-inner-block-wrapper, .sbox-editor-sections)')).filter(shown);
+    const held = Array.from(open.querySelectorAll('.block-body > :is(textarea.editor-textarea, .block-heading-input, .block-table-wrapper)')).filter(shown);
     const inHeld = (el) => held.some(h => h.contains(el));
     const fields = Array.from(open.querySelectorAll('.block-body :is(input, select + .manga-select-wrapper, label)')).filter(shown)
         .filter(el => !inHeld(el));
@@ -151,7 +151,8 @@ test('a click on a shut accordion\'s title opens the Block, and it is drawn shut
     await expect(accordion.locator('details')).not.toHaveAttribute('open');
     await accordion.locator('summary').click();
     await expect(accordion).toHaveClass(/nb-open/);
-    await expect(accordion.locator('.accordion-inner-block-wrapper')).toBeVisible();
+    // Open on itself, unfolded, its Blocks in sight (notebook-boxes.spec.js).
+    await expect(accordion.locator('.wiki-accordion-body')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(accordion).not.toHaveClass(/nb-open/);
     await expect(accordion.locator('details')).not.toHaveAttribute('open');

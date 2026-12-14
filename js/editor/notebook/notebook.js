@@ -534,7 +534,7 @@
     function closeCell() {
         if (!open) return;
         commitOpen();
-        const { cell, section, index } = open;
+        const { cell, section, index, box } = open;
         open = null;
         closeAddMenu();
         cell.classList.remove('nb-open');
@@ -542,6 +542,7 @@
         delete cell.dataset.nbPlace;
         cell.setAttribute('tabindex', '0');
         redrawCell(section, index, cell);
+        if (box) nb.boxClosed(cell);
     }
 
     // Where the page drew the Block, read before it opens, so it opens there: its side

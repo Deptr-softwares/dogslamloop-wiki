@@ -31,6 +31,8 @@
         combo: { dress: dressCombo, align: 'left', first: (cell) => cell.querySelector('.combo-block > .combo-container > .nb-step') },
         // A card in sections opens on the section it shows.
         theorybox: { dress: dressCard, first: (cell) => cell.querySelector('.sbox-panel.is-active .nb-card-title') || cell.querySelector('.nb-card-title') },
+        sectionedbox: { dress: dressSectionBox, align: 'left', first: (cell) => cell.querySelector('.nb-sbox-title') },
+        accordion: { dress: dressAccordion, align: 'center', first: (cell) => cell.querySelector('.nb-accordion-title') },
     };
 
     const isBox = (block) => !!block && Object.prototype.hasOwnProperty.call(BOXES, block.type);
@@ -95,10 +97,10 @@
 
     // The route a box draws, the Combo's or a card's, from inside its drawing.
     const ROUTE = '.combo-block > .combo-container, .theorybox > .theorybox-route';
-    // Each piece of a box's text, and the field the dressed box puts in its place.
+    // Each piece of a box's text, and the field the dressed box puts in its place. A
+    // box's title is the field it opens on anyway.
     const TEXT_FIELDS = [
         ['.combo-note', '.combo-note'],
-        ['.theorybox-title', '.nb-card-title'],
         ['.theorybox-oneliner', '.nb-card-oneliner'],
         ['.theorybox-practicality', '.nb-card-practicality'],
     ];
@@ -106,8 +108,8 @@
     /**
      * The field to open a box on, for the text a click on its drawing landed on, read
      * before the fields go in: a step of the route by its place, the damage, the note,
-     * a card's name, one-liner or practicality, on the section of a card the click was
-     * in. Null for the box's first field.
+     * a card's one-liner or practicality, on the section of a card the click was in.
+     * Null for the box's first field.
      * @returns {string|null} a selector for the field in the dressed box
      * @since v1.3
      */
@@ -311,9 +313,10 @@
      */
     function dressTabs(tabbed, tabs, hooks) {
         let row = tabbed.querySelector(':scope > .sbox-tabs');
+        // A box with no section yet draws no tabs: its + goes where they would be.
         if (!row) {
             row = make('div', { class: 'sub-tabs sbox-tabs' });
-            tabbed.prepend(row);
+            tabbed.append(row);
         }
         const show = (at) => {
             row.querySelectorAll(':scope > [data-sbox-tab]').forEach(t => t.classList.toggle('is-active', t.dataset.sboxTab === String(at)));
@@ -477,5 +480,47 @@
         return wrap;
     }
 
-    nb.share({ isBox, boxTools, dressBox, boxFieldFor, routeFields });
+    // --- The Section Box and the Accordion ---
+
+    // Its title, a place for its introduction while it has none, and its sections'
+    // names in its tabs.
+    function dressSectionBox(cell, block, hooks) {
+        const box = cell.querySelector(':scope > .sbox');
+        if (!box) return;
+        const sections = () => (Array.isArray(block.sections) ? block.sections : (block.sections = []));
+        const title = box.querySelector(':scope > .sbox-title');
+        title.replaceChildren(textField('nb-sbox-title', block.title, 'Section Box title', 'Section Box Title', (v) => { block.title = v; }));
+        if (!box.querySelector(':scope > .sbox-intro')) title.after(make('div', { class: 'sbox-intro' }));
+        dressTabs(box, {
+            name: (i) => sections()[i].title || '',
+            placeholder: (i) => `Section ${i + 1}`,
+            setName: (i, value) => { sections()[i].title = value; },
+            add: () => sections().push({ title: `Section ${sections().length + 1}`, content: [] }) - 1,
+            remove: (i) => sections().splice(i, 1),
+            keep: 0,
+            question: 'Delete this section and every block in it?',
+        }, hooks);
+    }
+
+    // Its title typed over, and its Blocks shown while it is open; it folds again
+    // when it closes, as the page draws it (notebook.js).
+    function dressAccordion(cell, block) {
+        const details = cell.querySelector(':scope > .wiki-accordion-wrapper > details');
+        if (!details) return;
+        details.open = true;
+        details.addEventListener('toggle', () => { if (cell.classList.contains('nb-open')) details.open = true; });
+        const words = details.querySelector(':scope > .wiki-accordion-summary > span:first-child');
+        if (words) words.replaceChildren(textField('nb-accordion-title', block.title, 'Accordion title', 'Accordion Title', (v) => { block.title = v; }));
+    }
+
+    /**
+     * A box just closed and drawn again: an accordion folds, as the page draws it.
+     * @since v1.3
+     */
+    function boxClosed(cell) {
+        const own = cell.querySelector(':scope > .wiki-accordion-wrapper > details');
+        if (own) own.open = false;
+    }
+
+    nb.share({ isBox, boxTools, dressBox, boxFieldFor, boxClosed, routeFields });
 })();

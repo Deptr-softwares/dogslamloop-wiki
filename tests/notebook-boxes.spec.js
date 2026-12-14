@@ -464,9 +464,17 @@ test.describe('on a phone', () => {
     test('an open box fits the width, its tools in three rows at most, and nothing in it is too small to tap', async ({ page }) => {
         const errors = await openNotebook(page, 390);
         const opened = [
-            ['Combo', comboCell(page), '.combo-damage'],
+            ['Combo', 'Overview', comboCell(page), '.combo-damage'],
+            ['Accordion', 'Overview', page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="2"]'), 'summary'],
+            ['Section Box', 'Overview', page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="3"]'), '.sbox-title'],
+            ['Combo Card', 'Combos', card(page, 0), '.theorybox-title'],
+            ['Combo Card in sections', 'Combos', card(page, 2), '.theorybox-title'],
         ];
-        for (const [name, cell, hit] of opened) {
+        for (const [name, tab, cell, hit] of opened) {
+            if (tab === 'Combos' && !(await card(page, 0).isVisible())) {
+                await showTab(page, 'Combos');
+                for (const fold of await page.locator('.nb-entry-fold[aria-expanded="false"]:visible').all()) await fold.click();
+            }
             await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
             await cell.locator(hit).first().click();
             await expect(cell, name).toHaveClass(/nb-open/);
@@ -610,8 +618,9 @@ test('a card in sections: each tab\'s name typed over, + and - for sections, eac
     await page.keyboard.press('Enter');
     await expect(cell.locator('[data-sbox-panel="1"] .nb-card-title')).toBeFocused();
     await done(page);
-    await cell.locator('[data-sbox-panel="1"] .theorybox-title').click();
-    await expect(cell.locator('[data-sbox-panel="1"] .nb-card-title')).toBeFocused();
+    // A click on a step of the second section's route opens the card on that step.
+    await cell.locator('[data-sbox-panel="1"] .theorybox-route .combo-node').nth(2).click();
+    await expect(cell.locator('[data-sbox-panel="1"] .theorybox-route > .nb-step[data-nb-step="2"]')).toBeFocused();
     await expect(cell.locator('.nb-tab-field')).toHaveCount(2);
     expect(await cell.locator('.nb-tab-field').evaluateAll(f => f.map(x => x.value))).toEqual(['Midscreen', 'Corner']);
     await cell.locator('[data-sbox-panel="1"] .nb-card-title').fill('Corner ender, edited');
@@ -693,6 +702,176 @@ test('the open Combo Card writes what today\'s Block form writes for the same ed
     await cell.locator('.theorybox-route > input.combo-damage').fill(CARD_EDITS.damage);
     await done(page);
     expect((await desc(page)).strategy[0]).toEqual(expected);
+    expect(errors).toEqual([]);
+    await page.close();
+});
+
+// --- A box opened on itself: the Section Box and the Accordion ---
+
+const sboxCell = (page) => page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="3"]');
+const accordionCell = (page) => page.locator('#tab-overview .nb-cell[data-nb-section="strategy"][data-nb-index="2"]');
+
+test('a Section Box opens on itself: its title and each section\'s name typed over, + and - for sections, its Blocks still cells', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = sboxCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await cell.locator('.sbox-title').click();
+    await expect(cell).toHaveClass(/nb-open/);
+    await expect(cell.locator('.nb-cell-editor')).toHaveCount(0);
+    await expect(cell.locator('.nb-sbox-title')).toBeFocused();
+    await expect(cell.locator('.nb-sbox-title')).toHaveValue('Option Select');
+    expect(await cell.locator('.nb-tab-field').evaluateAll(f => f.map(x => x.value))).toEqual(['Grab', 'Wait']);
+    await expect(cell.locator('.sbox-intro > .nb-cell[data-nb-section="strategy>3>intro"]')).toHaveCount(1);
+    await expect(cell.locator('[data-sbox-panel="0"] > .nb-cell[data-nb-section="strategy>3>sections.0.content"]')).toHaveCount(1);
+    // Measured: today's form opened this box 395px tall.
+    expect(await cell.evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(395);
+
+    await cell.locator('.nb-sbox-title').fill('Option Select, edited');
+    await cell.locator('[data-nb-tab="1"]').fill('Hold');
+    await expect(cell.locator('[data-sbox-panel="1"]')).toHaveClass(/is-active/);
+    await cell.locator('.nb-tab-add').click();
+    await expect(cell.locator('[data-nb-tab="2"]')).toBeFocused();
+    await expect(cell.locator('[data-nb-tab="2"]')).toHaveValue('Section 3');
+    // A new section's list is empty, so it has its Add.
+    await expect(cell.locator('[data-sbox-panel="2"] > .nb-add-first [data-nb-add]')).toBeVisible();
+
+    // Every section can go, as in today's form, and + stays.
+    await page.evaluate(() => { window.confirmDelete = async () => true; });
+    for (let left = 2; left >= 0; left--) {
+        await cell.locator('.nb-tab-del').click();
+        await expect(cell.locator('.nb-tab-field')).toHaveCount(left);
+    }
+    await expect(cell.locator('.nb-tab-del')).toHaveCount(0);
+    await expect(cell.locator('.nb-tab-add')).toBeFocused();
+    await cell.locator('.nb-tab-add').click();
+    await expect(cell.locator('[data-nb-tab="0"]')).toHaveValue('Section 1');
+    await done(page);
+
+    const box = (await desc(page)).strategy[3];
+    expect(box.title).toBe('Option Select, edited');
+    expect(box.sections).toEqual([{ title: 'Section 1', content: [] }]);
+    const { mine, reader } = await readerAndMine(page, 'strategy');
+    expect(mine).toBe(reader);
+    expect(errors).toEqual([]);
+});
+
+test('a Section Box with no introduction has + Add Block for one while open, and its first Block goes there', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = sboxCell(page);
+    await page.evaluate(() => { window.confirmDelete = async () => true; });
+    await clickWords(page, 'Two ways to answer a block.');
+    await openCell(page).locator('[data-nb-tool="delete"]').click();
+    await expect(cell.locator('.sbox-intro')).toHaveCount(0);
+
+    await cell.locator('.sbox-title').click();
+    const add = cell.locator('.sbox-intro > .nb-add-first [data-nb-add]');
+    await expect(add).toBeVisible();
+    // Where the page draws the introduction: under the title, over the tabs.
+    const order = await cell.evaluate(el => {
+        const top = (sel) => el.querySelector(sel).getBoundingClientRect().top;
+        return top('.sbox-title') < top('.sbox-intro') && top('.sbox-intro') < top('.sbox-tabs');
+    });
+    expect(order).toBe(true);
+    await add.click();
+    await page.locator('.nb-add-menu [data-nb-add-type="paragraph"]').click();
+    expect((await desc(page)).strategy[3].intro.map(b => b.type)).toEqual(['paragraph']);
+    await expect(openCell(page)).toHaveAttribute('data-nb-section', 'strategy>3>intro');
+    await done(page);
+    expect(errors).toEqual([]);
+});
+
+test('an Accordion opens on itself, unfolded with its Blocks as cells, its title typed over, and folds again when it closes', async ({ page }) => {
+    const errors = await openNotebook(page);
+    const cell = accordionCell(page);
+    await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await expect(cell.locator('details')).not.toHaveAttribute('open');
+    // Opened from the keyboard it unfolds too, as it does when its title is clicked.
+    await cell.focus();
+    await page.keyboard.press('Enter');
+    await expect(cell.locator('details')).toHaveAttribute('open');
+    await done(page);
+    await expect(cell.locator('details')).not.toHaveAttribute('open');
+    await cell.locator('summary').click();
+    await expect(cell).toHaveClass(/nb-open/);
+    await expect(cell.locator('details')).toHaveAttribute('open');
+    await expect(cell.locator('.nb-accordion-title')).toBeFocused();
+    await expect(cell.locator('.nb-accordion-title')).toHaveValue('More on the dash');
+    await expect(cell.locator('.wiki-accordion-body > .nb-cell[data-nb-section="strategy>2>content"]')).toHaveCount(2);
+    // Its arrow does not fold it while it is open.
+    await cell.locator('.accordion-arrow').click();
+    await expect(cell.locator('details')).toHaveAttribute('open');
+    await cell.locator('.nb-accordion-title').fill('More on dashing');
+    await done(page);
+    expect((await desc(page)).strategy[2].title).toBe('More on dashing');
+    await expect(cell.locator('details')).not.toHaveAttribute('open');
+    await expect(cell.locator('summary')).toContainText('More on dashing');
+
+    // A Block inside it, reached through it, opens with it unfolded.
+    await cell.locator('summary').click();
+    await cell.getByText('The dash keeps them in the corner.').click();
+    await expect(cell).not.toHaveClass(/nb-open/);
+    await expect(openCell(page)).toHaveAttribute('data-nb-section', 'strategy>2>content');
+    await expect(openCell(page)).toBeVisible();
+    await done(page);
+    const { mine, reader } = await readerAndMine(page, 'strategy');
+    expect(mine).toBe(reader.replace('<details class="manga-accordion">', '<details class="manga-accordion" open="">'));
+    expect(errors).toEqual([]);
+});
+
+test('a Section Box stored with no sections opens and closes with nothing written', async ({ page }) => {
+    const start = JSON.parse(JSON.stringify(DESC));
+    delete start.strategy[3].sections;
+    const errors = await openNotebook(page, 1400, start);
+    const cell = sboxCell(page);
+    await cell.locator('.sbox-title').click();
+    await expect(cell.locator('.nb-tab-add')).toBeVisible();
+    await done(page);
+    expect('sections' in (await desc(page)).strategy[3]).toBe(false);
+    await expect(page.locator('#btn-undo')).toBeDisabled();
+    expect(errors).toEqual([]);
+});
+
+test('the open Section Box and Accordion write what today\'s Block forms write for the same edits', async ({ browser }) => {
+    test.setTimeout(90000);
+    const today = await browser.newPage();
+    await today.setViewportSize({ width: 1400, height: 900 });
+    await seed(today, false);
+    await today.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await today.click('#overview-nav-strategy');
+    const acc = today.locator('#block-list > .block-card[data-index="2"]');
+    await acc.locator('[data-field="title"]').fill('More on dashing');
+    await acc.locator('[data-field="author"]').fill('Writer Two');
+    await acc.locator('.align-btn[data-val="right"]').click();
+    const sbox = today.locator('#block-list > .block-card[data-index="3"]');
+    await sbox.locator('[data-field="title"]').fill('Option Select, edited');
+    await sbox.locator('[data-sbox-title="1"]').fill('Hold');
+    await sbox.locator('[data-sbox-add]').click();
+    await today.locator('#block-list > .block-card[data-index="3"] [data-field="author"]').fill('Writer Three');
+    await today.locator('#block-list > .block-card[data-index="3"] .align-btn[data-val="center"]').click();
+    await today.evaluate(() => window.triggerManualSync());
+    const expected = (await desc(today)).strategy;
+    await today.close();
+    expect(expected[3].sections.length).toBe(3);
+
+    const page = await browser.newPage();
+    const errors = await openNotebook(page);
+    const a = accordionCell(page);
+    await a.locator('summary').click();
+    await a.locator('.nb-accordion-title').fill('More on dashing');
+    await a.locator('.nb-box-author').fill('Writer Two');
+    await a.locator('[data-nb-align="right"]').click();
+    await done(page);
+    const s = sboxCell(page);
+    await s.locator('.sbox-title').click();
+    await s.locator('.nb-sbox-title').fill('Option Select, edited');
+    await s.locator('[data-nb-tab="1"]').fill('Hold');
+    await s.locator('.nb-tab-add').click();
+    await s.locator('.nb-box-author').fill('Writer Three');
+    await s.locator('[data-nb-align="center"]').click();
+    await done(page);
+    const d = await desc(page);
+    expect(d.strategy[2]).toEqual(expected[2]);
+    expect(d.strategy[3]).toEqual(expected[3]);
     expect(errors).toEqual([]);
     await page.close();
 });
