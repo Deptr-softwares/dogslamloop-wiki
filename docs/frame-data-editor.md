@@ -27,6 +27,7 @@ The editor's Frame Data tabs (M1, Skill, Innate and the rest): a move's stats, m
 
 Newest first. One entry per decision.
 
+- **2026-12-14, v1.3, #344.** Evasive Punishable and Frame Perfect Evasive Punishable are no longer accolades (the owner's call): they are out of `ACCOLADES`, so no card draws them and no editor offers them. The moves that store them keep the ids (35 live moves, 2026-12-14), which the card leaves out like any id not in the list, and their icons stay in `medias/icons/accolades/`. Ticking another accolade on such a move writes the list without them.
 - **2026-12-05, v1.3, #333.** A new move starts with no timeline of its own, and a timeline stored on a move itself is no longer offered: the form says to add a Micro Variant, where the Skill Card draws its Frame Track. A new move used to come with one, the form showed it, and the phases an editor added there never reached the page, since the first version. 335 live moves carry that empty timeline and 5 have phases in it that readers never saw (2026-12-05); they are kept, not deleted. Claude's call.
 - **2026-12-05, v1.3, #333.** The notebook editor runs this form in a `'cell'` mode (no timeline of its own, a step from phase to phase, the parts folded, changes reported to the notebook) rather than a second form for the notebook, which would drift from this one. Claude's call.
 - **2026-11-22, silent release, #302.** Frame-data edits are auto-saved like Block edits, on the same short timer. UNDO for them waits for the notebook editor (owner, 2026-11-22: "Undo later").
