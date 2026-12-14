@@ -853,6 +853,10 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
                 return;
             }
 
+            // A field with no data-field (a section's name, a card's tab label) is
+            // written by its own listener above.
+            if (!field) return;
+
             // A Combo Card in Multiple Sections edits the section on screen.
             const target = window.editorCardFieldTarget(activeBlocks[index]);
 
