@@ -563,18 +563,32 @@ window.collectEditorDeltas = async function () {
  */
 async function startNewEditor() {
     try {
-        await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
-        await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js']
-            .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
+        await loadNewEditor();
         await window.startNotebook();
     } catch (e) {
         console.error('[Editor] The new editor did not start:', e);
-        window.editorConfig.turnOffNewEditor();
-        window.editorAlert('The new editor could not start, so it is switched off. Reload the page for the current editor.');
+        window.editorConfig.useLegacyEditor();
+        window.editorAlert('The new editor could not start, so this browser uses the legacy editor from the next reload. To try the new one again, untick Use Legacy Editor in Config.');
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+// Its files once each: notebook.js first, which the parts read as they load.
+async function loadNewEditor() {
+    await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
+    await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js', 'notebook-select.js']
+        .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
+}
+
+// Every way out of the boot shows what it left on the page: the new editor, the
+// legacy one, or the message in its header.
+document.addEventListener('DOMContentLoaded', () => bootEditor()
+    .finally(() => document.body.classList.remove('notebook-starting')));
+
+async function bootEditor() {
+    // While the page's data loads. startNewEditor waits for the same files, and says so
+    // when one fails.
+    if (window.editorConfig && window.editorConfig.newEditor()) loadNewEditor().catch(() => {});
+
     const urlParams = new URLSearchParams(window.location.search);
     
     const pageIdRaw = urlParams.get('page') || urlParams.get('char'); 
@@ -1346,7 +1360,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
     }
-});
+}
 
 /**
  * True to carry on into the editor. It makes the submit guard's own two reads

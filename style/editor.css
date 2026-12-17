@@ -28,9 +28,15 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg
 
 .editor-layout {
     display: flex;
-    height: 100vh;
+    height: var(--screen-height);
     width: 100vw;
 }
+
+/* The Workspace the new editor starts over is kept out of sight until the page is
+   drawn: hidden and not taken out, since the page is measured while it is drawn. */
+body.notebook-starting .editor-layout-split { visibility: hidden; }
+.editor-opening { display: none; }
+body.notebook-starting .editor-opening { display: flex; position: fixed; inset: 0; align-items: center; justify-content: center; }
 
 .editor-workspace {
     width: 30%;
@@ -1547,7 +1553,6 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     /* The phone layout: the Workspace takes the screen. */
     .editor-workspace {
         width: 100% !important;
-        height: 100vh;
         border-right: none;
         padding-bottom: 3rem; /* Buffer for scrolling */
     }
@@ -1556,7 +1561,6 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     .live-preview-pane {
         display: none !important; 
         width: 100% !important;
-        height: 100vh;
         position: absolute;
         top: 0;
         left: 0;
@@ -1641,8 +1645,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     .media-lib-preview-frame { aspect-ratio: auto; height: 112px; }
     /* The footer stacks into three rows, so the library takes more of the screen,
        past the usual box height. */
-    .media-modal-body { height: 80vh; }
-    #media-modal-overlay { max-height: calc(100vh - 2rem); }
+    .media-modal-body { height: calc(var(--screen-height) * 0.8); }
+    #media-modal-overlay { max-height: calc(var(--screen-height) - 2rem); }
 }
 
 /* Buttons */

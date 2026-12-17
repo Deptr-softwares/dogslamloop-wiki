@@ -1,11 +1,11 @@
 # The editor
 
-edit.html: where editors write a page and send it for review. The header and its splitter, loading a page (or a ticket, or a draft), Config, drafts, character states, Sync and the live preview, VIEW DIFF, Submit, the first-visit notices, the tour and the Manual of Style, the writing checks, and the Editor Playground. The Block list itself is `docs/block-editor.md`, and the Frame Data tab is `docs/frame-data-editor.md`.
+edit.html: where editors write a page and send it for review. The header and its splitter, loading a page (or a ticket, or a draft), Config, drafts, character states, Sync and the live preview, VIEW DIFF, Submit, the first-visit notices, the tour and the Manual of Style, the writing checks, and the Editor Playground. Its Workspace and preview are the legacy editor's: edit.html opens the new one over them (`docs/notebook-editor.md`) unless Config's "Use Legacy Editor" is ticked. The Block list itself is `docs/block-editor.md`, and the Frame Data tab is `docs/frame-data-editor.md`.
 
 ## Files
 
 - `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
-- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch to the new editor (`docs/notebook-editor.md`).
+- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch between this editor and the new one (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
 - `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
@@ -30,7 +30,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
-- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_notebook_editor` (its switch to the notebook editor).
+- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_legacy_editor` (set where Use Legacy Editor is ticked).
 - The Writing Guide's `page_data` row: the tour's steps and the Manual of Style's Basics.
 
 ## Watch for

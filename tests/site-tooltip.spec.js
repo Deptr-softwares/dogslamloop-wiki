@@ -8,9 +8,9 @@ const PAGE = '/characters/Boomcat/index.html';
 const tip = (page) => page.locator('#wiki-frame-tooltip');
 
 // A fixed spot of the test's own on a real page, so the tooltip's place is known.
-async function addSpot(page, { id = 'spot', top = 300, left = 400, html = 'Frames before the hitbox comes out.', hint = null, now = false } = {}) {
-  await page.evaluate(({ id, top, left, html, hint, now }) => {
-    const spot = document.createElement('span');
+async function addSpot(page, { id = 'spot', top = 300, left = 400, html = 'Frames before the hitbox comes out.', hint = null, now = false, tag = 'span' } = {}) {
+  await page.evaluate(({ id, top, left, html, hint, now, tag }) => {
+    const spot = document.createElement(tag);
     spot.id = id;
     spot.textContent = 'Startup';
     spot.style.cssText = `position: fixed; top: ${top}px; left: ${left}px; width: 120px; height: 24px; z-index: 50; background: #222;`;
@@ -21,7 +21,7 @@ async function addSpot(page, { id = 'spot', top = 300, left = 400, html = 'Frame
     } else {
       window.bindTooltip(spot, html);
     }
-  }, { id, top, left, html, hint, now });
+  }, { id, top, left, html, hint, now, tag });
   return page.locator(`#${id}`);
 }
 
@@ -138,6 +138,30 @@ test('a data-tip hint waits half a second on hover, and data-tip-now shows at on
   await expect(tip(page)).toHaveText('<b>bold</b>');
   await expect(tip(page).locator('b')).toHaveCount(0);
 });
+
+for (const when of ['before its hint shows', 'while its hint shows']) {
+  test(`a button that takes itself off the page when pressed, ${when}, leaves no hint behind`, async ({ page }) => {
+    const errors = await openPage(page);
+    const spot = await addSpot(page, { hint: 'Delete this block', tag: 'button' });
+    await spot.evaluate(el => {
+      el.addEventListener('click', () => el.remove());
+      // As Safari presses a button, and a toolbar that leaves the focus in its field:
+      // with no focus to lose, nothing else hides the hint.
+      el.addEventListener('mousedown', e => e.preventDefault());
+    });
+    // Pressed at once, as a person does: a slower press finds the hint showing.
+    const box = await spot.boundingBox();
+    await page.mouse.move(box.x + 60, box.y + 12);
+    if (when.startsWith('while')) await expect(tip(page)).toBeVisible();
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(spot).toHaveCount(0);
+    // Longer than the half second a hint waits.
+    await page.waitForTimeout(800);
+    await expect(page.locator('#wiki-frame-tooltip:visible')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('focus on an in-page link shows where it goes', async ({ page }) => {
   await openPage(page);

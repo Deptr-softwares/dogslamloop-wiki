@@ -28,7 +28,7 @@ async function openEveryBlock(page, width = 1400) {
             return b;
         });
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},
             desc_data: { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'All', layout: 'full', blocks }] }] },
@@ -170,7 +170,7 @@ test('beside the profile card an open Block keeps its first row, and no control 
     await page.addInitScript((desc) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -303,7 +303,7 @@ async function openPage(page, blocks, width = 1400) {
     await page.addInitScript((blocks) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},
             desc_data: { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'Starter', layout: 'full', blocks }] }] },

@@ -11,7 +11,7 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - `js/editor/blocks/editor-combo-card.js`: the Combo Card's Multiple Sections and the notation style fields, which both Combo Card editors call.
 - `js/editor/blocks/editor-format-toolbar.js`: the format toolbar, its hotkeys, and its colour, section link and icon pickers.
 - `js/editor/blocks/editor-block-drag.js`: dragging Blocks, folders and new Blocks from Add Block.
-- `js/editor/blocks/editor-block-selection.js`: selecting Blocks, the selection bar, and copy, paste and Delete.
+- `js/editor/blocks/editor-block-selection.js`: selecting Blocks, the selection bar, and cut, copy, paste and Delete. What they do to a list is the notebook editor's too, which hands in its own list (`docs/notebook-editor.md`).
 - `js/editor/blocks/editor-folders.js`: Block folders.
 - `js/editor/blocks/editor-reorder.js`: reorder and insert in place on every list strip (moves, matchups, sections, combo groups and the rest).
 - `js/editor/tools/editor-find-replace.js`: Find and Replace across a whole page.
@@ -40,6 +40,7 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 
 Newest first. One entry per decision.
 
+- **2026-12-18, v1.4, #349.** Blocks are cut with CUT in the selection bar or Ctrl+X, beside copy and paste (the owner's list for v1.4). It asks nothing, unlike a delete: the clipboard holds what it took, and one Undo puts it back.
 - **2026-12-14, v1.3, #343.** A field with no `data-field` is left to its own listener by the Block list's general field handler. Typing a Section Box section's name, or a multi-section Combo Card's tab label, also stored the text under a `"null"` key on the Block or the section, since the handler wrote every field into `block[data-field]`. Live since the Section Box came in (v0.19): both live Section Boxes carry one, on M1 Trading and on the Template page, which readers never saw. The two stored keys stay. Found by the new editor's test against today's form. Claude's call.
 - **2026-12-14, v1.3, #343.** A box made a Paragraph, Callout or List carries no text over from its Blocks. The type dropdown's rule read a box's content, which is its Blocks, as text, and wrote "[object Object]" once for each, since the rule came in. A Block's text is a string or lines of it; anything else leaves the new Block its own template. The rule is one function, `blockAsType`, which the new editor's box dropdown shares. Claude's calls.
 - **2026-12-13, v1.3, #339.** A textarea's height counts its border, and its cap is read from its CSS. Before, the height was the text's alone, so 2px of the bottom padding sat out of sight and the text could shift by 2px while typing; and the cap was 260px written twice, in the CSS and in the code, so the new editor could not lift it for one field. Claude's call, found while making the open Block's text grow with it.

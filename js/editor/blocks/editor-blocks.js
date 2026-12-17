@@ -1346,6 +1346,12 @@ function folderShellHTML(run, isCollapsed, isEmpty, color) {
     `;
 }
 
+/**
+ * Draws the Blocks on screen into #block-list, inside their folders, with the
+ * selection bar on top.
+ * @watch each card keeps its real array index in data-index, which every handler
+ *   here reads, so folders never renumber Blocks
+ */
 function renderBlockList() {
     const listContainer = document.getElementById('block-list');
     listContainer.innerHTML = '';

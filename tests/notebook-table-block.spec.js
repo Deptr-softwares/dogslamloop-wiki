@@ -29,7 +29,7 @@ async function openTablePage(page, width = 1400) {
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.evaluate((TABLE) => {
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         const blocks = [{ type: 'paragraph', content: 'A note above the table.', align: 'left' }, TABLE];
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},

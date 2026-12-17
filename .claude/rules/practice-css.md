@@ -14,6 +14,7 @@ paths:
 - A colour that arrives as data and is drawn as text (a tier, a `[color=]` word, a character's name) arrives as a variable (`--scale-color`, `--tag-color`, `--char`), so the themes' floor and cap can shade it.
 - A grey that is not a palette colour is written `var(--theme-<role>, <the grey>)`, so a Site Settings theme reaches it. Text in a status colour or the accent reads its text shade (`--red-text`, `--accent-text`), never the colour, so a light theme can darken it and a dark ground can lighten a dark character's colour; a border or a fill reads the colour. A focus ring reads the text shade too: it has to stand out from the ground (WCAG 1.4.11, 3:1).
 - A state the snapshot cannot draw signed out (a signed-in dock, a pressed button) is in its specimen, or it goes unchecked.
+- Never size a height with `100vh`: on a phone it counts what the browser's bar covers. What fills the screen or must fit on it reads `var(--screen-height)` (`Common.css`).
 - A comment closes exactly once. After an early `*/` the rest of the note reads as one broken declaration, and the browser drops the next real declaration with it, without a warning.
 - A stylesheet's tag carries the same `?v=` stamp as the scripts (`scripts/asset-version.js`).
 - A colour test reads the computed colour and checks that the variable behind it reached the browser. Never the class that should cause it.
@@ -39,6 +40,7 @@ paths:
 - 2026-12-04 (#328): the snapshot stopped comparing a page at the first element that was a different thing in the two trees. The dock's new SETTINGS word comes before `<main>`, so the first run against the last merge read three differences a page and never reached the tabs, the legend or History. It now lists an element added, taken out or given other classes, pairs up what it can, and carries on from where the two trees agree again.
 - 2026-12-04 (#328): `.loading-msg-error` (red) sat above `.loading-msg` (grey) in `Layout.css`. The two tie and are always used together, so every failed load's line had been grey since 2026-07-31. Found when the home page's error lines took the class; it now comes after the base (`tests/load-errors.spec.js`).
 - 2026-12-13 (#341): the new editor's open table had `table-layout: fixed` and `overflow: hidden` on its fields taken out, after mutation probes in Chromium and Firefox on Windows showed no change. CI on Linux then drew a cell one line short (259px of text in a 239px field) on every try, and passed with them back. Windows' headless Chromium draws scrollbars with no width (a scrolling pane's `clientWidth` is its `offsetWidth` there), the likeliest reason the probes saw nothing; what Linux draws differently was not traced further.
+- 2026-12-17 (#349): the Overseer and both editors were sized `100vh`. On a phone a jump down the page pushed their buttons up under the browser's bar for good, and no test saw it, since a test's phone has no bar.
 
 ## How it is checked
 
@@ -49,6 +51,7 @@ paths:
 - `tests/site-themes.spec.js`: each theme through the real Site Settings box, in both looks, on reader and staff pages, read as computed colours.
 - `tests/asset-stamping.spec.js`: every script and stylesheet tag carries the shared stamp.
 - `tests/axe.spec.js`: axe on one page of each kind (every tab of a character page, History with a revision, the open Sign In box), in both looks and every theme, with everything they read frozen. Any finding fails, apart from colours that are content (`.sc-auto`, `.sc-color`).
+- `tests/phone-browser-bar.spec.js`: the editors, the Overseer, the Media Library and the navigation drawer on a phone with its browser's bar showing (`tests/helpers/phone-bar.js` makes `vh` taller than the screen), and no sheet sizes a height with `100vh`.
 - `visual.spec.js` (local only): screenshots before and after a CSS change.
 - `npm run snapshot -- [--base=<commit>] [page ...]` (`scripts/style-snapshot.js`, local only): every element's computed style on one page of each kind, in both looks, at 1400px and 390px, and with the pointer held over what reacts to it, against a base commit (HEAD by default). It compares colours as drawn (through a canvas, 8-bit), so one colour written two ways reads the same, and lists each difference with the rules that set it in each tree, and the specimen's differences apart from the page's own. A border colour on a side with no border style is left out, and every video is held with no file, still or ratio, since those come from the network and the page's script. An element added, taken out or given other classes is listed ("only now", "only in the base", "drawn with other classes"), and the comparison carries on from where three elements in a row agree again.
 

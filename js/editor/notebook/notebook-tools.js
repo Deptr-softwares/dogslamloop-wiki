@@ -1,12 +1,14 @@
 /**
  * The notebook editor's tools: a Tools dropdown in its bar with today's Find &
  * Replace, View Diff, Manual of Style, House Style and Tour, an Exit Diff
- * button in its place while the side by side is up, and a Feedback link for testers.
+ * button in its place while the side by side is up, the Media button, and a Feedback
+ * link for testers.
  * Each tool is today's own; this part opens it. A part of the notebook (notebook.js),
  * which loads first and calls these.
  * @since v1.3
  * @touches toggleDiffMode, showEditorSideBySide and window.isDiffModeActive
- *   (editor-sync.js), openFindReplace (editor-find-replace.js), openStyleManual and
+ *   (editor-sync.js), openFindReplace (editor-find-replace.js), openMediaLibrary
+ *   (editor-media.js), openStyleManual and
  *   replayEditorTutorial (editor-tutorial.js), openHouseStyle and
  *   PAGE_CONFIG_PAGE_TYPES (editor-config.js), window.currentSystemTabIdx,
  *   window.notebookParts
@@ -79,6 +81,15 @@
         window.showEditorSideBySide();
     }
 
+    // What is open stays open, so a link copied in the library can be pasted into it.
+    function mediaButton() {
+        const button = make('button', {
+            type: 'button', id: 'nb-media', class: 'btn-sys btn-sys-blue nb-bar-btn', 'data-tip': 'Open the Media Library',
+        }, 'Media');
+        button.addEventListener('click', () => window.openMediaLibrary());
+        return button;
+    }
+
     function feedbackLink() {
         return make('a', {
             id: 'nb-feedback', class: 'btn-sys btn-sys-regular nb-bar-btn', href: FEEDBACK_URL,
@@ -86,5 +97,5 @@
         }, 'Feedback');
     }
 
-    nb.share({ toolsPicker, feedbackLink, diffFollows });
+    nb.share({ toolsPicker, mediaButton, feedbackLink, diffFollows });
 })();

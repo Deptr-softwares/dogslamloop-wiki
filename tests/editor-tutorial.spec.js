@@ -373,14 +373,11 @@ test('a hostile guide rule is escaped', async ({ page }) => {
 
 test('GOT IT on the editor notice hands over to the tour', async ({ page }) => {
     // The owner's sequence: read the notice, press GOT IT, get shown around.
-    await page.addInitScript(() => {
-        try { window.localStorage.clear(); } catch (e) { /* private mode */ }
-    });
     await openEditor(page, { seen: false });
 
     // Clear the "seen" flags the harness sets, then fire the notice for real.
     await page.evaluate(() => {
-        try { window.localStorage.clear(); } catch (e) { /* ignore */ }
+        ['dsl_editor_tutorial_seen', 'dsl_notice_seen_editor'].forEach(key => window.localStorage.removeItem(key));
         window.showEditorNotice('editor', { force: true });
     });
 
