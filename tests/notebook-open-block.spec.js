@@ -382,3 +382,55 @@ test('the text beside a float opens beside it, not under it', async ({ page }) =
     expect(box.right).toBeLessThanOrEqual(img.x);
     expect(errors).toEqual([]);
 });
+
+// --- Blocks with little or nothing to click ---
+
+test('a Block the page draws nothing for says what it is, and it and a thin divider open on a click', async ({ page }) => {
+    const text = (n) => ({ type: 'paragraph', content: [`Line ${n}`], align: 'left' });
+    const divider = (style, padding) => ({ type: 'divider', style, padding });
+    const unseen = [divider('invisible', 'none'), divider('invisible', 'small'), divider('invisible', 'massive'),
+        { type: 'paragraph', content: [''], align: 'left' }, { type: 'heading', size: 'h3', content: '', align: 'left' }];
+    const thin = [divider('solid', 'small'), divider('fade', 'normal'), divider('dashed', 'none')];
+    const blocks = [...unseen, ...thin].flatMap((b, n) => [text(n), b]).concat(text('last'));
+    const errors = await openPage(page, [...blocks, picture('left', '20%')]);
+
+    for (let i = 1; i < blocks.length; i += 2) {
+        const c = cell(page, i);
+        await c.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        // Down the middle of the page: where a click lands in this cell, and whether the
+        // text above keeps its own last pixels.
+        const at = await c.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width / 2;
+            const cellAt = (y) => { const hit = document.elementFromPoint(x, y); return hit && hit.closest('.nb-cell'); };
+            const ys = [];
+            for (let y = Math.floor(r.top) - 40; y < r.bottom + 40; y++) if (cellAt(y) === el) ys.push(y);
+            const before = document.querySelector(`.nb-cell[data-nb-index="${Number(el.dataset.nbIndex) - 1}"]`);
+            const line = document.createRange();
+            line.selectNodeContents(before);
+            return { x, ys, textKept: cellAt(line.getBoundingClientRect().bottom - 1) === before,
+                label: getComputedStyle(el, '::before').content };
+        });
+        const what = JSON.stringify(blocks[i]);
+        const isUnseen = unseen.includes(blocks[i]);
+        expect(at.label !== 'none', `${what} ${isUnseen ? 'says' : 'does not say'} what it is`).toBe(isUnseen);
+        // 24px is the smallest target the site allows; a line with no space round it has less.
+        expect(at.ys.length, `${what} can be clicked`).toBeGreaterThanOrEqual(blocks[i].padding === 'none' && !isUnseen ? 12 : 24);
+        expect(at.textKept, `${what} leaves the text above it its own`).toBe(true);
+
+        // Under the pointer the label is what lights up, and no empty outline beside it.
+        const middle = at.ys[Math.floor(at.ys.length / 2)];
+        await page.mouse.move(2, 2);
+        const quiet = await c.evaluate(el => getComputedStyle(el, '::before').borderTopColor);
+        await page.mouse.move(at.x, middle);
+        const lit = await c.evaluate(el => ({ label: getComputedStyle(el, '::before').borderTopColor, outline: getComputedStyle(el.firstElementChild).outlineStyle }));
+        expect(lit.outline, `${what} under the pointer`).toBe(isUnseen ? 'none' : 'dashed');
+        if (isUnseen) expect(lit.label).not.toBe(quiet);
+
+        await page.mouse.click(at.x, middle);
+        await expect(c).toHaveClass(/nb-open/);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.nb-cell.nb-open')).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+});

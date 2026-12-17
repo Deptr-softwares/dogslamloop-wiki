@@ -92,12 +92,14 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
 
 .nb-cell { cursor: pointer; }
-/* Under the pointer, the Block a click opens: one inside a box, not the box too. */
-.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > *,
-.nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
+/* Under the pointer, the Block a click opens: one inside a box, not the box too. An
+   element with nothing in it has no shape to outline: its label takes the colour. */
+.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > :not(:empty:not(img, video, iframe)),
+.nb-cell:not(.nb-open):focus-visible > :not(:empty:not(img, video, iframe)) { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
 .nb-cell:focus-visible { outline: none; }
-/* A Block the page draws nothing for (an author credit, an empty combo). */
-.nb-cell:empty::before {
+/* A Block the page draws nothing for (an author credit, an empty combo), or only an
+   empty element (an invisible divider, a Paragraph or a Heading with no words). */
+.nb-cell:where(:empty, :has(> :only-child:empty:not(img, video, iframe)))::before {
     content: attr(data-nb-label);
     display: block;
     margin: 0.5rem 0;
@@ -106,7 +108,11 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     color: var(--grey-88);
     font-size: 0.8rem;
 }
-.nb-cell:empty:hover::before, .nb-cell:empty:focus-visible::before { border-color: var(--accent-blue); }
+.nb-cell:is(:hover, :focus-visible)::before { border-color: var(--accent-blue); }
+/* A divider's line is 2 to 15px tall: the space around it opens it too. */
+.nb-cell > .wiki-divider { position: relative; }
+.nb-cell > .wiki-divider::after { content: ''; position: absolute; inset: -0.75rem 0; }
+.nb-cell > .wiki-divider-pad-none::after { inset-block: -0.35rem; }
 .nb-cell.nb-folded { display: none; }
 .nb-cell.nb-open {
     display: flow-root;

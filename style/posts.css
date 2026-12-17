@@ -32,5 +32,6 @@
 .post-error { color: var(--red-text); }
 /* Distinguishes a hotfix note from a versioned release entry in the Update
    Log, where the two are deliberately interleaved. */
+.update-log-item.hotfix-log-item { margin-bottom: 1.5rem; }
 .badge-hotfix { background: rgb(from var(--yellow) r g b / 0.15); color: var(--yellow-text); border: 1px solid var(--yellow); }
 }

@@ -209,7 +209,7 @@
   },
   "js/pages/community/posts.js": {
     "no-unsanitized/property": {
-      "count": 4
+      "count": 3
     }
   },
   "js/pages/community/submissions.js": {

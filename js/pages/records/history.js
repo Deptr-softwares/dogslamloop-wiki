@@ -46,7 +46,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('history-meta-card').innerHTML = `<div class="empty-tab-msg">No page specified in URL.</div>`;
         return;
     }
-    
+
+    // The page itself, not the last thing seen: each revision looked at is a page load, so
+    // a step back in the browser's history is the revision before.
+    window.primePageUrlIndex().then(() => {
+        document.getElementById('history-back').href = window.buildPageUrl(pageId);
+    });
+
     let exactCharName = pageId.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     if (window.CHARACTER_COLORS) {
         const foundKey = Object.keys(window.CHARACTER_COLORS).find(k => k.toLowerCase() === pageId.replace(/_/g, ' ').toLowerCase());
