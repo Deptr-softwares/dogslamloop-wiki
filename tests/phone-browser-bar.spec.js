@@ -16,7 +16,7 @@ const LONG_PAGE = { ...DESC, strategy: Array.from({ length: 25 }, (_, i) => ({ t
 async function openPlayground(page, { notebook }) {
     await phoneWithItsBar(page);
     await page.addInitScript(([desc, notebook]) => {
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },

@@ -18,7 +18,7 @@ async function openNotebook(page, { desc, type, tabId = 'overview', frame = { m1
     await page.addInitScript(({ desc, type, tabId, frame }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: type, tabId, desc_data: desc, frame_data: frame,
         }));

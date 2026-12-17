@@ -32,6 +32,12 @@ body { margin: 0; padding: 0; overflow: hidden; background-color: var(--theme-bg
     width: 100vw;
 }
 
+/* The Workspace the new editor starts over is kept out of sight until the page is
+   drawn: hidden and not taken out, since the page is measured while it is drawn. */
+body.notebook-starting .editor-layout-split { visibility: hidden; }
+.editor-opening { display: none; }
+body.notebook-starting .editor-opening { display: flex; position: fixed; inset: 0; align-items: center; justify-content: center; }
+
 .editor-workspace {
     width: 30%;
     height: 100%;

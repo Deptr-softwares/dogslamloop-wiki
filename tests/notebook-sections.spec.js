@@ -15,7 +15,7 @@ async function seed(page, notebook = true) {
     await page.addInitScript(({ desc, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -120,7 +120,7 @@ test('a tab whose id is one of the editor\'s own boxes is laid out as on the rea
     await page.addInitScript(({ desc }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },

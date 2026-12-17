@@ -40,7 +40,8 @@
         'undo and redo': '.nb-bar #btn-undo',
         'tools': '#nb-tool-menu + .manga-select-wrapper',
     };
-    const notebookOn = () => !!window.notebookEditor;
+    // Which editor the page opens, which GOT IT can ask before it has.
+    const notebookOn = () => !!window.editorConfig && window.editorConfig.newEditor();
 
     let steps = [];
     let at = 0;

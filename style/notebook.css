@@ -1,7 +1,7 @@
 /* The notebook editor (js/editor/notebook/): its bar, the page between the site's
    two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows, the Add
    Block menu, entry headings (a Gallery item's card among them), the profile card's
-   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
+   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only.
    Since v1.3.
    Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
    editor's card inside an open cell (editor.css).
@@ -46,14 +46,19 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
-/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo,
-   and the buttons some padding, so the bar keeps to three rows at 390px in a phone's
-   own monospace face, which is wider than Windows'. A name too long ends in an
-   ellipsis. */
-@media (max-width: 640px) {
+/* Under 1400px the dropdowns give up some width, so a laptop's bar is one row and on a
+   phone Tools fits beside Undo and Redo. A name too long ends in an ellipsis. */
+@media (max-width: 1399px) {
     .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+}
+/* On a phone the buttons give up some padding, so the bar keeps to three rows at 390px
+   in a phone's own monospace face, which is wider than Windows'. */
+@media (max-width: 640px) {
     .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
+    /* A state's name is short: Media fits after Tools, and the third row still holds a
+       submission's UPDATE SUBMISSION. */
+    #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
     /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
        third still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }

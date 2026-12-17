@@ -1,6 +1,6 @@
 /**
- * The notebook editor, the new editor that Config's switch turns on in edit.html
- * and the Editor Playground: the page drawn full width
+ * The notebook editor, which edit.html and the Editor Playground open unless Config's
+ * Use Legacy Editor is ticked: the page drawn full width
  * by the reader's own renderer, each Block and each move's Skill Card a cell, a
  * Block inside a box (an Accordion, a Section Box, a Combo Card) among them.
  * Clicking a Block opens its form in its place (the Block editor's own, over that
@@ -1054,12 +1054,12 @@
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
         undo.setAttribute('aria-label', 'Undo');
         redo.setAttribute('aria-label', 'Redo');
-        const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
+        const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the legacy editor for now.');
         note.hidden = true;
         const pageButtons = PAGE_BUTTONS.map(byId).filter(Boolean);
         pageButtons.forEach(b => b.classList.add('nb-bar-btn'));
         bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
-            ...pageButtons, nb.feedbackLink(), note);
+            nb.mediaButton(), ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
         // The hidden Workspace held it, and Submit sends every tab here too.
         const tip = byId('editor-scope-tip');
@@ -1247,14 +1247,10 @@
 
     /**
      * Starts the notebook on the page the editor has open. Called by the
-     * editor's boot (startNewEditor, editor-core.js) when Config's switch is on.
+     * editor's boot (startNewEditor, editor-core.js) unless the legacy one was picked.
      * @since v1.3
      */
     window.startNotebook = async function () {
-        if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
-            window.editorAlert('The Tier List is edited in the current editor, so it stays open there.');
-            return;
-        }
         const pane = document.querySelector('.live-preview-pane');
         const builder = byId('interactive-builder');
         if (!pane || !builder) throw new Error('The editor has no preview pane to draw in.');

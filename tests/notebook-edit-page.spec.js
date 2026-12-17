@@ -1,6 +1,6 @@
-// The new editor on edit.html: Config's "Try the new editor" switch, on edit.html
-// and in the Playground, which opens the page again in the other editor with what
-// was on screen. The pages are frozen fixtures served in place of Supabase, with a
+// The new editor on edit.html: the one a browser that never picked opens, and
+// Config's "Use Legacy Editor" switch, on edit.html and in the Playground, which
+// opens the page again in the other editor with what was on screen. The pages are frozen fixtures served in place of Supabase, with a
 // signed-in session made up here, so nothing is read from or sent to the live
 // database.
 const { test, expect } = require('@playwright/test');
@@ -15,17 +15,18 @@ const NO_MOVES = { m1s: [], skills: [], specials: [] };
 
 // A signed-in editor on a page served from `desc`. `ticket` is what a .single() read
 // of one submission returns, `openRows` what a query for the editor's open ones
-// returns, `scopes` the Conflict Check's answer; `notebook` the switch at the start,
-// seeded once per test so a reload keeps what the page itself stored.
-async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = 'character', tab = 'overview', ticket = null, openRows = [], scopes = [], notebook = false, query = '' } = {}) {
+// returns, `scopes` the Conflict Check's answer; `notebook` starts in the new editor,
+// as a browser that never picked one does, set once per test so a reload keeps what
+// the page itself stored. `held` keeps the first answer until window.letGo().
+async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = 'character', tab = 'overview', ticket = null, openRows = [], scopes = [], notebook = false, query = '', held = false } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ desc, frame, ticket, openRows, scopes, notebook }) => {
+    await page.addInitScript(({ desc, frame, ticket, openRows, scopes, notebook, held }) => {
         // Cancel's step back reaches the blank page the test started on.
         if (location.protocol === 'about:') return;
         if (!sessionStorage.getItem('nb-seeded')) {
             sessionStorage.setItem('nb-seeded', '1');
-            if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+            if (notebook) localStorage.removeItem('dsl_legacy_editor');
         }
         window.__inserted = [];
         window.__updated = [];
@@ -40,9 +41,10 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                     const client = orig(...args);
                     // Nothing reaches the live database: reads and writes are answered here.
                     client.rpc = async (name) => ({ data: name === 'get_open_submission_scopes' ? scopes : null, error: null });
-                    client.auth.getSession = async () => ({
-                        data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
-                    });
+                    client.auth.getSession = async () => {
+                        if (held) await new Promise(resolve => { window.letGo = resolve; });
+                        return { data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } } };
+                    };
                     client.from = (table) => {
                         if (table === 'page_data') {
                             const row = () => JSON.parse(JSON.stringify({ desc_data: desc, frame_data: frame }));
@@ -82,7 +84,7 @@ async function openEditPage(page, { desc = CHARACTER, frame = NO_MOVES, type = '
                 lib.__patched = true;
             },
         });
-    }, { desc, frame, ticket, openRows, scopes, notebook });
+    }, { desc, frame, ticket, openRows, scopes, notebook, held });
     await page.goto(`/edit.html?page=testchar&type=${type}&tab=${tab}${query}`, { waitUntil: 'domcontentloaded' });
     return errors;
 }
@@ -99,39 +101,38 @@ async function useTool(page, label) {
 }
 
 for (const width of [1400, 390]) {
-    test(`at ${width}px Config's switch opens the page in the new editor and back, with what was typed`, async ({ page }) => {
+    test(`at ${width}px the page opens in the new editor, and Config's switch opens the legacy one and back, with what was typed`, async ({ page }) => {
         test.setTimeout(120000);
         await page.setViewportSize({ width, height: 844 });
-        const errors = await openEditPage(page);
-        await todaysEditor(page);
-        expect(await page.evaluate(() => [typeof window.startNotebook,
-            document.querySelectorAll('script[src*="notebook"], link[href*="notebook"]').length])).toEqual(['undefined', 0]);
-        await page.locator('#block-list textarea').first().fill('Typed in today\'s editor.');
-
-        const visits = await page.evaluate(() => history.length);
-        await page.locator('#btn-editor-config').click();
-        await expect(theSwitch(page)).not.toBeChecked();
-        await expect(page.locator('#editor-config-modal [data-config-section="new-editor"]')).toContainText('Try the new editor');
-        await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
+        const errors = await openEditPage(page, { notebook: true });
         await newEditor(page);
-        // Opened from the draft the switch wrote, without asking which to load.
-        await expect(page.locator('#editor-modal-confirm')).toBeHidden();
-        await expect(cell(page, 'overview', 0)).toHaveText('Typed in today\'s editor.');
-        await expect(page.locator('.editor-workspace')).toBeHidden();
-        // The switch took this visit's place, so Cancel's step back leaves the editor.
-        expect(await page.evaluate(() => history.length)).toBe(visits);
-
         await cell(page, 'overview', 0).click();
-        await page.locator('.nb-cell.nb-open textarea').first().fill('Then in the new editor.');
+        await page.locator('.nb-cell.nb-open textarea').first().fill('Typed in the new editor.');
         await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
 
+        const visits = await page.evaluate(() => history.length);
         await page.locator('.nb-bar #btn-editor-config').click();
-        await expect(theSwitch(page)).toBeChecked();
+        await expect(theSwitch(page)).not.toBeChecked();
+        await expect(page.locator('#editor-config-modal').getByLabel('Use Legacy Editor', { exact: true })).toBeVisible();
         await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
         await todaysEditor(page);
         await expect(page.locator('.nb-bar')).toHaveCount(0);
-        await expect(page.locator('#block-list textarea').first()).toHaveValue('Then in the new editor.');
-        expect(await page.evaluate(() => localStorage.getItem('dsl_notebook_editor'))).toBeNull();
+        // It loads nothing of the new editor's.
+        expect(await page.evaluate(() => [typeof window.startNotebook,
+            document.querySelectorAll('script[src*="notebook"], link[href*="notebook"]').length])).toEqual(['undefined', 0]);
+        // Opened from the draft the switch wrote, without asking which to load.
+        await expect(page.locator('#editor-modal-confirm')).toBeHidden();
+        await expect(page.locator('#block-list textarea').first()).toHaveValue('Typed in the new editor.');
+        // The switch took this visit's place, so Cancel's step back leaves the editor.
+        expect(await page.evaluate(() => history.length)).toBe(visits);
+        await page.locator('#block-list textarea').first().fill('Then in the legacy one.');
+
+        await page.locator('#btn-editor-config').click();
+        await expect(theSwitch(page)).toBeChecked();
+        await Promise.all([page.waitForEvent('load'), theSwitch(page).click()]);
+        await newEditor(page);
+        await expect(cell(page, 'overview', 0)).toHaveText('Then in the legacy one.');
+        await expect(page.locator('.editor-workspace')).toBeHidden();
         expect(errors).toEqual([]);
     });
 }
@@ -167,17 +168,16 @@ test('on a submission the switch asks first, and keeping it leaves the editor as
     const errors = await openEditPage(page, { ticket, query: '&editTicket=rev-1' });
     await todaysEditor(page);
     await page.locator('#btn-editor-config').click();
-    await theSwitch(page).check();
+    await theSwitch(page).uncheck();
     await expect(page.locator('#editor-modal-text')).toContainText('changes not yet sent with UPDATE SUBMISSION are lost');
     await page.locator('#editor-modal-cancel').click();
-    await expect(theSwitch(page)).not.toBeChecked();
+    await expect(theSwitch(page)).toBeChecked();
     await expect(theSwitch(page)).toBeEnabled();
-    expect(await page.evaluate(() => localStorage.getItem('dsl_notebook_editor'))).toBeNull();
     await expect(page.locator('.nb-bar')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
-test('the Playground turns it on in Config too, and its banner has no switch of its own', async ({ page }) => {
+test('the Playground switches in Config too, and its banner has no switch of its own', async ({ page }) => {
     test.setTimeout(90000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -199,14 +199,61 @@ test('the Playground turns it on in Config too, and its banner has no switch of 
     // Its header's own buttons, as edit.html's: Drafts and Save stay hidden here.
     await expect(page.locator('.nb-bar-title')).toHaveText('PlaygroundA blank character page.');
     expect(await page.locator('.nb-bar > button:visible, .nb-bar > a:visible').allTextContents())
-        .toEqual(['Tab…', '⮌', '⮎', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
+        .toEqual(['Tab…', '⮌', '⮎', 'Media', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
     expect(errors).toEqual([]);
 });
 
-test('the Tier List stays in today\'s editor with the switch on, and says so', async ({ page }) => {
-    await openEditPage(page, { type: 'tierlist', desc: { tabs: [{ id: 'overall', label: 'Overall', tiers: [], changelog: [] }] }, notebook: true });
-    await expect(page.locator('#editor-alert-msg')).toHaveText('The Tier List is edited in the current editor, so it stays open there.');
-    expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
+test('the Tier List opens in the legacy editor, its only one, with no switch in Config', async ({ page }) => {
+    const tier = { id: 's', label: 'S', color: '#ff0000', characters: [] };
+    const errors = await openEditPage(page, { type: 'tierlist', desc: { tabs: [{ id: 'overall', label: 'Overall', tiers: [tier], changelog: [] }] }, notebook: true });
+    await expect(page.locator('.tier-editor-row')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#editor-alert-modal')).toBeHidden();
+    expect(await page.evaluate(() => typeof window.startNotebook)).toBe('undefined');
+    await page.locator('#btn-editor-config').click();
+    await expect(page.locator('#editor-config-modal [data-config-key="confirmDeletes"]')).toBeVisible();
+    await expect(theSwitch(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('the legacy editor is never on screen while the new one opens', async ({ page }) => {
+    // What is at the Workspace's place every few milliseconds, from the start. Not once
+    // a frame: Chromium drops a frame asked for before the page has one.
+    await page.addInitScript(() => {
+        window.__seen = new Set();
+        setInterval(() => {
+            const body = document.body;
+            const header = document.getElementById('editor-header');
+            if (header) {
+                const opening = document.querySelector('.editor-opening');
+                window.__seen.add(body.classList.contains('notebook-on') ? 'new editor'
+                    : header.checkVisibility({ visibilityProperty: true }) ? 'legacy'
+                        : opening && opening.checkVisibility({ visibilityProperty: true }) ? 'opening' : 'nothing');
+            }
+        }, 4);
+    });
+    await openEditPage(page, { notebook: true });
+    await newEditor(page);
+    await expect(page.locator('.editor-opening')).toBeHidden();
+    expect(await page.evaluate(() => [...window.__seen])).toEqual(['opening', 'new editor']);
+});
+
+test('the legacy editor shows its own header while the page loads, and no opening message', async ({ page }) => {
+    const errors = await openEditPage(page, { held: true });
+    await page.waitForFunction(() => window.letGo);
+    await expect(page.locator('#editor-title')).toHaveText('Loading...');
+    await expect(page.locator('#editor-title')).toBeVisible();
+    await expect(page.locator('.editor-opening')).toBeHidden();
+    await page.evaluate(() => window.letGo());
+    await todaysEditor(page);
+    expect(errors).toEqual([]);
+});
+
+test('a page the editor cannot open says why, in place of the opening message', async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem('dsl_legacy_editor'));
+    await page.goto('/edit.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-title')).toHaveText('Error: Missing Context');
+    await expect(page.locator('#editor-title')).toBeVisible();
+    await expect(page.locator('.editor-opening')).toBeHidden();
 });
 
 // --- The bar on edit.html ---
@@ -235,7 +282,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         const bar = page.locator('.nb-bar');
         await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
         expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
-            .toEqual(['⮌', '⮎', 'Config', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
+            .toEqual(['⮌', '⮎', 'Media', 'Config', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
         // The header's buttons take the bar's size, Undo's.
         const heights = await bar.locator(':scope > button:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
         expect(new Set(heights).size).toBe(1);
@@ -485,6 +532,26 @@ test.describe('on a first visit', () => {
         await newEditor(page);
         await cell(page, 'overview', 0).click();
         await expect(page.locator('.nb-cell.nb-open')).toHaveCount(1);
+        expect(errors).toEqual([]);
+    });
+
+    test('GOT IT pressed while the new editor is still opening never starts the legacy editor\'s tour', async ({ page }) => {
+        let letGo;
+        const held = new Promise(resolve => { letGo = resolve; });
+        await page.route(/js\/editor\/notebook\/notebook\.js/, async route => { await held; await route.continue(); });
+        const step = (sectionTitle) => ({ sectionTitle, blocks: [{ type: 'heading', size: 'h3', content: ['Workspace'] }, { type: 'paragraph', content: ['Where editing happens.'] }] });
+        // The guide and the page are one answer here: every page_data read gets it.
+        const guide = { ...CHARACTER, tabs: [{ tabId: 'basics', tabLabel: 'Basics', sections: [step('How to use the editor?')] }] };
+        const asked = [];
+        page.on('console', m => { if (m.text().includes('Editor tutorial unavailable')) asked.push(m.text()); });
+        const errors = await openEditPage(page, { desc: guide, notebook: true });
+        await page.locator('[data-notice-dismiss]').click();
+        // The guide has no section for the new editor, so there is no tour yet.
+        await expect.poll(() => asked.length).toBe(1);
+        await expect(page.locator('#editor-tutorial')).toHaveCount(0);
+        letGo();
+        await newEditor(page);
+        await expect(page.locator('#editor-tutorial')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 });
