@@ -1,7 +1,8 @@
 /**
  * Selecting Blocks in the Workspace (Ctrl-click on a card's header), the selection
- * bar, and copying, pasting, moving and deleting a selection or the hovered Block
- * with the keyboard. initStrategyBlockBuilder (editor-blocks.js) calls
+ * bar, and cutting, copying, pasting, moving and deleting a selection or the hovered
+ * Block with the keyboard. What they do to a list of Blocks is the notebook editor's
+ * too, which hands in its own list (notebook-select.js). initStrategyBlockBuilder (editor-blocks.js) calls
  * initBlockSelection and initBlockClipboard on each draw, where their listeners
  * have always been registered.
  * @since v0.19, as part of editor-blocks.js
@@ -11,7 +12,8 @@
  * @watch a selection is kept by the Block (a WeakSet), never by index: moving,
  *   deleting and pasting change the indices. The Ctrl-click listener stops
  *   immediate propagation, so it is registered before every other click listener
- *   on #block-list. Delete only, never Backspace.
+ *   on #block-list. Delete only, never Backspace. A list handed in is the notebook's,
+ *   whose Undo is its own: only the Workspace's goes into the Block history.
  * @see docs/block-editor.md
  */
 
@@ -38,11 +40,10 @@ window.toggleEditorBlockSelected = function (block) {
 };
 
 /**
- * The selected Blocks at the level on screen, as indices in document order,
- * so nothing acts on a Block inside an accordion that is not open.
+ * The selected Blocks of `blocks`, as indices in document order. Left out, it is the
+ * level on screen, so nothing acts on a Block inside an accordion that is not open.
  */
-window.getSelectedBlockIndices = function () {
-    const blocks = window.getActiveBlocks();
+window.getSelectedBlockIndices = function (blocks = window.getActiveBlocks()) {
     const out = [];
     for (let i = 0; i < blocks.length; i++) {
         if (selectedBlocks.has(blocks[i])) out.push(i);
@@ -50,9 +51,9 @@ window.getSelectedBlockIndices = function () {
     return out;
 };
 
-window.clearEditorBlockSelection = function () {
+window.clearEditorBlockSelection = function (blocks = window.getActiveBlocks()) {
     // Only this level: an outer selection is there again on the way back out.
-    window.getActiveBlocks().forEach(b => selectedBlocks.delete(b));
+    blocks.forEach(b => selectedBlocks.delete(b));
 };
 
 // Module scope: the selection bar, the keyboard and a card's own buttons share
@@ -71,38 +72,27 @@ function reconcileAround(blocks, indices) {
 // Always an array, even for one Block, so the clipboard has one shape.
 window.copiedWikiBlocks = window.copiedWikiBlocks || [];
 
-window.copySelectedBlocks = function () {
-    const blocks = window.getActiveBlocks();
-    const picked = window.getSelectedBlockIndices();
+/**
+ * The Blocks at `picked` (indices in document order) into the clipboard. Returns how
+ * many; with none, the clipboard keeps what it holds.
+ * @since v1.4
+ */
+window.copyBlocksAt = function (blocks, picked) {
     if (!picked.length) return 0;
     window.copiedWikiBlocks = picked.map(i => JSON.parse(JSON.stringify(blocks[i])));
     return picked.length;
 };
 
-// After `afterIndex`, or at the end. Cloned on the way out too, so two pastes
-// never share one object.
-window.pasteCopiedBlocks = function (afterIndex) {
-    const copied = window.copiedWikiBlocks;
-    if (!Array.isArray(copied) || !copied.length) return 0;
-
-    const blocks = window.getActiveBlocks();
-    const clones = copied.map(b => JSON.parse(JSON.stringify(b)));
-    const at = (afterIndex === null || afterIndex === undefined || afterIndex < 0)
-        ? blocks.length
-        : afterIndex + 1;
-
-    window.saveBlockHistory();
-    blocks.splice(at, 0, ...clones);
-    reconcileAround(blocks, clones.map((_, k) => at + k).concat([at - 1, at + clones.length]));
-    return clones.length;
+window.copySelectedBlocks = function () {
+    return window.copyBlocksAt(window.getActiveBlocks(), window.getSelectedBlockIndices());
 };
 
-window.deleteSelectedBlocks = function () {
-    const blocks = window.getActiveBlocks();
-    const picked = window.getSelectedBlockIndices();
+/**
+ * Takes the Blocks at `picked` (indices in document order) out of `blocks`.
+ * @since v1.4
+ */
+window.removeBlocksAt = function (blocks, picked) {
     if (!picked.length) return 0;
-
-    window.saveBlockHistory();
     // Descending, so removing one cannot renumber the ones still to remove.
     for (let k = picked.length - 1; k >= 0; k--) {
         window.setEditorBlockSelected(blocks[picked[k]], false);
@@ -113,21 +103,56 @@ window.deleteSelectedBlocks = function () {
     return picked.length;
 };
 
-// One wording for the bar, the Delete key and a selected card's delete button.
-function selectionDeleteMessage() {
-    const n = window.getSelectedBlockIndices().length;
-    return n === 1 ? 'Delete the selected block?' : `Delete the ${n} selected blocks?`;
+// After `afterIndex`, or at the end. Cloned on the way out too, so two pastes
+// never share one object.
+window.pasteCopiedBlocks = function (afterIndex, list = null) {
+    const copied = window.copiedWikiBlocks;
+    if (!Array.isArray(copied) || !copied.length) return 0;
+
+    const blocks = list || window.getActiveBlocks();
+    const clones = copied.map(b => JSON.parse(JSON.stringify(b)));
+    const at = (afterIndex === null || afterIndex === undefined || afterIndex < 0)
+        ? blocks.length
+        : afterIndex + 1;
+
+    if (!list) window.saveBlockHistory();
+    blocks.splice(at, 0, ...clones);
+    reconcileAround(blocks, clones.map((_, k) => at + k).concat([at - 1, at + clones.length]));
+    return clones.length;
+};
+
+window.deleteSelectedBlocks = function () {
+    const picked = window.getSelectedBlockIndices();
+    if (!picked.length) return 0;
+    window.saveBlockHistory();
+    return window.removeBlocksAt(window.getActiveBlocks(), picked);
+};
+
+// A cut asks nothing: the clipboard holds what it took, and Undo puts it back.
+function cutBlocksAt(picked) {
+    const blocks = window.getActiveBlocks();
+    if (!window.copyBlocksAt(blocks, picked)) return;
+    window.saveBlockHistory();
+    window.removeBlocksAt(blocks, picked);
+    renderBlockList();
+    updateLivePreview();
 }
+
+// One wording for the bar, the Delete key and a selected card's delete button, in both
+// editors.
+window.selectionDeleteMessage = function (n = window.getSelectedBlockIndices().length) {
+    return n === 1 ? 'Delete the selected block?' : `Delete the ${n} selected blocks?`;
+};
 
 /**
  * Moves the selection by `dir` (-1 or 1): each selected Block steps over an
  * unselected neighbour, so a run moves as one and a gapped one closes up.
  * @since v0.19
  */
-window.moveSelectedBlocks = function (dir) {
+window.moveSelectedBlocks = function (dir, list = null) {
     if (dir !== -1 && dir !== 1) return false;
-    const blocks = window.getActiveBlocks();
-    const picked = window.getSelectedBlockIndices();
+    const blocks = list || window.getActiveBlocks();
+    const picked = window.getSelectedBlockIndices(blocks);
     if (!picked.length) return false;
 
     // Decided first: the history snapshot must be of the state being left, and a
@@ -136,7 +161,7 @@ window.moveSelectedBlocks = function (dir) {
         ? i !== 0 && !window.isEditorBlockSelected(blocks[i - 1])
         : i !== blocks.length - 1 && !window.isEditorBlockSelected(blocks[i + 1])));
     if (!canMove) return false;
-    window.saveBlockHistory();
+    if (!list) window.saveBlockHistory();
 
     const touched = [];
     const swap = (a, b) => {
@@ -202,6 +227,7 @@ function renderBlockSelectionBar() {
         <div class="block-selection-actions">
             <button type="button" class="btn-sys btn-sys-regular" data-selection-action="up" data-tip="Move the selection up" aria-label="Move the selection up">▲</button>
             <button type="button" class="btn-sys btn-sys-regular" data-selection-action="down" data-tip="Move the selection down" aria-label="Move the selection down">▼</button>
+            <button type="button" class="btn-sys btn-sys-regular" data-selection-action="cut" data-tip="Cut the selection">CUT</button>
             <button type="button" class="btn-sys btn-sys-regular" data-selection-action="copy" data-tip="Copy the selection">COPY</button>
             <button type="button" class="btn-sys btn-sys-red" data-selection-action="delete" data-tip="Delete the selection">DELETE</button>
             <button type="button" class="btn-sys btn-sys-regular" data-selection-action="clear" data-tip="Clear the selection">CLEAR</button>
@@ -232,6 +258,8 @@ function flashSelectedCards(blockList) {
  * Ctrl-click selection and the selection bar's buttons, on the Block list just drawn.
  */
 window.initBlockSelection = function (blockList) {
+    // An open Block in the notebook is selected from its own tools.
+    if (window.editorBuilderMode === 'cell') return;
     // Ctrl-click on a card's header selects it. Registered first and stopping
     // immediate propagation: every click listener here is on #block-list, and one
     // gesture must not also open a folder picker. Controls in the header are left
@@ -270,11 +298,14 @@ window.initBlockSelection = function (blockList) {
                 window.clearEditorBlockSelection();
                 renderBlockList();
                 break;
+            case 'cut':
+                cutBlocksAt(window.getSelectedBlockIndices());
+                break;
             case 'copy':
                 if (window.copySelectedBlocks()) flashSelectedCards(blockList);
                 break;
             case 'delete':
-                if (!(await window.confirmDelete(selectionDeleteMessage()))) break;
+                if (!(await window.confirmDelete(window.selectionDeleteMessage()))) break;
                 if (window.deleteSelectedBlocks()) {
                     renderBlockList();
                     updateLivePreview();
@@ -292,11 +323,11 @@ window.initBlockSelection = function (blockList) {
 };
 
 /**
- * Copy and paste over the hovered Block, and Delete for a selection: document
+ * Cut, copy and paste over the hovered Block, and Delete for a selection: document
  * listeners, replaced on each draw.
  */
 window.initBlockClipboard = function (blockList) {
-    // Hover copy and paste. The previous tab's listener goes first.
+    // Hover cut, copy and paste. The previous tab's listener goes first.
     if (window._blockCopyPasteHandler) {
         document.removeEventListener('keydown', window._blockCopyPasteHandler);
     }
@@ -304,12 +335,13 @@ window.initBlockClipboard = function (blockList) {
     window._blockCopyPasteHandler = (e) => {
         if (!e.ctrlKey && !e.metaKey) return;
 
-        // Blocks only: a paste here would redraw #block-list over the Gallery bin.
-        if (window.editorBuilderMode === 'gallery') return;
+        // Blocks only: a paste here would redraw #block-list over the Gallery bin. The
+        // notebook has shortcuts of its own.
+        if (window.notebookEditor || window.editorBuilderMode === 'gallery') return;
 
         const isInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
 
-        // A focused field keeps the browser's own text copy and paste.
+        // A focused field keeps the browser's own text cut, copy and paste.
         if (!isInput) {
             // #block-list only: other tabs draw .block-card too, and would index the wrong array.
             const hovered = () => document.querySelector('#block-list .block-card:hover');
@@ -334,6 +366,14 @@ window.initBlockClipboard = function (blockList) {
                     setTimeout(() => card.classList.remove('block-card-copied'), 400);
                     e.preventDefault();
                 }
+            }
+            else if (e.key.toLowerCase() === 'x' && !e.shiftKey) {
+                const picked = window.getSelectedBlockIndices();
+                const card = hovered();
+                if (!picked.length && card) picked.push(parseInt(card.getAttribute('data-index'), 10));
+                if (!picked.length) return;
+                e.preventDefault();
+                cutBlocksAt(picked);
             }
             else if (e.key.toLowerCase() === 'v' && !e.shiftKey) {
                 if (Array.isArray(window.copiedWikiBlocks) && window.copiedWikiBlocks.length) {
@@ -360,7 +400,7 @@ window.initBlockClipboard = function (blockList) {
     }
 
     window._blockSelectionKeyHandler = (e) => {
-        if (window.editorBuilderMode === 'gallery') return;
+        if (window.notebookEditor || window.editorBuilderMode === 'gallery') return;
         // A Delete a tab strip used (removing a tab) is not the Blocks'.
         if (e.key !== 'Delete' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -369,7 +409,7 @@ window.initBlockClipboard = function (blockList) {
         if (!window.getSelectedBlockIndices().length) return;
 
         e.preventDefault();
-        window.confirmDelete(selectionDeleteMessage()).then((ok) => {
+        window.confirmDelete(window.selectionDeleteMessage()).then((ok) => {
             if (ok && window.deleteSelectedBlocks()) {
                 renderBlockList();
                 updateLivePreview();
