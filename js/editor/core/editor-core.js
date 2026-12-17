@@ -575,7 +575,7 @@ async function startNewEditor() {
 // Its files once each: notebook.js first, which the parts read as they load.
 async function loadNewEditor() {
     await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
-    await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js']
+    await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js', 'notebook-select.js']
         .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
 }
 

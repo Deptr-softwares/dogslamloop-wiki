@@ -97,8 +97,8 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-cell { cursor: pointer; }
 /* Under the pointer, the Block a click opens: one inside a box, not the box too. An
    element with nothing in it has no shape to outline: its label takes the colour. */
-.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > :not(:empty:not(img, video, iframe)),
-.nb-cell:not(.nb-open):focus-visible > :not(:empty:not(img, video, iframe)) { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
+.nb-cell:not(.nb-open, .nb-picked):not(:has(.nb-cell:hover)):hover > :not(:empty:not(img, video, iframe)),
+.nb-cell:not(.nb-open, .nb-picked):focus-visible > :not(:empty:not(img, video, iframe)) { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
 .nb-cell:focus-visible { outline: none; }
 /* A Block the page draws nothing for (an author credit, an empty combo), or only an
    empty element (an invisible divider, a Paragraph or a Heading with no words). */
@@ -112,6 +112,28 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     font-size: 0.8rem;
 }
 .nb-cell:is(:hover, :focus-visible)::before { border-color: var(--accent-blue); }
+/* A selected Block has a solid line in the selection bar's yellow, and one just copied
+   turns blue for a moment. */
+.nb-cell.nb-picked > :not(:empty:not(img, video, iframe)) { outline: 2px solid var(--accent-yellow); outline-offset: 3px; }
+.nb-cell.nb-picked:focus-visible > :not(:empty:not(img, video, iframe)) { outline-width: 4px; }
+.nb-cell.nb-picked::before { border: 2px solid var(--accent-yellow); }
+.nb-cell.nb-copied > :not(:empty:not(img, video, iframe)) { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
+.nb-cell.nb-copied::before { border-color: var(--accent-blue); }
+/* A clip from another site takes its own clicks, which would not reach the Block. */
+.nb-picking .nb-cell iframe { pointer-events: none; }
+/* The selection bar, at the bottom so nothing on the page moves when it shows. The page
+   can scroll its last Block out from under it. */
+.nb-pick-bar {
+    position: fixed; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 31;
+    box-sizing: border-box; width: max-content; max-width: calc(100vw - 1rem); margin: 0;
+    transform: translateX(-50%);
+}
+.nb-pick-bar[hidden] { display: none; }
+/* On a phone ✕ sits beside the count, and the others fit in the row under them. */
+@media (max-width: 640px) { .nb-pick-bar > .block-selection-actions { order: 1; } }
+.nb-pick-bar .btn-sys { min-height: 32px; }
+.live-preview-pane.nb-picking::after { content: ''; display: block; height: 7rem; }
+.nb-picking .nb-cell { scroll-margin-bottom: 7rem; }
 /* A divider's line is 2 to 15px tall: the space around it opens it too. */
 .nb-cell > .wiki-divider { position: relative; }
 .nb-cell > .wiki-divider::after { content: ''; position: absolute; inset: -0.75rem 0; }
@@ -287,7 +309,7 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
 .nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
-.nb-add-menu[hidden] { display: none; }
+.nb-add-menu[hidden], .nb-add-menu .add-block-btn[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
 .nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
 .nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }

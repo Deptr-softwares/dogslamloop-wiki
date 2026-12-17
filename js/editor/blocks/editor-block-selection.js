@@ -1,10 +1,9 @@
 /**
  * Selecting Blocks in the Workspace (Ctrl-click on a card's header), the selection
  * bar, and cutting, copying, pasting, moving and deleting a selection or the hovered
- * Block with the keyboard. What they do to a list of Blocks is the notebook editor's
- * too, which hands in its own list (notebook-select.js). initStrategyBlockBuilder (editor-blocks.js) calls
- * initBlockSelection and initBlockClipboard on each draw, where their listeners
- * have always been registered.
+ * Block with the keyboard, in the notebook editor's own lists too (notebook-select.js).
+ * initStrategyBlockBuilder (editor-blocks.js) calls initBlockSelection and
+ * initBlockClipboard on each draw, where their listeners have always been registered.
  * @since v0.19, as part of editor-blocks.js
  * @touches the Block list (getActiveBlocks, renderBlockList, confirmDelete),
  *   folders (reconcileFolderAt, editor-folders.js), updateLivePreview
@@ -13,7 +12,7 @@
  *   deleting and pasting change the indices. The Ctrl-click listener stops
  *   immediate propagation, so it is registered before every other click listener
  *   on #block-list. Delete only, never Backspace. A list handed in is the notebook's,
- *   whose Undo is its own: only the Workspace's goes into the Block history.
+ *   which keeps its own Undo.
  * @see docs/block-editor.md
  */
 
@@ -191,14 +190,6 @@ window.moveSelectedBlocks = function (dir, list = null) {
     return true;
 };
 
-/**
- * Draws the Block editor into `containerId` for `initialData`. opts.mode
- * 'gallery' gives the Gallery tab this footer (the format tools and the Media
- * Library) around its bin of media; the Block list then stays empty.
- * @watch the toolbar, colour picker and link picker all resolve through
- *   `container`, so the footer is reused whole rather than lifted out
- */
-
 // The selection bar, drawn while something is selected: Ctrl-click cannot be
 // discovered, so the bar is what says a selection exists and what it can do.
 // Rebuilt in place, so toggling one card leaves the others alone.
@@ -236,13 +227,6 @@ function renderBlockSelectionBar() {
     // Always the first row, also after a re-render.
     if (list.firstChild !== bar) list.insertBefore(bar, list.firstChild);
 }
-
-/**
- * Draws the Blocks on screen into #block-list, inside their folders, with the
- * selection bar on top.
- * @watch each card keeps its real array index in data-index, which every handler
- *   here reads, so folders never renumber Blocks
- */
 
 /**
  * Copy changes nothing on screen, so the cards it took flash.
