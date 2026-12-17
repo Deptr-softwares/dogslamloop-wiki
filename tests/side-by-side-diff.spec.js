@@ -10,6 +10,7 @@
 // own renderers, so what is asserted is what a reviewer sees: which words are
 // struck or added, where a slot stands, whether two rows sit level.
 const { test, expect } = require('@playwright/test');
+const { phoneWithItsBar, pushedUp } = require('./helpers/phone-bar');
 
 const para = (text) => ({ type: 'paragraph', content: text });
 
@@ -231,6 +232,31 @@ test('NEXT CHANGE goes to each change in turn', async ({ page }) => {
     await expect(next).toHaveText('↓ NEXT CHANGE (2 of 2)');
     await expect.poll(() => inView(paragraph(right(page), 'The closing line, rewritten'))).toBe(true);
     expect(await inView(paragraph(right(page), 'The opening line, rewritten'))).toBe(false);
+});
+
+test('on a phone with its browser bar showing, NEXT CHANGE leaves the review buttons in reach', async ({ page }) => {
+    await phoneWithItsBar(page);
+    const filler = Array.from({ length: 30 }, (_, i) => para(`Unchanged line number ${i + 1} to put the two changes far apart.`));
+    const before = [para('The opening line.'), ...filler, para('The closing line.')];
+    const after = [para('The opening line, rewritten.'), ...filler, para('The closing line, rewritten.')];
+    await openOverseer(page, { desc: liveDesc({ overview: before }), rows: [rev({ delta_payload: after })] });
+    await page.locator('#queue-container .admin-review-btn').first().click();
+    await page.locator('#mobile-preview-toggle').click();
+    await expect(right(page)).toBeVisible();
+
+    for (const n of [1, 2]) {
+        await page.locator('.sbs-next').click();
+        await expect(page.locator('.sbs-next')).toHaveText(`↓ NEXT CHANGE (${n} of 2)`);
+        // The jump glides there.
+        await page.waitForTimeout(800);
+    }
+    expect(await pushedUp(page), 'the page has not been pushed up under the bar').toBe(0);
+
+    await page.locator('.live-preview-pane').evaluate(pane => pane.scrollTo(0, 0));
+    for (const name of [/INTERCEPT/, /REQUEST CHANGES/, /FORCE APPROVE/, /FORCE REJECT/]) {
+        const box = await page.locator('#preview-action-buttons').getByRole('button', { name }).boundingBox();
+        expect(box.y, String(name)).toBeGreaterThanOrEqual(0);
+    }
 });
 
 test('a change the page does not draw is pointed out, and CHANGE LIST shows it', async ({ page }) => {

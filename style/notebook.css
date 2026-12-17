@@ -25,8 +25,6 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     position: relative;
     flex: 1 1 auto;
     width: 100% !important;
-    height: 100vh;
-    height: 100dvh;
 }
 
 .nb-bar {

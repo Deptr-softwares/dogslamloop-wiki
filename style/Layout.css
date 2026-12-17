@@ -44,7 +44,7 @@
 .global-sidebar-left {
     width: var(--sidebar-left-width); flex-shrink: 0; padding: 2rem 1.5rem;
     border-right: 2px solid var(--border-color); display: none;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    position: sticky; top: 0; height: var(--screen-height); overflow-y: auto;
     box-sizing: border-box; 
     overflow-x: hidden;
 }
@@ -87,7 +87,7 @@
 .local-sidebar-right {
     width: var(--sidebar-right-width); flex-shrink: 0; padding: 2rem 1.5rem;
     border-left: 2px solid var(--border-color); display: none;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto; box-sizing: border-box;
+    position: sticky; top: 0; height: var(--screen-height); overflow-y: auto; box-sizing: border-box;
 }
 @media (min-width: 1024px) { 
     .global-sidebar-left { display: flex; flex-direction: column; } 
@@ -484,7 +484,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 
     .global-sidebar-left {
         display: flex; flex-direction: column; position: fixed; top: 0; left: 0;
-        width: 260px !important; height: 100vh; padding: 2rem 1.5rem !important; 
+        width: 260px !important; height: var(--screen-height); padding: 2rem 1.5rem !important; 
         background-color: var(--bg-main); z-index: 50; transform: translateX(-100%);
         transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         box-shadow: 8px 0px 0px var(--manga-shadow); border-right: 2px solid var(--accent-blue);
@@ -497,7 +497,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
        off-screen transform adds no sideways scroll. */
     .local-sidebar-right {
         display: block; position: fixed; top: 0; right: 0;
-        width: 280px; max-width: 85vw; height: 100vh;
+        width: 280px; max-width: 85vw; height: var(--screen-height);
         padding: 2rem 1.5rem; box-sizing: border-box;
         background-color: var(--bg-main); z-index: 50;
         transform: translateX(100%);
@@ -511,7 +511,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     .local-sidebar-right.mobile-open { transform: translateX(0); }
 
     .mobile-backdrop {
-        display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+        display: none; position: fixed; top: 0; left: 0; width: 100vw; height: var(--screen-height);
         background: rgba(10, 10, 10, 0.8); backdrop-filter: blur(4px); z-index: 45;
     }
 
