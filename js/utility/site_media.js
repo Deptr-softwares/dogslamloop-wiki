@@ -379,12 +379,16 @@ document.addEventListener('click', (e) => {
     if (el && hasHint(el) && !el.matches(CONTROL) && tooltipOwner !== el) showHint(el);
 });
 
-// A press anywhere but on the tooltip or what it explains closes it, as a tap does
-// on a phone.
+// A press or tap anywhere but on the tooltip or what it explains closes it.
 document.addEventListener('pointerdown', (e) => {
     if (!tooltipOwner || frameTooltip.contains(e.target) || tooltipOwner.contains(e.target)) return;
     window.hideTooltip();
 }, true);
+
+// A click ends a waiting hint, and one whose button has left the page.
+document.addEventListener('click', () => setTimeout(() => {
+    if (!tooltipOwner || !tooltipOwner.isConnected) window.hideTooltip();
+}), true);
 
 // Escape closes the tooltip. When the tooltip explains what has focus, that is all
 // it does, as it closes an open dropdown before the box it is in; a tooltip the mouse
