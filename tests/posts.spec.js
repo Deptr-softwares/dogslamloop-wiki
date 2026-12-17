@@ -167,24 +167,44 @@ test('callout blocks in a post get their tooltip bound', async ({ page }) => {
   expect(result.text).toContain('Hidden detail');
 });
 
-test('the update log renders hotfix notes above the versioned entries', async ({ page }) => {
+test('the update log has its hotfix notes among the versions, newest first by date', async ({ page }) => {
+  // A log of its own: the real one is the owner's to add to.
+  const version = (version, date) => ({ version, date, type: 'site', title: `Title of ${version}`, description: '', changes: ['A change'] });
+  await page.route('**/data/updates.json*', route => route.fulfill({
+    json: { changelogs: [version('v3', '06/20/2026'), version('v2', '06/10/2026'), version('v1', '06/01/2026')] },
+  }));
+  const note = (title, published_at) => ({ ...POST, id: title, slug: title, kind: 'hotfix', title, published_at });
+  // In the order the database gives them: newest first, one with no date last.
   await mockPosts(page, [
-    { ...POST, id: 'h-1', kind: 'hotfix', slug: 'quick-fix', title: 'Fixed a broken image' },
+    note('after every version', '2026-07-01T12:00:00Z'), note('between v3 and v2', '2026-06-15T12:00:00Z'),
+    note('the day before, too', '2026-06-14T12:00:00Z'), note('the day v2 came out', '2026-06-10T12:00:00Z'),
+    note('before every version', '2026-05-01T12:00:00Z'), note('no date', null),
   ]);
   await page.goto('/systems/updatelog/index.html', { waitUntil: 'networkidle' });
 
-  await expect(page.locator('#hotfix-container .update-title')).toHaveText('Fixed a broken image');
-  await expect(page.locator('#hotfix-container .badge-hotfix')).toBeVisible();
+  await expect(page.locator('main .badge-hotfix')).toHaveCount(6);
+  expect(await page.locator('main :is(.card-header-title, .update-title)').allTextContents()).toEqual([
+    'after every version', 'v3', 'between v3 and v2', 'the day before, too', 'the day v2 came out', 'v2', 'v1',
+    'before every version', 'no date',
+  ]);
 
-  // Hotfix notes must not displace the real versioned changelog.
-  await expect(page.locator('#changelog-container')).toContainText('Beta v0.8');
+  // As far from the version under it as two versions are from each other.
+  const gap = (above) => page.locator('main .card-header-title', { hasText: above }).evaluate((title) => {
+    const entry = title.closest('section');
+    return Math.round(entry.getBoundingClientRect().top - entry.previousElementSibling.getBoundingClientRect().bottom);
+  });
+  expect(await gap('v2'), 'v2 is under a note').toBe(await gap('v1'));
+
+  // A note opens on what was written in it.
+  await page.locator('.hotfix-log-item summary', { hasText: 'between v3 and v2' }).click();
+  await expect(page.locator('.hotfix-log-item[open]')).toContainText('Vessel got a frame data pass.');
 });
 
 test('the update log stays intact when there are no hotfix notes', async ({ page }) => {
   await mockPosts(page, []);
   await page.goto('/systems/updatelog/index.html', { waitUntil: 'networkidle' });
 
-  await expect(page.locator('#hotfix-container')).toBeEmpty();
+  await expect(page.locator('.hotfix-log-item')).toHaveCount(0);
   await expect(page.locator('#changelog-container')).toContainText('Beta v0.8');
 });
 

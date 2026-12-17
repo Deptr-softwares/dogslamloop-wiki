@@ -96,13 +96,7 @@
 
             <div id="character-alerts-container" class="character-alerts-container"></div>
 
-            <!-- Hotfix notes (js/pages/community/posts.js, site_posts kind='hotfix'): small
-                 site changes that don't warrant a version bump. Above the
-                 versioned entries because they're the most recent news;
-                 renders nothing at all when there are none. -->
-            <div id="hotfix-container" class="space-y-4"></div>
-
-            <!-- DYNAMIC INJECTION TARGET -->
+            <!-- The versions, with the hotfix notes (js/pages/community/posts.js) among them by date. -->
             <div id="changelog-container">
                 <p class="loading-msg loading-msg-busy">Loading update logs...</p>
             </div>
@@ -151,10 +145,6 @@
 
             if (typeof window.loadPageAlerts === 'function') await window.loadPageAlerts('updatelog');
 
-            // Fired without await: hotfix notes are supplementary, and the
-            // versioned changelog below should never wait on them.
-            if (typeof window.loadHotfixPosts === 'function') window.loadHotfixPosts('hotfix-container');
-
             // --- V0.4 UPDATE LOG RENDERING ENGINE ---
             const container = document.getElementById('changelog-container');
             const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../../';
@@ -178,6 +168,7 @@
                     const section = document.createElement('section');
                     // Maps to v0.4 Cards.css
                     section.className = 'wiki-section';
+                    section.dataset.logDate = log.date;
 
                     const typeBadgeClass = typeof window.getUpdateBadgeClass === 'function' ? window.getUpdateBadgeClass(log.type) : 'badge-general';
                     const tableHTML = typeof window.buildUpdateTableHTML === 'function' ? window.buildUpdateTableHTML(log.tableData) : '';
@@ -210,6 +201,9 @@
                 console.error("Error fetching update logs:", error);
                 container.innerHTML = '<p class="loading-msg" style="color: #ef4444;">Unable to load comprehensive update logs. Ensure data/updates.json is correctly formatted.</p>';
             }
+
+            // After the versions, which never wait on them: each note is placed by its day.
+            if (typeof window.loadHotfixPosts === 'function') window.loadHotfixPosts('changelog-container');
         });
     </script>
 </body>
