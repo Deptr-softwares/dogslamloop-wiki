@@ -245,3 +245,16 @@ test('each revision has its own address, and NEWER and OLDER go there', async ({
   await expect(page.locator('#history-meta-card')).toContainText('Version 2 of 2');
   await expect(page.locator('#tab-overview')).toContainText('Second');
 });
+
+test('Back goes to the page itself, however many revisions were looked at', async ({ page }) => {
+  const revisions = ['rev-3', 'rev-2', 'rev-1'].map(id => rev({ id, target_scope: 'overview', target_key: 'full', delta_payload: [{ type: 'paragraph', content: id }] }));
+  await openHistory(page, { revisions });
+  const home = await page.evaluate(async (id) => { await window.primePageUrlIndex(); return window.buildPageUrl(id); }, PAGE);
+  for (const id of ['rev-2', 'rev-1']) {
+    await page.getByRole('link', { name: /OLDER/ }).click();
+    await page.waitForURL(new RegExp(`rev=${id}`));
+    await expect(page.getByRole('link', { name: 'Back to Page' })).toHaveAttribute('href', home);
+  }
+  await page.getByRole('link', { name: 'Back to Page' }).click();
+  await page.waitForURL(url => url.pathname === `/${home}`);
+});
