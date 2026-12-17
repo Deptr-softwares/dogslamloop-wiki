@@ -762,12 +762,15 @@ window.rolesMeet = function (roles, requiredRole) {
  * Opens a box (a dialog.site-dialog) over the page. The browser's own modal dialog
  * closes it on Escape, keeps the page behind from being clicked and gives focus back
  * to what opened it; this adds the scroll lock's room for the scrollbar, and with
- * light, a click outside closing it, for a box with nothing typed in it.
+ * light, a click outside closing it, for a box with nothing typed in it. onClose runs
+ * once, when this opening ends.
  * @since v1.3
  * @watch it returns false for a box already open, and changes nothing
+ * @watch a box's close event can arrive after the box is open again: use onClose
  */
-window.openDialog = function (dialog, { light = false } = {}) {
+window.openDialog = function (dialog, { light = false, onClose } = {}) {
     if (!dialog || dialog.open) return false;
+    openings.get(dialog)?.();
     const html = document.documentElement;
     // Read before the lock hides the scrollbar, so only for the first box: once
     // locked, the root's clientWidth counts the kept room as page.
@@ -785,15 +788,21 @@ window.openDialog = function (dialog, { light = false } = {}) {
     let pressedOutside = false;
     const onDown = (e) => { pressedOutside = outside(e); };
     const onClick = (e) => { if (light && pressedOutside && outside(e)) dialog.close(); };
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('click', onClick);
-    dialog.addEventListener('close', () => {
+    const onClosed = () => { if (!dialog.open) end(); };
+    const end = () => {
+        openings.delete(dialog);
         dialog.removeEventListener('pointerdown', onDown);
         dialog.removeEventListener('click', onClick);
+        dialog.removeEventListener('close', onClosed);
         const at = openBoxes.indexOf(dialog);
         if (at >= 0) openBoxes.splice(at, 1);
         placeToasts();
-    }, { once: true });
+        if (onClose) onClose();
+    };
+    openings.set(dialog, end);
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('click', onClick);
+    dialog.addEventListener('close', onClosed);
 
     dialog.showModal();
     openBoxes.push(dialog);
@@ -805,6 +814,9 @@ window.openDialog = function (dialog, { light = false } = {}) {
 // outside a modal box is inert, even a popover drawn over it, so a toast left on
 // the page could be seen there and not clicked.
 const openBoxes = [];
+
+// What ends each box's last opening.
+const openings = new WeakMap();
 
 // Any button marked data-dialog-close closes the box it is in.
 document.addEventListener('click', (e) => {
@@ -860,8 +872,7 @@ window.runDialog = function (dialog, opts = {}) {
             });
         }
         // Escape and a click outside close it without a button: `cancel`.
-        listen(dialog, 'close', () => finish(cancel));
-        window.openDialog(dialog, { light: !!backdrop });
+        window.openDialog(dialog, { light: !!backdrop, onClose: () => finish(cancel) });
         if (focus) focus.focus();
     });
 };

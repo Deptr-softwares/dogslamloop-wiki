@@ -219,6 +219,33 @@ test('starting a new one leaves the editor as an ordinary new submission', async
   await expect(page.locator('#submit-payload-btn')).not.toHaveClass(/btn-sys-purple/);
 });
 
+test('starting a new one with a draft on the page still asks about the draft, and RESTORE DRAFT restores it', async ({ page }) => {
+  // The two questions share one box, the second asked the moment the first is answered.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('draft-seeded')) return;
+    sessionStorage.setItem('draft-seeded', '1');
+    localStorage.setItem('wiki_draft_testchar', JSON.stringify({
+      timestamp: Date.now(), charId: 'testchar', tabId: 'overview', pageType: 'character',
+      desc_data: { profile: { name: 'Testchar' }, playstyle: [], overview: [{ type: 'paragraph', content: 'Unsent work.' }],
+        strategy: [], extras: [], matchups: [], counterplay: [], moveStrategies: {} },
+      frame_data: { m1s: [], skills: [], specials: [], ultimateAtk: [] },
+    }));
+  });
+  await openEditor(page, {
+    openRows: [{ id: 'rev-open', author_id: 'u-1', status: 'pending', created_at: '2026-10-16T19:02:06Z' }],
+  });
+  const question = page.locator('#editor-modal-text');
+  await expect(question).toContainText('already have a submission', { timeout: 45000 });
+  await page.locator('#editor-modal-cancel').click();
+  await expect(question).toContainText('unsaved local draft');
+  // A reader of the question takes longer than the box's late close event.
+  await page.waitForTimeout(300);
+  await page.locator('#editor-modal-confirm').click();
+  await expect(page.locator('#editor-custom-modal')).toBeHidden();
+  await page.waitForFunction(() => window.currentEditorDescData, null, { timeout: 45000 });
+  expect(await page.evaluate(() => window.currentEditorDescData.overview[0].content)).toBe('Unsent work.');
+});
+
 test('someone else\'s open submission is not offered', async ({ page }) => {
   // The query is filtered by author on the server; this is the client refusing
   // a row that is not the signed-in author's, whatever the server answered.
