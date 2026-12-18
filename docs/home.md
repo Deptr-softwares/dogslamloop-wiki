@@ -25,6 +25,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - Every widget that reads `page_data` or the revision feed filters archived pages itself (`isEntryPointHidden`).
 - The terminology peek carries `wiki-text` and must stay inside `<main>`, or its format tags show as typed.
 - The Emotes column reads the Emotes page's `page_data` at runtime, named once in `index.html` (`EMOTES`), which the Others column leaves out (`buildCategoryColumn`'s `leaveOut`). Test: `tests/home-emotes.spec.js`.
+- `index.html` is the one page with a Content-Security-Policy meta tag. A picture, clip, script or send address from a host the policy does not name is refused before it is asked for, so new media on the home page needs its host in the right line (`img-src`, `media-src`). Supabase is named for pictures and clips. Test: `tests/home-emotes.spec.js` lets a Storage clip through.
 - The Emotes column's heading has no `site_meta` value, so the page's own "Emotes" is its only copy, as Others' and Tools' are; every other heading ships blank (`tests/hub-content.spec.js`).
 
 ## Decisions
