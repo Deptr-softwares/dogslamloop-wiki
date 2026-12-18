@@ -98,13 +98,14 @@ function applyGalleryFilter(query) {
 }
 
 /**
- * Draws a gallery page: its intro Blocks, the search box and the grid.
+ * Draws a gallery page: its intro Blocks, the search box and the grid, into the
+ * page's main area or the box given (the Overseer's preview pane).
  * @watch the notebook editor draws it again after each change, from its own data
  */
-window.renderGalleryPage = async function(pageId) {
+window.renderGalleryPage = async function(pageId, host = null) {
     galleryPageId = pageId;
 
-    const main = document.querySelector('.main-content-area');
+    const main = host || document.querySelector('.main-content-area');
     if (!main) return;
 
     // Drawn again, it replaces the last drawing rather than stacking under it.

@@ -28,6 +28,7 @@ What every generated page is built from before its content arrives: the skeleton
 - A rescued page is still an HTTP 404, so crawlers and Discord previews do not see it until the stub is generated.
 - A page's scripts and stylesheets change in its lists in `scripts/page-scripts.js`, then `npm run generate`, never in the page: `npm run validate` fails a block that does not match its list, and a script or stylesheet tag outside its block. Test: `tests/page-scripts.spec.js`.
 - Every page a reader can stay on carries the Site Settings block in `<head>`, after its stylesheets, so a setting is on before the first paint. A moved page's stub forwards first and has none (`tests/site-settings.spec.js`).
+- A gallery or tool page is drawn through `drawOnePanePage` (`page_render.js`), on its own page, in the Overseer's preview and in VIEW DIFF; its renderer draws into the box it is given, or the page's main area.
 - The page templates hold HTML comments of their own. They are template text, so they reach readers, and the comment trim left them alone.
 
 ## Decisions

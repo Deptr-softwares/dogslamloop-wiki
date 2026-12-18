@@ -247,3 +247,20 @@ test('the bin\'s clips sit still and play only while the pointer is on their row
   await page.mouse.move(0, 0);
   expect(await page.evaluate(() => window.__paused)).toEqual([expect.stringContaining('spin.webm')]);
 });
+
+test('VIEW DIFF draws a gallery page side by side, and CHANGE LIST names the item', async ({ page }) => {
+  // It went to the change list, which compared a character page's fields only:
+  // "No changes detected against the live database".
+  await openGalleryEditor(page, CLIPS);
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(1), ' forever');
+  await page.click('#btn-toggle-diff');
+
+  await expect(page.locator('.sbs-col-left .gallery-card')).toHaveCount(3, { timeout: 15000 });
+  await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Wave', 'Sit', 'Spin']);
+  await expect(page.locator('.sbs-col-right ins')).toHaveText(['forever']);
+  await expect(page.locator('.sbs-col-left del, .sbs-col-left ins')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'CHANGE LIST' }).click();
+  await expect(page.locator('#diff-view-container .diff-section-title', { hasText: 'GALLERY ITEM' })).toHaveText(['GALLERY ITEM: SIT']);
+  await expect(page.locator('.editor-diff-empty-msg')).toHaveCount(0);
+});

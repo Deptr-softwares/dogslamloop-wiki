@@ -5,6 +5,7 @@
  * @since v0.4, as part of admin.js
  * @touches page_data, pending_revisions, window.currentLive* and currentPending*,
  *   applyDeltaToData (submission_delta.js), loadPageDescriptions (page_render.js),
+ *   drawOnePanePage (page_render.js) for a gallery or tool page,
  *   renderStructuredDiff and setActiveRevisionTab (admin-diff.js),
  *   initPreviewStates (admin-modes.js), SideBySide.mount (side-by-side.js)
  * @watch switchVersionView is one function on purpose: its diff renderers close
@@ -814,7 +815,9 @@ async function renderPreviewVersion(mode, onlyTab = null) {
     window.cachedMasterFrameData = window.cachedMasterFrameData || {};
     window.cachedMasterFrameData[window.activePreviewCharId] = pending ? window.currentPendingFrameData : window.currentLiveFrameData;
 
-    document.querySelectorAll('.tab-content, .wiki-tab-content').forEach(el => el.innerHTML = '');
+    // Every pane, the plain character ones too: a tab drawn only into an empty pane
+    // (the Gallery) would keep the other version.
+    document.querySelectorAll('.tab-content, .wiki-tab-content, #preview-content-area > div[id^="tab-"]').forEach(el => el.innerHTML = '');
 
     // Undoes the diff view's hiding, back to a fresh revision's default.
     const diffContainerToHide = document.getElementById('admin-diff-container');
@@ -864,6 +867,10 @@ async function renderPreviewVersion(mode, onlyTab = null) {
         } else {
             console.warn("tierlist.js is not loaded in Admin.html");
         }
+    } else if (window.isOnePanePage(window.activePreviewPageType)) {
+        // Drawn as its readers see it, in the one pane the strip leaves it.
+        const pane = document.getElementById('tab-overview');
+        if (pane) await window.drawOnePanePage(window.activePreviewPageType, window.activePreviewCharId, pane);
     } else {
         if (typeof loadPageDescriptions === 'function') {
             await loadPageDescriptions(window.activePreviewCharId, window.activePreviewPageType);

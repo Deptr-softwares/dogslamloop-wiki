@@ -1784,27 +1784,14 @@ window.drawKeyedTab = function (section, data) {
     window.consolidateTabContributors(container);
 };
 
-// A tab that is not mode-scoped (Gallery) is drawn once per page load, and a mode
-// switch leaves it alone. Keyed by page, so another character draws it again. The
-// editor's preview calls its renderer directly, so it still redraws on every
-// keystroke.
-let unscopedDrawnFor = null;
-const unscopedDrawn = new Set();
-
-function modeScopedTabIsDrawable(section, pageId) {
+// A tab that is not mode-scoped (Gallery) is drawn only into an empty pane, so a
+// mode switch leaves its clips alone, while a caller that empties the panes before
+// each version (the Overseer, the editor's VIEW DIFF) gets it drawn from that
+// version's data. The editor's preview calls its renderer directly.
+function modeScopedTabIsDrawable(section) {
     if (!window.isCharacterWideTab(section.tab)) return true;
-
-    if (unscopedDrawnFor !== pageId) {
-        unscopedDrawnFor = pageId;
-        unscopedDrawn.clear();
-    }
-    // The first render of the page draws it whatever the mode is - a shared
-    // ?mode= link must still show the gallery.
-    if (!unscopedDrawn.has(section.tab)) {
-        unscopedDrawn.add(section.tab);
-        return true;
-    }
-    return false;
+    const pane = document.getElementById(`tab-${section.tab}`);
+    return !pane || !pane.hasChildNodes();
 }
 
 // "Label | text": the label underlined, the text in the site's tooltip on hover, a
@@ -2028,6 +2015,28 @@ window.drawSystemTab = function (tabContainer, tab) {
  *   sets window.moveStrategiesDrawn and window.profilePagerFilled
  * @watch an error is only logged (the catch at the end), and the page stays empty
  */
+/**
+ * Whether a page kind has no tabs and is drawn whole by its own renderer: a
+ * gallery page (gallery.js) or a tool page (tool_page.js).
+ * @since v1.4
+ */
+window.isOnePanePage = (pageType) => pageType === 'gallery' || pageType === 'tool';
+
+/**
+ * Draws a gallery or tool page into the page's main area, or into the box given
+ * (the Overseer's preview pane, one side of VIEW DIFF).
+ * @since v1.4
+ * @watch reads window.currentEditorDescData first, as loadPageDescriptions does.
+ *   The Overseer loads the renderer the first time it shows such a page.
+ */
+window.drawOnePanePage = async function (pageType, pageId, host = null) {
+    const [name, file] = pageType === 'gallery'
+        ? ['renderGalleryPage', 'js/pages/types/gallery.js']
+        : ['renderToolPage', 'js/pages/types/tool_page.js'];
+    if (typeof window[name] !== 'function') await window.loadSiteFile(file);
+    await window[name](pageId, host);
+};
+
 async function loadPageDescriptions(pageId, pageType = 'character', modeId = null) {
     try {
         let data = null;
@@ -2226,8 +2235,8 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
                 .filter(s => s.rendererFn && typeof window[s.rendererFn] === 'function')
                 .filter(s => !drawableTabs || drawableTabs.includes(s.tab))
                 // A modeScoped: false tab (Gallery) belongs to the character, so it is drawn
-                // from the character's data, once.
-                .filter(s => modeScopedTabIsDrawable(s, pageId))
+                // from the character's data, and only into an empty pane.
+                .filter(s => modeScopedTabIsDrawable(s))
                 .forEach(s => {
                     if (selfRendered.has(s.rendererFn)) return;
                     selfRendered.add(s.rendererFn);

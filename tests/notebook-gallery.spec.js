@@ -337,3 +337,14 @@ test.describe('on a phone', () => {
         expect(errors).toEqual([]);
     });
 });
+
+test('View Diff draws the Gallery on both sides', async ({ page }) => {
+    // The Gallery was drawn once per page, so View Diff showed it blank on both sides.
+    // The Playground has no live page, so the left side is an empty Gallery.
+    await openGallery(page);
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('View Diff', { exact: true }).click();
+
+    await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Launcher', 'Wave', 'Taunt'], { timeout: 15000 });
+    await expect(page.locator('.sbs-col-left')).toContainText('No media has been added for this character yet.');
+});

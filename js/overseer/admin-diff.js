@@ -254,7 +254,8 @@ window.markChangedRevisionTabs = function() {
 };
 
 /**
- * The strip's own tabs for a system or tier list page, in place of the character tabs.
+ * The strip's own tabs for a system or tier list page, in place of the character
+ * tabs, and none for a page without tabs.
  */
 window.updateAdminSidebar = function() {
     const navOverviewBtn = document.getElementById('nav-overview');
@@ -262,6 +263,14 @@ window.updateAdminSidebar = function() {
     if (!navContainer) return;
 
     navContainer.querySelectorAll('.system-nav-btn').forEach(btn => btn.remove());
+
+    // A page without tabs draws into the Overview pane. previewRevision shows the
+    // strip again for the next revision.
+    if (window.isOnePanePage(window.activePreviewPageType)) {
+        navContainer.classList.add('hidden');
+        window.setActiveRevisionTab('overview');
+        return;
+    }
 
     if (window.activePreviewPageType === 'system' || window.activePreviewPageType === 'tierlist') {
         window.getCharacterTabIds({ editableOnly: true }).forEach(tab => {
