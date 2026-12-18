@@ -25,7 +25,7 @@
     const nb = window.notebookParts;
     const {
         CELL_CONTROLS, byId, data, isMoveTab, movesOf, ownMoves, moveCells, make, tool, doneButton, addRow,
-        blockSections, drawList, refreshTabFooter, closeAny, dragCell, recordChange, shownTab,
+        blockSections, drawList, refreshTabFooter, closeAny, recordChange, shownTab,
     } = nb;
 
     const MOVE_HOST_ID = 'nb-move-editor';
@@ -47,6 +47,9 @@
         bindMoves(tab);
     }
 
+    // A folded move's line, as a Block's is its type and name.
+    const moveLabel = (move) => `Move: ${move.name || 'no name'}`;
+
     // Numbers a tab's move cells, marks each card's tabs and phases, and gives an
     // empty tab its Add Move.
     function bindMoves(tab) {
@@ -63,6 +66,8 @@
         cells.forEach((cell, i) => {
             cell.dataset.nbTab = tab;
             cell.dataset.nbIndex = String(i);
+            cell.dataset.nbLabel = moveLabel(moves[i]);
+            if (!cell.classList.contains('nb-open')) nb.dressFold(cell, moves[i], 'move');
             markPlaces(cell.querySelector(':scope > .skill-entry-card'), moves[i]);
         });
         if (!moves.length) box.appendChild(addRow('nb-add-row nb-add-first', '+ Add Move', 'move'));
@@ -144,6 +149,8 @@
         const parts = new Set(hit.part === 'frames' ? ['frames'] : []);
         const typedAt = nb.moveFieldFor(card, e);
 
+        nb.unfold(move);
+        cell.classList.remove('nb-shut');
         cell.classList.add('nb-open');
         cell.removeAttribute('tabindex');
         const tools = make('div', { class: 'nb-tools', role: 'toolbar', 'aria-label': 'This move' });
@@ -318,6 +325,7 @@
             // On the Micro Variant it was showing, as a reader would have left it.
             redrawMoveCard(cell, movesOf(tab)[index], tab);
             showPathInCard(cell.querySelector(':scope > .skill-entry-card'), path);
+            bindMoves(tab);
         }
     }
 
@@ -358,12 +366,12 @@
     }
 
     function dragMove(e) {
-        const { tab } = moveOpen;
-        dragCell(e, moveOpen.cell, () => moveCells(tab), (from, to) => {
+        const { tab, index } = moveOpen;
+        nb.dragCell(e, moveOpen.cell, () => moveCells(tab), (from, to) => {
             const list = ownMoves(tab);
             list.splice(to, 0, list.splice(from, 1)[0]);
             placeMoveCell(to);
-        });
+        }, { label: () => moveLabel(movesOf(tab)[index]) });
     }
 
     async function deleteMove() {

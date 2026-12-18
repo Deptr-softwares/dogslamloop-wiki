@@ -45,7 +45,7 @@ const cell = (page, i) => page.locator(`.nb-cell[data-nb-section="sys-0-0"][data
 async function openBlock(page, i) {
     const c = cell(page, i);
     await c.scrollIntoViewIfNeeded();
-    const drawn = c.locator(':scope > *').first();
+    const drawn = c.locator(':scope > :not(.nb-fold)').first();
     await ((await drawn.count()) ? drawn : c).click();
     await expect(c).toHaveClass(/nb-open/);
 }
@@ -409,7 +409,7 @@ test('a Block the page draws nothing for says what it is, and it and a thin divi
             const line = document.createRange();
             line.selectNodeContents(before);
             return { x, ys, textKept: cellAt(line.getBoundingClientRect().bottom - 1) === before,
-                label: getComputedStyle(el, '::before').content };
+                label: getComputedStyle(el, '::after').content };
         });
         const what = JSON.stringify(blocks[i]);
         const isUnseen = unseen.includes(blocks[i]);
@@ -421,9 +421,9 @@ test('a Block the page draws nothing for says what it is, and it and a thin divi
         // Under the pointer the label is what lights up, and no empty outline beside it.
         const middle = at.ys[Math.floor(at.ys.length / 2)];
         await page.mouse.move(2, 2);
-        const quiet = await c.evaluate(el => getComputedStyle(el, '::before').borderTopColor);
+        const quiet = await c.evaluate(el => getComputedStyle(el, '::after').borderTopColor);
         await page.mouse.move(at.x, middle);
-        const lit = await c.evaluate(el => ({ label: getComputedStyle(el, '::before').borderTopColor, outline: getComputedStyle(el.firstElementChild).outlineStyle }));
+        const lit = await c.evaluate(el => ({ label: getComputedStyle(el, '::after').borderTopColor, outline: getComputedStyle(el.querySelector(':scope > :not(.nb-fold)')).outlineStyle }));
         expect(lit.outline, `${what} under the pointer`).toBe(isUnseen ? 'none' : 'dashed');
         if (isUnseen) expect(lit.label).not.toBe(quiet);
 

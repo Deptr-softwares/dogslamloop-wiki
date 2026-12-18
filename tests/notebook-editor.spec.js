@@ -42,7 +42,7 @@ const cell = (page, section, index) => page.locator(`.nb-cell[data-nb-section="$
 // picture has no height of its own, and a click on the picture reaches it.
 async function clickBlock(page, section, index) {
     const c = cell(page, section, index);
-    const drawn = c.locator(':scope > *').first();
+    const drawn = c.locator(':scope > :not(.nb-fold)').first();
     await ((await drawn.count()) ? drawn : c).click();
 }
 const openCell = (page) => page.locator('.nb-cell.nb-open');
@@ -102,7 +102,7 @@ function bodiesMatch(page, lists) {
         const list = pick.reduce((v, k) => v[k], d);
         const box = document.getElementById(id);
         const mine = box.cloneNode(true);
-        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-entry-fold').forEach(el => el.remove());
+        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-fold').forEach(el => el.remove());
         mine.querySelectorAll('.nb-cell').forEach(c => c.replaceWith(...c.childNodes));
         // A custom tab's title is a cell of its own (tests/notebook-entries.spec.js).
         mine.querySelectorAll('.nb-head').forEach(el => {

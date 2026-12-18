@@ -219,7 +219,7 @@
     // The Block a click selects: one of the list being selected from, so a click inside
     // a box takes the box, or else the innermost. Never the open one.
     function cellToPick(t) {
-        if (t.closest('.nb-add-row, .nb-folder')) return null;
+        if (t.closest('.nb-add-row, .nb-folder, .nb-fold')) return null;
         const inner = t.closest(CELL);
         for (let c = picking && inner; c; c = c.parentElement.closest(CELL)) {
             if (c.dataset.nbSection === picking.key) return c;
