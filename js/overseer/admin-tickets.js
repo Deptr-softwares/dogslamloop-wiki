@@ -10,7 +10,16 @@
  * @see docs/overseer.md
  */
 
-function renderTicketWorkspace(rev, isOwnSubmission, hasSupported, hasOpposed) {
+/**
+ * Whether the signed-in staff member may SUPPORT or OPPOSE this revision: anyone
+ * else's, and their own only while the owner's Staff Perk lets review staff.
+ * @touches window.currentUserVotesOnOwn (admin-core.js)
+ */
+function mayVoteOn(rev) {
+    return rev.author_id !== window.currentUserId || window.currentUserVotesOnOwn === true;
+}
+
+function renderTicketWorkspace(rev, hasSupported, hasOpposed) {
     const supportText = document.getElementById('ticket-support-text');
     const opposeText = document.getElementById('ticket-oppose-text');
     const supportActions = document.getElementById('ticket-support-actions');
@@ -35,7 +44,7 @@ function renderTicketWorkspace(rev, isOwnSubmission, hasSupported, hasOpposed) {
     const perkHtml = isTrusted ? ` <span class="ticket-perk-note">(Staff Perk Applied)</span>` : '';
     opposeText.innerHTML = `<span class="ticket-requirement-text">Requires +${requiredSupport} to Merge, or -2 to Reject${perkHtml}</span>`;
 
-    if (isOwnSubmission) {
+    if (!mayVoteOn(rev)) {
         supportActions.innerHTML = `<span class="ticket-own-submission-note">Cannot vote on own submission.</span>`;
     } else {
         const supBtn = hasSupported
@@ -80,7 +89,7 @@ function renderTicketWorkspace(rev, isOwnSubmission, hasSupported, hasOpposed) {
 async function toggleSupportToTicket() {
     if (!window.activePreviewRevId) return;
     const rev = window.currentQueueData.find(r => r.id === window.activePreviewRevId);
-    if (rev.author_id === window.currentUserId) return;
+    if (!mayVoteOn(rev)) return;
 
     const { data: liveRev } = await window.supabaseClient.from('pending_revisions').select('supporters, opposers').eq('id', rev.id).single();
     let newSupporters = liveRev.supporters || [];
@@ -96,7 +105,7 @@ async function toggleSupportToTicket() {
     await window.supabaseClient.from('pending_revisions').update({ supporters: newSupporters, opposers: newOpposers }).eq('id', rev.id);
 
     rev.supporters = newSupporters; rev.opposers = newOpposers;
-    renderTicketWorkspace(rev, false, newSupporters.includes(window.currentUserId), newOpposers.includes(window.currentUserId));
+    renderTicketWorkspace(rev, newSupporters.includes(window.currentUserId), newOpposers.includes(window.currentUserId));
     // Only the vote buttons: a full previewRevision reset the reviewer's view on
     // every vote.
     updateActionButtons(rev);
@@ -105,7 +114,7 @@ async function toggleSupportToTicket() {
 async function toggleOpposeToTicket() {
     if (!window.activePreviewRevId) return;
     const rev = window.currentQueueData.find(r => r.id === window.activePreviewRevId);
-    if (rev.author_id === window.currentUserId) return;
+    if (!mayVoteOn(rev)) return;
 
     const { data: liveRev } = await window.supabaseClient.from('pending_revisions').select('supporters, opposers').eq('id', rev.id).single();
     let newSupporters = liveRev.supporters || [];
@@ -121,7 +130,7 @@ async function toggleOpposeToTicket() {
     await window.supabaseClient.from('pending_revisions').update({ supporters: newSupporters, opposers: newOpposers }).eq('id', rev.id);
 
     rev.supporters = newSupporters; rev.opposers = newOpposers;
-    renderTicketWorkspace(rev, false, newSupporters.includes(window.currentUserId), newOpposers.includes(window.currentUserId));
+    renderTicketWorkspace(rev, newSupporters.includes(window.currentUserId), newOpposers.includes(window.currentUserId));
     updateActionButtons(rev);
 }
 
@@ -171,6 +180,6 @@ async function postTicketMessage() {
     }
 
     rev.ticket_chat = newChat;
-    renderTicketWorkspace(rev, rev.author_id === window.currentUserId, (rev.supporters || []).includes(window.currentUserId), (rev.opposers || []).includes(window.currentUserId));
+    renderTicketWorkspace(rev, (rev.supporters || []).includes(window.currentUserId), (rev.opposers || []).includes(window.currentUserId));
     setTimeout(() => document.getElementById('ticket-chat-input').focus(), 10);
 }

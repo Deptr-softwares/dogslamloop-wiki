@@ -4,7 +4,7 @@
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
  * @since v0.12
  * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
- *   the editor), wikiClipHTML and initLazyMedia (page_render.js)
+ *   the editor), wikiClipHTML, galleryCardCaption and initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
  *   index rather than the DOM, and the grid is rebuilt from a fragment
  * @see docs/page-shell.md
@@ -59,24 +59,7 @@ function buildGalleryCard(item) {
     }
 
     card.appendChild(media);
-
-    const caption = document.createElement('figcaption');
-    caption.className = 'gallery-card-caption';
-
-    const title = document.createElement('span');
-    title.className = 'gallery-card-name';
-    // textContent throughout: item names are contributor-submitted.
-    title.textContent = item.name || 'Untitled';
-    caption.appendChild(title);
-
-    if (item.note) {
-        const note = document.createElement('span');
-        note.className = 'gallery-card-note';
-        note.textContent = item.note;
-        caption.appendChild(note);
-    }
-
-    card.appendChild(caption);
+    card.appendChild(window.galleryCardCaption(item));
     return card;
 }
 
@@ -115,13 +98,14 @@ function applyGalleryFilter(query) {
 }
 
 /**
- * Draws a gallery page: its intro Blocks, the search box and the grid.
+ * Draws a gallery page: its intro Blocks, the search box and the grid, into the
+ * page's main area or the box given (the Overseer's preview pane).
  * @watch the notebook editor draws it again after each change, from its own data
  */
-window.renderGalleryPage = async function(pageId) {
+window.renderGalleryPage = async function(pageId, host = null) {
     galleryPageId = pageId;
 
-    const main = document.querySelector('.main-content-area');
+    const main = host || document.querySelector('.main-content-area');
     if (!main) return;
 
     // Drawn again, it replaces the last drawing rather than stacking under it.

@@ -4,6 +4,7 @@
  * queues they see. overseer.html loads it first of its own scripts.
  * @since v0.4, as part of admin.js
  * @touches user_roles (role, can_moderate, can_delete_media), get_user_expert_pages(),
+ *   site_settings (reviewer_self_vote, reviewer_self_merge),
  *   the window.current* state, rolesMeet and showAccessDenied (site_utils.js),
  *   getCharacterTabIds (character_tabs.js), loadQueue (admin-queue.js)
  * @watch the gate only decides what to show: RLS on every table is the boundary.
@@ -190,6 +191,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.rolesMeet(roles, 'owner')) {
         const ownerLink = document.getElementById('owner-tools-link');
         if (ownerLink) ownerLink.classList.remove('hidden');
+    }
+
+    // Two Staff Perks for review staff on their own submissions, read after the scope
+    // so the queues are set before this waits on the network. Every column, so
+    // a database without them reads both as off; a failed read leaves both off too,
+    // which is the rule the Overseer always had.
+    window.currentUserVotesOnOwn = false;
+    window.currentUserMergesOwn = false;
+    if (isReviewStaff) {
+        const { data: perks } = await window.supabaseClient
+            .from('site_settings').select('*').maybeSingle();
+        window.currentUserVotesOnOwn = perks?.reviewer_self_vote === true;
+        window.currentUserMergesOwn = perks?.reviewer_self_merge === true;
     }
 
     // At boot, before any revision has said which optional tabs it has, so every

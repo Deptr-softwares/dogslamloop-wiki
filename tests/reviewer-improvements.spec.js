@@ -226,7 +226,7 @@ test('the staff cooldown perk is a switch the owner can see and flip', async ({ 
     // Flip it off the way the owner would.
     const box = document.getElementById('perk-cooldown-bypass');
     box.checked = false;
-    await window.saveStaffPerk(false);
+    await window.saveStaffPerk('staff_bypass_submission_cooldown', false);
 
     return {
       loadedChecked,
@@ -258,7 +258,7 @@ test('a failed perk save puts the checkbox back rather than lying about the stat
     };
 
     document.getElementById('perk-cooldown-bypass').checked = false;
-    await window.saveStaffPerk(false);
+    await window.saveStaffPerk('staff_bypass_submission_cooldown', false);
 
     return {
       checked: document.getElementById('perk-cooldown-bypass').checked,

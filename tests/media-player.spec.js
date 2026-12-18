@@ -363,6 +363,8 @@ test('the player paints itself in the character accent, not a fixed blue', async
 test('a wiki-media image in a table cell renders as an image, sized down', async ({ page }) => {
   await serveCellImage(page);
   await boot(page);
+  // The live page finishes loading first: its own drawing redraws what is under it.
+  await page.waitForLoadState('networkidle');
   await render(page, [{
     type: 'table',
     headers: ['Move', 'Shot'],
@@ -371,6 +373,9 @@ test('a wiki-media image in a table cell renders as an image, sized down', async
 
   const img = page.locator('#render-host .wiki-cell-media');
   await expect(img).toHaveAttribute('src', `${BUCKET}/Boomcat.webp`);
+  // The image is lazy and drawn under the live Boomcat page, so how far down it
+  // sits is the page's content: on screen, it loads whatever the page holds.
+  await img.scrollIntoViewIfNeeded();
   await awaitDecode(img);
 
   // Sized down is the feature - full width would blow the row open. Compared

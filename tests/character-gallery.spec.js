@@ -576,3 +576,28 @@ test('the Media Library opens ABOVE the item modal, and a pick re-uses instead o
 
   expect(errors).toEqual([]);
 });
+
+test('typing in the bin changes only that card\'s caption, so its clip is not drawn again', async ({ page }) => {
+  await page.goto('/edit.html?char=boomcat&type=character&tab=gallery', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+
+  await page.evaluate((items) => {
+    window.currentEditorDescData.gallery = JSON.parse(JSON.stringify(items));
+    window.renderCharacterGalleryEditor(document.getElementById('interactive-builder'));
+    document.querySelectorAll('#tab-gallery .gallery-card-media').forEach((m, i) => { m.dataset.seen = String(i); });
+  }, ITEMS);
+
+  const name = page.locator('#char-gallery-bin-list .gallery-bin-name').first();
+  await name.click();
+  await name.press('End');
+  await name.pressSequentially('!', { delay: 30 });
+  await page.locator('#char-gallery-bin-list .gallery-bin-note').nth(1).pressSequentially('Standing', { delay: 30 });
+
+  const grid = page.locator('#tab-gallery .gallery-card');
+  await expect(grid.locator('.gallery-card-name')).toHaveText(['Wall Combo!', 'Idle Pose']);
+  await expect(grid.nth(1).locator('.gallery-card-note')).toHaveText('Standing');
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tab-gallery .gallery-card-media')].map(m => m.dataset.seen)))
+    .toEqual(['0', '1']);
+  expect(await page.evaluate(() => window.currentEditorDescData.gallery.map(i => `${i.name}|${i.note}`)))
+    .toEqual(['Wall Combo!|Corner only', 'Idle Pose|Standing']);
+});

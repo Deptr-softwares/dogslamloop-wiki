@@ -6,17 +6,17 @@
     <title>Owner Tools | Dogslamloop</title>
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Buttons.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Modals.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Forms.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Badges.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Alerts.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Cards.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/Layout.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/editor.css?v=fcc07b15">
-    <link rel="stylesheet" href="style/admin.css?v=fcc07b15">
+    <link rel="stylesheet" href="style/Common.css?v=ff736a81">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Buttons.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Modals.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Forms.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Badges.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Alerts.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Cards.css?v=ff736a81">
+    <link rel="stylesheet" href="style/Layout.css?v=ff736a81">
+    <link rel="stylesheet" href="style/editor.css?v=ff736a81">
+    <link rel="stylesheet" href="style/admin.css?v=ff736a81">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -163,13 +163,29 @@
                         <h3 class="update-title admin-tool-title personnel">Staff Perks</h3>
                         <button onclick="loadStaffPerks()" class="btn-sys btn-sys-regular admin-refresh-btn">↻ Refresh</button>
                     </div>
-                    <p class="admin-tool-hint">Perks for Trusted Editors, Reviewers and Admins. These change what the database enforces, not just what the editor shows. Turning one off takes effect on the next submission.</p>
+                    <p class="admin-tool-hint">Perks for staff. The cooldown is enforced by the database and changes on the next submission. The two Reviewer perks change the Overseer's buttons the next time a Reviewer opens it.</p>
 
                     <label class="owner-perk-row" for="perk-cooldown-bypass">
                         <input type="checkbox" id="perk-cooldown-bypass">
                         <span>
                             <strong>Skip the 3-minute submission cooldown</strong>
-                            <span class="owner-perk-note">Contributors without a role still wait 3 minutes between submissions. Turn this off if a staff account is ever compromised.</span>
+                            <span class="owner-perk-note">For Trusted Editors, Reviewers and Admins. Contributors without a role still wait 3 minutes between submissions. Turn this off if a staff account is ever compromised.</span>
+                        </span>
+                    </label>
+
+                    <label class="owner-perk-row" for="perk-reviewer-self-vote">
+                        <input type="checkbox" id="perk-reviewer-self-vote">
+                        <span>
+                            <strong>Reviewers can vote on their own submissions</strong>
+                            <span class="owner-perk-note">SUPPORT and OPPOSE show on a Reviewer's own ticket, and their vote counts toward its score.</span>
+                        </span>
+                    </label>
+
+                    <label class="owner-perk-row" for="perk-reviewer-self-merge">
+                        <input type="checkbox" id="perk-reviewer-self-merge">
+                        <span>
+                            <strong>Reviewers can merge their own submissions</strong>
+                            <span class="owner-perk-note">MERGE TO LIVE shows on a Reviewer's own submission once its score reaches +1. With the perk above on, their own SUPPORT is enough. Admins can always force approve.</span>
                         </span>
                     </label>
 
@@ -639,32 +655,32 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=fcc07b15"></script>
-    <script src="js/utility/input_slots.js?v=fcc07b15"></script>
-    <script src="js/utility/site_utils.js?v=fcc07b15"></script>
-    <script src="js/utility/site_data.js?v=fcc07b15"></script>
-    <script src="js/utility/site_media.js?v=fcc07b15"></script>
-    <script src="js/utility/site_account.js?v=fcc07b15"></script>
-    <script src="js/utility/site_lookups.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-folders.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/block-types.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/block-forms.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-colors.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-combo-card.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-format-toolbar.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-block-drag.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-block-selection.js?v=fcc07b15"></script>
-    <script src="js/editor/blocks/editor-blocks.js?v=fcc07b15"></script>
-    <script src="js/owner/owner.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-site-meta.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-hub-text.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-hub-lists.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-page-meta.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-staff-perks.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-page-experts.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-tier-lists.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-media-report.js?v=fcc07b15"></script>
-    <script src="js/owner/owner-nav.js?v=fcc07b15"></script>
+    <script src="js/utility/character_tabs.js?v=ff736a81"></script>
+    <script src="js/utility/input_slots.js?v=ff736a81"></script>
+    <script src="js/utility/site_utils.js?v=ff736a81"></script>
+    <script src="js/utility/site_data.js?v=ff736a81"></script>
+    <script src="js/utility/site_media.js?v=ff736a81"></script>
+    <script src="js/utility/site_account.js?v=ff736a81"></script>
+    <script src="js/utility/site_lookups.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-folders.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/block-types.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/block-forms.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-colors.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-combo-card.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-format-toolbar.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-block-drag.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-block-selection.js?v=ff736a81"></script>
+    <script src="js/editor/blocks/editor-blocks.js?v=ff736a81"></script>
+    <script src="js/owner/owner.js?v=ff736a81"></script>
+    <script src="js/owner/owner-site-meta.js?v=ff736a81"></script>
+    <script src="js/owner/owner-hub-text.js?v=ff736a81"></script>
+    <script src="js/owner/owner-hub-lists.js?v=ff736a81"></script>
+    <script src="js/owner/owner-page-meta.js?v=ff736a81"></script>
+    <script src="js/owner/owner-staff-perks.js?v=ff736a81"></script>
+    <script src="js/owner/owner-page-experts.js?v=ff736a81"></script>
+    <script src="js/owner/owner-tier-lists.js?v=ff736a81"></script>
+    <script src="js/owner/owner-media-report.js?v=ff736a81"></script>
+    <script src="js/owner/owner-nav.js?v=ff736a81"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

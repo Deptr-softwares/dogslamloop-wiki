@@ -309,6 +309,7 @@ function updateActionButtons(rev) {
     // Written feedback back to the author, repeatable, and never offered on your
     // own submission.
     const requestChangesBtn = `<button onclick="requestChanges()" class="btn-sys btn-sys-yellow">REQUEST CHANGES</button>`;
+    const mergeBtn = `<button onclick="approveCurrentPreview()" class="btn-sys btn-sys-green">MERGE TO LIVE</button>`;
     // One definition for every branch below, so a branch lacks it only on purpose.
     // A row already in discussion has nothing to open.
     const openTicketBtn = rev.status !== 'ticket_open'
@@ -326,12 +327,14 @@ function updateActionButtons(rev) {
     } else {
         if (isOwnSubmission) {
             buttonsHTML += editBtn;
+            // Only while the owner's Staff Perk lets review staff merge their own.
+            if (hasEnoughSupport && window.currentUserMergesOwn === true) buttonsHTML += mergeBtn;
             buttonsHTML += openTicketBtn;
             buttonsHTML += `<button onclick="rejectCurrentPreview()" class="btn-sys btn-sys-red btn-danger-fill">WITHDRAW</button>`;
         } else {
             buttonsHTML += editBtn;
             buttonsHTML += requestChangesBtn;
-            if (hasEnoughSupport) buttonsHTML += `<button onclick="approveCurrentPreview()" class="btn-sys btn-sys-green">MERGE TO LIVE</button>`;
+            if (hasEnoughSupport) buttonsHTML += mergeBtn;
             buttonsHTML += openTicketBtn;
             if (hasEnoughOppose) buttonsHTML += `<button onclick="rejectCurrentPreview()" class="btn-sys btn-sys-red btn-danger-fill">REJECT</button>`;
         }

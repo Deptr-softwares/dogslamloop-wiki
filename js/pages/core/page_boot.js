@@ -188,11 +188,10 @@ window.runPageBoot = async function (route) {
 
     // Gallery and tool pages: the system shell, filled by their own renderer rather
     // than page_render.js's tab engine.
-    if (pageType === 'gallery' || pageType === 'tool') {
+    if (window.isOnePanePage(pageType)) {
         if (window.initMobileNav) window.initMobileNav();
 
-        const render = pageType === 'gallery' ? window.renderGalleryPage : window.renderToolPage;
-        if (typeof render === 'function') await render(pageId);
+        await window.drawOnePanePage(pageType, pageId);
 
         if (typeof window.loadPageAlerts === 'function') await window.loadPageAlerts(pageId);
         if (typeof window.initTabEditorButtons === 'function') {

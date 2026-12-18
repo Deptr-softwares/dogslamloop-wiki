@@ -6,7 +6,7 @@
  * @touches desc_data.items (a gallery page), desc_data.gallery (the Gallery tab, the
  *   character's on every state: editorMasterDescData, editor-modes.js),
  *   uploadWikiMedia and openMediaLibraryPicker (editor-media.js), gallery.js's
- *   renderer for the preview
+ *   renderer for the preview, galleryCardCaption (page_render.js) for a typed name or note
  * @watch each item submits as its own delta (scope 'gallery_item', keyed by
  *   name), so two people adding different items never collide. The name is the
  *   key: renaming is a delete plus an add, and two items cannot share one.
@@ -16,6 +16,47 @@
 // The working copy the bin draws, so an abandoned modal leaves nothing behind; every
 // change is copied into the page's items, which Submit reads.
 let galleryEditorItems = [];
+
+// A row's thumbnail. A clip shows its first frame and plays only while the pointer
+// is on its row: a list of clips all playing at once is what made the editor lag.
+function galleryBinThumb(item, row) {
+    const thumb = document.createElement('div');
+    thumb.className = 'gallery-bin-thumb';
+    if (!item.src) return thumb;
+
+    // isVideoSrc is in gallery.js, which the editor does not load for a character page.
+    const isVideo = window.galleryInternals
+        ? window.galleryInternals.isVideoSrc(item.src)
+        : /\.(mp4|webm|mov|m4v|ogv)$/i.test(String(item.src).split(/[?#]/)[0]);
+    if (isVideo) {
+        const v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true;
+        v.preload = 'metadata';
+        v.src = item.src;
+        // play() refuses when the clip cannot load or a pause comes first; the
+        // still frame is all there is to show then.
+        row.addEventListener('pointerenter', () => { v.play().catch(() => {}); });
+        row.addEventListener('pointerleave', () => v.pause());
+        thumb.appendChild(v);
+    } else {
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = '';
+        img.loading = 'lazy';
+        thumb.appendChild(img);
+    }
+    return thumb;
+}
+
+// A name or note typed: only that card's caption is drawn again, so its clip is not
+// loaded again on every keystroke. False when the grid does not match the list.
+function swapGalleryCaption(grid, items, idx) {
+    if (!grid || grid.children.length !== items.length || typeof window.galleryCardCaption !== 'function') return false;
+    const caption = grid.children[idx].querySelector(':scope > .gallery-card-caption');
+    if (!caption) return false;
+    caption.replaceWith(window.galleryCardCaption(items[idx]));
+    return true;
+}
 
 function renderGalleryBin() {
     const list = document.getElementById('gallery-bin-list');
@@ -36,20 +77,7 @@ function renderGalleryBin() {
         const row = document.createElement('div');
         row.className = 'gallery-bin-row';
 
-        const thumb = document.createElement('div');
-        thumb.className = 'gallery-bin-thumb';
-        if (item.src && window.galleryInternals && window.galleryInternals.isVideoSrc(item.src)) {
-            const v = document.createElement('video');
-            v.src = item.src;
-            v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-            thumb.appendChild(v);
-        } else if (item.src) {
-            const img = document.createElement('img');
-            img.src = item.src;
-            img.alt = '';
-            img.loading = 'lazy';
-            thumb.appendChild(img);
-        }
+        const thumb = galleryBinThumb(item, row);
 
         const fields = document.createElement('div');
         fields.className = 'gallery-bin-fields';
@@ -62,7 +90,7 @@ function renderGalleryBin() {
         nameInput.placeholder = 'Name';
         nameInput.addEventListener('input', () => {
             galleryEditorItems[idx].name = nameInput.value;
-            syncGalleryPreview();
+            syncGalleryPreview(idx);
         });
 
         const noteInput = document.createElement('input');
@@ -72,7 +100,7 @@ function renderGalleryBin() {
         noteInput.placeholder = 'Note (optional)';
         noteInput.addEventListener('input', () => {
             galleryEditorItems[idx].note = noteInput.value;
-            syncGalleryPreview();
+            syncGalleryPreview(idx);
         });
 
         fields.appendChild(nameInput);
@@ -99,8 +127,9 @@ function renderGalleryBin() {
     list.appendChild(fragment);
 }
 
-// The live preview through the real gallery renderer.
-function syncGalleryPreview() {
+// The live preview through the real gallery renderer. `changed` is the index of an
+// item whose name or note alone changed.
+function syncGalleryPreview(changed) {
     if (window.currentEditorDescData) {
         window.currentEditorDescData.items = JSON.parse(JSON.stringify(galleryEditorItems));
     }
@@ -123,7 +152,9 @@ function syncGalleryPreview() {
     }
 
     window.galleryItemsForTest = window.galleryInternals.indexItems(galleryEditorItems);
-    window.galleryInternals.renderGrid(window.galleryItemsForTest);
+    if (changed === undefined || !swapGalleryCaption(grid, galleryEditorItems, changed)) {
+        window.galleryInternals.renderGrid(window.galleryItemsForTest);
+    }
 
     if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
 }
@@ -326,8 +357,10 @@ function characterGalleryItems() {
     return desc.gallery;
 }
 
-function syncCharacterGalleryPreview() {
-    if (typeof window.renderCharacterGalleryTab === 'function') {
+function syncCharacterGalleryPreview(changed) {
+    const grid = document.getElementById('character-gallery-grid');
+    if ((changed === undefined || !swapGalleryCaption(grid, characterGalleryItems(), changed))
+        && typeof window.renderCharacterGalleryTab === 'function') {
         window.renderCharacterGalleryTab(characterGalleryDesc());
     }
     if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
@@ -353,24 +386,7 @@ function renderCharacterGalleryBin() {
         const row = document.createElement('div');
         row.className = 'gallery-bin-row';
 
-        const thumb = document.createElement('div');
-        thumb.className = 'gallery-bin-thumb';
-        // isVideoSrc is in gallery.js, which the editor does not load for a character page.
-        const isVideo = window.galleryInternals
-            ? window.galleryInternals.isVideoSrc(item.src)
-            : /\.(mp4|webm|mov|m4v|ogv)$/i.test(String(item.src || '').split(/[?#]/)[0]);
-        if (item.src && isVideo) {
-            const v = document.createElement('video');
-            v.src = item.src;
-            v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-            thumb.appendChild(v);
-        } else if (item.src) {
-            const img = document.createElement('img');
-            img.src = item.src;
-            img.alt = '';
-            img.loading = 'lazy';
-            thumb.appendChild(img);
-        }
+        const thumb = galleryBinThumb(item, row);
 
         const fields = document.createElement('div');
         fields.className = 'gallery-bin-fields';
@@ -383,7 +399,7 @@ function renderCharacterGalleryBin() {
         nameInput.placeholder = 'Name';
         nameInput.addEventListener('input', () => {
             characterGalleryItems()[idx].name = nameInput.value;
-            syncCharacterGalleryPreview();
+            syncCharacterGalleryPreview(idx);
         });
 
         const noteInput = document.createElement('input');
@@ -393,7 +409,7 @@ function renderCharacterGalleryBin() {
         noteInput.placeholder = 'Note (optional)';
         noteInput.addEventListener('input', () => {
             characterGalleryItems()[idx].note = noteInput.value;
-            syncCharacterGalleryPreview();
+            syncCharacterGalleryPreview(idx);
         });
 
         fields.appendChild(nameInput);
