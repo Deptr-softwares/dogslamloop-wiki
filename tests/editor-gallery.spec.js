@@ -256,7 +256,8 @@ test('VIEW DIFF draws a gallery page side by side, and CHANGE LIST names the ite
   await page.click('#btn-toggle-diff');
 
   await expect(page.locator('.sbs-col-left .gallery-card')).toHaveCount(3, { timeout: 15000 });
-  await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Wave', 'Sit', 'Spin']);
+  // Drawn as readers see it, A-Z.
+  await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Sit', 'Spin', 'Wave']);
   await expect(page.locator('.sbs-col-right ins')).toHaveText(['forever']);
   await expect(page.locator('.sbs-col-left del, .sbs-col-left ins')).toHaveCount(0);
 

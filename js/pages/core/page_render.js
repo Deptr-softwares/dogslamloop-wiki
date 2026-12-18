@@ -1432,8 +1432,8 @@ window.characterGalleryCard = function (item) {
 };
 
 /**
- * A gallery card's name and note, for a gallery page's cards (gallery.js) and a
- * character's Gallery tab.
+ * A gallery card's name, note and tags, for a gallery page's cards (gallery.js) and
+ * a character's Gallery tab.
  * @since v1.4
  * @watch the editor puts a fresh one in place of a card's caption as a name or note
  *   is typed (editor-gallery.js), so the card's clip is never drawn again
@@ -1453,6 +1453,19 @@ window.galleryCardCaption = function (item) {
         note.className = 'gallery-card-note';
         note.textContent = item.note;
         caption.appendChild(note);
+    }
+
+    const tags = Array.isArray(item.tags) ? item.tags.filter(t => typeof t === 'string' && t) : [];
+    if (tags.length) {
+        const row = document.createElement('span');
+        row.className = 'gallery-card-tags';
+        tags.forEach(tag => {
+            const chip = document.createElement('span');
+            chip.className = 'gallery-card-tag';
+            chip.textContent = tag;
+            row.appendChild(chip);
+        });
+        caption.appendChild(row);
     }
     return caption;
 };

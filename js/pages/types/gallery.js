@@ -1,8 +1,9 @@
 /**
  * Gallery pages (page_type 'gallery'): one flat, searchable list of media, like
- * Emotes, where the only navigation anyone wants is typing the name.
+ * Emotes, where the only navigation anyone wants is typing the name, sorted A-Z by
+ * default and filtered by tag.
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
- * @since v0.12
+ * @since v0.12, changed v1.4
  * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
  *   the editor), wikiClipHTML, galleryCardCaption and initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
@@ -14,6 +15,39 @@
 // fires on every keystroke.
 let galleryItems = [];
 let galleryPageId = null;
+
+/**
+ * The tags an item on a gallery page can carry, in the order the filter shows them:
+ * a fixed list, so an editor ticks them and never types them.
+ * @since v1.4
+ */
+window.GALLERY_TAGS = ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Interactive', 'Limited', 'Unobtainable'];
+
+// What the reader picked: the search, the order, the tags, and whether an item needs
+// every picked tag (Exclusive) or any of them (Inclusive). Set back on every draw, so
+// the controls drawn show what is applied.
+const GALLERY_VIEW = () => ({ query: '', sort: 'az', tags: new Set(), every: true });
+let galleryView = GALLERY_VIEW();
+
+const byGalleryName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
+
+function visibleGalleryItems() {
+    // The notebook editor ties each card to its item by place: every item, in the
+    // page's order. Its CSS leaves the controls out.
+    if (window.notebookEditor) return galleryItems;
+    const q = galleryView.query.trim().toLowerCase();
+    const picked = [...galleryView.tags];
+    const items = galleryItems.filter(item => {
+        if (q && !item._haystack.includes(q)) return false;
+        const has = (tag) => (item.tags || []).includes(tag);
+        return !picked.length || (galleryView.every ? picked.every(has) : picked.some(has));
+    });
+    if (galleryView.sort === 'az') items.sort(byGalleryName);
+    else if (galleryView.sort === 'za') items.sort((a, b) => byGalleryName(b, a));
+    return items;
+}
+
+const showGalleryView = () => renderGrid(visibleGalleryItems());
 
 // The extension from the path, as skill_card.js reads it, so a query or a fragment
 // cannot make a video look like an image.
@@ -93,17 +127,80 @@ function renderGrid(items) {
 }
 
 function applyGalleryFilter(query) {
-    const q = String(query || '').trim().toLowerCase();
-    renderGrid(q ? galleryItems.filter(item => item._haystack.includes(q)) : galleryItems);
+    galleryView.query = String(query || '');
+    showGalleryView();
+}
+
+// One of the toolbar's toggles: the site's filter button, its words set as text.
+function galleryToggle(attrs, label, tip, on = false) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `filter-toggle btn-manga btn-manga-slanted${on ? ' active' : ''}`;
+    Object.entries(attrs).forEach(([name, value]) => button.setAttribute(name, value));
+    if (tip) button.dataset.tip = tip;
+    const content = document.createElement('div');
+    content.className = 'btn-manga-content';
+    const text = document.createElement('span');
+    text.className = 'btn-manga-text';
+    text.textContent = label;
+    content.appendChild(text);
+    button.appendChild(content);
+    return button;
+}
+
+// Exclusive and Inclusive on the first row, beside Sort (in the tags' row a picked
+// chip, drawn bold, pushed them onto a line of their own), and a chip for each tag.
+function fillGalleryToggles(shell) {
+    shell.querySelector('.gallery-tag-mode').append(
+        galleryToggle({ 'data-gallery-every': 'true', 'aria-pressed': 'true' }, 'Exclusive', 'Items with every tag picked', true),
+        galleryToggle({ 'data-gallery-every': 'false', 'aria-pressed': 'false' }, 'Inclusive', 'Items with any tag picked'));
+    shell.querySelector('.gallery-tag-bar').append(...window.GALLERY_TAGS.map(tag =>
+        galleryToggle({ 'data-gallery-tag': tag, 'aria-pressed': 'false' }, tag)));
+}
+
+function bindGalleryControls(shell) {
+    const search = shell.querySelector('#gallery-search');
+    search.addEventListener('input', () => applyGalleryFilter(search.value));
+    // Escape clears, which is what a search box that filters live should do.
+    search.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { search.value = ''; applyGalleryFilter(''); }
+    });
+    // The site's dropdown dispatches change, never input.
+    shell.querySelector('#gallery-sort').addEventListener('change', (e) => {
+        galleryView.sort = e.target.value;
+        showGalleryView();
+    });
+    shell.querySelector('.gallery-toolbar').addEventListener('click', (e) => {
+        const tagBtn = e.target.closest('[data-gallery-tag]');
+        const modeBtn = e.target.closest('[data-gallery-every]');
+        if (tagBtn) {
+            const tag = tagBtn.dataset.galleryTag;
+            if (galleryView.tags.has(tag)) galleryView.tags.delete(tag); else galleryView.tags.add(tag);
+            const on = galleryView.tags.has(tag);
+            tagBtn.classList.toggle('active', on);
+            tagBtn.setAttribute('aria-pressed', String(on));
+        } else if (modeBtn) {
+            galleryView.every = modeBtn.dataset.galleryEvery === 'true';
+            shell.querySelectorAll('[data-gallery-every]').forEach(btn => {
+                const on = (btn.dataset.galleryEvery === 'true') === galleryView.every;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-pressed', String(on));
+            });
+        } else return;
+        showGalleryView();
+    });
+    if (typeof window.initializeMangaSelects === 'function') window.initializeMangaSelects();
 }
 
 /**
- * Draws a gallery page: its intro Blocks, the search box and the grid, into the
- * page's main area or the box given (the Overseer's preview pane).
- * @watch the notebook editor draws it again after each change, from its own data
+ * Draws a gallery page: its intro Blocks, the search, sort and tag controls and the
+ * grid, into the page's main area or the box given (the Overseer's preview pane).
+ * @watch the notebook editor draws it again after each change, from its own data,
+ *   in the page's own order (visibleGalleryItems)
  */
 window.renderGalleryPage = async function(pageId, host = null) {
     galleryPageId = pageId;
+    galleryView = GALLERY_VIEW();
 
     const main = host || document.querySelector('.main-content-area');
     if (!main) return;
@@ -119,12 +216,24 @@ window.renderGalleryPage = async function(pageId, host = null) {
         <div class="gallery-toolbar">
             <label class="gallery-search-label" for="gallery-search">Search</label>
             <input type="search" id="gallery-search" class="editor-input gallery-search"
-                   placeholder="Type a name..." autocomplete="off" spellcheck="false">
+                   placeholder="Names, descriptions and tags..." autocomplete="off" spellcheck="false">
+            <label class="gallery-search-label" for="gallery-sort">Sort</label>
+            <select id="gallery-sort" class="filter-select editor-select gallery-sort">
+                <option value="az">A-Z</option>
+                <option value="za">Z-A</option>
+                <option value="page">Page order</option>
+            </select>
+            <span class="gallery-tag-mode" role="group" aria-label="Tag matching"></span>
             <span id="gallery-count" class="gallery-count"></span>
+            <div class="gallery-tag-bar" role="group" aria-label="Filter by tag">
+                <span class="gallery-search-label">Tags</span>
+            </div>
         </div>
         <div id="gallery-grid" class="gallery-grid"></div>
     `;
     main.appendChild(shell);
+    fillGalleryToggles(shell);
+    bindGalleryControls(shell);
 
     // The editor's own object wins, as on a tool page, so the notebook editor shows
     // unsaved work.
@@ -150,16 +259,7 @@ window.renderGalleryPage = async function(pageId, host = null) {
         return;
     }
 
-    renderGrid(galleryItems);
-
-    const search = document.getElementById('gallery-search');
-    if (search) {
-        search.addEventListener('input', () => applyGalleryFilter(search.value));
-        // Escape clears, which is what a search box that filters live should do.
-        search.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { search.value = ''; applyGalleryFilter(''); }
-        });
-    }
+    showGalleryView();
 };
 
 // Exported for tests and for the editor's preview, which renders the same grid
