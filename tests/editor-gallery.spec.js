@@ -261,6 +261,23 @@ test('VIEW DIFF draws a gallery page side by side, and CHANGE LIST names the ite
   await expect(page.locator('.sbs-col-left del, .sbs-col-left ins')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'CHANGE LIST' }).click();
-  await expect(page.locator('#diff-view-container .diff-section-title', { hasText: 'GALLERY ITEM' })).toHaveText(['GALLERY ITEM: SIT']);
+  await expect(page.locator('#diff-view-container .diff-section-title')).toHaveText(['GALLERY ITEM: SIT']);
   await expect(page.locator('.editor-diff-empty-msg')).toHaveCount(0);
+});
+
+test('Sync on a gallery page writes nothing into the page but what the bin holds', async ({ page }) => {
+  // Sync ran a character page's branch here, which wrote the empty Block list into
+  // the gallery as an overview, so CHANGE LIST showed a "CHARACTER OVERVIEW" change.
+  await openGalleryEditor(page, CLIPS);
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(1), ' forever');
+  await page.click('#btn-sync');
+  await page.waitForTimeout(300);
+  // The preview's own redraw, which Find and Replace and Config call, is the other path.
+  await page.evaluate(() => window.drawLivePreviewNow());
+
+  const desc = await page.evaluate(() => Object.keys(window.currentEditorDescData).sort());
+  expect(desc).toEqual(['items']);
+  await page.click('#btn-toggle-diff');
+  await page.getByRole('button', { name: 'CHANGE LIST' }).click();
+  await expect(page.locator('#diff-view-container .diff-section-title')).toHaveText(['GALLERY ITEM: SIT']);
 });

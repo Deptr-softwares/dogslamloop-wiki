@@ -91,10 +91,11 @@ async function syncEditorBuffer() {
         }
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         return; // the character branch below must not run
-    } else if (window.currentEditorPageType === 'tierlist') {
-        // The tier list binds its own data on input.
+    } else if (window.currentEditorPageType === 'tierlist' || window.currentEditorPageType === 'gallery') {
+        // The tier list binds its own data on input, and the gallery bin writes through
+        // to the page's items as it goes.
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
-        return; 
+        return;
     } else if (window.currentEditorPageType === 'tool') {
         // Intro and notes are two Block arrays behind one buffer, so the flush asks
         // which is on screen.
@@ -206,6 +207,12 @@ function updateLivePreview(skipHistory = false) {
     if (!draw) previewMissedDraw = true;
     if (!skipHistory && typeof window.saveBlockHistory === 'function') {
         window.saveBlockHistory();
+    }
+
+    // The gallery bin writes through to the page's items and draws its own preview.
+    if (window.currentEditorPageType === 'gallery') {
+        if (!skipHistory && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        return;
     }
 
     if (window.currentEditorPageType === 'tool') {
