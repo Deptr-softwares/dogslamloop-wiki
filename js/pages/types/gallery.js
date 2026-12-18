@@ -4,7 +4,7 @@
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
  * @since v0.12
  * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
- *   the editor), wikiClipHTML and initLazyMedia (page_render.js)
+ *   the editor), wikiClipHTML, galleryCardCaption and initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
  *   index rather than the DOM, and the grid is rebuilt from a fragment
  * @see docs/page-shell.md
@@ -59,24 +59,7 @@ function buildGalleryCard(item) {
     }
 
     card.appendChild(media);
-
-    const caption = document.createElement('figcaption');
-    caption.className = 'gallery-card-caption';
-
-    const title = document.createElement('span');
-    title.className = 'gallery-card-name';
-    // textContent throughout: item names are contributor-submitted.
-    title.textContent = item.name || 'Untitled';
-    caption.appendChild(title);
-
-    if (item.note) {
-        const note = document.createElement('span');
-        note.className = 'gallery-card-note';
-        note.textContent = item.note;
-        caption.appendChild(note);
-    }
-
-    card.appendChild(caption);
+    card.appendChild(window.galleryCardCaption(item));
     return card;
 }
 

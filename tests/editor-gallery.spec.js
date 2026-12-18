@@ -183,3 +183,67 @@ test('renaming in the bin writes through on every keystroke', async ({ page }) =
   const items = await page.evaluate(() => window.getGalleryEditorItems().map(i => i.name));
   expect(items).toEqual(['Big Wave', 'Sit']);
 });
+
+// Typing in the bin once drew the whole preview grid again, so every clip in it
+// loaded again on every keystroke: on the Emotes page, 29 more clip loads for
+// three letters.
+const typeAtEnd = async (field, text) => { await field.click(); await field.press('End'); await field.pressSequentially(text, { delay: 30 }); };
+
+const CLIPS = [
+  { name: 'Wave', src: '/medias/videos/wave.mp4', alt: 'Wave', note: '', tags: [] },
+  { name: 'Sit', src: '/medias/images/sit.gif', alt: 'Sit', note: 'Loops', tags: [] },
+  { name: 'Spin', src: '/medias/videos/spin.webm', alt: 'Spin', note: 'Twice', tags: [] },
+];
+
+test('typing a name or a note changes only that card\'s caption, so no clip is drawn again', async ({ page }) => {
+  await openGalleryEditor(page, CLIPS);
+  const grid = page.locator('#gallery-grid');
+  await expect(grid.locator('.gallery-card')).toHaveCount(3);
+
+  // Every card's media, marked, so a card drawn again shows up as unmarked.
+  await page.evaluate(() => {
+    document.querySelectorAll('#gallery-grid .gallery-card-media').forEach((m, i) => { m.dataset.seen = String(i); });
+    window.__loads = 0;
+    document.addEventListener('loadstart', () => window.__loads++, true);
+  });
+
+  await typeAtEnd(page.locator('.gallery-bin-name').nth(2), ' Out');
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(0), 'Hi');
+
+  await expect(grid.locator('.gallery-card-name')).toHaveText(['Wave', 'Sit', 'Spin Out']);
+  await expect(grid.locator('.gallery-card').nth(0).locator('.gallery-card-note')).toHaveText('Hi');
+  const after = await page.evaluate(() => ({
+    seen: [...document.querySelectorAll('#gallery-grid .gallery-card-media')].map(m => m.dataset.seen),
+    loads: window.__loads,
+    desc: window.currentEditorDescData.items.map(i => `${i.name}|${i.note}`),
+  }));
+  expect(after.seen, 'every card kept its media').toEqual(['0', '1', '2']);
+  expect(after.loads, 'no clip started loading again').toBe(0);
+  // Submit still reads what was typed.
+  expect(after.desc).toEqual(['Wave|Hi', 'Sit|Loops', 'Spin Out|Twice']);
+});
+
+test('the bin\'s clips sit still and play only while the pointer is on their row', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__played = [];
+    window.__paused = [];
+    // The bin's own clips only: the preview's clips play as they come into view.
+    HTMLMediaElement.prototype.play = function () {
+      if (this.closest('.gallery-bin-thumb')) window.__played.push(this.src);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      if (this.closest('.gallery-bin-thumb')) window.__paused.push(this.src);
+    };
+  });
+  await openGalleryEditor(page, CLIPS);
+  const thumbs = page.locator('.gallery-bin-thumb video');
+  await expect(thumbs).toHaveCount(2);
+  expect(await thumbs.evaluateAll(vs => vs.map(v => v.autoplay))).toEqual([false, false]);
+  expect(await page.evaluate(() => window.__played)).toEqual([]);
+
+  await page.locator('.gallery-bin-row').nth(2).hover();
+  expect(await page.evaluate(() => window.__played)).toEqual([expect.stringContaining('spin.webm')]);
+  await page.mouse.move(0, 0);
+  expect(await page.evaluate(() => window.__paused)).toEqual([expect.stringContaining('spin.webm')]);
+});

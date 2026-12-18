@@ -1348,8 +1348,9 @@ window.renderTechsTab = function (data) {
  * A character's Gallery tab, from desc_data.gallery (the charGalleryItem keyed
  * section in character_tabs.js, which gives it submit, merge, diff and apply).
  * @since v0.18
- * @watch its card is a deliberate copy of gallery.js's, which is the gallery page
- *   type and is not loaded on a character page
+ * @watch its card's media is a deliberate copy of gallery.js's, which is the
+ *   gallery page type and is not loaded on a character page; the caption is one
+ *   (galleryCardCaption)
  */
 window.renderCharacterGalleryTab = function (data) {
     const container = document.getElementById('tab-gallery');
@@ -1426,7 +1427,18 @@ window.characterGalleryCard = function (item) {
     }
 
     card.appendChild(media);
+    card.appendChild(window.galleryCardCaption(item));
+    return card;
+};
 
+/**
+ * A gallery card's name and note, for a gallery page's cards (gallery.js) and a
+ * character's Gallery tab.
+ * @since v1.4
+ * @watch the editor puts a fresh one in place of a card's caption as a name or note
+ *   is typed (editor-gallery.js), so the card's clip is never drawn again
+ */
+window.galleryCardCaption = function (item) {
     const caption = document.createElement('figcaption');
     caption.className = 'gallery-card-caption';
 
@@ -1442,9 +1454,7 @@ window.characterGalleryCard = function (item) {
         note.textContent = item.note;
         caption.appendChild(note);
     }
-
-    card.appendChild(caption);
-    return card;
+    return caption;
 };
 
 // A Combo Card, or one section of a multi-section card: they carry the same fields.
