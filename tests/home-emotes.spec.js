@@ -4,7 +4,10 @@
 // and the Emotes button gone from the Others column.
 //
 // The real index.html, with the page list and the Emotes page's items answered
-// here, so no owner edit can change what is asserted. Clips are never fetched.
+// here, so no owner edit can change what is asserted. Clips never reach the
+// network: the one test that lets a clip through answers it here.
+const fs = require('fs');
+const path = require('path');
 const { test, expect } = require('@playwright/test');
 
 const EMOTES_URL = 'others/emotes-somewhere/index.html';
@@ -75,6 +78,28 @@ test('a name opens a box with its clip, description and tags, and closing it emp
     await box.getByRole('button', { name: 'CLOSE' }).click();
     await expect(box).toBeHidden();
     await expect(box.locator('.emote-dialog-body')).toBeEmpty();
+});
+
+// index.html is the one page with a Content-Security-Policy. A clip from a host it
+// does not name is refused before it is asked for, and the box shows
+// "[ Missing Media ]". The address is the wiki's own Storage, read from site_utils.js.
+test('the box asks for a clip from the wiki\'s Storage, and the page\'s policy lets it through', async ({ page }) => {
+    const storage = fs.readFileSync(path.join(__dirname, '..', 'js', 'utility', 'site_utils.js'), 'utf8')
+        .match(/const SUPABASE_URL = '([^']+)'/)[1];
+    const clip = `${storage}/storage/v1/object/public/wiki-media/test-emote.webm`;
+    await openHome(page, { items: [{ name: 'Storage clip', src: clip, alt: 'clip', note: '', tags: [] }] });
+
+    await page.evaluate(() => {
+        window.__refused = [];
+        document.addEventListener('securitypolicyviolation', e => window.__refused.push(`${e.effectiveDirective} ${e.blockedURI}`));
+    });
+    const asked = [];
+    await page.route(clip, (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'video/webm', body: '' }); });
+
+    await names(page).first().click();
+    await expect(page.locator('#home-emote-dialog')).toBeVisible();
+    await expect.poll(() => asked.length, { message: 'the clip is requested' }).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__refused)).toEqual([]);
 });
 
 test('an emote\'s name is text, never markup', async ({ page }) => {
