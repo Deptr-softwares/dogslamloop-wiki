@@ -368,7 +368,7 @@ test.describe('on a phone', () => {
 
     test('a row opens with a tap, its fields a card under its card, nothing too small or too wide', async ({ page }) => {
         const errors = await openCombos(page);
-        await head(page, 0).locator('.nb-entry-fold').tap();
+        await head(page, 0).locator('.nb-fold').tap();
         await row(page, 0, 1).tap();
         await expect(rowForm(page)).toBeVisible();
         const boxes = await page.evaluate(() => {

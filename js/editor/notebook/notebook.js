@@ -14,8 +14,9 @@
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
  * character's states (notebook-states.js), a system page's tabs (notebook-pages.js),
- * the bar's tools (notebook-tools.js) and selecting, cutting, copying and pasting
- * Blocks (notebook-select.js) are parts of their own, loaded after it.
+ * the bar's tools (notebook-tools.js), selecting, cutting, copying and pasting Blocks
+ * (notebook-select.js), folding (notebook-folds.js) and dragging (notebook-drag.js) are
+ * parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -350,6 +351,7 @@
         cell.dataset.nbLabel = cellLabel(block);
         cell.toggleAttribute('data-nb-grouped', !!window.blockGroupOf(block));
         cell.querySelectorAll('.aggregated-contributors-footer').forEach(f => f.remove());
+        nb.dressFold(cell, block, 'block');
     }
 
     function cellElement(block, index, section) {
@@ -376,6 +378,7 @@
         cells.forEach((cell, i) => {
             cell.dataset.nbIndex = String(i);
             cell.dataset.nbSection = section.key;
+            if (!cell.classList.contains('nb-open')) nb.dressFold(cell, list[i], 'block');
         });
         list.forEach((block, i) => innerSections(section, i).forEach(bindSection));
         if (!list.length) {
@@ -461,6 +464,8 @@
         const list = section && section.list();
         if (!cell || !list || !list[index]) return;
 
+        nb.unfold(list[index]);
+        cell.classList.remove('nb-shut');
         markPlace(cell, list[index]);
         // A Block inside a shut accordion is shown while it is open, and after.
         for (let d = cell.parentElement.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
@@ -559,7 +564,7 @@
     // list) opens across its list.
     // A closed cell has no box of its own, so it is as wide as its list's content.
     function markPlace(cell, block) {
-        const drawn = Array.from(cell.children).filter(el => el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
+        const drawn = Array.from(cell.children).filter(el => !el.matches('.nb-fold') && el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
             .filter(({ r }) => r.width > 0);
         if (!drawn.length) return;
         const { left: from, right: to } = cell.getBoundingClientRect();
@@ -733,65 +738,14 @@
 
     function dragOpen(e) {
         const { section } = open;
-        dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
-            commitOpen();
+        // Into the page first, so the line it is held by names it as typed.
+        commitOpen();
+        nb.dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
             const list = section.own();
             list.splice(to, 0, list.splice(from, 1)[0]);
             window.reconcileFolderAt(list, to);
             moveOpenCell(to);
-        });
-    }
-
-    // An open cell dragged by its handle, with a line where it will land among the
-    // cells shown. land(from, to) gets list places, `to` counted without the cell. In a
-    // grid (`grid`) the pointer's row and then its side decide, and the cell it lands by
-    // is marked instead: a line there would take a place in the grid.
-    function dragCell(e, cell, peers, land, stillOpen = () => cell.classList.contains('nb-open'), grid = false) {
-        e.preventDefault();
-        const handle = e.target.closest('[data-nb-tool="drag"]');
-        if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
-        const line = document.createElement('div');
-        line.className = 'nb-drop-line';
-        let slot = null;
-        let marked = null;
-        const before = (ev, r) => (grid
-            ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2)
-            : ev.clientY < r.top + r.height / 2);
-        const mark = (target, after) => {
-            if (!grid) {
-                if (after) target.after(line);
-                else target.before(line);
-                return;
-            }
-            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
-            marked = target;
-            target.classList.add(after ? 'nb-drop-after' : 'nb-drop-before');
-        };
-
-        const onMove = (ev) => {
-            const shown = peers().filter(c => c !== cell && c.getClientRects().length);
-            if (!shown.length) return;
-            let target = shown.find(c => before(ev, c.getBoundingClientRect()));
-            if (target) {
-                mark(target, false);
-                slot = Number(target.dataset.nbIndex);
-            } else {
-                target = shown[shown.length - 1];
-                mark(target, true);
-                slot = Number(target.dataset.nbIndex) + 1;
-            }
-        };
-        const onUp = () => {
-            document.removeEventListener('pointermove', onMove);
-            line.remove();
-            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
-            if (slot === null || !stillOpen()) return;
-            const from = Number(cell.dataset.nbIndex);
-            const to = slot > from ? slot - 1 : slot;
-            if (to !== from) land(from, to);
-        };
-        document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', onUp, { once: true });
+        }, { label: () => cellLabel(section.list()[open.index]) });
     }
 
     // --- Adding a Block ---
@@ -1132,7 +1086,7 @@
         if (addMove) { nb.addMoveFrom(addMove); return; }
         const addEntryBtn = t.closest('[data-nb-add-entry]');
         if (addEntryBtn) { nb.addEntry(addEntryBtn); return; }
-        const fold = t.closest('.nb-entry-fold');
+        const fold = t.closest('.nb-fold');
         if (fold) { nb.toggleFold(fold); return; }
         const headForm = nb.openHeadForm();
         if (headForm && headForm.contains(t)) { nb.onOpenHeadClick(e); return; }
@@ -1249,6 +1203,7 @@
             }
             return;
         }
+        if (nb.foldKey(e)) return;
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-head:not(.nb-open)')) {
             e.preventDefault();
             nb.openHead(e.target);
@@ -1363,7 +1318,7 @@
     nb.share({
         CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, cellsOf, withCells, dropStrayCells,
-        drawList, drawSection, drawAdded, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
+        drawList, drawSection, drawAdded, bindSection, refreshTabFooter, hydrate, closeAny, recordChange,
         commitOpen, openPlace, showFolderOf,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
         shownTab: () => currentTab, paintTabs, tabsChanged,

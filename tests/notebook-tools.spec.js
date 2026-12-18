@@ -100,7 +100,7 @@ for (const [width, rows] of [[1400, 1], [1280, 1], [390, 3]]) {
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Tour']);
+            .toEqual(['Find & Replace', 'Fold all', 'Unfold all', 'View Diff', 'Manual of Style', 'House Style', 'Tour']);
         await expect(toolsTrigger(page)).toHaveText('Tools');
 
         await useTool(page, 'Find & Replace');

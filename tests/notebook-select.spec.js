@@ -73,7 +73,8 @@ const marked = (page) => page.evaluate(() => {
     probe.remove();
     return Array.from(document.querySelectorAll('.nb-cell[data-nb-section]'))
         .filter(el => {
-            const style = el.firstElementChild && getComputedStyle(el.firstElementChild);
+            const drawn = el.querySelector(':scope > :not(.nb-fold)');
+            const style = drawn && getComputedStyle(drawn);
             return style && style.outlineStyle === 'solid' && style.outlineColor === yellow;
         }).map(el => el.innerText.trim());
 });

@@ -387,7 +387,7 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
     // A shut card is its heading alone, with no rule under it.
     const rule = () => head(page, 'matchups', 0).evaluate(el => getComputedStyle(el).borderBottomWidth);
     expect(await rule()).toBe('0px');
-    const fold = head(page, 'matchups', 0).locator('.nb-entry-fold');
+    const fold = head(page, 'matchups', 0).locator('.nb-fold');
     await expect(fold).toHaveAttribute('aria-expanded', 'false');
     await fold.tap();
     expect(await shown()).toEqual([true, false, false]);
@@ -407,7 +407,7 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
     expect(await shown()).toEqual([true, true, false]);
     await head(page, 'matchups', 1).locator('.card-header-title').tap();
     const small = await page.evaluate(() => Array.from(document.querySelectorAll(
-        '.nb-head.nb-open :is(button, input, select, .manga-select-trigger), .nb-add-row button, .nb-entry-fold'))
+        '.nb-head.nb-open :is(button, input, select, .manga-select-trigger), .nb-add-row button, .nb-fold'))
         .filter(el => el.getClientRects().length)
         .map(el => el.getBoundingClientRect())
         .filter(r => r.width < 24 || r.height < 24).length);
@@ -432,19 +432,30 @@ test('each entry starts as its heading, a tap shows the rest, and nothing is too
 });
 });
 
-test('on a computer every entry shows in full, with no fold buttons', async ({ page }) => {
+test('on a computer every entry starts in full, its arrow showing only under the pointer', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 900 });
     const errors = await openNotebook(page);
     for (const label of ['Matchups', 'Counterplay', 'Combos', 'Overview']) {
         await showTab(page, label);
+        // Off the page, which the dropdown's list left it over.
+        await page.mouse.move(5, 5);
         const hidden = await page.evaluate(() => {
             const tab = document.querySelector('#standard-preview-container > [id^="tab-"]:not(.hidden)');
+            const arrows = Array.from(tab.querySelectorAll('.nb-head > .nb-fold'));
             return {
-                folds: Array.from(tab.querySelectorAll('.nb-entry-fold')).filter(b => b.getClientRects().length).length,
+                arrows: arrows.length > 0,
+                shown: arrows.filter(a => getComputedStyle(a).opacity !== '0').length,
+                folded: arrows.filter(a => a.getAttribute('aria-expanded') !== 'true').length,
                 cells: Array.from(tab.querySelectorAll('.nb-cell')).filter(c => !c.getClientRects().length && c.textContent.trim()).length,
             };
         });
-        expect(hidden, label).toEqual({ folds: 0, cells: 0 });
+        expect(hidden, label).toEqual({ arrows: true, shown: 0, folded: 0, cells: 0 });
     }
+    await showTab(page, 'Matchups');
+    await page.mouse.move(5, 5);
+    const arrow = head(page, 'matchups', 0).locator('.nb-fold');
+    await expect(arrow).toHaveCSS('opacity', '0');
+    await head(page, 'matchups', 0).locator('.card-header-title').hover();
+    await expect(arrow).toHaveCSS('opacity', '1');
     expect(errors).toEqual([]);
 });

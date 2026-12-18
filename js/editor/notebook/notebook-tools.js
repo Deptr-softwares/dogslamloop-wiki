@@ -1,10 +1,10 @@
 /**
  * The notebook editor's tools: a Tools dropdown in its bar with today's Find &
- * Replace, View Diff, Manual of Style, House Style and Tour, an Exit Diff
- * button in its place while the side by side is up, the Media button, and a Feedback
- * link for testers.
- * Each tool is today's own; this part opens it. A part of the notebook (notebook.js),
- * which loads first and calls these.
+ * Replace, View Diff, Manual of Style, House Style and Tour, and the notebook's Fold
+ * all and Unfold all (notebook-folds.js), an Exit Diff button in its place while the
+ * side by side is up, the Media button, and a Feedback link for testers.
+ * Each tool but the folds is today's own; this part opens it. A part of the notebook
+ * (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches toggleDiffMode, showEditorSideBySide and window.isDiffModeActive
  *   (editor-sync.js), openFindReplace (editor-find-replace.js), openMediaLibrary
@@ -26,9 +26,13 @@
     // Where a tester tells the owner what they found.
     const FEEDBACK_URL = 'https://tally.so/r/M1Ard8';
 
-    // `here` leaves a tool out of the pages it has nothing for.
+    // `here` leaves a tool out of the pages it has nothing for. A gallery page's items
+    // are their pictures, with nothing to fold.
+    const folds = () => pageKind() !== 'gallery';
     const TOOLS = [
         { id: 'find', label: 'Find & Replace', run: () => window.openFindReplace() },
+        { id: 'fold', label: 'Fold all', run: () => nb.foldAll(true), here: folds },
+        { id: 'unfold', label: 'Unfold all', run: () => nb.foldAll(false), here: folds },
         { id: 'diff', label: 'View Diff', run: () => toggleDiff() },
         { id: 'mos', label: 'Manual of Style', run: () => window.openStyleManual() },
         { id: 'house', label: 'House Style', run: () => window.openHouseStyle(),
