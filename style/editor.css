@@ -1953,6 +1953,12 @@ del.diff-del {
 .gallery-bin-thumb img, .gallery-bin-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery-bin-fields { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 0; }
 .gallery-bin-fields .editor-input { margin: 0; font-size: 0.75rem; }
+/* A gallery page item's tag boxes, in a row that wraps. Since v1.4. */
+.gallery-bin-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.gallery-bin-tags[hidden] { display: none; }
+.gallery-bin-tags-label { float: left; margin-right: 0.25rem; font-family: var(--text-mono); font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); }
+.gallery-bin-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; color: var(--text-white); cursor: pointer; }
+.gallery-bin-tag input { margin: 0; }
 .gallery-bin-remove { flex-shrink: 0; padding: 0.3rem 0.5rem; }
 
 /* The scope tip at the top of the Workspace column, quiet: a standing fact about

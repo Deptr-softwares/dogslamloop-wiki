@@ -58,6 +58,32 @@ function swapGalleryCaption(grid, items, idx) {
     return true;
 }
 
+// A gallery page item's tags, one box each from the fixed list (GALLERY_TAGS,
+// gallery.js), written back in the list's order.
+function galleryBinTags(item, onChange) {
+    const group = document.createElement('fieldset');
+    group.className = 'gallery-bin-tags';
+    const legend = document.createElement('legend');
+    legend.className = 'gallery-bin-tags-label';
+    legend.textContent = 'Tags';
+    group.appendChild(legend);
+    const picked = Array.isArray(item.tags) ? item.tags : [];
+    (window.GALLERY_TAGS || []).forEach(tag => {
+        const label = document.createElement('label');
+        label.className = 'gallery-bin-tag';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.value = tag;
+        box.checked = picked.includes(tag);
+        label.append(box, tag);
+        group.appendChild(label);
+    });
+    group.addEventListener('change', () => {
+        onChange(Array.from(group.querySelectorAll('input:checked')).map(box => box.value));
+    });
+    return group;
+}
+
 function renderGalleryBin() {
     const list = document.getElementById('gallery-bin-list');
     const count = document.getElementById('gallery-bin-count');
@@ -105,6 +131,10 @@ function renderGalleryBin() {
 
         fields.appendChild(nameInput);
         fields.appendChild(noteInput);
+        fields.appendChild(galleryBinTags(item, (tags) => {
+            galleryEditorItems[idx].tags = tags;
+            syncGalleryPreview(idx);
+        }));
 
         const remove = document.createElement('button');
         remove.className = 'btn-sys btn-sys-red gallery-bin-remove';

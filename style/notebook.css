@@ -475,6 +475,15 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
    order, so their cells' places would not be the list's: they are left out here. */
 body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label, .gallery-toolbar .manga-select-wrapper, .gallery-sort, .gallery-tag-mode, .gallery-tag-bar) { display: none; }
 
+/* A gallery page item's tags: a box for each, in a row that wraps under the name and
+   note. Since v1.4. */
+.nb-head-field-wide { flex-basis: 100%; }
+.nb-head-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.nb-head-tags[hidden] { display: none; }
+.nb-head-tags legend { width: 100%; padding: 0; }
+.nb-head-tag { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.8rem; }
+.nb-head-tag input[type="checkbox"] { top: 0; width: 24px; height: 24px; margin: 0; flex-shrink: 0; }
+
 /* A box to tick sits beside its words, at the height of the fields beside it. */
 .nb-head-check { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
 .nb-head-check input[type="checkbox"] { top: 0; width: 24px; height: 24px; margin: 0; flex-shrink: 0; }

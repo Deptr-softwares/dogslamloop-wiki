@@ -282,3 +282,21 @@ test('Sync on a gallery page writes nothing into the page but what the bin holds
   await page.getByRole('button', { name: 'CHANGE LIST' }).click();
   await expect(page.locator('#diff-view-container .diff-section-title')).toHaveText(['GALLERY ITEM: SIT']);
 });
+
+test('ticking a tag writes it in the list\'s order, shows it on the card, and submits it', async ({ page }) => {
+  await openGalleryEditor(page, CLIPS);
+  const row = page.locator('.gallery-bin-row').nth(2);
+  await expect(row.locator('.gallery-bin-tag')).toHaveText(
+    ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Interactive', 'Limited', 'Unobtainable']);
+  await row.getByLabel('Duo').check();
+  await row.getByLabel('Stationary').check();
+
+  expect(await page.evaluate(() => window.getGalleryEditorItems()[2].tags)).toEqual(['Stationary', 'Duo']);
+  await expect(page.locator('#gallery-grid .gallery-card').nth(2).locator('.gallery-card-tag')).toHaveText(['Stationary', 'Duo']);
+  const sent = await page.evaluate(async () => (await window.collectEditorDeltas())
+    .filter(d => d.scope === 'gallery_item').map(d => [d.key, d.payload && d.payload.tags]));
+  expect(sent).toEqual([['Spin', ['Stationary', 'Duo']]]);
+
+  await row.getByLabel('Duo').uncheck();
+  expect(await page.evaluate(() => window.getGalleryEditorItems()[2].tags)).toEqual(['Stationary']);
+});
