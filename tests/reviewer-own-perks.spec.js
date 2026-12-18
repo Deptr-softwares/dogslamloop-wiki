@@ -30,8 +30,8 @@ const liveDesc = {
 
 // overseer.html signed in as ME, with the given role row, settings row and queue.
 // Every write to pending_revisions is recorded in window.__updates.
-async function openOverseer(page, { role = { role: 'reviewer' }, settings, row = rev(), expertPages = [] }) {
-    await page.addInitScript(({ role, settings, row, liveDesc, expertPages, ME }) => {
+async function openOverseer(page, { role = { role: 'reviewer' }, settings, row = rev(), expertPages = [], settingsDelay = 0, review = true }) {
+    await page.addInitScript(({ role, settings, row, liveDesc, expertPages, ME, settingsDelay }) => {
         window.__updates = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -44,19 +44,20 @@ async function openOverseer(page, { role = { role: 'reviewer' }, settings, row =
                 lib.createClient = (...args) => {
                     const client = orig(...args);
                     client.auth.getSession = async () => ({ data: { session: { user: { id: ME, email: 'me@example.com' }, access_token: 'tok' } } });
-                    const thenable = (result, single = result) => {
+                    const thenable = (result, single = result, wait = 0) => {
                         const chain = {
                             select() { return chain; }, eq() { return chain; }, in() { return chain; },
                             order() { return chain; }, limit() { return chain; },
                             update(values) { window.__updates.push(values); return chain; },
-                            single: async () => single, maybeSingle: async () => single,
+                            single: async () => single,
+                            maybeSingle: async () => { await new Promise(r => setTimeout(r, wait)); return single; },
                             then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
                         };
                         return chain;
                     };
                     client.from = (table) => {
                         if (table === 'user_roles') return thenable({ data: [role], error: null });
-                        if (table === 'site_settings') return thenable({ data: settings, error: null });
+                        if (table === 'site_settings') return thenable({ data: settings, error: null }, { data: settings, error: null }, settingsDelay);
                         if (table === 'pending_revisions') {
                             return thenable({ data: [{ ...row }], error: null }, { data: { ...row }, error: null });
                         }
@@ -71,8 +72,9 @@ async function openOverseer(page, { role = { role: 'reviewer' }, settings, row =
                 };
             },
         });
-    }, { role, settings, row, liveDesc, expertPages, ME });
-    await page.goto('/overseer.html', { waitUntil: 'networkidle' });
+    }, { role, settings, row, liveDesc, expertPages, ME, settingsDelay });
+    await page.goto('/overseer.html', { waitUntil: review ? 'networkidle' : 'domcontentloaded' });
+    if (!review) return;
     await expect(page.locator('#queue-container .admin-review-btn').first()).toBeVisible({ timeout: 15000 });
     await page.locator('#queue-container .admin-review-btn').first().click();
     await expect(page.locator('#ticket-workspace')).toBeVisible({ timeout: 15000 });
@@ -153,6 +155,14 @@ test('a page expert gets neither perk on their own submission', async ({ page })
     });
     await expect(votes(page)).toHaveText('Cannot vote on own submission.');
     await expect(actions(page).getByRole('button', { name: 'MERGE TO LIVE' })).toHaveCount(0);
+});
+
+test('a slow answer about the perks never holds up which queues a Reviewer is shown', async ({ page }) => {
+    // The queues are set before the perks are read: waiting on the read first left
+    // Reports showing to a Reviewer who does not moderate, for as long as it took.
+    await openOverseer(page, { settings: { id: true }, settingsDelay: 3000, review: false });
+    await expect(page.locator('[data-queue-tab="revisions"]')).toBeVisible();
+    await expect(page.locator('[data-queue-tab="reports"]')).toBeHidden({ timeout: 1500 });
 });
 
 // --- owner.html ---

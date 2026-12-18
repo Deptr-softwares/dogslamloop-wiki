@@ -168,17 +168,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     window.currentUserId = session.user.id;
     window.currentUserRoles = roles;
-    // Two Staff Perks for review staff on their own submissions. Every column, so
-    // a database without them reads both as off; a failed read leaves both off too,
-    // which is the rule the Overseer always had.
-    window.currentUserVotesOnOwn = false;
-    window.currentUserMergesOwn = false;
-    if (isReviewStaff) {
-        const { data: perks } = await window.supabaseClient
-            .from('site_settings').select('*').maybeSingle();
-        window.currentUserVotesOnOwn = perks?.reviewer_self_vote === true;
-        window.currentUserMergesOwn = perks?.reviewer_self_merge === true;
-    }
     // Mirrors public.can_moderate(): admin and above, or the account's own tick.
     const moderates = canModerate || window.rolesMeet(roles, 'admin');
     window.currentUserCanModerate = moderates;
@@ -202,6 +191,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.rolesMeet(roles, 'owner')) {
         const ownerLink = document.getElementById('owner-tools-link');
         if (ownerLink) ownerLink.classList.remove('hidden');
+    }
+
+    // Two Staff Perks for review staff on their own submissions, read after the scope
+    // so the queues are set before this waits on the network. Every column, so
+    // a database without them reads both as off; a failed read leaves both off too,
+    // which is the rule the Overseer always had.
+    window.currentUserVotesOnOwn = false;
+    window.currentUserMergesOwn = false;
+    if (isReviewStaff) {
+        const { data: perks } = await window.supabaseClient
+            .from('site_settings').select('*').maybeSingle();
+        window.currentUserVotesOnOwn = perks?.reviewer_self_vote === true;
+        window.currentUserMergesOwn = perks?.reviewer_self_merge === true;
     }
 
     // At boot, before any revision has said which optional tabs it has, so every
