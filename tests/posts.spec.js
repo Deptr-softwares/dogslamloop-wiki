@@ -208,15 +208,6 @@ test('the update log stays intact when there are no hotfix notes', async ({ page
   await expect(page.locator('#changelog-container')).toContainText('Beta v0.8');
 });
 
-test('the homepage shows the latest posts', async ({ page }) => {
-  await mockPosts(page, [POST]);
-  await page.goto('/index.html', { waitUntil: 'networkidle' });
-
-  await expect(page.locator('#home-blog-posts .post-card-title')).toHaveText('A first post');
-  const q = await page.evaluate(() => window.__lastPostQuery);
-  expect(q.kind).toBe('blog');
-});
-
 test('post-editor.html denies access to non-admins', async ({ page }) => {
   // The page writes directly to site_posts with no review step, so its gate
   // matters more than a read-only page's.

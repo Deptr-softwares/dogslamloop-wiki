@@ -7,9 +7,10 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - `js/dashboards/hub_content.js`: the hubs' prose slots (from `page_data`), section headings, the Game Info panel and the step lists (from `site_meta`).
 - `js/dashboards/dashboards.js`: the computed widgets: what needs work, recent character edits, the tier snapshot, wiki stats, the terminology peek and the matchup grid.
 - `js/dashboards/home_widgets.js`: Recent Changes and the full Update Log, the FAQ, and the Credits list.
+- `js/dashboards/home_emotes.js`: the home page's Emotes column and the box an emote opens in. Only the home page loads it.
 - `js/dashboards/hub_roster.js`: the character roster with its filters, icons and hover banners, the home page's category columns, and the Systems directory. Only the three hubs load it.
 - `style/dashboards.css`: the three hubs' widgets, grids, columns and matchup grid, loaded by the pages that load `hub_roster.js`.
-- `style/posts.css`: Update Log entries and their tables, the blog and hotfix notes, loaded by the pages that load `posts.js`.
+- `style/posts.css`: Update Log entries and their tables, the blog and hotfix notes, loaded by the pages that load `posts.js` or `home_widgets.js`.
 
 ## Data
 
@@ -23,11 +24,13 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - The CMS is the only copy of the hubs' words: each container ships "Loading..." and is always replaced.
 - Every widget that reads `page_data` or the revision feed filters archived pages itself (`isEntryPointHidden`).
 - The terminology peek carries `wiki-text` and must stay inside `<main>`, or its format tags show as typed.
+- The Emotes column reads the Emotes page's `page_data` at runtime, named once in `index.html` (`EMOTES`), which the Others column leaves out (`buildCategoryColumn`'s `leaveOut`). Test: `tests/home-emotes.spec.js`.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-18, v1.4.** From The Blog is now Emotes: a search box over the Emotes page's names, descriptions and tags, its names A-Z in a list that scrolls, and a box with an emote's clip, description and tags when one is picked, with a link to the page; View All goes to the Emotes page, and the Emotes button leaves the Others column. The owner's list: "Replace the \"From The Blog\" column section with a \"Emote\" column with a simple search emote field and a scrollable list of emotes ... simply the remove the Emote page navigation button in the Others column section"; no link to the blog for now (the owner's pick). The home page no longer loads `posts.js`. The `blog` heading in `site_meta` is no longer drawn; the owner tools still list it. Claude's calls: the box draws the Emotes page's own card, and its heading is "Emotes" with the key `emotes`. With the Emotes page's sort and tags and the editors' tag boxes, seven pages' budgets rose by 1 or 2 KB (the owner: weight is fine until Stages C and D are done).
 - **2026-12-04, v1.3, #328.** A list that cannot load its file says so in the site's words for a failed load, in the error red: "Could not load the site updates. Try refreshing.", and the same for the FAQ and the credits. They said "Error rendering site update metrics.", "Error rendering FAQ records." and "Could not load credits." (grey). Claude's call, in the write-back.
 - **2026-12-03, v1.3, #326.** The roster's hover card meets WCAG 1.4.13: the pointer can move onto it and it stays, a card that is showing waits 300ms after the pointer leaves it or its roster card (enough to cross the 8px gap; one still to come is cancelled at once), and Escape puts it away until the pointer leaves that roster card, without the pointer or the focus moving. At 320px wide the filter buttons wrap: the bar pushed the home page and the character hub to 343px. Claude's calls.
 - **2026-11-17, v1.2, #278.** The home page's scripts are deferred. It is the one page with a Content-Security-Policy meta tag, and Chrome stops fetching ahead when it meets one, so its blocking scripts were fetched one at a time and the page was ready for its data at about 1.6 s instead of 0.35 s. Deferred, they are all asked for at once and still run in order once the page is read.

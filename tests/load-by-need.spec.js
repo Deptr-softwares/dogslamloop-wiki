@@ -119,7 +119,8 @@ const TOOL_PAGE = 'a tool page';
 const DRAWN_BY = {
     'Blocks.css': ['pages/core/page_render.js'],
     'dashboards.css': ['dashboards/hub_roster.js'],
-    'posts.css': ['pages/community/posts.js'],
+    // Update Log entries are its too, which the home page's Site Updates draws.
+    'posts.css': ['pages/community/posts.js', 'dashboards/home_widgets.js'],
     'tierlist.css': ['pages/tier-lists/tierlist.js', 'pages/tier-lists/tier-editor.js', TOOL_PAGE],
     'search-page.css': ['pages/records/search-page.js'],
     'post-editor.css': ['owner/post-editor.js'],
