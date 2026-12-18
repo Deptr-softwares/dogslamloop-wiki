@@ -37,6 +37,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - A page's kind comes from the page list (`registeredPageType`), never the submission's `page_type`, which is the submitter's word.
 - A new submission scope needs three places: a branch in `renderDeltaDiff` (admin-preview.js), its tab in `calculateTabDiffs` (admin-diff.js) and the merge compiler's scan. Missing one, it shows as the raw fallback, marks the wrong tab, or never conflicts and the second ticket overwrites the first (`tests/merged-ticket-diff.spec.js`, `tests/admin-merge-compiler.spec.js`).
 - The trusted editor discount is written twice and the two must agree: `updateActionButtons` (admin-queue.js) decides whether MERGE shows, and `renderTicketWorkspace` (admin-tickets.js) prints what it needs.
+- Voting on and merging one's own submission is the buttons' rule, not the database's: `mayVoteOn` (admin-tickets.js) and the own-submission branch of `updateActionButtons` read the two Reviewer perks the gate loads from `site_settings` (`tests/reviewer-own-perks.spec.js`).
 - A merge ships scoped deltas, never a snapshot (`tests/admin-merge-delta.spec.js`).
 - A queue a person is not here for is hidden, never removed: code writing into its panel must still find it.
 - The site's dropdown dispatches only `change`, so a page listens for `change` (`tests/queue-filter.spec.js`). It reads a select's options again each time it opens.
@@ -45,6 +46,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 
 Newest first. One entry per decision.
 
+- **2026-12-18, v1.4.** Review staff may vote on, and merge, their own submission while the owner's Staff Perks allow it (`docs/owner-tools.md`). Their own vote counts toward the score, so with both on a Reviewer's own SUPPORT reaches the +1 a staff submission needs. A page expert does not get them.
 - **2026-11-23, silent release, #309.** The page is `overseer.html`, the name it has on screen, so it no longer shares a name with the admin role (the owner's pick). Its old address forwards, and robots.txt and the sitemap leave both out.
 - **2026-11-21, silent release, #298.** A page's kind comes from the page list, never the submission's `page_type`: that one is the submitter's word, and it picks the renderer and is written onto the live row.
 - **2026-11-18, v1.2, #280.** DIFF VIEW draws the open tab twice, the live page and the submission, side by side, from the owner's Overseer card ("fit in the review panel that page current state with all the red parts, and the current submission with all the green parts"). It draws only the tab it needs. The old list is CHANGE LIST, kept for what a page does not draw (an editor folder, a setting); a tier list keeps it, since its board redraws by id. The queue column pops in and out (the card: "turning the navigation bar to an overlay that can pop out and in"), and the page moves over rather than dimming, since a clip's buttons stay in the column. Accolades diff by name.

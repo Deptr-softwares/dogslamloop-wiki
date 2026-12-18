@@ -132,7 +132,7 @@ test('renderTicketWorkspace: a changes_requested message gets distinct styling, 
       ],
     };
 
-    renderTicketWorkspace(rev, false, false, false);
+    renderTicketWorkspace(rev, false, false);
     const chatHtml = document.getElementById('ticket-chat-log').innerHTML;
 
     return {

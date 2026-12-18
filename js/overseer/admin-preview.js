@@ -80,7 +80,7 @@ async function previewRevision(revId) {
     if (rev.status === 'ticket_open') {
         const ticketWorkspace = document.getElementById('ticket-workspace');
         ticketWorkspace.classList.remove('hidden');
-        renderTicketWorkspace(rev, (rev.author_id === window.currentUserId), (rev.supporters || []).includes(window.currentUserId), (rev.opposers || []).includes(window.currentUserId));
+        renderTicketWorkspace(rev, (rev.supporters || []).includes(window.currentUserId), (rev.opposers || []).includes(window.currentUserId));
 
         window.activeChatChannel = window.supabaseClient.channel('ticket-' + rev.id)
             .on('broadcast', { event: 'typing' }, payload => {
@@ -99,7 +99,7 @@ async function previewRevision(revId) {
                     localRev.ticket_chat = updatedRev.ticket_chat || [];
 
                     if (window.activePreviewRevId === rev.id) {
-                        renderTicketWorkspace(localRev, (localRev.author_id === window.currentUserId), localRev.supporters.includes(window.currentUserId), localRev.opposers.includes(window.currentUserId));
+                        renderTicketWorkspace(localRev, localRev.supporters.includes(window.currentUserId), localRev.opposers.includes(window.currentUserId));
                         updateActionButtons(localRev);
                     }
                 }
