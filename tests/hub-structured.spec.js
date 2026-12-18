@@ -77,7 +77,7 @@ test.describe('homepage table of contents', () => {
         const joined = labels.join(' | ');
 
         // The entry that was missing from the hardcoded list.
-        expect(joined).toContain('From the Blog');
+        expect(joined).toContain('Emotes');
         // And the two sections that had no id at all, so could never appear.
         expect(joined).toContain('Game Info');
         expect(joined).toContain('Credits');
@@ -153,12 +153,12 @@ test.describe('editable section headings', () => {
     test('site_meta text replaces the static heading', async ({ page }) => {
         const meta = JSON.parse(JSON.stringify(committedMeta));
         meta.hubs['main-hub'].headings.about = 'Who We Are';
-        meta.hubs['main-hub'].headings.blog = 'Latest Writing';
+        meta.hubs['main-hub'].headings.emotes = 'Every Emote';
         await mockSiteMeta(page, meta);
 
         await page.goto('/index.html', { waitUntil: 'networkidle' });
         await expect(page.locator('[data-heading-key="about"]')).toHaveText('Who We Are');
-        await expect(page.locator('[data-heading-key="blog"]')).toHaveText('Latest Writing');
+        await expect(page.locator('[data-heading-key="emotes"]')).toHaveText('Every Emote');
     });
 
     test('a renamed heading is what the ToC indexes', async ({ page }) => {

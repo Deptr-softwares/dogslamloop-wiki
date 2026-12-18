@@ -23,19 +23,19 @@ const ROOT = path.join(__dirname, '..');
 // KB gzipped, per page: { js, css }.
 const BUDGET = {
     'a character page': { js: 201, css: 53 },
-    'a system page': { js: 187, css: 44 },
-    'a gallery page': { js: 189, css: 44 },
+    'a system page': { js: 187, css: 45 },
+    'a gallery page': { js: 191, css: 45 },
     'a tool page': { js: 189, css: 48 },
     'the create_tier_list tool page': { js: 201, css: 50 },
     'the editor_playground tool page': { js: 190, css: 48 },
     'the free_submit_tier_list tool page': { js: 194, css: 50 },
-    '404.html': { js: 206, css: 47 },
+    '404.html': { js: 207, css: 48 },
     'overseer.html': { js: 273, css: 85 },
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
-    'blog.html': { js: 183, css: 48 },
+    'blog.html': { js: 183, css: 49 },
     'characters/index.html': { js: 197, css: 49 },
-    'edit.html': { js: 412, css: 75 },
+    'edit.html': { js: 414, css: 75 },
     'forum.html': { js: 216, css: 54 },
     'history.html': { js: 220, css: 51 },
     'index.html': { js: 195, css: 53 },
@@ -47,9 +47,9 @@ const BUDGET = {
     'submissions.html': { js: 137, css: 32 },
     'systems/index.html': { js: 197, css: 49 },
     'systems/tierlist/index.html': { js: 196, css: 50 },
-    'systems/updatelog/index.html': { js: 186, css: 45 },
+    'systems/updatelog/index.html': { js: 186, css: 46 },
     'terms.html': { js: 133, css: 35 },
-    'tier-editor.html': { js: 259, css: 79 },
+    'tier-editor.html': { js: 260, css: 79 },
 };
 
 function generatedKinds() {

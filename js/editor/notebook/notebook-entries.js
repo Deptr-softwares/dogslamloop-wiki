@@ -154,6 +154,13 @@
         { key: 'note', label: 'Note', placeholder: 'Note (optional)' },
     ];
 
+    // A gallery page's item also has tags, ticked from the fixed list (GALLERY_TAGS,
+    // gallery.js) and stored in its order.
+    const GALLERY_PAGE_FIELDS = [...MEDIA_FIELDS, {
+        key: 'tags', label: 'Tags', type: 'tags', choices: () => window.GALLERY_TAGS || [],
+        read: (box) => Array.from(box.closest('[data-nb-tags]').querySelectorAll('input:checked')).map(b => b.value),
+    }];
+
     // A gallery page's items, as the character's Gallery items are, in the page's own
     // grid, which has no tab around it. The page is drawn again after a change.
     function galleryPageKind() {
@@ -163,7 +170,7 @@
             field: 'items', tab: 'gallery-page', noun: 'Item', shape: 'item',
             list: () => d.items,
             own: () => (Array.isArray(d.items) ? d.items : (d.items = [])),
-            fields: MEDIA_FIELDS,
+            fields: GALLERY_PAGE_FIELDS,
             deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from the gallery?`,
             tabBox: shell,
             units: () => {
@@ -295,12 +302,28 @@
         return unit.matches('.nb-head') ? unit : unit.querySelector('.nb-head');
     }
 
-    // The heading's fields: an input, a dropdown of the values on offer, or a box to
-    // tick. `read` turns what was typed into what is stored.
+    // The heading's fields: an input, a dropdown of the values on offer, a box to
+    // tick, or a box for each of a list of tags. `read` turns what was typed into what
+    // is stored.
     function headField(field, entry) {
         const id = `nb-head-${field.key}`;
         const wrap = make('div', { class: 'nb-head-field' });
         const value = entry[field.key];
+        if (field.type === 'tags') {
+            const group = make('fieldset', { class: 'nb-head-tags', 'data-nb-tags': field.key });
+            group.appendChild(make('legend', { class: 'editor-field-label-sm' }, field.label));
+            const picked = Array.isArray(value) ? value : [];
+            field.choices().forEach(tag => {
+                const label = make('label', { class: 'nb-head-tag' });
+                const box = make('input', { type: 'checkbox', value: tag, 'data-nb-field': field.key });
+                box.checked = picked.includes(tag);
+                label.append(box, tag);
+                group.appendChild(label);
+            });
+            wrap.classList.add('nb-head-field-wide');
+            wrap.appendChild(group);
+            return wrap;
+        }
         if (field.type === 'checkbox') {
             const label = make('label', { for: id, class: 'editor-field-label-sm nb-head-check' });
             const box = make('input', { id, type: 'checkbox', 'data-nb-field': field.key });

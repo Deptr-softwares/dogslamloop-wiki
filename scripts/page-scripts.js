@@ -152,7 +152,7 @@ const PAGE_SCRIPTS = {
         ...SHELL,
         'dashboards/hub_roster.js',
         ...RENDER,
-        'pages/community/posts.js',
+        'dashboards/home_emotes.js',
         'dashboards/hub_content.js',
         ANALYTICS,
     ]),

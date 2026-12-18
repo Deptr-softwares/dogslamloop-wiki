@@ -10,6 +10,7 @@
 // not scale to a gallery per gamemode or a page per tool.
 const { test, expect } = require('@playwright/test');
 const { buildPages, PAGE_DIRECTORIES } = require('../scripts/generate-pages.js');
+const { pickOption } = require('./helpers/site-dropdown');
 
 const NAV = {
   Others: [{
@@ -138,11 +139,12 @@ test('a gallery renders every item, video and image alike', async ({ page }) => 
   // asynchronously after layout. Reading src straight after render passed
   // locally and failed on the slower CI runner, where the observer had not
   // run yet - the same race as the v0.11 skip-link geometry read.
+  // A-Z: Point, Salute, Sit, Wave.
   await expect(page.locator('.gallery-card video').first())
-    .toHaveAttribute('src', '/medias/videos/wave.mp4');
-  await expect(page.locator('.gallery-card video').nth(1))
     .toHaveAttribute('src', '/medias/videos/salute.webm');
-  expect(result.ariaLabels).toEqual(['Wave', 'Salute']);
+  await expect(page.locator('.gallery-card video').nth(1))
+    .toHaveAttribute('src', '/medias/videos/wave.mp4');
+  expect(result.ariaLabels).toEqual(['Salute', 'Wave']);
   expect(result.count).toBe('4 total');
 });
 
@@ -350,4 +352,94 @@ test('an embedded tool is sandboxed, and still offers the link as an escape hatc
 test('a tool page with no tool yet says what to do about it', async ({ page }) => {
   await mountTool(page, {});
   await expect(page.locator('#tool-mount')).toContainText('No tool linked yet');
+});
+
+// The Emotes page: A-Z by default, a Sort, a chip for each of the fixed tags, and
+// an Exclusive (every tag picked) or Inclusive (any tag picked) switch.
+const TAGGED = [
+  { name: 'wave', src: '/medias/images/point.png', note: 'A friendly wave', tags: ['Stationary', 'Solo'] },
+  { name: 'Chalk Toss', src: '/medias/images/point.png', note: 'Throws chalk', tags: ['Interactive', 'Duo'] },
+  { name: 'boomcat', src: '/medias/images/point.png', note: '', tags: ['Limited'] },
+  { name: 'Run Around', src: '/medias/images/point.png', note: '', tags: ['Traversal', 'Solo'] },
+];
+const shownNames = (page) => page.locator('#gallery-grid .gallery-card-name');
+
+test('a gallery opens A-Z whatever the case, and Sort puts it Z-A or in the page\'s own order', async ({ page }) => {
+  await mountGallery(page, TAGGED);
+  await expect(shownNames(page)).toHaveText(['boomcat', 'Chalk Toss', 'Run Around', 'wave']);
+
+  await pickOption(page.locator('#gallery-sort'), 'za');
+  await expect(shownNames(page)).toHaveText(['wave', 'Run Around', 'Chalk Toss', 'boomcat']);
+  await pickOption(page.locator('#gallery-sort'), 'page');
+  await expect(shownNames(page)).toHaveText(['wave', 'Chalk Toss', 'boomcat', 'Run Around']);
+});
+
+test('tag chips: Exclusive shows items with every tag picked, Inclusive items with any', async ({ page }) => {
+  await mountGallery(page, TAGGED);
+  const chip = (tag) => page.locator(`.gallery-tag-bar [data-gallery-tag="${tag}"]`);
+  await expect(page.locator('.gallery-tag-bar [data-gallery-tag]')).toHaveText(
+    ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Interactive', 'Limited', 'Unobtainable']);
+  await expect(page.locator('[data-gallery-every="true"]')).toHaveAttribute('aria-pressed', 'true');
+  // Lit as well as pressed: Exclusive is what is applied before anything is clicked.
+  await expect(page.locator('[data-gallery-every="true"]')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('[data-gallery-every="false"]')).not.toHaveClass(/\bactive\b/);
+  // The site's tooltip says what each one does.
+  await expect(page.locator('[data-gallery-every="true"]')).toHaveAttribute('data-tip', 'Items with every tag picked');
+  await expect(page.locator('[data-gallery-every="false"]')).toHaveAttribute('data-tip', 'Items with any tag picked');
+
+  await chip('Solo').click();
+  await expect(chip('Solo')).toHaveAttribute('aria-pressed', 'true');
+  await expect(shownNames(page)).toHaveText(['Run Around', 'wave']);
+  await expect(page.locator('#gallery-count')).toHaveText('2 of 4');
+
+  await chip('Duo').click();
+  await expect(page.locator('#gallery-grid')).toContainText('Nothing matches');
+  await page.locator('[data-gallery-every="false"]').click();
+  await expect(page.locator('[data-gallery-every="false"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(shownNames(page)).toHaveText(['Chalk Toss', 'Run Around', 'wave']);
+
+  // A search narrows what the tags let through.
+  await page.fill('#gallery-search', 'chalk');
+  await expect(shownNames(page)).toHaveText(['Chalk Toss']);
+  await page.fill('#gallery-search', '');
+  await chip('Solo').click();
+  await chip('Duo').click();
+  await expect(shownNames(page)).toHaveText(['boomcat', 'Chalk Toss', 'Run Around', 'wave']);
+});
+
+test('each card lists its tags, and the search says what it reads', async ({ page }) => {
+  await mountGallery(page, TAGGED);
+  const card = page.locator('#gallery-grid .gallery-card', { hasText: 'Chalk Toss' });
+  await expect(card.locator('.gallery-card-tag')).toHaveText(['Interactive', 'Duo']);
+  await expect(page.locator('#gallery-search')).toHaveAttribute('placeholder', 'Names, descriptions and tags...');
+  // A tag is found by typing it too.
+  await page.fill('#gallery-search', 'traversal');
+  await expect(shownNames(page)).toHaveText(['Run Around']);
+});
+
+test('Exclusive and Inclusive stay on Sort\'s row however many tags are picked', async ({ page }) => {
+  // In the tags' row, a picked chip drawn bold in the default look pushed the two
+  // onto a line of their own (owner's screenshot, 2026-12-18).
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await mountGallery(page, TAGGED);
+  const top = (sel) => page.locator(sel).evaluate(el => el.getBoundingClientRect().top);
+  for (const tag of ['Interactive', 'Limited', 'Unobtainable', 'Stationary', 'Traversal']) {
+    await page.locator(`[data-gallery-tag="${tag}"]`).click();
+  }
+  expect(Math.abs(await top('.gallery-tag-mode') - await top('#gallery-sort + .manga-select-wrapper'))).toBeLessThan(12);
+});
+
+test('drawn again, the page starts from no filter, and its controls say so', async ({ page }) => {
+  // The notebook editor and the Overseer draw a gallery page more than once.
+  await mountGallery(page, TAGGED);
+  await page.locator('[data-gallery-tag="Solo"]').click();
+  await expect(shownNames(page)).toHaveCount(2);
+  await page.evaluate(() => window.renderGalleryPage('emotes'));
+  await expect(shownNames(page)).toHaveCount(4);
+  await expect(page.locator('[data-gallery-tag="Solo"]')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a number in a name sorts as a number', async ({ page }) => {
+  await mountGallery(page, ['Emote 10', 'Emote 2', 'Emote 1'].map(name => ({ name, src: '/medias/images/point.png', tags: [] })));
+  await expect(shownNames(page)).toHaveText(['Emote 1', 'Emote 2', 'Emote 10']);
 });

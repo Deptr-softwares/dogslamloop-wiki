@@ -21,6 +21,7 @@ const rev = (id, over) => ({
     ...over,
 });
 
+// A gallery page draws A-Z, as its readers see it.
 const GALLERY_LIVE = { intro: [], items: [item('wave', 'Hello there'), item('sit', 'Takes a seat')] };
 const galleryRev = rev(1, {
     page_id: 'test_gallery', page_type: 'gallery',
@@ -111,7 +112,7 @@ test('a gallery page\'s item opens side by side, its old note struck and its new
     await review(page);
 
     await expect(right(page).locator('.gallery-card')).toHaveCount(2, { timeout: 15000 });
-    await expect(left(page).locator('.gallery-card-name')).toHaveText(['wave', 'sit']);
+    await expect(left(page).locator('.gallery-card-name')).toHaveText(['sit', 'wave']);
     await expect(left(page).locator('del')).toHaveText(['there']);
     await expect(right(page).locator('ins')).toHaveText(['friend']);
     await expect(page.locator('.sbs-count')).toHaveText('1 change on this tab');
@@ -126,11 +127,11 @@ test('a gallery page\'s PENDING SUBMISSION and LIVE VERSION each draw their own 
     await expect(right(page).locator('.gallery-card')).toHaveCount(2, { timeout: 15000 });
 
     await page.click('#btn-view-pending');
-    await expect(shownNotes(page)).toHaveText(['Hello friend', 'Takes a seat']);
+    await expect(shownNotes(page)).toHaveText(['Takes a seat', 'Hello friend']);
     await page.click('#btn-view-live');
-    await expect(shownNotes(page)).toHaveText(['Hello there', 'Takes a seat']);
+    await expect(shownNotes(page)).toHaveText(['Takes a seat', 'Hello there']);
     await page.click('#btn-view-pending');
-    await expect(shownNotes(page)).toHaveText(['Hello friend', 'Takes a seat']);
+    await expect(shownNotes(page)).toHaveText(['Takes a seat', 'Hello friend']);
 });
 
 test('a character\'s Gallery item draws on both sides of DIFF VIEW, and each plain view draws its own', async ({ page }) => {
@@ -191,6 +192,6 @@ test('a whole gallery page after a character page left on its Gallery tab still 
 
     if (!(await page.locator('#queue-container .admin-review-btn').nth(1).isVisible())) await page.locator('#queue-toggle').click();
     await review(page, 1);
-    await expect(page.locator('#tab-overview .gallery-card-note')).toHaveText(['Hello friend', 'Takes a seat'], { timeout: 15000 });
+    await expect(page.locator('#tab-overview .gallery-card-note')).toHaveText(['Takes a seat', 'Hello friend'], { timeout: 15000 });
     await expect(page.locator('#tab-overview .gallery-card').first()).toBeVisible();
 });

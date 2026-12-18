@@ -591,6 +591,12 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 .gallery-search { flex: 1 1 220px; margin: 0; min-width: 0; }
 .gallery-count { font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
+.gallery-toolbar .manga-select-wrapper { flex: 0 0 9rem; margin: 0; }
+/* The Exclusive and Inclusive switch beside Sort, and the tag chips in a row of their
+   own under the search. Since v1.4. */
+.gallery-tag-mode { display: inline-flex; gap: 0.5rem; }
+.gallery-tag-bar { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+:is(.gallery-tag-bar, .gallery-tag-mode, .gallery-card-tags)[hidden] { display: none; }
 
 .gallery-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem;
@@ -614,6 +620,11 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 .gallery-card-name { color: var(--text-white); font-weight: bold; font-size: 0.85rem; word-break: break-word; }
 .gallery-card-note { color: var(--text-muted); font-size: 0.7rem; font-family: var(--text-mono); }
+.gallery-card-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.2rem; }
+.gallery-card-tag {
+    font-family: var(--text-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--accent-text); border: 1px solid var(--border-color); padding: 0.05rem 0.35rem;
+}
 
 /* Tool pages (tool_page.js): the tool leads, prose around it. */
 .tool-shell { display: flex; flex-direction: column; gap: 1.5rem; }
