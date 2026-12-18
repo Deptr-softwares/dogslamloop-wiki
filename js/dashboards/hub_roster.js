@@ -332,8 +332,9 @@ window.OWN_COLUMN_CATEGORIES = [...window.OTHERS_SUBGROUPS, ...window.TOOLS_SUBG
 /**
  * One or more categories' pages as a column of buttons, the same links the systems
  * directory draws. A category with no pages yet shows a short line, not an empty box.
+ * leaveOut names pages with a column of their own (the home page's Emotes).
  */
-window.buildCategoryColumn = async function(containerId, categories) {
+window.buildCategoryColumn = async function(containerId, categories, { leaveOut = [] } = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -346,7 +347,7 @@ window.buildCategoryColumn = async function(containerId, categories) {
         const navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
 
         const populated = groups
-            .map(name => ({ name, items: (navData && navData[name]) || [] }))
+            .map(name => ({ name, items: ((navData && navData[name]) || []).filter(item => !leaveOut.includes(item.cms_config && item.cms_config.pageId)) }))
             .filter(g => g.items.length > 0);
 
         if (populated.length === 0) {

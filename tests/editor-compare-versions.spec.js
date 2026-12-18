@@ -355,18 +355,18 @@ test('a system page compares the tab on screen, and follows the Workspace to ano
     await expect(preview.locator('[id="tab-advanced"]')).toContainText('Spacing wins neutral.');
 });
 
-// A tool page (and a gallery, and a tier list) is not drawn tab by tab, so
-// there is no tab to put beside another: VIEW DIFF keeps the list for it.
-test('a tool page keeps the list', async ({ page }) => {
+// A tool page (and a gallery) has no tabs: VIEW DIFF draws the whole page on
+// each side, as its readers see it. Only a tier list keeps the list.
+test('a tool page is drawn side by side, whole', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockEditor(page, { desc: { intro: [para('Paste the ID here.')], notes: [] } });
     await page.goto('/edit.html?page=id-reader&type=tool', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#tool-url')).toBeVisible({ timeout: 45000 });
 
     await page.locator('#btn-toggle-diff').click();
-    await expect(page.locator('#diff-view-container h2.section-title')).toHaveText('REVISION COMPARISON');
-    await expect(page.locator('#diff-view-container .sbs')).toHaveCount(0);
-    await expect(page.locator('#sbs-compare-with')).toHaveCount(0);
+    await expect(left(page)).toContainText('Paste the ID here.');
+    await expect(right(page)).toContainText('Paste the ID here.');
+    await expect(page.locator('#sbs-compare-with')).toHaveCount(1);
 });
 
 test('CHANGE LIST shows the list, and SIDE BY SIDE comes back', async ({ page }) => {

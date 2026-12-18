@@ -13,7 +13,7 @@ async function seed(page, notebook = true, start = DESC) {
     await page.addInitScript(({ desc, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -73,7 +73,7 @@ test('each Block inside a box is a cell of the list it is in, and the page draws
     const outlines = await page.evaluate(() => {
         const inner = Array.from(document.querySelectorAll('.nb-cell')).find(c => c.textContent.trim() === 'Two ways to answer a block.');
         const box = inner.parentElement.closest('.nb-cell');
-        return [box, inner].map(c => getComputedStyle(c.firstElementChild).outlineStyle);
+        return [box, inner].map(c => getComputedStyle(c.querySelector(':scope > :not(.nb-fold)')).outlineStyle);
     });
     expect(outlines).toEqual(['none', 'dashed']);
 
@@ -473,7 +473,7 @@ test.describe('on a phone', () => {
         for (const [name, tab, cell, hit] of opened) {
             if (tab === 'Combos' && !(await card(page, 0).isVisible())) {
                 await showTab(page, 'Combos');
-                for (const fold of await page.locator('.nb-entry-fold[aria-expanded="false"]:visible').all()) await fold.click();
+                for (const fold of await page.locator('.nb-fold[aria-expanded="false"]:visible').all()) await fold.click();
             }
             await cell.evaluate(el => el.scrollIntoView({ block: 'center' }));
             await cell.locator(hit).first().click();

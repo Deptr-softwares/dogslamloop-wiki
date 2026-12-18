@@ -16,7 +16,7 @@ dialog.site-dialog {
     box-sizing: border-box;
     width: 400px;
     max-width: calc(100vw - 2rem);
-    max-height: 85vh;
+    max-height: calc(var(--screen-height) * 0.85);
     margin: auto;
     padding: 0;
     flex-direction: column;

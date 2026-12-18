@@ -24,19 +24,19 @@
     <!-- END GENERATED: hub-meta -->
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Buttons.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Modals.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Forms.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Badges.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Alerts.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Cards.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/FrameData.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Layout.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/Blocks.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/dashboards.css?v=d52c5f27">
-    <link rel="stylesheet" href="style/posts.css?v=d52c5f27">
+    <link rel="stylesheet" href="style/Common.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Buttons.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Modals.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Forms.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Badges.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Alerts.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Cards.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/FrameData.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Layout.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/Blocks.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/dashboards.css?v=cd2e0b48">
+    <link rel="stylesheet" href="style/posts.css?v=cd2e0b48">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -181,17 +181,19 @@
                     </div>
                 </section>
 
-                <section class="wiki-section main-dashboard" id="blog-section">
+                <section class="wiki-section main-dashboard" id="emotes-section">
                     <div class="dashboard-header-split">
-                        <h2 class="section-title section-title-clean m-0" data-heading-key="blog">&nbsp;</h2>
-                        <a href="blog.html" class="btn-manga m-0" style="padding: 0.25rem 0.5rem; font-size: 0.65rem;">
+                        <h2 class="section-title section-title-clean m-0" data-heading-key="emotes">Emotes</h2>
+                        <a id="home-emote-view-all" href="others/emotes/index.html" class="btn-manga m-0" style="padding: 0.25rem 0.5rem; font-size: 0.65rem;">
                             View All
                         </a>
                     </div>
 
-                    <div id="home-blog-posts" class="space-y-4">
-                        <p class="loading-msg loading-msg-busy">Fetching latest posts...</p>
-                    </div>
+                    <input type="search" id="home-emote-search" class="editor-input home-emote-search"
+                           placeholder="Search emotes..." aria-label="Search emotes" autocomplete="off" spellcheck="false">
+                    <ul id="home-emote-list" class="faq-scroll-box home-emote-list">
+                        <li class="loading-msg loading-msg-busy">Fetching emotes...</li>
+                    </ul>
                 </section>
 
                 <!-- Others and Tools sit on the second grid row, directly
@@ -308,22 +310,22 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script defer src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script defer src="js/utility/site_lookups.js?v=d52c5f27"></script>
-    <script defer src="js/utility/character_tabs.js?v=d52c5f27"></script>
-    <script defer src="js/utility/input_slots.js?v=d52c5f27"></script>
-    <script defer src="js/utility/site_utils.js?v=d52c5f27"></script>
-    <script defer src="js/utility/site_data.js?v=d52c5f27"></script>
-    <script defer src="js/utility/site_media.js?v=d52c5f27"></script>
-    <script defer src="js/utility/site_account.js?v=d52c5f27"></script>
-    <script defer src="js/dashboards/home_widgets.js?v=d52c5f27"></script>
-    <script defer src="js/pages/core/page_shell.js?v=d52c5f27"></script>
-    <script defer src="js/utility/search.js?v=d52c5f27"></script>
-    <script defer src="js/dashboards/hub_roster.js?v=d52c5f27"></script>
-    <script defer src="js/pages/core/page_render.js?v=d52c5f27"></script>
-    <script defer src="js/pages/core/format_tags.js?v=d52c5f27"></script>
-    <script defer src="js/pages/community/posts.js?v=d52c5f27"></script>
-    <script defer src="js/dashboards/hub_content.js?v=d52c5f27"></script>
-    <script defer src="js/others/analytics.js?v=d52c5f27"></script>
+    <script defer src="js/utility/site_lookups.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/character_tabs.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/input_slots.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/site_utils.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/site_data.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/site_media.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/site_account.js?v=cd2e0b48"></script>
+    <script defer src="js/dashboards/home_widgets.js?v=cd2e0b48"></script>
+    <script defer src="js/pages/core/page_shell.js?v=cd2e0b48"></script>
+    <script defer src="js/utility/search.js?v=cd2e0b48"></script>
+    <script defer src="js/dashboards/hub_roster.js?v=cd2e0b48"></script>
+    <script defer src="js/pages/core/page_render.js?v=cd2e0b48"></script>
+    <script defer src="js/pages/core/format_tags.js?v=cd2e0b48"></script>
+    <script defer src="js/dashboards/home_emotes.js?v=cd2e0b48"></script>
+    <script defer src="js/dashboards/hub_content.js?v=cd2e0b48"></script>
+    <script defer src="js/others/analytics.js?v=cd2e0b48"></script>
     <!-- END GENERATED: scripts -->
 
     <!-- A module rather than a plain script since v1.2: a module waits in the
@@ -337,7 +339,9 @@
 
             // 2. Fire all async builders concurrently
             if (window.loadUpdateLogs) loadUpdateLogs('site-updates-dashboard', 2);
-            if (window.loadPostList) window.loadPostList('home-blog-posts', { kind: 'blog', limit: 2, emptyMessage: 'No posts yet.' });
+            // The Emotes page has its own column, so the Others column leaves it out.
+            const EMOTES = 'emotes';
+            if (window.loadHomeEmotes) window.loadHomeEmotes(EMOTES);
             if (window.loadFAQ) loadFAQ('faq-dynamic-container');
             if (window.loadCredits) loadCredits('credits-dynamic-list');
             if (window.buildGlobalSidebarMenu) window.buildGlobalSidebarMenu('global-sidebar-nav');
@@ -345,7 +349,7 @@
             if (window.initRosterFilters) window.initRosterFilters();
             if (window.buildSystemsDirectory) window.buildSystemsDirectory('systems-grid', { compact: true });
             if (window.buildCategoryColumn) {
-                window.buildCategoryColumn('others-grid', window.OTHERS_SUBGROUPS);
+                window.buildCategoryColumn('others-grid', window.OTHERS_SUBGROUPS, { leaveOut: [EMOTES] });
                 window.buildCategoryColumn('tools-grid', window.TOOLS_SUBGROUPS);
             }
             if (window.renderHubSlot) window.renderHubSlot('main-hub', 'about', 'about-body');

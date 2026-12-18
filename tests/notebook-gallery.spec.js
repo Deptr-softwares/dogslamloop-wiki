@@ -23,7 +23,7 @@ async function seed(page, desc, notebook = true) {
     await page.addInitScript(({ desc, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -336,4 +336,15 @@ test.describe('on a phone', () => {
         await expect(page.locator('#tab-gallery figure.gallery-card').first().locator('.gallery-card-note')).toHaveText('Tapped');
         expect(errors).toEqual([]);
     });
+});
+
+test('View Diff draws the Gallery on both sides', async ({ page }) => {
+    // The Gallery was drawn once per page, so View Diff showed it blank on both sides.
+    // The Playground has no live page, so the left side is an empty Gallery.
+    await openGallery(page);
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger').click();
+    await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText('View Diff', { exact: true }).click();
+
+    await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Launcher', 'Wave', 'Taunt'], { timeout: 15000 });
+    await expect(page.locator('.sbs-col-left')).toContainText('No media has been added for this character yet.');
 });

@@ -107,6 +107,46 @@ test('Enter answers from where the box listens, and a value can be read at the p
     expect(await page.evaluate(() => window.__answers)).toEqual(['a link']);
 });
 
+// The browser sends a box's close event a moment after it shuts, so a box asked
+// again at once is open when the event for the time before arrives.
+test('a question asked the moment the one before is answered waits for its own answer', async ({ page }) => {
+    const box = await openBox(page);
+    await page.evaluate(() => { window.__ask().then(() => window.__ask({ backdrop: true })); });
+    await page.click('#test-ok');
+    await expect.poll(() => page.evaluate(() => window.__answers.length)).toBe(1);
+    // Long enough for the late event to have come.
+    await page.evaluate(() => new Promise(done => setTimeout(done, 50)));
+    expect(await page.evaluate(() => window.__answers), 'the second has not answered itself').toEqual([true]);
+    await expect(box).toBeVisible();
+    await page.click('#test-ok');
+    await expect(box).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__answers)).toEqual([true, true]);
+});
+
+test('a box opened again at once closes on a click outside as this opening asks, not as the last one did', async ({ page }) => {
+    const box = await openBox(page);
+    // Shut from outside the question and asked again before the close event comes: the
+    // question before is answered, and the new one is its own.
+    const again = (first, second) => page.evaluate(async ([first, second]) => {
+        window.__answers = [];
+        window.__ask(first);
+        document.getElementById('test-box').close();
+        window.__ask(second);
+        await new Promise(done => setTimeout(done, 50));
+    }, [first, second]);
+
+    await again({}, { backdrop: true });
+    expect(await page.evaluate(() => window.__answers)).toEqual([false]);
+    await page.mouse.click(8, 8);
+    await expect(box).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__answers)).toEqual([false, false]);
+
+    await again({ backdrop: true }, {});
+    await page.mouse.click(8, 8);
+    await page.evaluate(() => new Promise(done => setTimeout(done, 50)));
+    await expect(box, 'this one did not ask for it').toBeVisible();
+});
+
 test('onClose runs when it closes, and when it is refused', async ({ page }) => {
     await openBox(page);
     const closes = await page.evaluate(async () => {

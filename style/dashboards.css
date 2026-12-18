@@ -130,6 +130,20 @@ a.reading-step-title:hover { color: var(--accent-text); }
 
 #site-updates-dashboard { max-height: 410px !important; overflow-y: auto; overflow-x: hidden; }
 
+/* The home page's Emotes column (home_emotes.js): a search, then the names A-Z in a
+   list that scrolls, each opening its emote in a box. Since v1.4.
+   Watch: the box's card is the Emotes page's own (.gallery-card, Layout.css). */
+.home-emote-search { width: 100%; margin: 0 0 0.75rem; }
+.home-emote-list { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.home-emote-list[hidden] { display: none; }
+.home-emote-btn {
+    width: 100%; text-align: left; cursor: pointer; padding: 0.5rem 0.75rem;
+    background: var(--bg-main); color: var(--text-white); border: 1px solid var(--border-color);
+    font-weight: bold; font-size: 0.8rem; word-break: break-word;
+}
+.home-emote-btn:hover, .home-emote-btn:focus-visible { border-color: var(--accent-blue); color: var(--accent-text); }
+.emote-dialog-body .gallery-card { max-width: 420px; margin: 0 auto; }
+
 /* Section layouts */
 /* Game Info Widget */
 .game-info-logo-box { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.5rem; }

@@ -1,6 +1,6 @@
 /**
- * The notebook editor, the new editor that Config's switch turns on in edit.html
- * and the Editor Playground: the page drawn full width
+ * The notebook editor, which edit.html and the Editor Playground open unless Config's
+ * Use Legacy Editor is ticked: the page drawn full width
  * by the reader's own renderer, each Block and each move's Skill Card a cell, a
  * Block inside a box (an Accordion, a Section Box, a Combo Card) among them.
  * Clicking a Block opens its form in its place (the Block editor's own, over that
@@ -13,8 +13,10 @@
  * the entries (notebook-entries.js), the
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
- * character's states (notebook-states.js), a system page's tabs (notebook-pages.js)
- * and the bar's tools (notebook-tools.js) are parts of their own, loaded after it.
+ * character's states (notebook-states.js), a system page's tabs (notebook-pages.js),
+ * the bar's tools (notebook-tools.js), selecting, cutting, copying and pasting Blocks
+ * (notebook-select.js), folding (notebook-folds.js) and dragging (notebook-drag.js) are
+ * parts of their own, loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -349,6 +351,7 @@
         cell.dataset.nbLabel = cellLabel(block);
         cell.toggleAttribute('data-nb-grouped', !!window.blockGroupOf(block));
         cell.querySelectorAll('.aggregated-contributors-footer').forEach(f => f.remove());
+        nb.dressFold(cell, block, 'block');
     }
 
     function cellElement(block, index, section) {
@@ -375,6 +378,7 @@
         cells.forEach((cell, i) => {
             cell.dataset.nbIndex = String(i);
             cell.dataset.nbSection = section.key;
+            if (!cell.classList.contains('nb-open')) nb.dressFold(cell, list[i], 'block');
         });
         list.forEach((block, i) => innerSections(section, i).forEach(bindSection));
         if (!list.length) {
@@ -435,7 +439,8 @@
             tool('drag', '⠿', 'Drag to move this block'),
             tool('up', '▲', 'Move up'),
             tool('down', '▼', 'Move down'),
-            tool('copy', '⧉', 'Copy this block below it'),
+            tool('copy', '⧉', 'Duplicate this block'),
+            tool('select', 'Select', 'Select this block, then others'),
             tool('delete', '✖', 'Delete this block'));
         if (nb.isBox(block)) tools.append(...nb.boxTools(block));
         if (!section.inner) {
@@ -459,6 +464,8 @@
         const list = section && section.list();
         if (!cell || !list || !list[index]) return;
 
+        nb.unfold(list[index]);
+        cell.classList.remove('nb-shut');
         markPlace(cell, list[index]);
         // A Block inside a shut accordion is shown while it is open, and after.
         for (let d = cell.parentElement.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
@@ -506,6 +513,8 @@
         dressOpenBox(focus);
     }
 
+    const openPlace = () => (open ? { key: open.section.key, index: open.index } : null);
+
     // The open Block into its place in the page, if it changed. Returns whether it did.
     // A box writes into the page as it is typed, so for one this records the step.
     function commitOpen() {
@@ -531,6 +540,7 @@
         nb.closeHead();
         nb.closeForm();
         nb.closeRow();
+        nb.stopPicking();
     }
 
     function closeCell() {
@@ -554,7 +564,7 @@
     // list) opens across its list.
     // A closed cell has no box of its own, so it is as wide as its list's content.
     function markPlace(cell, block) {
-        const drawn = Array.from(cell.children).filter(el => el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
+        const drawn = Array.from(cell.children).filter(el => !el.matches('.nb-fold') && el.checkVisibility()).map(el => ({ el, r: el.getBoundingClientRect() }))
             .filter(({ r }) => r.width > 0);
         if (!drawn.length) return;
         const { left: from, right: to } = cell.getBoundingClientRect();
@@ -606,15 +616,15 @@
         Object.assign(copy, clone(block));
     }
 
-    // A Block moved into a shut folder would vanish while open.
-    function keepOpenShown() {
-        const name = open && window.blockFolderName(open.section.list()[open.index]);
-        if (name) openFolders.add(`${open.section.key}|${name}`);
+    // A Block moved into a shut folder would vanish while open or selected.
+    function showFolderOf(section, block) {
+        const name = window.blockFolderName(block);
+        if (name) openFolders.add(`${section.key}|${name}`);
     }
 
     function afterMove(cell) {
         syncOpenFolder();
-        keepOpenShown();
+        showFolderOf(open.section, open.section.list()[open.index]);
         bindSection(open.section);
         recordChange();
         cell.scrollIntoView({ block: 'nearest' });
@@ -680,18 +690,16 @@
 
     async function deleteOpen() {
         const { section, cell, index } = open;
-        const list = section.own();
-        if (!(await window.confirmDelete(`Delete this ${window.blockTypeLabel(list[index].type)} block?`))) return;
+        if (!(await window.confirmDelete(`Delete this ${window.blockTypeLabel(section.list()[index].type)} block?`))) return;
         if (!open || open.cell !== cell) return;
         open = null;
-        list.splice(index, 1);
-        cell.remove();
-        if (!list.length || list.some(b => window.blockGroupOf(b))) drawSection(section);
-        else {
-            bindSection(section);
-            refreshFooter(section);
-        }
-        recordChange();
+        nb.takeOut(section, [index]);
+    }
+
+    function selectOpen() {
+        const { key, index } = openPlace();
+        closeCell();
+        nb.togglePick(key, index);
     }
 
     function setOpenFolder(value) {
@@ -730,65 +738,14 @@
 
     function dragOpen(e) {
         const { section } = open;
-        dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
-            commitOpen();
+        // Into the page first, so the line it is held by names it as typed.
+        commitOpen();
+        nb.dragCell(e, open.cell, () => cellsOf(section), (from, to) => {
             const list = section.own();
             list.splice(to, 0, list.splice(from, 1)[0]);
             window.reconcileFolderAt(list, to);
             moveOpenCell(to);
-        });
-    }
-
-    // An open cell dragged by its handle, with a line where it will land among the
-    // cells shown. land(from, to) gets list places, `to` counted without the cell. In a
-    // grid (`grid`) the pointer's row and then its side decide, and the cell it lands by
-    // is marked instead: a line there would take a place in the grid.
-    function dragCell(e, cell, peers, land, stillOpen = () => cell.classList.contains('nb-open'), grid = false) {
-        e.preventDefault();
-        const handle = e.target.closest('[data-nb-tool="drag"]');
-        if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
-        const line = document.createElement('div');
-        line.className = 'nb-drop-line';
-        let slot = null;
-        let marked = null;
-        const before = (ev, r) => (grid
-            ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2)
-            : ev.clientY < r.top + r.height / 2);
-        const mark = (target, after) => {
-            if (!grid) {
-                if (after) target.after(line);
-                else target.before(line);
-                return;
-            }
-            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
-            marked = target;
-            target.classList.add(after ? 'nb-drop-after' : 'nb-drop-before');
-        };
-
-        const onMove = (ev) => {
-            const shown = peers().filter(c => c !== cell && c.getClientRects().length);
-            if (!shown.length) return;
-            let target = shown.find(c => before(ev, c.getBoundingClientRect()));
-            if (target) {
-                mark(target, false);
-                slot = Number(target.dataset.nbIndex);
-            } else {
-                target = shown[shown.length - 1];
-                mark(target, true);
-                slot = Number(target.dataset.nbIndex) + 1;
-            }
-        };
-        const onUp = () => {
-            document.removeEventListener('pointermove', onMove);
-            line.remove();
-            if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
-            if (slot === null || !stillOpen()) return;
-            const from = Number(cell.dataset.nbIndex);
-            const to = slot > from ? slot - 1 : slot;
-            if (to !== from) land(from, to);
-        };
-        document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', onUp, { once: true });
+        }, { label: () => cellLabel(section.list()[open.index]) });
     }
 
     // --- Adding a Block ---
@@ -805,9 +762,11 @@
     function openAddMenu(btn) {
         if (addFor === btn) { closeAddMenu(); return; }
         closeAddMenu();
-        // The Add Block menu's groups and order (editor-blocks.js).
+        // The Add Block menu's groups and order (editor-blocks.js), after what is copied.
         if (!addMenu) {
             addMenu = make('div', { class: 'nb-add-menu', role: 'menu' });
+            addMenu.appendChild(make('button',
+                { type: 'button', role: 'menuitem', class: 'btn-sys btn-sys-blue add-block-btn', 'data-nb-paste': '' }));
             ADD_BLOCK_GROUPS.forEach(group => {
                 addMenu.appendChild(make('div', { class: 'add-block-popup-title' }, group.title));
                 group.types.filter(window.blockOfferedHere).forEach(type => addMenu.appendChild(make('button',
@@ -815,24 +774,58 @@
                     `+ ${window.blockTypeLabel(type)}`)));
             });
         }
+        const copied = (window.copiedWikiBlocks || []).length;
+        const pasteItem = addMenu.querySelector('[data-nb-paste]');
+        pasteItem.hidden = !copied;
+        pasteItem.textContent = `Paste ${copied} Block${copied === 1 ? '' : 's'}`;
         btn.closest('.nb-add-row').appendChild(addMenu);
         addMenu.hidden = false;
         addFor = btn;
         btn.setAttribute('aria-expanded', 'true');
-        const first = addMenu.querySelector('button');
+        const first = addMenu.querySelector('button:not([hidden])');
         if (first) first.focus();
     }
 
-    async function addBlock(type) {
+    // The list the menu's button adds to, and whether it is the open Block's own
+    // + Add Block here, or the Add of a list inside an open box.
+    function addPlace() {
         const row = addFor && addFor.closest('.nb-add-row');
-        if (!row) return;
+        if (!row) return {};
         const box = row.closest('.nb-section');
-        // The open Block's own + Add Block here, or the Add of a list inside an open box.
-        const inOpen = open && open.cell.contains(row) && !(box && open.cell.contains(box));
+        const inOpen = !!open && open.cell.contains(row) && !(box && open.cell.contains(box));
         const to = addFor.getAttribute('data-nb-add-to');
         const section = inOpen ? open.section
             : (to ? sectionByKey(to) : blockSections().find(s => boxOf(s) === box));
         closeAddMenu();
+        return { section, inOpen };
+    }
+
+    // What is copied, where the menu would add a Block.
+    function pasteHere() {
+        const { section, inOpen } = addPlace();
+        if (section) nb.paste(section.key, inOpen ? open.index : -1);
+    }
+
+    // The cells of the `n` Blocks just put into the list at `at`, after another or as its
+    // first ones, the rest left as drawn.
+    async function drawAdded(section, at, n = 1) {
+        const list = section.list();
+        if (!section.inner && !boxOf(section)) {
+            // A list the reader draws only once it has a Block: the page draws it.
+            await drawPage();
+        } else if (list.length === n || list.some(b => window.blockGroupOf(b))) {
+            drawSection(section);
+        } else {
+            const added = list.slice(at, at + n).map((block, i) => cellElement(block, at + i, section));
+            cellsOf(section)[at - 1].after(...added);
+            added.forEach(hydrate);
+            bindSection(section);
+            refreshFooter(section);
+        }
+    }
+
+    async function addBlock(type) {
+        const { section, inOpen } = addPlace();
         if (!section) return;
         if (inOpen) commitOpen();
         const list = section.own();
@@ -841,20 +834,9 @@
         window.reconcileFolderAt(list, at);
         recordChange();
 
-        if (!section.inner && !boxOf(section)) {
-            // A list the reader draws only once it has a Block: the page draws it.
-            closeAny();
-            await drawPage();
-        } else if (list.length === 1 || list.some(b => window.blockGroupOf(b))) {
-            if (inOpen) closeCell();
-            drawSection(section);
-        } else {
-            const cell = cellElement(list[at], at, section);
-            (inOpen ? open.cell : cellsOf(section)[at - 1]).after(cell);
-            hydrate(cell);
-            bindSection(section);
-            refreshFooter(section);
-        }
+        if (!section.inner && !boxOf(section)) closeAny();
+        else if (inOpen && list.some(b => window.blockGroupOf(b))) closeCell();
+        await drawAdded(section, at);
         const cell = cellsOf(section)[at];
         if (cell) openCell(cell);
     }
@@ -1054,12 +1036,12 @@
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
         undo.setAttribute('aria-label', 'Undo');
         redo.setAttribute('aria-label', 'Redo');
-        const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the current editor for now.');
+        const note = make('p', { id: 'nb-view-only', class: 'nb-view-only' }, 'View only: this tab is edited in the legacy editor for now.');
         note.hidden = true;
         const pageButtons = PAGE_BUTTONS.map(byId).filter(Boolean);
         pageButtons.forEach(b => b.classList.add('nb-bar-btn'));
         bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
-            ...pageButtons, nb.feedbackLink(), note);
+            nb.mediaButton(), ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
         // The hidden Workspace held it, and Submit sends every tab here too.
         const tip = byId('editor-scope-tip');
@@ -1094,6 +1076,7 @@
 
         // A page with no tabs has its + Add Tab on the page.
         if (t.closest('[data-nb-add-tab]')) { nb.addTab(); return; }
+        if (t.closest('[data-nb-paste]')) { pasteHere(); return; }
         const addType = t.closest('[data-nb-add-type]');
         if (addType) { addBlock(addType.getAttribute('data-nb-add-type')); return; }
         const addBtn = t.closest('[data-nb-add]');
@@ -1103,7 +1086,7 @@
         if (addMove) { nb.addMoveFrom(addMove); return; }
         const addEntryBtn = t.closest('[data-nb-add-entry]');
         if (addEntryBtn) { nb.addEntry(addEntryBtn); return; }
-        const fold = t.closest('.nb-entry-fold');
+        const fold = t.closest('.nb-fold');
         if (fold) { nb.toggleFold(fold); return; }
         const headForm = nb.openHeadForm();
         if (headForm && headForm.contains(t)) { nb.onOpenHeadClick(e); return; }
@@ -1138,6 +1121,7 @@
             else if (name === 'up') moveOpenBy(-1);
             else if (name === 'down') moveOpenBy(1);
             else if (name === 'copy') copyOpen();
+            else if (name === 'select') selectOpen();
             else if (name === 'delete') deleteOpen();
             return;
         }
@@ -1167,7 +1151,9 @@
             nb.openMove(move, e);
             return;
         }
-        if (!cell && !move) closeAny();
+        // A tap that missed while Blocks are selected keeps them: the bar's ✕ and Escape
+        // clear.
+        if (!cell && !move && !nb.isPicking()) closeAny();
     }
 
     // A phase's tooltip takes a tap for itself (bindTooltip cancels the click that
@@ -1217,6 +1203,7 @@
             }
             return;
         }
+        if (nb.foldKey(e)) return;
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.nb-head:not(.nb-open)')) {
             e.preventDefault();
             nb.openHead(e.target);
@@ -1247,14 +1234,10 @@
 
     /**
      * Starts the notebook on the page the editor has open. Called by the
-     * editor's boot (startNewEditor, editor-core.js) when Config's switch is on.
+     * editor's boot (startNewEditor, editor-core.js) unless the legacy one was picked.
      * @since v1.3
      */
     window.startNotebook = async function () {
-        if (!['character', 'system', 'tool', 'gallery'].includes(pageKind())) {
-            window.editorAlert('The Tier List is edited in the current editor, so it stays open there.');
-            return;
-        }
         const pane = document.querySelector('.live-preview-pane');
         const builder = byId('interactive-builder');
         if (!pane || !builder) throw new Error('The editor has no preview pane to draw in.');
@@ -1284,6 +1267,7 @@
             ? (window.currentEditorTabId || 'overview')
             : (tabChoices()[0] || {}).id;
         buildBar(pane);
+        nb.startPicking(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
         pane.addEventListener('click', nb.beforeSort, true);
         pane.addEventListener('click', onPaneClick);
@@ -1333,8 +1317,9 @@
 
     nb.share({
         CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
-        make, tool, doneButton, addRow, blockSections, sectionByKey, withCells, dropStrayCells,
-        drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
+        make, tool, doneButton, addRow, blockSections, sectionByKey, cellsOf, withCells, dropStrayCells,
+        drawList, drawSection, drawAdded, bindSection, refreshTabFooter, hydrate, closeAny, recordChange,
+        commitOpen, openPlace, showFolderOf,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
         shownTab: () => currentTab, paintTabs, tabsChanged,
     });

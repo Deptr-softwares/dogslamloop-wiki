@@ -1,11 +1,11 @@
 /**
- * The Config panel, in three parts. Editor: the switch to the new editor, and
+ * The Config panel, in three parts. Editor: the switch to the legacy editor, and
  * settings saved per device, one JSON object in localStorage, most of them a class
  * on <body> that editor.css does the rest for. Actions: mass minimize and maximize,
  * and the Edit Conflict Check. Page: settings that belong to the page and travel
  * with it through review (desc_data.pageConfig).
  * @since v1.1
- * @touches localStorage dsl_editor_config and dsl_notebook_editor, desc_data.pageConfig,
+ * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
  *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
  *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
  *   in the notebook editor
@@ -77,34 +77,44 @@
         apply();
     }
 
-    // The switch to the new editor (js/editor/notebook/), in a key of its own: the
-    // editor's boot reads it to decide which editor starts.
-    const NEW_EDITOR_KEY = 'dsl_notebook_editor';
+    // The switch to the legacy editor, in a key of its own: the editor's boot reads it
+    // to decide which editor starts. Nothing stored is the new one (js/editor/notebook/).
+    const LEGACY_KEY = 'dsl_legacy_editor';
+    // The kinds of page the new editor opens. A tier list has the legacy one alone.
+    const NOTEBOOK_KINDS = ['character', 'system', 'tool', 'gallery'];
 
-    function newEditor() {
+    function legacyPicked() {
         try {
-            return window.localStorage.getItem(NEW_EDITOR_KEY) === '1';
+            return window.localStorage.getItem(LEGACY_KEY) === '1';
         } catch (e) {
-            // Blocked storage: today's editor, which needs nothing kept.
+            // Blocked storage: the default, as for a browser that never picked.
             return false;
         }
     }
 
     // Throws where storage is blocked.
-    function storeNewEditor(on) {
-        if (on) window.localStorage.setItem(NEW_EDITOR_KEY, '1');
-        else window.localStorage.removeItem(NEW_EDITOR_KEY);
+    function storeLegacy(on) {
+        if (on) window.localStorage.setItem(LEGACY_KEY, '1');
+        else window.localStorage.removeItem(LEGACY_KEY);
     }
+
+    // From the address, which is right before the editor has read it too (the
+    // Playground writes its draft's kind there first).
+    function bothEditorsHere() {
+        return NOTEBOOK_KINDS.includes(new URLSearchParams(window.location.search).get('type') || 'character');
+    }
+
+    const newEditor = () => bothEditorsHere() && !legacyPicked();
 
     // The page opens again in the other editor, from a draft of what is on screen.
     // A submission keeps no draft (saveLocalDraft), so its unsent changes would go.
-    async function switchEditor(on) {
+    async function switchEditor(legacy) {
         const ticket = !!window.activeEditTicketId;
         if (ticket && !(await window.customConfirm('Switching editors opens this submission again as the review queue has it, so changes not yet sent with UPDATE SUBMISSION are lost.', 'SWITCH', true))) return false;
         // Sync writes the auto-save, in either editor.
         if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
         try {
-            storeNewEditor(on);
+            storeLegacy(legacy);
         } catch (e) {
             window.editorAlert('This browser blocked the switch, so the editor stays as it is.');
             return false;
@@ -123,10 +133,10 @@
 
     window.editorConfig = {
         get, set, DEFAULTS, newEditor,
-        // A new editor that failed to start is switched off, or every reload would
-        // fail the same way.
-        turnOffNewEditor() {
-            try { storeNewEditor(false); } catch (err) { /* blocked storage never held it on */ }
+        // For a new editor that failed to start, or every reload would fail the same
+        // way.
+        useLegacyEditor() {
+            try { storeLegacy(true); } catch (err) { /* blocked storage: the next visit tries the new one again */ }
         },
     };
 
@@ -924,15 +934,15 @@
                     </div>
 
                     <div class="config-panel" data-config-panel="editor">
-                        <section class="config-section" data-config-section="new-editor">
-                            <h4 class="config-section-title">New editor</h4>
+                        ${bothEditorsHere() ? `<section class="config-section" data-config-section="legacy-editor">
+                            <h4 class="config-section-title">Legacy editor</h4>
                             <label class="config-option">
-                                <input type="checkbox" data-config-switch ${newEditor() ? 'checked' : ''}>
+                                <input type="checkbox" data-config-switch ${legacyPicked() ? 'checked' : ''}>
                                 <span class="config-option-text">
-                                    <span class="config-option-label">Try the new editor</span>
+                                    <span class="config-option-label">Use Legacy Editor</span>
                                 </span>
                             </label>
-                        </section>${notebook ? `
+                        </section>` : ''}${notebook ? `
                         <section class="config-section" data-config-section="block">
                             <h4 class="config-section-title">Block</h4>
                             ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
@@ -1056,8 +1066,11 @@
     };
 
     // Now, not on DOMContentLoaded: this file is at the end of <body>, so the classes
-    // are on before the first paint.
+    // are on before the Workspace shows. The page says "Opening the editor..." from its
+    // first paint: the legacy editor shows itself from here, the new one once its boot
+    // is over (editor-core.js).
     apply();
+    if (!newEditor()) document.body.classList.remove('notebook-starting');
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => { watchSticky(); queueSticky(); });
     } else {

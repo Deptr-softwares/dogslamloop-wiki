@@ -14,7 +14,7 @@ async function seed(page, type, notebook = true) {
     await page.addInitScript(({ desc, type, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: type, tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -268,4 +268,23 @@ test.describe('on a phone', () => {
         await context.close();
         expect(errors).toEqual([]);
     });
+});
+
+test('a gallery page item\'s tags are ticked in its form, drawn on its card, sent, and undone', async ({ page }) => {
+    const errors = await openGallery(page);
+    await item(page, 1).click();
+    await expect(openHead(page).locator('.nb-head-tag')).toHaveText(
+        ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Interactive', 'Limited', 'Unobtainable']);
+    await openHead(page).getByLabel('Group').check();
+    await openHead(page).getByLabel('Stationary').check();
+    await page.keyboard.press('Escape');
+
+    expect(await page.evaluate(() => window.currentEditorDescData.items[1].tags)).toEqual(['Stationary', 'Group']);
+    await expect(page.locator('#gallery-grid .gallery-card').nth(1).locator('.gallery-card-tag')).toHaveText(['Stationary', 'Group']);
+    expect(await sent(page)).toContain('gallery_item Sit');
+
+    await page.locator('#btn-undo').click();
+    await expect(page.locator('#gallery-grid .gallery-card').nth(1).locator('.gallery-card-tag')).toHaveCount(0);
+    expect(await page.evaluate(() => window.currentEditorDescData.items[1].tags || [])).toEqual([]);
+    expect(errors).toEqual([]);
 });

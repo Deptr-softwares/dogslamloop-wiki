@@ -57,6 +57,9 @@ module.exports = defineConfig({
         localStorage: [
           { name: 'dsl_notice_seen_editor', value: '1' },
           { name: 'dsl_notice_seen_mediaLibrary', value: '1' },
+          // The legacy editor, which most of the editor's specs drive. The new editor's
+          // own specs take this out.
+          { name: 'dsl_legacy_editor', value: '1' },
         ],
       }],
     },

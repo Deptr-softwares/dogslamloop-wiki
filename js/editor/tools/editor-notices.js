@@ -132,10 +132,10 @@
     });
 
     // Delegated: the Block editor redraws the library's button, and it keeps
-    // editor-blocks.js unaware of notices.
+    // editor-blocks.js unaware of notices. #nb-media is the new editor's bar's.
     document.addEventListener('click', (e) => {
         if (!e.target.closest) return;
-        if (e.target.closest('#btn-media-library')) {
+        if (e.target.closest('#btn-media-library, #nb-media')) {
             window.showEditorNotice('mediaLibrary');
         }
     });

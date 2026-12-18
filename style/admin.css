@@ -567,7 +567,7 @@ body.sbs-active #preview-content-area { max-width: none; }
 #version-toggle-bar { justify-content: center; gap: 0.75rem; margin-bottom: 2rem; border-bottom: 1px dashed var(--grey-22); padding-bottom: 1.5rem; flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; }
 
 /* Access denied */
-.access-denied-screen { height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; flex-direction: column; background: var(--grey-05); }
+.access-denied-screen { height: var(--screen-height); width: 100vw; display: flex; align-items: center; justify-content: center; flex-direction: column; background: var(--grey-05); }
 .access-denied-title { color: var(--red-text); font-family: var(--font-label), sans-serif; }
 
 /* The queue's loading, error and empty states */

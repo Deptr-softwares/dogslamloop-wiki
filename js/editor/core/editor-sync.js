@@ -3,7 +3,7 @@
  * live preview redrawn, and VIEW DIFF (side by side, or the change list).
  * @since v0.4, as part of editor.js
  * @touches currentStrategyBlocks (editor-blocks.js), window.currentEditorDescData
- *   and currentEditorFrameData, loadPageDescriptions (page_render.js),
+ *   and currentEditorFrameData, loadPageDescriptions and drawOnePanePage (page_render.js),
  *   approved_revisions, revisionPlace (submission_delta.js), diff-markers.js,
  *   side-by-side.js, window.notebookEditor (js/editor/notebook/), which takes
  *   over the buffer while it is on
@@ -91,10 +91,11 @@ async function syncEditorBuffer() {
         }
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
         return; // the character branch below must not run
-    } else if (window.currentEditorPageType === 'tierlist') {
-        // The tier list binds its own data on input.
+    } else if (window.currentEditorPageType === 'tierlist' || window.currentEditorPageType === 'gallery') {
+        // The tier list binds its own data on input, and the gallery bin writes through
+        // to the page's items as it goes.
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
-        return; 
+        return;
     } else if (window.currentEditorPageType === 'tool') {
         // Intro and notes are two Block arrays behind one buffer, so the flush asks
         // which is on screen.
@@ -206,6 +207,12 @@ function updateLivePreview(skipHistory = false) {
     if (!draw) previewMissedDraw = true;
     if (!skipHistory && typeof window.saveBlockHistory === 'function') {
         window.saveBlockHistory();
+    }
+
+    // The gallery bin writes through to the page's items and draws its own preview.
+    if (window.currentEditorPageType === 'gallery') {
+        if (!skipHistory && typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        return;
     }
 
     if (window.currentEditorPageType === 'tool') {
@@ -557,13 +564,17 @@ async function drawTabApart(tabId, version) {
         window.cachedMasterFrameData[charId] = version.frame;
     }
     try {
-        const movesOnScreen = (window.FRAME_MOVE_CATEGORIES || []).includes(tabId);
-        if (movesOnScreen && typeof window.loadMoveSection === 'function') await window.loadMoveSection(charId, tabId);
-        if (typeof window.loadPageDescriptions === 'function') await window.loadPageDescriptions(charId, pageType);
-        // Move strategies and the profile card's Previous and Next tiles come in after
-        // the rest (page_render.js).
-        if (movesOnScreen && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
-        if (window.profilePagerFilled) await Promise.resolve(window.profilePagerFilled).catch(() => {});
+        if (window.isOnePanePage(pageType)) {
+            await window.drawOnePanePage(pageType, charId, document.getElementById(`tab-${tabId}`));
+        } else {
+            const movesOnScreen = (window.FRAME_MOVE_CATEGORIES || []).includes(tabId);
+            if (movesOnScreen && typeof window.loadMoveSection === 'function') await window.loadMoveSection(charId, tabId);
+            if (typeof window.loadPageDescriptions === 'function') await window.loadPageDescriptions(charId, pageType);
+            // Move strategies and the profile card's Previous and Next tiles come in after
+            // the rest (page_render.js).
+            if (movesOnScreen && window.moveStrategiesDrawn) await window.moveStrategiesDrawn;
+            if (window.profilePagerFilled) await Promise.resolve(window.profilePagerFilled).catch(() => {});
+        }
         if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
 
         const drawn = document.getElementById(`tab-${tabId}`);
@@ -661,8 +672,9 @@ async function drawEditorSideBySide(run) {
     if (editorSideBySide) { editorSideBySide.destroy(); editorSideBySide = null; }
     const host = editorDiffHost();
 
-    // A tier list, a tool, a gallery are not drawn tab by tab: they keep the list.
-    if (!['character', 'system'].includes(window.currentEditorPageType || 'character')) {
+    // A tier list is not drawn whole: it keeps the list.
+    const kind = window.currentEditorPageType || 'character';
+    if (!['character', 'system'].includes(kind) && !window.isOnePanePage(kind)) {
         window.renderDiffView();
         return;
     }
@@ -837,6 +849,12 @@ window.renderDiffView = function() {
     Array.from(new Set([...Object.keys(oldStrats), ...Object.keys(newStrats)])).forEach(k => { 
         compareAndRender(`Move Strategy: ${k}`, oldStrats[k], newStrats[k], 'blocks'); 
     });
+
+    // A gallery or tool page's own parts. Absent on every other page, so silent there.
+    compareAndRender('Introduction', window.originalCloudDescData.intro, window.currentEditorDescData.intro, 'blocks');
+    compareAndRender('Notes', window.originalCloudDescData.notes, window.currentEditorDescData.notes, 'blocks');
+    compareAndRender('Tool Settings', window.originalCloudDescData.tool, window.currentEditorDescData.tool, 'json');
+    compareArrayOfObjects('Gallery Item', window.originalCloudDescData.items, window.currentEditorDescData.items, 'name', 'json');
 
     compareArrayOfObjects('Frame Data (M1)', window.originalCloudFrameData.m1s, window.currentEditorFrameData.m1s, 'id', 'json');
     compareArrayOfObjects('Frame Data (Skill)', window.originalCloudFrameData.skills, window.currentEditorFrameData.skills, 'id', 'json');

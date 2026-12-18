@@ -1,11 +1,11 @@
 # The editor
 
-edit.html: where editors write a page and send it for review. The header and its splitter, loading a page (or a ticket, or a draft), Config, drafts, character states, Sync and the live preview, VIEW DIFF, Submit, the first-visit notices, the tour and the Manual of Style, the writing checks, and the Editor Playground. The Block list itself is `docs/block-editor.md`, and the Frame Data tab is `docs/frame-data-editor.md`.
+edit.html: where editors write a page and send it for review. The header and its splitter, loading a page (or a ticket, or a draft), Config, drafts, character states, Sync and the live preview, VIEW DIFF, Submit, the first-visit notices, the tour and the Manual of Style, the writing checks, and the Editor Playground. Its Workspace and preview are the legacy editor's: edit.html opens the new one over them (`docs/notebook-editor.md`) unless Config's "Use Legacy Editor" is ticked. The Block list itself is `docs/block-editor.md`, and the Frame Data tab is `docs/frame-data-editor.md`.
 
 ## Files
 
 - `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
-- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch to the new editor (`docs/notebook-editor.md`).
+- `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch between this editor and the new one (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
 - `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
@@ -30,7 +30,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
-- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_notebook_editor` (its switch to the notebook editor).
+- `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_legacy_editor` (set where Use Legacy Editor is ticked).
 - The Writing Guide's `page_data` row: the tour's steps and the Manual of Style's Basics.
 
 ## Watch for
@@ -49,6 +49,10 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-18, v1.4, #352.** A gallery page item's tags are ticked in the bin, one box each from the fixed list (`GALLERY_TAGS`), and stored in that list's order; the preview's card shows them at once. A character's Gallery has none (the owner asked for the Emotes page).
+- **2026-12-18, v1.4, #351.** Sync and the preview's redraw on a gallery page only save the draft: the bin writes through as it goes. Both ran a character page's branch there, which wrote the empty Block list into the gallery as an `overview`, so CHANGE LIST listed a "CHARACTER OVERVIEW" change. Nothing showed in the preview, and a gallery page's submission sends only its items, so nothing reached a submission. Since v0.12; found while making VIEW DIFF draw gallery pages, which runs Sync first. Claude's fix, droppable.
+- **2026-12-18, v1.4, #351.** VIEW DIFF draws a gallery or tool page side by side, as it does a character or system page; it went to the change list, which compared a character page's fields only and said "No changes detected against the live database" (owner's report). The change list names a gallery item, a tool page's intro, notes and settings too.
+- **2026-12-18, v1.4, #351.** Typing in the gallery bin draws only that card's caption again, in a gallery page and a character's Gallery tab; it drew the whole preview grid, so every clip loaded again on every keystroke (29 more clip loads for three letters on the Emotes page, measured; owner's report: "media in the editor getting reloaded constantly, making everything lag extremely hard"). The bin's clips show their first frame and play only while the pointer is on their row; all of them played at once. The new editor was measured too and loaded nothing again.
 - **2026-12-11, v1.3, #337.** Find & Replace's UNDO on a character state other than the base kit points the editor at the state it puts back (`applyEditorModeView`), as switching states does. It left the editor on the copy it replaced, since 2026-08-18 (7c796fce): the Workspace kept showing the replaced words, and what was typed afterwards went into a copy no submission reads. Found while bringing Find & Replace into the notebook editor.
 - **2026-12-11, v1.3, #336.** A system tab whose id is one of the editor's own character tab boxes (`combos`, `matchups` and the rest in `edit.html`) gets a box of its own in the preview, as on the reader's page. It was drawn into the editor's box, which is not laid out as a system tab (a block, not a wrapping row, and 0.5rem in on each side), so half-width sections there stacked. The Writing Guide has two such tabs, Combos/Techs and Matchups & Counterplay. Found by comparing the notebook with the reader on every live system page. Claude's call.
 - **2026-12-11, v1.3, #336.** A system section stored as a layout name (`'full'`, `'centered'`) is compared as the page draws it (`systemSectionLayout`), so the width, alignment and row that drawing writes into the editor's copy are no change. Opened and left alone, Color Codes sent its 4 sections again and Collaborators its 3, on every submission since v1.2 made them editor pages; approving two such submissions in turn could put back what the first changed, which per-section deltas exist to prevent (since 2026-08-17). Measured on live data: 7 of 89 sections, all on those two pages. Found while building the notebook's section fields; the drawing still writes the layout in, so a section edited once keeps all three. Claude's call.

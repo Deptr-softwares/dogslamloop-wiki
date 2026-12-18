@@ -105,7 +105,7 @@ test('the Media Library notice appears over the library, and can be clicked', as
   await page.locator('#editor-notice-editor [data-notice-dismiss]').click();
   await expect(page.locator('#editor-notice-editor')).toHaveCount(0);
 
-  await page.locator('#btn-media-library').click();
+  await page.locator('#nb-media').click();
   const notice = page.locator('#editor-notice-mediaLibrary');
   await expect(notice).toBeVisible();
   expect(await notice.locator('.dialog-text').innerText()).toBe(MEDIA_COPY);
@@ -138,7 +138,7 @@ test('the notice is a modal dialog, on top by opening last, and a confirm goes o
   // opened with showModal() matches it.
   await boot(page);
   await page.locator('#editor-notice-editor [data-notice-dismiss]').click();
-  await page.locator('#btn-media-library').click();
+  await page.locator('#nb-media').click();
   await expect(page.locator('#editor-notice-mediaLibrary')).toBeVisible();
 
   expect(await page.locator('#editor-notice-mediaLibrary').evaluate(el => el.matches(':modal'))).toBe(true);
@@ -155,7 +155,7 @@ test('the notice is a modal dialog, on top by opening last, and a confirm goes o
 test('the Media Library notice bolds and links exactly what was specified', async ({ page }) => {
   await boot(page);
   await page.locator('#editor-notice-editor [data-notice-dismiss]').click();
-  await page.locator('#btn-media-library').click();
+  await page.locator('#nb-media').click();
 
   const scope = page.locator('#editor-notice-mediaLibrary .dialog-text');
   expect(await scope.locator('strong').allInnerTexts())
@@ -170,7 +170,7 @@ test('neither notice throws, and the editor still works behind it', async ({ pag
 
   await boot(page);
   await page.locator('#editor-notice-editor [data-notice-dismiss]').click();
-  await page.locator('#btn-media-library').click();
+  await page.locator('#nb-media').click();
   await page.locator('#editor-notice-mediaLibrary [data-notice-dismiss]').click();
   await page.waitForTimeout(500);
 

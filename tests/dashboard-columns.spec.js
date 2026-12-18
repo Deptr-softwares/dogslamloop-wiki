@@ -31,7 +31,7 @@ test('the dashboard has an Others and a Tools column, in the right places', asyn
   // layout. Others must be the 4th cell (under Guides & Such) and Tools the
   // 5th (under Recent Changes), which leaves Game Info 6th - to their right.
   expect(layout.ids).toEqual([
-    'navigation-section', 'updates-section', 'blog-section',
+    'navigation-section', 'updates-section', 'emotes-section',
     'others-section', 'tools-section', 'gameinfo-section',
   ]);
 });
@@ -60,13 +60,14 @@ test('a column lists the pages in its category, as working links', async ({ page
   // "Duels": the WIP badge was removed from these columns on 2026-09-03 and
   // kept in the left sidebar. Whitespace-normalised anyway, because the button
   // text is wrapped across lines in the template.
-  expect(others.map(t => t.replace(/\s+/g, ' ').trim())).toEqual(['Emotes', 'Duels']);
+  // Emotes is left out: it has a column of its own.
+  expect(others.map(t => t.replace(/\s+/g, ' ').trim())).toEqual(['Duels']);
   expect(tools.map(t => t.trim())).toEqual(['Skill Builder ID Reader']);
 
   // The link has to actually go somewhere - a column of dead buttons is worse
   // than no column.
   const href = await page.locator('#others-grid .system-directory-btn').first().getAttribute('data-href');
-  expect(href).toBe('./others/emotes/index.html');
+  expect(href).toBe('./others/duels/index.html');
 });
 
 test('column categories are not listed twice, in their column and in Guides & Such', async ({ page }) => {

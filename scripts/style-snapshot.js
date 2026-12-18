@@ -230,6 +230,9 @@ const SNAPSHOT = (roots) => {
 const responses = new Map();
 async function load(browser, origin, url) {
     const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    // edit.html in the legacy editor, whose sheets every staff page shares. The new one
+    // has a sheet and tests of its own.
+    await context.addInitScript(() => localStorage.setItem('dsl_legacy_editor', '1'));
     const page = await context.newPage();
     await page.clock.setFixedTime(FIXED);
     await page.route(/^https?:\/\/(?!localhost)/, async route => {

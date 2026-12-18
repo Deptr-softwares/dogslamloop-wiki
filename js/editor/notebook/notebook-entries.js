@@ -5,7 +5,7 @@
  * heading is a cell of its own, which opens into its fields with the entry's tools
  * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
  * which loads first and calls these. Also the Adds for Block lists the reader draws
- * nothing for while empty, and the phone fold.
+ * nothing for while empty, and which entries a phone starts folded.
  * @since v1.3
  * @touches window.currentEditorDescData (written directly; the Gallery is the
  *   character's on every state, isCharacterWideTab), drawMatchupEntry,
@@ -29,7 +29,7 @@
     const nb = window.notebookParts;
     const {
         byId, pageKind, isSystem, isCharacter, data, characterData, make, tool, doneButton, addRow, blockSections, sectionByKey, withCells,
-        dropStrayCells, drawList, bindSection, refreshTabFooter, hydrate, closeAny, dragCell, recordChange,
+        dropStrayCells, drawList, bindSection, refreshTabFooter, hydrate, closeAny, recordChange,
     } = nb;
 
     // The lists of named entries the notebook edits, each drawn by the reader as a
@@ -154,6 +154,13 @@
         { key: 'note', label: 'Note', placeholder: 'Note (optional)' },
     ];
 
+    // A gallery page's item also has tags, ticked from the fixed list (GALLERY_TAGS,
+    // gallery.js) and stored in its order.
+    const GALLERY_PAGE_FIELDS = [...MEDIA_FIELDS, {
+        key: 'tags', label: 'Tags', type: 'tags', choices: () => window.GALLERY_TAGS || [],
+        read: (box) => Array.from(box.closest('[data-nb-tags]').querySelectorAll('input:checked')).map(b => b.value),
+    }];
+
     // A gallery page's items, as the character's Gallery items are, in the page's own
     // grid, which has no tab around it. The page is drawn again after a change.
     function galleryPageKind() {
@@ -163,7 +170,7 @@
             field: 'items', tab: 'gallery-page', noun: 'Item', shape: 'item',
             list: () => d.items,
             own: () => (Array.isArray(d.items) ? d.items : (d.items = [])),
-            fields: MEDIA_FIELDS,
+            fields: GALLERY_PAGE_FIELDS,
             deleteQuestion: (entry) => `Remove "${entry.name || 'this item'}" from the gallery?`,
             tabBox: shell,
             units: () => {
@@ -214,8 +221,7 @@
             add: (place) => place(window.newSystemSection()),
             // A section's width and row place the sections after it too.
             redrawsTab: true,
-            // The sections are the page itself, so a phone shows them in full.
-            foldsOnPhone: false,
+            startsShown: true,
             drawTab: () => window.drawSystemTab(byId(`tab-${tab.tabId}`), tab),
         }));
     }
@@ -224,9 +230,10 @@
     const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
     // A heading open in place: { kind, index, form, head, original }.
     let headOpen = null;
-    // Entries shown in full on a phone, where each starts as its heading alone. By the
-    // entry itself, so a moved entry keeps it.
-    const unfolded = new WeakSet();
+    // On a phone each entry starts as its heading alone, until it is shown or folded by
+    // hand. A system page's sections are the page itself, so they start shown there too.
+    const phone = window.matchMedia('(max-width: 640px)');
+    phone.addEventListener('change', () => entryKinds().forEach(markEntries));
 
     // Marks each entry's heading as a cell, numbers the entries, draws each one's fold
     // button, and gives an empty list its Add.
@@ -281,43 +288,12 @@
         return row;
     }
 
-    // The fold button in an entry's heading (style/notebook.css shows it, and folds,
-    // on a phone only).
+    // The arrow in an entry's heading, which folds the entry to it. A Gallery item is its
+    // picture, with nothing under it to fold.
     function paintFold(kind, unit, head, entry) {
-        const body = kind.shape === 'list' ? kind.body(unit) : kind.box(unit);
-        if (!body || kind.foldsOnPhone === false) return;
+        if (!(kind.shape === 'list' ? kind.body(unit) : kind.box(unit))) return;
         unit.dataset.nbShape = kind.shape;
-        const shown = unfolded.has(entry);
-        unit.classList.toggle('nb-entry-shut', !shown);
-        let btn = head.querySelector(':scope > .nb-entry-fold');
-        if (!btn) {
-            btn = make('button', { type: 'button', class: 'btn-sys btn-sys-regular nb-entry-fold' });
-            head.prepend(btn);
-        }
-        btn.textContent = shown ? '▾' : '▸';
-        btn.setAttribute('aria-expanded', shown ? 'true' : 'false');
-        btn.setAttribute('aria-label', `${shown ? 'Fold' : 'Show'} this ${kind.noun.toLowerCase()}`);
-    }
-
-    function toggleFold(btn) {
-        const head = btn.closest('.nb-head');
-        const kind = head && kindByField(head.dataset.nbEntries);
-        const index = Number(head && head.dataset.nbEntry);
-        const entry = kind && (kind.list() || [])[index];
-        if (!entry) return;
-        if (unfolded.has(entry)) unfolded.delete(entry);
-        else unfolded.add(entry);
-        paintFold(kind, kind.units()[index], head, entry);
-    }
-
-    // Before an Undo puts new entries in place: the entries shown in full stay so by
-    // their place. Returns what shows them again once the new ones are there.
-    function keepFolds() {
-        const shown = entryKinds().map(k => [k.field, (k.list() || []).map(entry => unfolded.has(entry))]);
-        return () => shown.forEach(([field, flags]) => flags.forEach((on, i) => {
-            const entry = (data()[field] || [])[i];
-            if (on && entry) unfolded.add(entry);
-        }));
+        nb.dressFold(unit, entry, kind.noun.toLowerCase(), { host: head, startsShut: phone.matches && kind.startsShown !== true });
     }
 
     function findHead(kind, index) {
@@ -326,12 +302,28 @@
         return unit.matches('.nb-head') ? unit : unit.querySelector('.nb-head');
     }
 
-    // The heading's fields: an input, a dropdown of the values on offer, or a box to
-    // tick. `read` turns what was typed into what is stored.
+    // The heading's fields: an input, a dropdown of the values on offer, a box to
+    // tick, or a box for each of a list of tags. `read` turns what was typed into what
+    // is stored.
     function headField(field, entry) {
         const id = `nb-head-${field.key}`;
         const wrap = make('div', { class: 'nb-head-field' });
         const value = entry[field.key];
+        if (field.type === 'tags') {
+            const group = make('fieldset', { class: 'nb-head-tags', 'data-nb-tags': field.key });
+            group.appendChild(make('legend', { class: 'editor-field-label-sm' }, field.label));
+            const picked = Array.isArray(value) ? value : [];
+            field.choices().forEach(tag => {
+                const label = make('label', { class: 'nb-head-tag' });
+                const box = make('input', { type: 'checkbox', value: tag, 'data-nb-field': field.key });
+                box.checked = picked.includes(tag);
+                label.append(box, tag);
+                group.appendChild(label);
+            });
+            wrap.classList.add('nb-head-field-wide');
+            wrap.appendChild(group);
+            return wrap;
+        }
         if (field.type === 'checkbox') {
             const label = make('label', { for: id, class: 'editor-field-label-sm nb-head-check' });
             const box = make('input', { id, type: 'checkbox', 'data-nb-field': field.key });
@@ -367,7 +359,7 @@
         const shown = findHead(kind, index);
         const entry = kind.list()[index];
         if (!shown || !entry) return;
-        unfolded.add(entry);
+        nb.unfold(entry);
         paintFold(kind, kind.units()[index], shown, entry);
 
         const noun = kind.noun.toLowerCase();
@@ -497,11 +489,14 @@
     function dragEntry(e) {
         const { kind, form } = headOpen;
         const unit = form.closest('[data-nb-unit]');
-        dragCell(e, unit, () => kind.units(), (from, to) => {
+        nb.dragCell(e, unit, () => kind.units(), (from, to) => {
             const list = kind.own();
             list.splice(to, 0, list.splice(from, 1)[0]);
             reopenEntryAt(kind, to, 'drag');
-        }, () => !!headOpen && headOpen.form === form, kind.shape === 'item');
+        }, {
+            label: () => `${kind.noun}: ${kind.list()[headOpen.index][kind.fields[0].key] || 'no name'}`,
+            stillOpen: () => !!headOpen && headOpen.form === form, grid: kind.shape === 'item',
+        });
     }
 
     async function deleteEntry() {
@@ -579,7 +574,7 @@
 
     nb.share({
         entryKinds, kindByField, markEntries, markMissingLists, drawEntryTab, redrawEntry, openHead, closeHead, onOpenHeadClick,
-        escapeHead, addEntry, toggleFold, keepFolds, dragEntry, onHeadInput,
+        escapeHead, addEntry, dragEntry, onHeadInput,
         openHeadForm: () => (headOpen ? headOpen.form : null),
     });
 })();

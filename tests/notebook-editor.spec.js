@@ -1,4 +1,4 @@
-// The notebook editor, tried in the Editor Playground behind Config's switch: the page
+// The notebook editor, opened in the Editor Playground: the page
 // drawn by the reader's own renderer with each Block a cell, a cell opened in
 // place into the Block editor's own form, and the result drawn when it closes,
 // with no Sync. The pages are frozen fixtures opened as the Playground's draft
@@ -20,7 +20,7 @@ async function seed(page, { desc, type, notebook = true }) {
     await page.addInitScript(({ desc, type, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: type, tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -42,7 +42,7 @@ const cell = (page, section, index) => page.locator(`.nb-cell[data-nb-section="$
 // picture has no height of its own, and a click on the picture reaches it.
 async function clickBlock(page, section, index) {
     const c = cell(page, section, index);
-    const drawn = c.locator(':scope > *').first();
+    const drawn = c.locator(':scope > :not(.nb-fold)').first();
     await ((await drawn.count()) ? drawn : c).click();
 }
 const openCell = (page) => page.locator('.nb-cell.nb-open');
@@ -102,7 +102,7 @@ function bodiesMatch(page, lists) {
         const list = pick.reduce((v, k) => v[k], d);
         const box = document.getElementById(id);
         const mine = box.cloneNode(true);
-        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-entry-fold').forEach(el => el.remove());
+        mine.querySelectorAll('.nb-folder, .nb-add-first, .nb-fold').forEach(el => el.remove());
         mine.querySelectorAll('.nb-cell').forEach(c => c.replaceWith(...c.childNodes));
         // A custom tab's title is a cell of its own (tests/notebook-entries.spec.js).
         mine.querySelectorAll('.nb-head').forEach(el => {
@@ -278,13 +278,15 @@ test('leaving within the typing wait keeps what was typed', async ({ page }) => 
     await expect(cell(page, GUIDE, 1)).toHaveText('Typed just before leaving.');
 });
 
-test('a notebook that cannot start says so and switches itself off', async ({ page }) => {
+test('a notebook that cannot start says so, and the next visit opens the legacy editor', async ({ page }) => {
     await page.route(/js\/editor\/notebook\/notebook\.js/, route => route.fulfill({ status: 404, body: '' }));
     await seed(page, { desc: SYSTEM, type: 'system' });
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#editor-alert-msg')).toHaveText('The new editor could not start, so it is switched off. Reload the page for the current editor.');
-    expect(await page.evaluate(() => localStorage.getItem('dsl_notebook_editor'))).toBeNull();
+    await expect(page.locator('#editor-alert-msg')).toHaveText('The new editor could not start, so this browser uses the legacy editor from the next reload. To try the new one again, untick Use Legacy Editor in Config.');
     expect(await page.evaluate(() => document.body.classList.contains('notebook-on'))).toBe(false);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#block-list textarea').first()).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#editor-alert-modal')).toBeHidden();
 });
 
 test('a Block whose first field is a dropdown opens with focus in it, so Escape closes it', async ({ page }) => {

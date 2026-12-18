@@ -28,7 +28,7 @@ async function openEveryBlock(page, width = 1400) {
             return b;
         });
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},
             desc_data: { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'All', layout: 'full', blocks }] }] },
@@ -45,7 +45,7 @@ const cell = (page, i) => page.locator(`.nb-cell[data-nb-section="sys-0-0"][data
 async function openBlock(page, i) {
     const c = cell(page, i);
     await c.scrollIntoViewIfNeeded();
-    const drawn = c.locator(':scope > *').first();
+    const drawn = c.locator(':scope > :not(.nb-fold)').first();
     await ((await drawn.count()) ? drawn : c).click();
     await expect(c).toHaveClass(/nb-open/);
 }
@@ -170,7 +170,7 @@ test('beside the profile card an open Block keeps its first row, and no control 
     await page.addInitScript((desc) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -303,7 +303,7 @@ async function openPage(page, blocks, width = 1400) {
     await page.addInitScript((blocks) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'system', tabId: 'overview', frame_data: {},
             desc_data: { tabs: [{ tabId: 'overview', tabLabel: 'Overview', sections: [{ sectionTitle: 'Starter', layout: 'full', blocks }] }] },
@@ -380,5 +380,57 @@ test('the text beside a float opens beside it, not under it', async ({ page }) =
     expect(Math.abs(box.y - before.y)).toBeLessThanOrEqual(24);
     expect(box.y).toBeLessThan(img.bottom);
     expect(box.right).toBeLessThanOrEqual(img.x);
+    expect(errors).toEqual([]);
+});
+
+// --- Blocks with little or nothing to click ---
+
+test('a Block the page draws nothing for says what it is, and it and a thin divider open on a click', async ({ page }) => {
+    const text = (n) => ({ type: 'paragraph', content: [`Line ${n}`], align: 'left' });
+    const divider = (style, padding) => ({ type: 'divider', style, padding });
+    const unseen = [divider('invisible', 'none'), divider('invisible', 'small'), divider('invisible', 'massive'),
+        { type: 'paragraph', content: [''], align: 'left' }, { type: 'heading', size: 'h3', content: '', align: 'left' }];
+    const thin = [divider('solid', 'small'), divider('fade', 'normal'), divider('dashed', 'none')];
+    const blocks = [...unseen, ...thin].flatMap((b, n) => [text(n), b]).concat(text('last'));
+    const errors = await openPage(page, [...blocks, picture('left', '20%')]);
+
+    for (let i = 1; i < blocks.length; i += 2) {
+        const c = cell(page, i);
+        await c.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        // Down the middle of the page: where a click lands in this cell, and whether the
+        // text above keeps its own last pixels.
+        const at = await c.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width / 2;
+            const cellAt = (y) => { const hit = document.elementFromPoint(x, y); return hit && hit.closest('.nb-cell'); };
+            const ys = [];
+            for (let y = Math.floor(r.top) - 40; y < r.bottom + 40; y++) if (cellAt(y) === el) ys.push(y);
+            const before = document.querySelector(`.nb-cell[data-nb-index="${Number(el.dataset.nbIndex) - 1}"]`);
+            const line = document.createRange();
+            line.selectNodeContents(before);
+            return { x, ys, textKept: cellAt(line.getBoundingClientRect().bottom - 1) === before,
+                label: getComputedStyle(el, '::after').content };
+        });
+        const what = JSON.stringify(blocks[i]);
+        const isUnseen = unseen.includes(blocks[i]);
+        expect(at.label !== 'none', `${what} ${isUnseen ? 'says' : 'does not say'} what it is`).toBe(isUnseen);
+        // 24px is the smallest target the site allows; a line with no space round it has less.
+        expect(at.ys.length, `${what} can be clicked`).toBeGreaterThanOrEqual(blocks[i].padding === 'none' && !isUnseen ? 12 : 24);
+        expect(at.textKept, `${what} leaves the text above it its own`).toBe(true);
+
+        // Under the pointer the label is what lights up, and no empty outline beside it.
+        const middle = at.ys[Math.floor(at.ys.length / 2)];
+        await page.mouse.move(2, 2);
+        const quiet = await c.evaluate(el => getComputedStyle(el, '::after').borderTopColor);
+        await page.mouse.move(at.x, middle);
+        const lit = await c.evaluate(el => ({ label: getComputedStyle(el, '::after').borderTopColor, outline: getComputedStyle(el.querySelector(':scope > :not(.nb-fold)')).outlineStyle }));
+        expect(lit.outline, `${what} under the pointer`).toBe(isUnseen ? 'none' : 'dashed');
+        if (isUnseen) expect(lit.label).not.toBe(quiet);
+
+        await page.mouse.click(at.x, middle);
+        await expect(c).toHaveClass(/nb-open/);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.nb-cell.nb-open')).toHaveCount(0);
+    }
     expect(errors).toEqual([]);
 });

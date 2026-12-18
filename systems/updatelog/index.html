@@ -7,17 +7,17 @@
     <link rel="icon" type="image/jpg" href="../../medias/images/DogslamloopIcon.webp">
     
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="../../style/Common.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Layout.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Blocks.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/posts.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Cards.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Buttons.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Badges.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/ColorCoding.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Alerts.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Modals.css?v=d52c5f27">
-    <link rel="stylesheet" href="../../style/Forms.css?v=d52c5f27">
+    <link rel="stylesheet" href="../../style/Common.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Layout.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Blocks.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/posts.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Cards.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Buttons.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Badges.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/ColorCoding.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Alerts.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Modals.css?v=cd2e0b48">
+    <link rel="stylesheet" href="../../style/Forms.css?v=cd2e0b48">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -96,13 +96,7 @@
 
             <div id="character-alerts-container" class="character-alerts-container"></div>
 
-            <!-- Hotfix notes (js/pages/community/posts.js, site_posts kind='hotfix'): small
-                 site changes that don't warrant a version bump. Above the
-                 versioned entries because they're the most recent news;
-                 renders nothing at all when there are none. -->
-            <div id="hotfix-container" class="space-y-4"></div>
-
-            <!-- DYNAMIC INJECTION TARGET -->
+            <!-- The versions, with the hotfix notes (js/pages/community/posts.js) among them by date. -->
             <div id="changelog-container">
                 <p class="loading-msg loading-msg-busy">Loading update logs...</p>
             </div>
@@ -123,20 +117,20 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="../../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../../js/utility/character_tabs.js?v=d52c5f27"></script>
-    <script src="../../js/utility/input_slots.js?v=d52c5f27"></script>
-    <script src="../../js/utility/site_utils.js?v=d52c5f27"></script>
-    <script src="../../js/utility/site_data.js?v=d52c5f27"></script>
-    <script src="../../js/utility/site_media.js?v=d52c5f27"></script>
-    <script src="../../js/utility/site_account.js?v=d52c5f27"></script>
-    <script src="../../js/utility/site_lookups.js?v=d52c5f27"></script>
-    <script src="../../js/pages/core/page_shell.js?v=d52c5f27"></script>
-    <script src="../../js/utility/search.js?v=d52c5f27"></script>
-    <script src="../../js/dashboards/home_widgets.js?v=d52c5f27"></script>
-    <script src="../../js/pages/core/page_render.js?v=d52c5f27"></script>
-    <script src="../../js/pages/core/format_tags.js?v=d52c5f27"></script>
-    <script src="../../js/pages/community/posts.js?v=d52c5f27"></script>
-    <script defer src="../../js/others/analytics.js?v=d52c5f27"></script>
+    <script src="../../js/utility/character_tabs.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/input_slots.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/site_utils.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/site_data.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/site_media.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/site_account.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/site_lookups.js?v=cd2e0b48"></script>
+    <script src="../../js/pages/core/page_shell.js?v=cd2e0b48"></script>
+    <script src="../../js/utility/search.js?v=cd2e0b48"></script>
+    <script src="../../js/dashboards/home_widgets.js?v=cd2e0b48"></script>
+    <script src="../../js/pages/core/page_render.js?v=cd2e0b48"></script>
+    <script src="../../js/pages/core/format_tags.js?v=cd2e0b48"></script>
+    <script src="../../js/pages/community/posts.js?v=cd2e0b48"></script>
+    <script defer src="../../js/others/analytics.js?v=cd2e0b48"></script>
     <!-- END GENERATED: scripts -->
 
     <!-- DYNAMIC FETCH & RENDER SCRIPT -->
@@ -150,10 +144,6 @@
             if (typeof window.initSidebarToggle === 'function') window.initSidebarToggle();
 
             if (typeof window.loadPageAlerts === 'function') await window.loadPageAlerts('updatelog');
-
-            // Fired without await: hotfix notes are supplementary, and the
-            // versioned changelog below should never wait on them.
-            if (typeof window.loadHotfixPosts === 'function') window.loadHotfixPosts('hotfix-container');
 
             // --- V0.4 UPDATE LOG RENDERING ENGINE ---
             const container = document.getElementById('changelog-container');
@@ -178,6 +168,7 @@
                     const section = document.createElement('section');
                     // Maps to v0.4 Cards.css
                     section.className = 'wiki-section';
+                    section.dataset.logDate = log.date;
 
                     const typeBadgeClass = typeof window.getUpdateBadgeClass === 'function' ? window.getUpdateBadgeClass(log.type) : 'badge-general';
                     const tableHTML = typeof window.buildUpdateTableHTML === 'function' ? window.buildUpdateTableHTML(log.tableData) : '';
@@ -210,6 +201,9 @@
                 console.error("Error fetching update logs:", error);
                 container.innerHTML = '<p class="loading-msg" style="color: #ef4444;">Unable to load comprehensive update logs. Ensure data/updates.json is correctly formatted.</p>';
             }
+
+            // After the versions, which never wait on them: each note is placed by its day.
+            if (typeof window.loadHotfixPosts === 'function') window.loadHotfixPosts('changelog-container');
         });
     </script>
 </body>

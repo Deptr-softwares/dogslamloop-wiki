@@ -10,6 +10,11 @@
 @layer site, dogslamloop, theme;
 
 @layer site {
+/* The screen as it is seen: on a phone 100vh counts what the browser's bar covers. What
+   fills the screen, or must fit on it, is sized from this and never from vh. */
+:root { --screen-height: 100vh; }
+@supports (height: 100dvh) { :root { --screen-height: 100dvh; } }
+
 /* The palette: the colours the sheets share, each named once. */
 :root {
     --black: #000;

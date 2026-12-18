@@ -250,6 +250,69 @@ test('hover copy still works with nothing selected', async ({ page }) => {
     expect(await contents(page)).toEqual(['one', 'two', 'two', 'three']);
 });
 
+for (const how of ['CUT', 'Ctrl+X']) {
+    test(`${how} takes the selected blocks out without asking, a paste puts them where it lands, and one undo takes back the cut`, async ({ page }) => {
+        await boot(page);
+        await build(page, ['one', 'two', 'three', 'four']);
+        await ctrlClick(page, 0);
+        await ctrlClick(page, 2);
+
+        if (how === 'CUT') await page.locator('#block-selection-bar').getByRole('button', { name: 'CUT', exact: true }).click();
+        else await page.keyboard.press('Control+x');
+        expect(await contents(page)).toEqual(['two', 'four']);
+        await expect(page.locator('#site-confirm-modal')).toBeHidden();
+        await expect(page.locator('#block-selection-bar')).toHaveCount(0);
+
+        await page.hover(headerRow(1));
+        await page.keyboard.press('Control+v');
+        expect(await contents(page)).toEqual(['two', 'four', 'one', 'three']);
+
+        await page.click('#btn-undo');
+        expect(await contents(page)).toEqual(['two', 'four']);
+        await page.click('#btn-undo');
+        expect(await contents(page)).toEqual(['one', 'two', 'three', 'four']);
+    });
+}
+
+test('Ctrl+X with nothing selected cuts the block under the pointer, and with neither it cuts nothing', async ({ page }) => {
+    await boot(page);
+    await build(page, ['one', 'two', 'three']);
+    await page.hover(headerRow(1));
+    await page.keyboard.press('Control+x');
+    expect(await contents(page)).toEqual(['one', 'three']);
+
+    await page.mouse.move(2, 2);
+    await page.keyboard.press('Control+x');
+    expect(await contents(page)).toEqual(['one', 'three']);
+    // And the clipboard keeps what the first cut put there.
+    await page.keyboard.press('Control+v');
+    expect(await contents(page)).toEqual(['one', 'three', 'two']);
+});
+
+test('a cut right after typing is undone to what was typed', async ({ page }) => {
+    await boot(page);
+    await build(page, ['one', 'two']);
+    const field = page.locator('#block-list .block-card[data-index="0"] textarea').first();
+    await field.fill('typed');
+    await page.hover(headerRow(0));
+    await field.blur();
+    await page.keyboard.press('Control+x');
+    expect(await contents(page)).toEqual(['two']);
+    await page.click('#btn-undo');
+    expect([].concat((await contents(page))[0])).toEqual(['typed']);
+});
+
+test('Ctrl+X in a field cuts its text, not the block around it', async ({ page }) => {
+    await boot(page);
+    await build(page, ['one', 'two']);
+    const field = page.locator('#block-list .block-card[data-index="0"] textarea').first();
+    await field.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+x');
+    await expect(field).toHaveValue('');
+    await expect(page.locator('#block-list .block-card')).toHaveCount(2);
+});
+
 test('Delete removes exactly the selected blocks', async ({ page }) => {
     await boot(page);
     await build(page, ['one', 'two', 'three', 'four']);

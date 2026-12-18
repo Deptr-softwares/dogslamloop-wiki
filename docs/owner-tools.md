@@ -26,7 +26,7 @@ owner.html, the owner's own page: who holds which role and capability, the page 
 - `site_faq`, written to `data/faq.json`.
 - `site_meta`: the version, the tagline, each hub's title, description, headings and steps (`hubs`), and `game_info`, written to `data/site_meta.json`.
 - `page_data`: the hub dashboards' text, and a character's `tab_settings`.
-- `site_settings.staff_bypass_submission_cooldown`, read by `check_revision_rate_limit()` on every submission.
+- `site_settings`: `staff_bypass_submission_cooldown`, read by `check_revision_rate_limit()` on every submission, and `reviewer_self_vote` and `reviewer_self_merge`, read by the Overseer when it opens (`docs/overseer.md`).
 - `page_experts`, through `list_page_experts()`, `assign_page_expert()` and `revoke_page_expert()`.
 - `tier_lists` through `list_tier_lists()`, `assign_tier_list()`, `set_tier_list_status()` and `delete_tier_list()`; `tier_page_settings` (the page's introduction and the Free Submit settings); `reset_free_submit_tier_list()`.
 - `site_posts`: the blog and hotfix notes.
@@ -43,11 +43,13 @@ owner.html, the owner's own page: who holds which role and capability, the page 
 - Dashboard Steps and Site Metadata both save the whole `hubs` column, each from the copy it loaded.
 - A class that sets `display` restates `[hidden]` (`.owner-group`, `.page-row`).
 - The tier page's introduction uses the one Block editor's buffer, so owner.html never opens a second Block editor.
+- A Staff Perk saves only its own column of `site_settings`, so flipping one never resets another, and a perk whose column the database does not have yet is greyed out (`tests/reviewer-own-perks.spec.js`).
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-18, v1.4, #351.** Two Staff Perks for Reviewers, both off by default: voting on their own submission, and merging it once its score reaches +1 with their own vote counted (the owner: "the goal is to speed up the completion of the wiki, and i can turn it off later on"). The Overseer's buttons read them and the database does not enforce them (the owner's pick, "Overseer buttons only"): review staff can already update any queue row and write live pages. Page experts do not get them.
 - **2026-11-24, silent release, #311.** Dashboard Steps and Site Metadata each save only their own part of `site_meta.hubs` (each hub's lists, and its title, description and headings), laid over the column as it is at save time (`saveSiteMetaHubs` in `owner.js`). From v0.11 each sent back the whole column as the page had loaded it, so saving one and then the other in one visit undid the first. Turned down: a database function that changes one key at a time, a migration for a tool only the owner uses.
 - **2026-11-20, v1.2, #288.** The Tier List page's introduction saves the whole Block list, not only the Section Box or Dropdown open in it.
 - **2026-11-17, v1.2, #277.** A page's colour is stored in a form the site reads, hex or hsl(), converted on save (owner, 2026-11-17): a named colour themed nothing and failed that night's colour check.

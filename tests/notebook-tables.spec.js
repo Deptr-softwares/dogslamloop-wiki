@@ -30,7 +30,7 @@ async function seed(page, notebook = true) {
     await page.addInitScript(({ desc, notebook }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        if (notebook) localStorage.setItem('dsl_notebook_editor', '1');
+        if (notebook) localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'overview',
             desc_data: desc, frame_data: { m1s: [], skills: [], specials: [] },
@@ -368,7 +368,7 @@ test.describe('on a phone', () => {
 
     test('a row opens with a tap, its fields a card under its card, nothing too small or too wide', async ({ page }) => {
         const errors = await openCombos(page);
-        await head(page, 0).locator('.nb-entry-fold').tap();
+        await head(page, 0).locator('.nb-fold').tap();
         await row(page, 0, 1).tap();
         await expect(rowForm(page)).toBeVisible();
         const boxes = await page.evaluate(() => {

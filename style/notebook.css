@@ -1,7 +1,8 @@
 /* The notebook editor (js/editor/notebook/): its bar, the page between the site's
-   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows, the Add
-   Block menu, entry headings (a Gallery item's card among them), the profile card's
-   and Playstyle's forms, and the Combo List's rows. Loaded with the notebook only, when the Playground's switch is on.
+   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows,
+   the fold arrows and a dragged list's rows, the Add Block menu, entry headings (a
+   Gallery item's card among them), the profile card's and Playstyle's forms, and the
+   Combo List's rows. Loaded with the notebook only.
    Since v1.3.
    Touches: edit.html's .editor-layout-split and .live-preview-pane, and the Block
    editor's card inside an open cell (editor.css).
@@ -25,8 +26,6 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
     position: relative;
     flex: 1 1 auto;
     width: 100% !important;
-    height: 100vh;
-    height: 100dvh;
 }
 
 .nb-bar {
@@ -48,14 +47,19 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
-/* On a phone the dropdowns give up some width, so Tools fits beside Undo and Redo,
-   and the buttons some padding, so the bar keeps to three rows at 390px in a phone's
-   own monospace face, which is wider than Windows'. A name too long ends in an
-   ellipsis. */
-@media (max-width: 640px) {
+/* Under 1400px the dropdowns give up some width, so a laptop's bar is one row and on a
+   phone Tools fits beside Undo and Redo. A name too long ends in an ellipsis. */
+@media (max-width: 1399px) {
     .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
     #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+}
+/* On a phone the buttons give up some padding, so the bar keeps to three rows at 390px
+   in a phone's own monospace face, which is wider than Windows'. */
+@media (max-width: 640px) {
     .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
+    /* A state's name is short: Media fits after Tools, and the third row still holds a
+       submission's UPDATE SUBMISSION. */
+    #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
     /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
        third still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }
@@ -92,12 +96,16 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
 .nb-bar-hint { align-self: center; color: var(--grey-88); font-family: var(--text-mono); font-size: 0.75rem; }
 
 .nb-cell { cursor: pointer; }
-/* Under the pointer, the Block a click opens: one inside a box, not the box too. */
-.nb-cell:not(.nb-open):not(:has(.nb-cell:hover)):hover > *,
-.nb-cell:not(.nb-open):focus-visible > * { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
+/* Under the pointer, the Block a click opens: one inside a box, not the box too. An
+   element with nothing in it has no shape to outline: its label takes the colour. */
+.nb-cell:not(.nb-open, .nb-picked):not(:has(.nb-cell:hover)):hover > :not(.nb-fold, :empty:not(img, video, iframe)),
+.nb-cell:not(.nb-open, .nb-picked):focus-visible > :not(.nb-fold, :empty:not(img, video, iframe)) { outline: 1px dashed var(--accent-blue); outline-offset: 3px; }
 .nb-cell:focus-visible { outline: none; }
-/* A Block the page draws nothing for (an author credit, an empty combo). */
-.nb-cell:empty::before {
+/* A Block the page draws nothing for (an author credit, an empty combo), or only an
+   empty element (an invisible divider, a Paragraph or a Heading with no words), and a
+   folded one: its type and name on a line. After its arrow, which takes its place
+   from what comes before it. */
+.nb-cell:where(.nb-shut, .nb-drag-row, :not(:has(> :not(.nb-fold))), :has(> .nb-fold + :last-child:empty:not(img, video, iframe)))::after {
     content: attr(data-nb-label);
     display: block;
     margin: 0.5rem 0;
@@ -105,8 +113,86 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     border: 1px dashed var(--grey-44);
     color: var(--grey-88);
     font-size: 0.8rem;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.nb-cell:empty:hover::before, .nb-cell:empty:focus-visible::before { border-color: var(--accent-blue); }
+.nb-cell:is(:hover, :focus-visible)::after { border-color: var(--accent-blue); }
+/* A selected Block has a solid line in the selection bar's yellow, and one just copied
+   turns blue for a moment. */
+.nb-cell.nb-picked > :not(.nb-fold, :empty:not(img, video, iframe)) { outline: 2px solid var(--accent-yellow); outline-offset: 3px; }
+.nb-cell.nb-picked:focus-visible > :not(.nb-fold, :empty:not(img, video, iframe)) { outline-width: 4px; }
+.nb-cell.nb-picked::after { border: 2px solid var(--accent-yellow); }
+.nb-cell.nb-copied > :not(.nb-fold, :empty:not(img, video, iframe)) { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
+.nb-cell.nb-copied::after { border-color: var(--accent-blue); }
+
+/* The arrow that folds a Block, a move or an entry (notebook-folds.js). Out of the
+   flow, at the place its first line starts, and pulled into the gutter, so a page
+   with nothing folded keeps a reader's layout. A phone's gutter is narrower. With a
+   mouse it shows on what is under the pointer or focused, and on what is folded; on
+   a touch screen always. */
+.nb-fold {
+    position: absolute;
+    box-sizing: border-box;
+    width: 24px; height: 24px; margin-left: -28px;
+    padding: 0; border: none; background: none;
+    color: var(--grey-88); font-size: 1rem; line-height: 24px; text-align: center;
+    cursor: pointer;
+}
+@media (max-width: 640px) { .nb-fold { margin-left: -20px; } }
+.nb-fold::before { content: '▾'; }
+.nb-fold[aria-expanded="false"]::before { content: '▸'; }
+.nb-fold:is(:hover, :focus-visible) { color: var(--accent-text); }
+.nb-open > .nb-fold { display: none; }
+@media (hover: hover) {
+    .nb-fold { opacity: 0; }
+    :is(.nb-cell, .nb-head):is(:hover, :focus-within) > .nb-fold,
+    [data-nb-unit]:hover > .nb-head > .nb-fold,
+    [data-nb-unit]:hover > section > .nb-head > .nb-fold,
+    [data-nb-shape="heading"]:has(+ :hover) > .nb-fold,
+    .nb-fold:is([aria-expanded="false"], :focus-visible) { opacity: 1; }
+}
+/* What is folded hides all but its arrow and its line: a Block or a move its label, an
+   entry its heading. So does every row of a list while one of it is dragged. */
+.nb-cell:is(.nb-shut, .nb-drag-row) > :not(.nb-fold),
+[data-nb-unit]:is(.nb-shut, .nb-drag-row)[data-nb-shape="card"] > :not(.nb-head),
+[data-nb-unit]:is(.nb-shut, .nb-drag-row)[data-nb-shape="list"] > section > :not(.nb-head),
+[data-nb-unit]:is(.nb-shut, .nb-drag-row)[data-nb-shape="list"] > section:not(:has(.nb-head)),
+[data-nb-unit]:is(.nb-shut, .nb-drag-row)[data-nb-shape="heading"] + * { display: none; }
+/* A shut card is its heading alone: no rule or room kept under it. */
+[data-nb-unit]:is(.nb-shut, .nb-drag-row)[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+/* While a Block, move or entry is dragged: the line it is held by, under the pointer,
+   in place of it, and the Adds out of the way. The page scrolls by the script alone. */
+.live-preview-pane.nb-dragging { overflow-anchor: none; }
+.nb-dragging .nb-add-row { display: none; }
+.nb-drag-away { display: none !important; }
+.nb-drag-held {
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.6rem;
+    border: 2px solid var(--accent-blue);
+    background: var(--theme-bg-secondary, var(--grey-0a));
+    font-size: 0.8rem;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    cursor: grabbing;
+}
+/* A clip from another site takes its own clicks, which would not reach the Block. */
+.nb-picking .nb-cell iframe { pointer-events: none; }
+/* The selection bar, at the bottom so nothing on the page moves when it shows. The page
+   can scroll its last Block out from under it. */
+.nb-pick-bar {
+    position: fixed; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 31;
+    box-sizing: border-box; width: max-content; max-width: calc(100vw - 1rem); margin: 0;
+    transform: translateX(-50%);
+}
+.nb-pick-bar[hidden] { display: none; }
+/* On a phone ✕ sits beside the count, and the others fit in the row under them. */
+@media (max-width: 640px) { .nb-pick-bar > .block-selection-actions { order: 1; } }
+.nb-pick-bar .btn-sys { min-height: 32px; }
+.live-preview-pane.nb-picking::after { content: ''; display: block; height: 7rem; }
+.nb-picking .nb-cell { scroll-margin-bottom: 7rem; }
+/* A divider's line is 2 to 15px tall: the space around it opens it too. */
+.nb-cell > .wiki-divider { position: relative; }
+.nb-cell > .wiki-divider::after { content: ''; position: absolute; inset: -0.75rem 0; }
+.nb-cell > .wiki-divider-pad-none::after { inset-block: -0.35rem; }
 .nb-cell.nb-folded { display: none; }
 .nb-cell.nb-open {
     display: flow-root;
@@ -278,7 +364,7 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
 .nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
-.nb-add-menu[hidden] { display: none; }
+.nb-add-menu[hidden], .nb-add-menu .add-block-btn[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
 .nb-add-menu .add-block-btn { min-height: 32px; justify-content: flex-start; }
 .nb-drop-line { height: 0; margin: 2px 0; border-top: 3px solid var(--accent-blue); }
@@ -385,9 +471,18 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
 .nb-head-field { flex: 1 1 14rem; min-width: 0; }
 .nb-head-field .editor-input { min-height: 32px; }
 .nb-head-field .manga-select-wrapper { margin-bottom: 0; }
-/* A gallery page's search would show some of its items, so their cells' places would
-   not be the list's: it is left out here. */
-body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { display: none; }
+/* A gallery page's search, sort and tags would show some of its items, or another
+   order, so their cells' places would not be the list's: they are left out here. */
+body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label, .gallery-toolbar .manga-select-wrapper, .gallery-sort, .gallery-tag-mode, .gallery-tag-bar) { display: none; }
+
+/* A gallery page item's tags: a box for each, in a row that wraps under the name and
+   note. Since v1.4. */
+.nb-head-field-wide { flex-basis: 100%; }
+.nb-head-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.nb-head-tags[hidden] { display: none; }
+.nb-head-tags legend { width: 100%; padding: 0; }
+.nb-head-tag { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.8rem; }
+.nb-head-tag input[type="checkbox"] { top: 0; width: 24px; height: 24px; margin: 0; flex-shrink: 0; }
 
 /* A box to tick sits beside its words, at the height of the fields beside it. */
 .nb-head-check { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; margin: 0; cursor: pointer; }
@@ -399,23 +494,6 @@ body.notebook-on .gallery-shell :is(.gallery-search, .gallery-search-label) { di
     border: 1px dashed var(--grey-44);
     color: var(--grey-88);
     font-size: 0.8rem;
-}
-
-/* On a phone each entry starts as its heading alone, with a button to show the rest.
-   On a computer every entry shows in full, as readers see it. */
-.nb-entry-fold { display: none; }
-@media (max-width: 640px) {
-    .nb-entry-fold {
-        display: inline-flex; align-items: center; justify-content: center;
-        min-width: 32px; min-height: 32px; margin-right: 0.5rem; padding: 0;
-        vertical-align: middle;
-    }
-    .nb-entry-shut[data-nb-shape="card"] > :not(.nb-head),
-    .nb-entry-shut[data-nb-shape="list"] > section > :not(.nb-head),
-    .nb-entry-shut[data-nb-shape="list"] > section:not(:has(.nb-head)),
-    .nb-entry-shut[data-nb-shape="heading"] + * { display: none; }
-    /* A shut card is its heading alone: no rule or room kept under it. */
-    .nb-entry-shut[data-nb-shape="card"] > .nb-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
 }
 
 /* A character's profile card and Playstyle are the reader's own, each a cell, and

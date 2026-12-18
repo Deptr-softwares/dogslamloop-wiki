@@ -136,9 +136,16 @@ window.loadSinglePost = async function(containerId, slug) {
     return true;
 };
 
+// A version's day (MM/DD/YYYY), in the reader's own time as a post's is.
+function logDay(text) {
+    const [month, day, year] = String(text).split('/').map(Number);
+    return new Date(year, month - 1, day);
+}
+
 /**
- * Hotfix notes for the Update Log page, rendered to look like the versioned
- * entries already there rather than as a separate-looking feed.
+ * Hotfix notes for the Update Log page, each placed among the versions by its day:
+ * above a version of the same day, and last when it has none.
+ * @watch call it once the versions are drawn: each carries its day as data-log-date
  */
 window.loadHotfixPosts = async function(containerId, limit = 20) {
     const container = document.getElementById(containerId);
@@ -148,13 +155,13 @@ window.loadHotfixPosts = async function(containerId, limit = 20) {
 
     // Hotfixes are supplementary - if they fail, the page's real changelog
     // content is still there, so fail quiet rather than showing an error.
-    if (error || !data || data.length === 0) {
-        container.innerHTML = '';
-        return;
-    }
+    if (error || !data) return;
 
-    container.innerHTML = data.map(post => `
-        <details class="update-log-item hotfix-log-item">
+    const versions = Array.from(container.querySelectorAll('[data-log-date]'));
+    data.forEach(post => {
+        const note = document.createElement('details');
+        note.className = 'update-log-item hotfix-log-item';
+        note.innerHTML = `
             <summary class="update-log-summary">
                 <div class="update-log-meta">
                     <span>${window.escapeHtml(postDate(post.published_at))}</span>
@@ -163,14 +170,15 @@ window.loadHotfixPosts = async function(containerId, limit = 20) {
                 </div>
                 <h3 class="update-title">${window.escapeHtml(post.title)}</h3>
             </summary>
-            <div class="update-log-body" id="hotfix-body-${window.escapeHtml(post.id)}"></div>
-        </details>
-    `).join('');
+            <div class="update-log-body"></div>
+        `;
 
-    // Block content is injected after the shell exists so the callout/lazy
-    // wiring can find its elements.
-    data.forEach(post => {
-        const body = document.getElementById(`hotfix-body-${post.id}`);
-        if (body) window.renderPostBody(body, post.content);
+        const written = new Date(post.published_at);
+        const older = versions.find(version => logDay(version.dataset.logDate) <= written);
+        if (older) older.before(note);
+        else container.append(note);
+
+        // In the page by now, so the callout and lazy-media wiring can find its elements.
+        window.renderPostBody(note.querySelector('.update-log-body'), post.content);
     });
 };

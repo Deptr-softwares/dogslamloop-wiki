@@ -83,9 +83,12 @@ window.drawToolMount = async function(mount, pageId, config) {
     renderLinkedTool(mount, config);
 };
 
-/** Draws a tool page: its intro, the tool or the fallback, and its notes. */
-window.renderToolPage = async function(pageId) {
-    const main = document.querySelector('.main-content-area');
+/**
+ * Draws a tool page: its intro, the tool or the fallback, and its notes, into the
+ * page's main area or the box given (the Overseer's preview pane).
+ */
+window.renderToolPage = async function(pageId, host = null) {
+    const main = host || document.querySelector('.main-content-area');
     if (!main) return;
 
     // The editor re-renders on every keystroke, and without this each pass

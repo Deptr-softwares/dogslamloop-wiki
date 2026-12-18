@@ -48,7 +48,7 @@ async function openNotebook(page, desc, type, ready = '.nb-bar', frame = { m1s: 
     await page.addInitScript(({ desc, type, frame }) => {
         if (sessionStorage.getItem('nb-seeded')) return;
         sessionStorage.setItem('nb-seeded', '1');
-        localStorage.setItem('dsl_notebook_editor', '1');
+        localStorage.removeItem('dsl_legacy_editor');
         localStorage.setItem('dsl_playground', JSON.stringify({
             timestamp: Date.now(), charId: 'playground', pageType: type, tabId: 'overview',
             desc_data: desc, frame_data: frame,
@@ -86,7 +86,7 @@ const barRows = (page) => page.evaluate(() => {
     return rows;
 });
 
-for (const [width, rows] of [[1400, 1], [390, 3]]) {
+for (const [width, rows] of [[1400, 1], [1280, 1], [390, 3]]) {
     test(`at ${width}px the Tools dropdown opens each of today's tools, and the bar keeps to ${rows} row${rows > 1 ? 's' : ''}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         const errors = await openNotebook(page, CHARACTER, 'character');
@@ -100,7 +100,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         expect(await barRows(page)).toBeLessThanOrEqual(rows);
 
         expect(await page.locator('#nb-tool-menu option:not([disabled])').allTextContents())
-            .toEqual(['Find & Replace', 'View Diff', 'Manual of Style', 'House Style', 'Tour']);
+            .toEqual(['Find & Replace', 'Fold all', 'Unfold all', 'View Diff', 'Manual of Style', 'House Style', 'Tour']);
         await expect(toolsTrigger(page)).toHaveText('Tools');
 
         await useTool(page, 'Find & Replace');
@@ -135,6 +135,29 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         await expect(page.locator('#nb-exit-diff')).toBeHidden();
         await expect(toolsTrigger(page)).toBeVisible();
         await expect(page.locator('#standard-preview-container')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+}
+
+for (const width of [1400, 390]) {
+    test(`at ${width}px Media in the bar opens the Media Library, with no Block open and over an open one`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const errors = await openNotebook(page, CHARACTER, 'character', '.nb-cell[data-nb-section]');
+        const media = page.locator('.nb-bar').getByRole('button', { name: 'Media', exact: true });
+        const library = page.locator('#media-modal-overlay');
+        await media.click();
+        await expect(library).toBeVisible();
+        await library.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(library).toBeHidden();
+
+        // The Block stays open with its words, so a copied link can be pasted into it.
+        await cell(page, 'overview', 0).click();
+        const words = page.locator('.nb-cell.nb-open textarea').first();
+        await words.fill('Typed before the library.');
+        await media.click();
+        await expect(library).toBeVisible();
+        await library.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(words).toHaveValue('Typed before the library.');
         expect(errors).toEqual([]);
     });
 }
@@ -356,7 +379,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
 
     await page.locator('.nb-bar #btn-editor-config').click();
     expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
-        'Try the new editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
+        'Use Legacy Editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
         'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
     ]);
     // No Actions: MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.

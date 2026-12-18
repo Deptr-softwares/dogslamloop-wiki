@@ -183,3 +183,120 @@ test('renaming in the bin writes through on every keystroke', async ({ page }) =
   const items = await page.evaluate(() => window.getGalleryEditorItems().map(i => i.name));
   expect(items).toEqual(['Big Wave', 'Sit']);
 });
+
+// Typing in the bin once drew the whole preview grid again, so every clip in it
+// loaded again on every keystroke: on the Emotes page, 29 more clip loads for
+// three letters.
+const typeAtEnd = async (field, text) => { await field.click(); await field.press('End'); await field.pressSequentially(text, { delay: 30 }); };
+
+const CLIPS = [
+  { name: 'Wave', src: '/medias/videos/wave.mp4', alt: 'Wave', note: '', tags: [] },
+  { name: 'Sit', src: '/medias/images/sit.gif', alt: 'Sit', note: 'Loops', tags: [] },
+  { name: 'Spin', src: '/medias/videos/spin.webm', alt: 'Spin', note: 'Twice', tags: [] },
+];
+
+test('typing a name or a note changes only that card\'s caption, so no clip is drawn again', async ({ page }) => {
+  await openGalleryEditor(page, CLIPS);
+  const grid = page.locator('#gallery-grid');
+  await expect(grid.locator('.gallery-card')).toHaveCount(3);
+
+  // Every card's media, marked, so a card drawn again shows up as unmarked.
+  await page.evaluate(() => {
+    document.querySelectorAll('#gallery-grid .gallery-card-media').forEach((m, i) => { m.dataset.seen = String(i); });
+    window.__loads = 0;
+    document.addEventListener('loadstart', () => window.__loads++, true);
+  });
+
+  await typeAtEnd(page.locator('.gallery-bin-name').nth(2), ' Out');
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(0), 'Hi');
+
+  await expect(grid.locator('.gallery-card-name')).toHaveText(['Wave', 'Sit', 'Spin Out']);
+  await expect(grid.locator('.gallery-card').nth(0).locator('.gallery-card-note')).toHaveText('Hi');
+  const after = await page.evaluate(() => ({
+    seen: [...document.querySelectorAll('#gallery-grid .gallery-card-media')].map(m => m.dataset.seen),
+    loads: window.__loads,
+    desc: window.currentEditorDescData.items.map(i => `${i.name}|${i.note}`),
+  }));
+  expect(after.seen, 'every card kept its media').toEqual(['0', '1', '2']);
+  expect(after.loads, 'no clip started loading again').toBe(0);
+  // Submit still reads what was typed.
+  expect(after.desc).toEqual(['Wave|Hi', 'Sit|Loops', 'Spin Out|Twice']);
+});
+
+test('the bin\'s clips sit still and play only while the pointer is on their row', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__played = [];
+    window.__paused = [];
+    // The bin's own clips only: the preview's clips play as they come into view.
+    HTMLMediaElement.prototype.play = function () {
+      if (this.closest('.gallery-bin-thumb')) window.__played.push(this.src);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      if (this.closest('.gallery-bin-thumb')) window.__paused.push(this.src);
+    };
+  });
+  await openGalleryEditor(page, CLIPS);
+  const thumbs = page.locator('.gallery-bin-thumb video');
+  await expect(thumbs).toHaveCount(2);
+  expect(await thumbs.evaluateAll(vs => vs.map(v => v.autoplay))).toEqual([false, false]);
+  expect(await page.evaluate(() => window.__played)).toEqual([]);
+
+  await page.locator('.gallery-bin-row').nth(2).hover();
+  expect(await page.evaluate(() => window.__played)).toEqual([expect.stringContaining('spin.webm')]);
+  await page.mouse.move(0, 0);
+  expect(await page.evaluate(() => window.__paused)).toEqual([expect.stringContaining('spin.webm')]);
+});
+
+test('VIEW DIFF draws a gallery page side by side, and CHANGE LIST names the item', async ({ page }) => {
+  // It went to the change list, which compared a character page's fields only:
+  // "No changes detected against the live database".
+  await openGalleryEditor(page, CLIPS);
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(1), ' forever');
+  await page.click('#btn-toggle-diff');
+
+  await expect(page.locator('.sbs-col-left .gallery-card')).toHaveCount(3, { timeout: 15000 });
+  // Drawn as readers see it, A-Z.
+  await expect(page.locator('.sbs-col-right .gallery-card-name')).toHaveText(['Sit', 'Spin', 'Wave']);
+  await expect(page.locator('.sbs-col-right ins')).toHaveText(['forever']);
+  await expect(page.locator('.sbs-col-left del, .sbs-col-left ins')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'CHANGE LIST' }).click();
+  await expect(page.locator('#diff-view-container .diff-section-title')).toHaveText(['GALLERY ITEM: SIT']);
+  await expect(page.locator('.editor-diff-empty-msg')).toHaveCount(0);
+});
+
+test('Sync on a gallery page writes nothing into the page but what the bin holds', async ({ page }) => {
+  // Sync ran a character page's branch here, which wrote the empty Block list into
+  // the gallery as an overview, so CHANGE LIST showed a "CHARACTER OVERVIEW" change.
+  await openGalleryEditor(page, CLIPS);
+  await typeAtEnd(page.locator('.gallery-bin-note').nth(1), ' forever');
+  await page.click('#btn-sync');
+  await page.waitForTimeout(300);
+  // The preview's own redraw, which Find and Replace and Config call, is the other path.
+  await page.evaluate(() => window.drawLivePreviewNow());
+
+  const desc = await page.evaluate(() => Object.keys(window.currentEditorDescData).sort());
+  expect(desc).toEqual(['items']);
+  await page.click('#btn-toggle-diff');
+  await page.getByRole('button', { name: 'CHANGE LIST' }).click();
+  await expect(page.locator('#diff-view-container .diff-section-title')).toHaveText(['GALLERY ITEM: SIT']);
+});
+
+test('ticking a tag writes it in the list\'s order, shows it on the card, and submits it', async ({ page }) => {
+  await openGalleryEditor(page, CLIPS);
+  const row = page.locator('.gallery-bin-row').nth(2);
+  await expect(row.locator('.gallery-bin-tag')).toHaveText(
+    ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Interactive', 'Limited', 'Unobtainable']);
+  await row.getByLabel('Duo').check();
+  await row.getByLabel('Stationary').check();
+
+  expect(await page.evaluate(() => window.getGalleryEditorItems()[2].tags)).toEqual(['Stationary', 'Duo']);
+  await expect(page.locator('#gallery-grid .gallery-card').nth(2).locator('.gallery-card-tag')).toHaveText(['Stationary', 'Duo']);
+  const sent = await page.evaluate(async () => (await window.collectEditorDeltas())
+    .filter(d => d.scope === 'gallery_item').map(d => [d.key, d.payload && d.payload.tags]));
+  expect(sent).toEqual([['Spin', ['Stationary', 'Duo']]]);
+
+  await row.getByLabel('Duo').uncheck();
+  expect(await page.evaluate(() => window.getGalleryEditorItems()[2].tags)).toEqual(['Stationary']);
+});
