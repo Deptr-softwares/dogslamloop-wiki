@@ -139,10 +139,10 @@ for (const hub of HUBS) {
     });
 }
 
-// The five headings with no site_meta value, so the markup is their only copy
-// (the owner chose to leave them, 2026-10-08). Every other heading key is set
-// by site_meta and ships blank.
-const HAND_WRITTEN_HEADINGS = ['others', 'tools', 'startHere', 'contribute', 'stats'];
+// The headings with no site_meta value, so the markup is their only copy (the
+// owner chose to leave them, 2026-10-08; the home page's Emotes column since
+// v1.4). Every other heading key is set by site_meta and ships blank.
+const HAND_WRITTEN_HEADINGS = ['others', 'tools', 'emotes', 'startHere', 'contribute', 'stats'];
 
 for (const hub of HUBS) {
     test(`with every source unreachable, ${hub.path} shows nothing hand-written in the CMS regions`, async ({ page }) => {
