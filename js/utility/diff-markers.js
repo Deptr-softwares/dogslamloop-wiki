@@ -300,6 +300,13 @@
                 ? `${b.icon} ${b.title} (custom, ${b.tone}): ${b.text}`.trim()
                 : `${b.icon} ${b.title} (ready-made)`)))],
         ],
+        pageBadges: (badges) => {
+            const { quality, completeness } = window.pageBadgesOf(badges);
+            return [['Page Badges', listOf(badges ? [
+                `Quality: ${quality ? quality.name : 'None'}`,
+                `Completeness: ${completeness ? completeness.name : 'None'}`,
+            ] : [])]];
+        },
     };
 
     /**

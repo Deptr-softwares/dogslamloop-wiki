@@ -483,7 +483,7 @@ async function switchVersionView(mode) {
                 else if (scope === 'tool_config') {
                     renderDiffBlock('Tool Configuration', liveDesc.tool || {}, payload);
                 }
-                // What belongs to the whole page: its settings, its banners.
+                // What belongs to the whole page: its settings, its banners and badges.
                 else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
                     window.pageFieldParts(scope, liveDesc[scope], payload)
                         .forEach(part => renderDiffBlock(part.label, part.before, part.after));

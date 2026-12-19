@@ -1,9 +1,11 @@
 /**
- * The Banners part of Config > Page: the banners this page's editors added, each shown as
- * readers see it, with the ready-made ones and a custom one to add.
+ * The Badges and Banners parts of Config > Page: the page's two badges, and the banners its
+ * editors added, the ready-made ones and a custom one to add. Each is shown in the form as
+ * readers see it.
  * @since v1.4
- * @touches desc_data.pageBanners on window.editorMasterDescData, PAGE_BANNER_OPTIONS,
- *   pageBannersOf and pageBannerEl (page_banners.js), saveLocalDraft, confirmDelete
+ * @touches desc_data.pageBadges and .pageBanners on window.editorMasterDescData,
+ *   PAGE_BADGES, pageBadgesEl, PAGE_BANNER_OPTIONS, pageBannersOf and pageBannerEl
+ *   (page_banners.js), saveLocalDraft, confirmDelete
  * @watch loaded when Config opens (editor-config.js). The page's data holds only what
  *   would be drawn: a custom banner with no words yet is on screen here and nowhere else.
  * @see docs/editor.md
@@ -38,6 +40,41 @@
         });
         draw(picked);
         return row;
+    }
+
+    function badgesForm() {
+        const picked = { ...window.editorMasterDescData.pageBadges };
+        const group = make('fieldset', { class: 'config-group', 'data-page-marks': 'badges' });
+        const preview = make('div', { class: 'page-mark-preview' });
+        group.append(
+            make('legend', { class: 'config-option-label' }, 'Badges'),
+            make('span', { class: 'config-option-hint' }, 'Shown beside the page\'s name. A completeness badge also takes the place of the Work In Progress banner.'));
+
+        const draw = () => {
+            const badges = window.pageBadgesEl(picked);
+            preview.replaceChildren(...(badges ? [badges] : []));
+            group.querySelectorAll('[data-badge-hint]').forEach((hint) => {
+                const badge = window.pageBadgesOf(picked)[hint.dataset.badgeHint];
+                hint.textContent = badge ? badge.hint : '';
+            });
+        };
+        [['quality', 'Quality'], ['completeness', 'Completeness']].forEach(([kind, label]) => {
+            const select = make('select', { class: 'editor-select', id: `page-badge-${kind}` });
+            select.append(new Option('None', ''), ...Object.entries(window.PAGE_BADGES[kind]).map(([id, badge]) => new Option(badge.name, id)));
+            select.value = window.pageBadgesOf(picked)[kind] ? picked[kind] : '';
+            select.addEventListener('change', () => {
+                if (select.value) picked[kind] = select.value;
+                else delete picked[kind];
+                save('pageBadges', Object.keys(picked).length ? { ...picked } : null);
+                draw();
+            });
+            group.append(
+                make('label', { class: 'editor-field-label', for: select.id }, label), select,
+                make('span', { class: 'config-option-hint', 'data-badge-hint': kind }));
+        });
+        group.append(preview);
+        draw();
+        return group;
     }
 
     function bannersForm() {
@@ -130,6 +167,6 @@
      * @since v1.4
      */
     window.initPageMarks = function (host) {
-        host.replaceChildren(bannersForm());
+        host.replaceChildren(badgesForm(), bannersForm());
     };
 })();

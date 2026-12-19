@@ -143,7 +143,7 @@ test('the form that does not load says so, and the words are still there to edit
     await openEditor(page, { notebook: false, desc: FIGHTER });
     await page.click('#btn-editor-config');
     await page.click('#editor-config-modal [data-config-tab="page"]');
-    await expect(page.locator('[data-page-marks-host]')).toHaveText('The banners could not be loaded. Close Config and open it again.');
+    await expect(page.locator('[data-page-marks-host]')).toHaveText('The badges and banners could not be loaded. Close Config and open it again.');
     await expect(page.locator('[data-word-add]')).toBeVisible();
 });
 

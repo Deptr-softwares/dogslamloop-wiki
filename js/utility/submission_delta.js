@@ -351,7 +351,7 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     else if (scope === 'tool_config') {
         newDesc.tool = payload;
     }
-    // What belongs to the whole page (its settings, its banners). On a character with
+    // What belongs to the whole page (its settings, its banners and badges). On a character with
     // states it sits beside modeData, never in it. null removes it.
     else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
         if (payload === null || payload === undefined) delete newDesc[scope];

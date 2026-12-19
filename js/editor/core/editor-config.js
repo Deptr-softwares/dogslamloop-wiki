@@ -587,7 +587,7 @@
         return window.PAGE_CONFIG_PAGE_TYPES.includes(window.currentEditorPageType || 'character') && !!pageDesc();
     }
 
-    // The page's banners, on every page with an Edit button. The Tier List's are the
+    // The page's banners and badges, on every page with an Edit button. The Tier List's are the
     // owner's alone: its page draws from tables of its own, with no such row to keep them.
     function pageMarksHere() {
         return (window.currentEditorPageType || 'character') !== 'tierlist' && !!pageDesc();
@@ -719,8 +719,8 @@
         window.loadSiteFile('js/editor/tools/editor-page-marks.js')
             .then(() => { if (host.isConnected) window.initPageMarks(host); })
             .catch((error) => {
-                console.error('[Config] The banners form did not load:', error);
-                host.firstElementChild.textContent = 'The banners could not be loaded. Close Config and open it again.';
+                console.error('[Config] The badges and banners form did not load:', error);
+                host.firstElementChild.textContent = 'The badges and banners could not be loaded. Close Config and open it again.';
             });
     }
 

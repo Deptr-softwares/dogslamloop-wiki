@@ -86,7 +86,7 @@ const DELTA = [PLACE, 'utility/submission_delta.js'];
 // The sidebar, header and search box a reader page draws. The hubs add
 // dashboards/hub_roster.js, their roster and directories.
 const SHELL = ['pages/core/page_shell.js', 'utility/search.js'];
-// A page's banners, on the kinds that show them, and where an edit to one is made or
+// A page's banners and badges, on the kinds that show them, and where an edit to one is made or
 // reviewed.
 const BANNERS = 'pages/core/page_banners.js';
 // Blocks to markup, then format tags in that markup.

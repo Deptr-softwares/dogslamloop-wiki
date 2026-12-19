@@ -46,6 +46,31 @@
     box-shadow: 4px 4px 0px var(--accent-blue);
 }
 
+/* A page's badges, beside its name (pageBadgesEl, page_banners.js): the quality badge's
+   picture in a frame, its name, and under it five steps for how complete the page is.
+   Since v1.4. Touches: --badge-color and --badge-text, set by a .page-badges-<id> class. */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; }
+.page-badges { --badge-color: var(--green); --badge-text: var(--green-text); display: flex; align-items: center; gap: 0.75rem; }
+.page-title-row .page-badges { margin-left: auto; }
+.page-badges-boomcat { --badge-color: var(--accent-yellow); --badge-text: var(--accent-yellow-text); }
+.page-badges-incredible { --badge-color: var(--purple); --badge-text: var(--purple-text); }
+.page-badge-slot {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 58px; height: 58px;
+    border: 3px solid var(--badge-color); background: color-mix(in srgb, var(--badge-color) 16%, var(--bg-main));
+    color: var(--badge-color); font-size: 2rem; line-height: 1;
+}
+.page-badge-slot img { width: 42px; height: 42px; object-fit: contain; }
+.page-badge-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+.page-badge-name { font-family: var(--font-label), sans-serif; font-size: 0.95rem; color: var(--badge-text); cursor: help; }
+.page-badge-completeness { display: inline-flex; align-items: center; gap: 0.5rem; cursor: help; color: var(--text-primary); font-size: 0.8rem; }
+.page-badge-steps { display: inline-flex; gap: 2px; }
+.page-badge-step { width: 7px; height: 13px; background: color-mix(in srgb, var(--green) 25%, var(--bg-main)); }
+.page-badge-step.is-on { background: var(--green); }
+:is(.page-badge-name, .page-badge-completeness):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (max-width: 640px) {
+    .page-title-row .page-badges { margin-left: 0; }
+}
+
 /* Keybind badges */
 .keybind-badge {
     background-color: var(--bg-main);
