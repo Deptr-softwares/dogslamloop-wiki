@@ -31,31 +31,6 @@ function renderFullOverviewPreview() {
     const topSplit = document.createElement('div');
     topSplit.className = 'profile-top-split';
 
-    let profileHTML = '';
-    if (descData.profile) {
-        let statsHTML = '';
-        if (descData.profile.stats) {
-            descData.profile.stats.forEach(stat => {
-                statsHTML += `
-                    <div class="profile-stat-row">
-                        <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
-                        <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
-                    </div>`;
-            });
-        }
-        const imgHTML = descData.profile.image
-            ? `<img src="${window.escapeHtml(descData.profile.image)}" class="profile-portrait" alt="Character Portrait">`
-            : `<div class="profile-portrait-missing">[No Portrait]</div>`;
-
-        profileHTML = `
-            <aside class="wiki-section profile-card">
-                ${imgHTML}
-                <div class="profile-stats-container">${statsHTML}</div>
-                ${typeof window.profileDescriptionHTML === 'function' ? window.profileDescriptionHTML(descData.profile) : ''}
-            </aside>
-        `;
-    }
-
     const rightColumn = document.createElement('div');
     rightColumn.className = 'profile-text-wrapper';
 
@@ -70,10 +45,11 @@ function renderFullOverviewPreview() {
          rightColumn.appendChild(playstyleDiv);
     }
 
-    topSplit.innerHTML = profileHTML;
+    const card = window.profileCard(descData.profile);
+    if (card) topSplit.appendChild(card);
     topSplit.appendChild(rightColumn);
     overviewContainer.appendChild(topSplit);
-    if (typeof window.fillProfilePager === 'function') window.fillProfilePager(overviewContainer, window.currentEditorCharId);
+    window.fillProfilePager(overviewContainer, window.currentEditorCharId);
 
     if (typeof window.populateTextSection === 'function') {
         window.populateTextSection('overview-text-subnode', 'Character Overview', descData.overview || []);

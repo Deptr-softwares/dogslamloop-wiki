@@ -184,7 +184,7 @@ test('Character Navigation is two tiles, each with the icon and the name in the 
     window.CHARACTER_COLORS['Zzq Charlie'] = DARK;
     const host = document.createElement('div');
     host.className = 'profile-card';
-    host.innerHTML = window.profileDescriptionHTML({ quote: 'q' });
+    host.replaceChildren(window.profileDescription({ quote: 'q' }));
     document.body.appendChild(host);
     await window.fillProfilePager(host, 'boomcat');
     await new Promise(r => setTimeout(r, 800));
@@ -262,7 +262,7 @@ test('only the first "|" splits a fact, and a fact with nothing on one side of i
 
   const items = await page.evaluate(() => {
     const host = document.createElement('div');
-    host.innerHTML = window.profileDescriptionHTML({ trivia: ['A | b | c', '| no label', 'no text |', 'plain'] });
+    host.replaceChildren(window.profileDescription({ trivia: ['A | b | c', '| no label', 'no text |', 'plain'] }));
     return [...host.querySelectorAll('.profile-trivia li')].map(li => {
       const term = li.querySelector('.profile-trivia-term');
       return term
@@ -285,7 +285,7 @@ test('the order: base-only last, hidden and unpublished left out, no wrap at the
 
   const pagerFor = (pageId) => page.evaluate(async (pageId) => {
     const host = document.createElement('div');
-    host.innerHTML = window.profileDescriptionHTML({ quote: 'q' });
+    host.replaceChildren(window.profileDescription({ quote: 'q' }));
     document.body.appendChild(host);
     await window.fillProfilePager(host, pageId);
     const nav = host.querySelector('[data-profile-pager]');
@@ -311,7 +311,7 @@ test('with no quote or trivia only Character Navigation shows, and a hidden page
   const out = await page.evaluate(async () => {
     const run = async (pageId) => {
       const host = document.createElement('div');
-      host.innerHTML = window.profileDescriptionHTML({ stats: [] });
+      host.replaceChildren(window.profileDescription({ stats: [] }));
       document.body.appendChild(host);
       await window.fillProfilePager(host, pageId);
       const s = host.querySelector('.profile-desc');

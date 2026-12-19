@@ -4,8 +4,8 @@
  * name, note, links and picture.
  * @since v1.4
  * @touches profile.guide ({ url, title, author }) and profile.players ([{ name, note,
- *   urls, avatar }]), written in place; youTubeId, linkSiteName and PLAYER_LIMITS
- *   (page_render.js), openMediaLibraryPicker, confirmDelete, youtube.com/oembed, which
+ *   urls, avatar }]), written in place; youTubeId (page_render.js), linkSiteName and
+ *   PLAYER_LIMITS (profile_card.js), openMediaLibraryPicker, confirmDelete, youtube.com/oembed, which
  *   answers with a video's title and channel
  * @watch loaded the first time a Profile form opens (guideAndPlayersForm, editor-tabs.js).
  *   Only a link that can be shown is kept: anything else typed is on screen here and not

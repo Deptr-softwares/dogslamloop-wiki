@@ -86,11 +86,13 @@ const DELTA = [PLACE, 'utility/submission_delta.js'];
 // The sidebar, header and search box a reader page draws. The hubs add
 // dashboards/hub_roster.js, their roster and directories.
 const SHELL = ['pages/core/page_shell.js', 'utility/search.js'];
-// A page's banners and badges, on the kinds that show them, and where an edit to one is made or
-// reviewed.
+// A page's banners and badges, on the kinds that show them, and where an edit to one is
+// made or reviewed. History loads it for a version that had some.
 const BANNERS = 'pages/core/page_banners.js';
 // Blocks to markup, then format tags in that markup.
 const RENDER = ['pages/core/page_render.js', 'pages/core/format_tags.js'];
+// The Profile card, after page_render.js, on the kinds that draw a character.
+const PROFILE = 'pages/core/profile_card.js';
 // Reader pages only, never a staff or editor page (CLAUDE.md, Stack). Deferred, so
 // it runs once the page is read, after site_utils.js: it reads Site Settings.
 const ANALYTICS = { src: 'others/analytics.js', defer: true };
@@ -113,6 +115,7 @@ const PAGE_SCRIPTS = {
         ...ROUTED, BANNERS,
         'pages/core/skill_card.js',
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
         ...BOOT,
@@ -130,6 +133,7 @@ const PAGE_SCRIPTS = {
         'pages/core/page_router.js',
         'pages/core/skill_card.js',
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/character_modes.js',
         'pages/types/gallery.js',
         'pages/types/tool_page.js',
@@ -184,8 +188,9 @@ const PAGE_SCRIPTS = {
         'utility/character_tabs.js',
         'pages/core/page_router.js',
         'utility/input_slots.js',
-        ...PARTS, ...DELTA, ...SHELL, BANNERS,
+        ...PARTS, ...DELTA, ...SHELL,
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/skill_card.js',
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
@@ -201,7 +206,7 @@ const PAGE_SCRIPTS = {
     editor: [
         ...SITE, ...DELTA, ...SHELL, BANNERS,
         'pages/core/skill_card.js',
-        ...RENDER,
+        ...RENDER, PROFILE,
         // Before every editor module: ?playground decides which page opens.
         'editor/tools/editor-playground.js',
         'editor/core/editor-dialogs.js',
@@ -275,7 +280,7 @@ const PAGE_SCRIPTS = {
     overseer: [
         ...SITE, ...DELTA, ...SHELL, BANNERS,
         'pages/core/skill_card.js',
-        ...RENDER,
+        ...RENDER, PROFILE,
         'pages/tier-lists/tierlist.js',
         'overseer/admin-core.js',
         'overseer/admin-queue.js',

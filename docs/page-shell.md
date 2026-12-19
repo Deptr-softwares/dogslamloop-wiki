@@ -11,7 +11,7 @@ What every generated page is built from before its content arrives: the skeleton
 - `js/pages/types/tool_page.js`: the tool page type, a host for a tool's own renderer.
 - `js/pages/types/gallery.js`: the gallery page type, a flat searchable list of media.
 - `js/pages/core/page_shell.js`: the sidebar and its dock, the phone bar, the Edit and History buttons, tabs, section anchors, the table of contents and the footer. The hubs' roster and directories are in `js/dashboards/hub_roster.js` (`docs/home.md`).
-- `js/pages/core/page_banners.js`: a page's banners (the owner's ticks, then its editors') and its badges beside its name: what each one says, and drawing them. Loaded by the pages that show them, and by the editor, the Overseer and History, which name or draw them too.
+- `js/pages/core/page_banners.js`: a page's banners (the owner's ticks, then its editors') and its badges beside its name: what each one says, and drawing them. Loaded by the pages that show them, by the editor and the Overseer, and by History for a version that had some. Its look is in `style/Blocks.css` (the badges) and `style/Alerts.css` (the site's banner).
 - `scripts/page-scripts.js`: the scripts and the stylesheets each kind of page loads, in order, and the Site Settings script every page runs in `<head>` (`docs/shared-code.md`). The generator writes a generated page's tags from it, and `npm run generate` writes the three marked blocks in each hand-written page.
 
 ## Data

@@ -202,7 +202,7 @@ window.renderRevision = async function(index) {
 
     mainArea.innerHTML = '';
     if (partial) mainArea.appendChild(partialNote());
-    drawVersionMarks(renderDesc, mainArea);
+    await drawVersionMarks(renderDesc, mainArea);
 
     if (window.currentEditorPageType === 'system') {
         const tabs = renderDesc.tabs || [];
@@ -290,7 +290,9 @@ function servePageAs(pageId, desc, frame) {
 
 // The banners and badges that version had. The owner's banners are ticks on the page today,
 // which no version keeps, so they are left out.
-function drawVersionMarks(desc, mainArea) {
+async function drawVersionMarks(desc, mainArea) {
+    if (!desc.pageBanners && !desc.pageBadges) return;
+    await window.loadSiteFile('js/pages/core/page_banners.js');
     const banners = document.createElement('div');
     banners.id = 'character-alerts-container';
     banners.className = 'character-alerts-container';

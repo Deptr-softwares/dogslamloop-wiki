@@ -9,7 +9,7 @@
  * @since v1.3
  * @touches the profile it is handed (desc_data.profile, written in place, and put in
  *   window.currentEditorDescData at the first change), PORTRAIT_FOCUS_VALUES
- *   (site_media.js), fillProfilePager (page_render.js), openMediaLibraryPicker
+ *   (site_media.js), fillProfilePager (profile_card.js), openMediaLibraryPicker
  *   (editor-media.js), autoSizeEditorTextarea, autoSizeTogether and keepFieldOneLine
  *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT, profileBannerPreview and guideAndPlayersForm (editor-tabs.js),
  *   window.notebookParts
