@@ -2,11 +2,12 @@
 /**
  * Hover Banners (v1.2, the owner's Kanban card "Hover Banners for every
  * characters"): each character's banner, mirrored into medias/banners/, and the
- * first line of their Overview, written to data/banners.json. The roster's
+ * first line of their Overview, with the Archetype and Difficulty off their
+ * Profile card (v1.4), written to data/banners.json. The roster's
  * popup (js/dashboards/hub_roster.js) and each page's Discord preview
- * (scripts/generate-pages.js) read that file. An awakening state with a banner
- * or an Overview of its own has them under its character's "modes", which only
- * the popup reads.
+ * (scripts/generate-pages.js) read that file. An awakening state with any of
+ * these of its own has them under its character's "modes", which only the
+ * popup reads.
  *
  * The banner is desc_data.profile.banner, set in the editor's Profile tab like
  * the portrait (owner, 2026-11-19: "the banner image is uploaded and edited by
@@ -14,6 +15,11 @@
  * shrunk the way portraits are (scripts/fetch-portraits.js), so a hover asks
  * Supabase for nothing and never downloads a full-size upload, and the Discord
  * preview is served from the site.
+ *
+ * A banner that moves (a GIF, an animated WebP or a video) becomes one animated
+ * WebP, with its first frame beside it as "still" for a reader who turned motion
+ * off (scripts/animate-to-webp.js). It is made again only when its file changed,
+ * which its ETag says.
  *
  * A banner that cannot be mirrored keeps its last good copy, or has none, and
  * is reported as a warning on the run: one bad upload never stops the content.
@@ -25,6 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 const { isWebp, shrinkToWebp, closeShrinker } = require('./shrink-to-webp');
+const { movingType, animateToWebp } = require('./animate-to-webp');
 
 const ROOT = path.join(__dirname, '..');
 const MANIFEST_PATH = path.join(ROOT, 'data', 'banners.json');
@@ -42,7 +49,10 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
 // size, as portraits are.
 const MAX_BYTES = 200 * 1024;
 const MAX_SIDE = 960;
-const ALLOWED_EXT = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif']);
+const ALLOWED_EXT = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif', '.webm', '.mp4']);
+// A banner that moves takes about half a minute to make. The job is stopped at 30 minutes
+// and then publishes nothing, so a run stops making them here and the next one carries on.
+const MAX_MAKING_MS = 8 * 60 * 1000;
 
 // About what a search result or a Discord preview shows before it cuts.
 const MAX_LINE = 160;
@@ -72,17 +82,29 @@ function overviewLine(overview, strip) {
 // A state's id names its banner's file, and it comes from page content.
 const STATE_ID_RE = /^[a-z0-9_-]+$/i;
 
+// A stat off the Profile card by its label, as plain words. Labels are typed by hand.
+function profileStat(profile, label, strip) {
+    const stats = profile && Array.isArray(profile.stats) ? profile.stats : [];
+    const stat = stats.find(s => s && String(s.label || '').trim().toLowerCase() === label);
+    if (!stat || stat.value == null) return '';
+    return strip(String(stat.value).replace(/<br\s*\/?>/gi, ' ')).replace(/\s+/g, ' ').trim();
+}
+
 function bannerSource(desc, strip) {
     const entry = {};
     const banner = desc.profile && desc.profile.banner;
     if (typeof banner === 'string' && /^https?:\/\//i.test(banner.trim())) entry.source = banner.trim();
     const line = overviewLine(desc.overview, strip);
     if (line) entry.overview = line;
+    for (const label of ['archetype', 'difficulty']) {
+        const said = profileStat(desc.profile, label, strip);
+        if (said) entry[label] = said;
+    }
     return entry;
 }
 
 /**
- * pageId -> { source?, overview?, modes?: { stateId: { source?, overview? } } }
+ * pageId -> { source?, overview?, archetype?, difficulty?, modes?: { stateId: the same } }
  * for every character page (a page with a profile) that has any. Only a web
  * address can be fetched, so a banner that is not one is left out: the same rule
  * portraits follow. Only the states the character still declares are read.
@@ -103,8 +125,11 @@ function bannerSources(rows, strip) {
     return out;
 }
 
-// Every { image?, overview? } in the file: the characters' and their states'.
+// Every entry in the file: the characters' and their states'.
 const allEntries = (manifest) => Object.values(manifest).flatMap(e => [e, ...Object.values(e.modes || {})]);
+
+const picturesOf = ({ image, still }) => [image, still].filter(Boolean);
+const isThere = (rel) => fs.existsSync(path.join(ROOT, rel));
 
 function loadStripper() {
     const fakeWindow = {};
@@ -134,8 +159,7 @@ function check() {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
     const problems = [];
     const named = new Set();
-    for (const { image } of allEntries(manifest)) {
-        if (!image) continue;
+    for (const image of allEntries(manifest).flatMap(picturesOf)) {
         if (!image.startsWith(`${REPO_REL_DIR}/`)) problems.push(`${image} is not in ${REPO_REL_DIR}/`);
         else if (!fs.existsSync(path.join(ROOT, image))) problems.push(`${image} does not exist`);
         named.add(path.basename(image));
@@ -152,6 +176,9 @@ function check() {
     return 0;
 }
 
+// An error in the page comes back as "page.evaluate: Error: <what was said>" and a stack.
+const reasonOf = (err) => String(err.message).replace(/^page\.evaluate: (\w*Error: )?/, '').split('\n')[0];
+
 async function write() {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/page_data?select=page_id,desc_data,modes:frame_data->modes`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) throw new Error(`Supabase returned HTTP ${res.status}: ${await res.text()}`);
@@ -167,50 +194,73 @@ async function write() {
     const manifest = {};
     const failures = [];
     let changed = 0;
-    // One banner mirrored to medias/banners/<name>, with its line beside it.
-    const mirror = async (name, { source, overview }, before) => {
-        const entry = {};
-        if (source) {
-            let body = null;
-            let failure = null;
-            const ext = extensionFor(source);
-            if (!ext) failure = `unsupported file type in ${source}`;
-            else {
-                try {
-                    const got = await fetch(source);
-                    if (!got.ok) failure = `HTTP ${got.status} for ${source}`;
-                    else body = Buffer.from(await got.arrayBuffer());
-                } catch (err) {
-                    failure = err.message;
+    let making = 0;
+    // What a banner becomes: { image }, or { image, still, etag } when it moves, each
+    // picture as { ext, body }.
+    const picturesFrom = async (name, source, lastGood) => {
+        const ext = extensionFor(source);
+        if (!ext) throw new Error(`unsupported file type in ${source}`);
+        const got = await fetch(source);
+        if (!got.ok) throw new Error(`HTTP ${got.status} for ${source}`);
+        const body = Buffer.from(await got.arrayBuffer());
+        if (body.length === 0) throw new Error('empty response');
+
+        const type = movingType(body);
+        if (type) {
+            const started = Date.now();
+            try {
+                if (making > MAX_MAKING_MS) throw new Error('this run has no time left to animate it, so the next one will');
+                const made = await animateToWebp(body, type);
+                if (made) {
+                    const etag = got.headers.get('etag') || undefined;
+                    return { image: { ext: '.webp', body: made.image }, still: { ext: '.still.webp', body: made.still }, etag };
                 }
-                if (body && body.length === 0) failure = 'empty response';
-            }
-            let savedExt = ext;
-            if (!failure && (!isWebp(body) || body.length > MAX_BYTES)) {
-                try {
-                    body = await shrinkToWebp(body, MAX_SIDE);
-                    savedExt = '.webp';
-                } catch (err) {
-                    console.log(`::warning title=Banner not shrunk::${name}: ${err.message.split('\n')[0]}. Kept as downloaded (${Math.round(body.length / 1024)} KB).`);
-                }
-            }
-            if (failure) {
-                const kept = before && before.image && fs.existsSync(path.join(ROOT, before.image)) ? before.image : null;
-                if (kept) entry.image = kept;
-                failures.push({ name, failure, kept });
-            } else {
-                const rel = `${REPO_REL_DIR}/${name}${savedExt}`;
-                const abs = path.join(ROOT, rel);
-                // Byte comparison, so a night that changes nothing leaves the
-                // tree clean and the job has nothing to commit.
-                if (!fs.existsSync(abs) || Buffer.compare(fs.readFileSync(abs), body) !== 0) {
-                    fs.writeFileSync(abs, body);
-                    changed++;
-                }
-                entry.image = rel;
+            } catch (err) {
+                // With nothing to keep, a picture can still show its first frame. A
+                // video cannot: the popup draws an <img>.
+                if (lastGood || type.startsWith('video/')) throw err;
+                console.log(`::warning title=Banner not animated::${name}: ${reasonOf(err)}. It shows its first frame.`);
+            } finally {
+                making += Date.now() - started;
             }
         }
-        if (overview) entry.overview = overview;
+        if (isWebp(body) && body.length <= MAX_BYTES && !type) return { image: { ext, body } };
+        try {
+            return { image: { ext: '.webp', body: await shrinkToWebp(body, MAX_SIDE) } };
+        } catch (err) {
+            console.log(`::warning title=Banner not shrunk::${name}: ${reasonOf(err)}. Kept as downloaded (${Math.round(body.length / 1024)} KB).`);
+            return { image: { ext, body } };
+        }
+    };
+    // Byte comparison, so a night that changes nothing leaves the tree clean and the job
+    // has nothing to commit.
+    const save = (name, { ext, body }) => {
+        const rel = `${REPO_REL_DIR}/${name}${ext}`;
+        if (!isThere(rel) || Buffer.compare(fs.readFileSync(path.join(ROOT, rel)), body) !== 0) {
+            fs.writeFileSync(path.join(ROOT, rel), body);
+            changed++;
+        }
+        return rel;
+    };
+    // One banner mirrored to medias/banners/<name>, with its words beside it.
+    const mirror = async (name, { source, overview, archetype, difficulty }, { image, still, etag } = {}) => {
+        const entry = {};
+        if (source) {
+            const lastGood = image && picturesOf({ image, still }).every(isThere) ? { image, still, etag } : null;
+            try {
+                const same = lastGood && etag && await fetch(source, { method: 'HEAD' });
+                if (same && same.ok && same.headers.get('etag') === etag) Object.assign(entry, lastGood);
+                else {
+                    const made = await picturesFrom(name, source, lastGood);
+                    entry.image = save(name, made.image);
+                    if (made.still) Object.assign(entry, { still: save(name, made.still), etag: made.etag });
+                }
+            } catch (err) {
+                Object.assign(entry, lastGood);
+                failures.push({ name, failure: reasonOf(err), kept: lastGood && lastGood.image });
+            }
+        }
+        for (const [key, words] of Object.entries({ overview, archetype, difficulty })) if (words) entry[key] = words;
         return entry;
     };
     for (const pageId of Object.keys(sources).sort()) {
@@ -231,7 +281,7 @@ async function write() {
 
     // Files no entry names any more: a banner removed, or saved under another
     // extension.
-    const keep = new Set(allEntries(manifest).filter(e => e.image).map(e => path.basename(e.image)));
+    const keep = new Set(allEntries(manifest).flatMap(picturesOf).map(p => path.basename(p)));
     let removed = 0;
     for (const f of fs.readdirSync(BANNER_DIR)) {
         if (!keep.has(f)) { fs.unlinkSync(path.join(BANNER_DIR, f)); removed++; }
@@ -240,7 +290,7 @@ async function write() {
     const next = JSON.stringify(manifest, null, 2) + '\n';
     if (!fs.existsSync(MANIFEST_PATH) || fs.readFileSync(MANIFEST_PATH, 'utf8') !== next) fs.writeFileSync(MANIFEST_PATH, next);
 
-    const banners = keep.size;
+    const banners = allEntries(manifest).filter(e => e.image).length;
     console.log(`fetch-banners: ${Object.keys(manifest).length} characters, ${banners} banners `
         + `(${changed} changed, ${removed} removed)`
         + (failures.length ? `, ${failures.length} not mirrored (warned above).` : '.'));

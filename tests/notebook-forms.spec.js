@@ -370,6 +370,18 @@ test('the banner row changes and removes the banner, and Previous and Next are d
     await row.locator('.nb-profile-banner-change').click();
     await expect(row.locator('.nb-profile-banner-img')).toHaveAttribute('src', '/medias/banners/vessel.webp');
 
+    // A clip for a banner plays in the row, and a reader who turned motion off gets it still.
+    const clip = row.locator('video.nb-profile-banner-img');
+    await pickFromLibrary(page, '/tests/fixtures/banner-moving.webm');
+    await row.locator('.nb-profile-banner-change').click();
+    await expect.poll(() => clip.evaluate(v => ({ plays: !v.paused && v.currentTime > 0, muted: v.muted, loop: v.loop }))).toEqual({ plays: true, muted: true, loop: true });
+    await page.evaluate(() => document.documentElement.classList.add('reduce-motion'));
+    await row.locator('.nb-profile-banner-change').click();
+    await expect.poll(() => clip.evaluate(v => v.readyState >= 2 && v.paused)).toBe(true);
+    await pickFromLibrary(page, '/medias/banners/vessel.webp');
+    await row.locator('.nb-profile-banner-change').click();
+    await expect(clip).toHaveCount(0);
+
     const pager = card.locator('[data-profile-pager]');
     await expect(pager.locator('.profile-pager-link')).toHaveCount(2);
     expect(await pager.evaluate(el => el.inert)).toBe(true);

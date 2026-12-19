@@ -1,6 +1,6 @@
 /* The home page and the two hubs: the dashboard widgets, the roster and
-   Systems directory grids, the roster filters, scroll boxes, the game info box,
-   the FAQ, the credits, the compact directory columns and the matchup grid.
+   Systems directory grids, the roster filters and hover banners, scroll boxes, the
+   game info box, the FAQ, the credits, the compact directory columns and the matchup grid.
    Since v0.4, as part of Layout.css.
    Touches: the markup js/dashboards/ writes, and the three hub pages.
    Watch: loads right after Layout.css and Blocks.css, so a rule here wins a tie
@@ -334,11 +334,46 @@ a.reading-step-title:hover { color: var(--accent-text); }
 .matchup-clashes a { color: var(--text-white); text-decoration: none; }
 .matchup-clashes a:hover { text-decoration: underline; }
 .matchup-clash-tier { font-weight: bold; }
+
+/* Hover banners over a roster card: the character's banner, name and Overview line,
+   edged in their colour. Fixed and placed by the script, which keeps one open while
+   the pointer is on it. */
+.roster-banner {
+    position: fixed; z-index: 60; width: min(360px, calc(100vw - 32px));
+    background: var(--bg-secondary); border: 2px solid var(--banner-color, var(--border-color));
+    box-shadow: 4px 4px 0 var(--manga-shadow);
+}
+.roster-banner-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.roster-banner-band { height: 6px; background: var(--banner-color, var(--border-color)); }
+.roster-banner-body { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.75rem 0.7rem; }
+.roster-banner-name {
+    font-family: var(--font-title), sans-serif; font-size: 1.05rem; line-height: 1.15;
+    color: var(--text-white); text-shadow: 2px 2px 0 var(--manga-shadow);
+}
+.roster-banner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem; }
+.roster-chip {
+    padding: 0.15rem 0.4rem; border: 1px solid var(--border-color);
+    background: var(--bg-main); color: var(--text-white);
+    font-size: 0.7rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* From one color of the difficulty scale to another, which are the same for a single word. */
+.roster-chip-difficulty { border-image: linear-gradient(to right, var(--chip-from), var(--chip-to)) 1; }
+.roster-banner-overview { margin: 0; color: var(--text-primary); font-size: 0.8rem; line-height: 1.45; }
 }
 
 /* The Dogslamloop look: Default's own, off when a reader picks Classic. */
 @layer dogslamloop {
 html:not(.look-classic) {
+/* The roster card's stripes, in a light tone of the character. The Overview is read on
+   it: a stronger tone takes the text under 4.5:1. */
+.roster-banner-body {
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--banner-color) 14%, transparent) 0 2px, transparent 2px 8px),
+        color-mix(in srgb, var(--banner-color) 9%, var(--bg-main));
+}
+.roster-chip {
+    border-width: 2px; transform: skewX(-12deg); box-shadow: 2px 2px 0 var(--manga-shadow);
+    font-family: var(--font-title), sans-serif; text-transform: uppercase;
+}
 .system-category-block .sidebar-master-title { margin-bottom: 1.25rem; }
 .systems-grid-container-compact .system-category-block .sidebar-master-title {
     margin-bottom: 0.6rem;

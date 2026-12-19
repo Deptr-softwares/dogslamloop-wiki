@@ -10,7 +10,7 @@
  *   window.currentEditorDescData at the first change), PORTRAIT_FOCUS_VALUES
  *   (site_media.js), fillProfilePager (page_render.js), openMediaLibraryPicker
  *   (editor-media.js), autoSizeEditorTextarea, autoSizeTogether and keepFieldOneLine
- *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT (editor-tabs.js),
+ *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT and profileBannerPreview (editor-tabs.js),
  *   window.notebookParts
  * @watch it writes what today's form writes (initProfileEditor, editor-tabs.js): an
  *   empty quote, speaker, Trivia or banner is no field, a new stat is "New Stat" and
@@ -235,9 +235,9 @@
         const drawBanner = () => {
             banner.replaceChildren(make('div', { class: 'profile-trivia-title' }, 'Banner'));
             const row = make('div', { class: 'nb-profile-banner-row' });
-            row.appendChild(profile.banner
-                ? make('img', { class: 'nb-profile-banner-img', alt: 'Banner', src: profile.banner })
-                : make('span', { class: 'portrait-focus-empty' }, 'No banner yet'));
+            const shown = window.profileBannerPreview(profile.banner);
+            shown.classList.toggle('nb-profile-banner-img', Boolean(profile.banner));
+            row.appendChild(shown);
             const change = button('btn-sys-blue nb-profile-banner-change', 'Change', 'Change the banner');
             change.addEventListener('click', () => window.openMediaLibraryPicker((url) => {
                 setOrDrop('banner', String(url).trim());

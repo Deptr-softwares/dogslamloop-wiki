@@ -597,16 +597,23 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 
 /* Difficulty is ordinal, so a green-to-red ramp, by slot index, so a label can be
    renamed without touching the palette. Drawn through --scale-color, which a light
-   theme darkens for reading (Common.css). */
+   theme darkens for reading (Common.css). The roster's hover banner reads the ramp
+   too, two slots at once for a range. */
+:root {
+    --difficulty-0: hsl(140, 65%, 60%); --difficulty-1: hsl(110, 60%, 58%);
+    --difficulty-2: hsl(75, 65%, 58%);  --difficulty-3: hsl(50, 85%, 58%);
+    --difficulty-4: hsl(35, 90%, 58%);  --difficulty-5: hsl(20, 90%, 60%);
+    --difficulty-6: hsl(5, 85%, 62%);   --difficulty-7: hsl(320, 80%, 65%);
+}
 .combo-difficulty { font-weight: bold; white-space: nowrap; color: var(--scale-color); }
-.combo-difficulty-0 { --scale-color: hsl(140, 65%, 60%); }
-.combo-difficulty-1 { --scale-color: hsl(110, 60%, 58%); }
-.combo-difficulty-2 { --scale-color: hsl(75,  65%, 58%); }
-.combo-difficulty-3 { --scale-color: hsl(50,  85%, 58%); }
-.combo-difficulty-4 { --scale-color: hsl(35,  90%, 58%); }
-.combo-difficulty-5 { --scale-color: hsl(20,  90%, 60%); }
-.combo-difficulty-6 { --scale-color: hsl(5,   85%, 62%); }
-.combo-difficulty-7 { --scale-color: hsl(320, 80%, 65%); }
+.combo-difficulty-0 { --scale-color: var(--difficulty-0); }
+.combo-difficulty-1 { --scale-color: var(--difficulty-1); }
+.combo-difficulty-2 { --scale-color: var(--difficulty-2); }
+.combo-difficulty-3 { --scale-color: var(--difficulty-3); }
+.combo-difficulty-4 { --scale-color: var(--difficulty-4); }
+.combo-difficulty-5 { --scale-color: var(--difficulty-5); }
+.combo-difficulty-6 { --scale-color: var(--difficulty-6); }
+.combo-difficulty-7 { --scale-color: var(--difficulty-7); }
 /* Below the breakpoint every row becomes a card, as matchup cards do; each cell
    carries its label from data-label. */
 @media (max-width: 900px) {
