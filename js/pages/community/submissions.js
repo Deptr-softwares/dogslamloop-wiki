@@ -304,9 +304,10 @@ function renderSubmissionCard(rev) {
  * The editor link for one submission: its page, its kind (&type=, or every page
  * opens as a character) and, for a character's delta, the tab or move it changed.
  * @since v0.16
- * @watch a copy of the routing in editCurrentTicket (admin-actions.js), which lives
- *   on overseer.html. The kind comes from the page list, never the submission's
- *   page_type.
+ * @touches scopeTab and unwrapModeDelta (revision_place.js)
+ * @watch the Overseer's EDIT (editCurrentTicket, admin-actions.js) opens the tab the
+ *   reviewer is reading instead. The kind comes from the page list, never the
+ *   submission's page_type.
  */
 window.buildSubmissionEditUrl = async function (rev) {
     const pageType = (await window.registeredPageType(rev.page_id)) || 'character';
@@ -315,16 +316,18 @@ window.buildSubmissionEditUrl = async function (rev) {
         + `&editTicket=${encodeURIComponent(rev.id)}`;
 
     // The deep link is character vocabulary; a system page's editor builds its own
-    // tabs, so none is made up for one.
+    // tabs, so none is made up for one. The first edit with a tab of its own is the one
+    // to open on; a submission of a clip's inputs alone names none, and the editor finds
+    // the tab that shows the clip.
     if (rev.is_delta && pageType === 'character') {
-        let tab = 'overview';
-        if (['matchup', 'counterplay'].includes(rev.target_scope)) tab = rev.target_scope + 's';
-        else if (rev.target_scope === 'move') {
-            tab = rev.target_key.split('::')[0];
-            const moveId = rev.target_key.split('::')[1];
-            url += `&tab=${encodeURIComponent(tab)}&move=${encodeURIComponent(moveId)}`;
-        }
-        if (rev.target_scope !== 'move') url += `&tab=${encodeURIComponent(tab)}`;
+        const edits = rev.target_scope === 'multi' && Array.isArray(rev.delta_payload)
+            ? rev.delta_payload : [{ scope: rev.target_scope, key: rev.target_key }];
+        const tab = edits.map((e) => {
+            const { scope, key } = window.unwrapModeDelta(e.scope, e.key);
+            return window.scopeTab(scope, key);
+        }).find(Boolean);
+        if (tab) url += `&tab=${encodeURIComponent(tab)}`;
+        if (rev.target_scope === 'move') url += `&move=${encodeURIComponent(rev.target_key.split('::')[1])}`;
     }
 
     return url;

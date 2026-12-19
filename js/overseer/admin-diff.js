@@ -146,17 +146,6 @@ function getTabData(tab, mode) {
     return dataObj[tab] || null;
 }
 
-// What a tab draws, out of a page's data, whole or one state's.
-function tabParts(tab, desc, frame) {
-    if (window.FRAME_MOVE_CATEGORIES.includes(tab)) {
-        const moves = (frame || {})[tab] || [];
-        return [moves, moves.map(m => ((desc || {}).moveStrategies || {})[m && m.id])];
-    }
-    if (tab === 'overview') return ['profile', 'overview', 'strategy', 'extras'].map(field => (desc || {})[field]);
-    return window.getKeyedSections().concat(window.FIXED_BLOCK_SECTIONS || [])
-        .filter(s => s.tab === tab).map(s => (desc || {})[s.field]);
-}
-
 /** The addresses of the clips whose inputs a revision changes. */
 window.clipInputEdits = function (rev) {
     if (!rev || !rev.is_delta) return [];
@@ -165,17 +154,10 @@ window.clipInputEdits = function (rev) {
     return edits.filter(e => e && e.scope === 'clipInputs').map(e => e.key);
 };
 
-/**
- * The character tabs that show a clip in one state, on either side of the revision. A
- * clip's inputs are the page's, so its edit names no tab of its own.
- * @since v1.4
- */
-window.tabsShowingClip = function (address, modeId) {
-    const sides = [[window.currentLiveDescData, window.currentLiveFrameData], [window.currentPendingDescData, window.currentPendingFrameData]]
-        .map(([desc, frame]) => [window.resolveModeDesc(desc || {}, modeId), window.resolveModeFrame(frame || {}, modeId)]);
-    return window.getCharacterTabIds({ includeInjected: true, editableOnly: true })
-        .filter(tab => window.clipAddressesIn(...sides.flatMap(([desc, frame]) => tabParts(tab, desc, frame))).has(address));
-};
+/** The character tabs that show a clip in one state, on either side of the revision under review. */
+window.previewTabsShowingClip = (address, modeId) => window.tabsShowingClip(address, modeId,
+    { desc: window.currentLiveDescData, frame: window.currentLiveFrameData },
+    { desc: window.currentPendingDescData, frame: window.currentPendingFrameData });
 
 /**
  * Works out which tabs the revision changed in the state on screen and marks
@@ -214,34 +196,16 @@ function calculateTabDiffs(rev) {
                 // show it (below).
                 if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope) || scope === 'clipInputs') return;
 
-                let targetTab = 'overview';
-                if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) targetTab = 'overview';
-                else if (window.getKeyedSectionByScope(scope)) targetTab = window.getKeyedSectionByScope(scope).tab;
-                // A fixed Block section names its own tab.
-                else if ((window.FIXED_BLOCK_SECTIONS || []).some(f => f.scope === scope)) {
-                    targetTab = window.FIXED_BLOCK_SECTIONS.find(f => f.scope === scope).tab;
-                }
-                // An order delta's dotted path names its list, and so its tab.
-                else if (scope === 'order') {
-                    const [root, field] = String(key || '').split('.');
-                    if (root === 'frame') targetTab = field;
-                    else if (field === 'extras') targetTab = 'overview';
-                    else {
-                        const section = window.getKeyedSectionByField && window.getKeyedSectionByField(field);
-                        if (section) targetTab = section.tab;
-                    }
-                }
-                // A null key must not throw: this scan says which tabs to look at.
-                else if (scope === 'move') targetTab = String(key || '').split('::')[0] || 'overview';
-                // No branch for the system scopes: a system or tier list page is caught by the
-                // page-type check at the top, and never reaches here.
+                // A system page's scopes never reach here: the page-type check at the top
+                // catches them.
+                const targetTab = window.scopeTab(scope, key) || 'overview';
 
                 if (!window.changedTabs.includes(targetTab)) window.changedTabs.push(targetTab);
             };
 
             if (rev.target_scope === 'multi') rev.delta_payload.forEach(edit => addScopeTab(edit.scope, edit.key));
             else addScopeTab(rev.target_scope, rev.target_key);
-            clips.flatMap(c => window.tabsShowingClip(c, active)).forEach((tab) => {
+            clips.flatMap(c => window.previewTabsShowingClip(c, active)).forEach((tab) => {
                 if (!window.changedTabs.includes(tab)) window.changedTabs.push(tab);
             });
         } else {

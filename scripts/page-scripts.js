@@ -78,8 +78,8 @@ const PARTS = [
     'utility/site_lookups.js',
 ];
 const SITE = [SUPABASE, ...TABS, ...PARTS];
-// Where a change is, in keys and in words (Recent Changes needs only this), then
-// the delta engine: only the pages that apply a submission (the editor, the
+// Where a change is, in keys and in words (Recent Changes and My Submissions need only
+// this), then the delta engine: only the pages that apply a submission (the editor, the
 // Overseer, History).
 const PLACE = 'utility/revision_place.js';
 const DELTA = [PLACE, 'utility/submission_delta.js'];
@@ -197,7 +197,7 @@ const PAGE_SCRIPTS = {
     'recent-changes': [...SITE, PLACE, ...SHELL, 'pages/records/recent-changes.js', ANALYTICS],
     search: [...SITE, ...SHELL, 'pages/records/search-page.js', ANALYTICS],
     policy: [...SITE, ...SHELL, ANALYTICS],
-    submissions: [...SITE, ...SHELL, 'pages/community/submissions.js'],
+    submissions: [...SITE, PLACE, ...SHELL, 'pages/community/submissions.js'],
     editor: [
         ...SITE, ...DELTA, ...SHELL, BANNERS,
         'pages/core/skill_card.js',

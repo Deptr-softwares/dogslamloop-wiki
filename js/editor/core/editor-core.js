@@ -614,6 +614,31 @@ async function loadNewEditor() {
         .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
 }
 
+// A submission of clips' inputs opens on the first tab that shows one, in the state that
+// shows it: such an edit names neither. Returns the tab to open, and puts both in the
+// address, where initEditorModes reads the state and a reload finds them.
+function placeOfSubmittedClip(tabId, desc, frame) {
+    const ticket = window.interceptedTicketData;
+    if (!ticket || !ticket.is_delta) return tabId;
+    const edits = ticket.target_scope === 'multi' && Array.isArray(ticket.delta_payload)
+        ? ticket.delta_payload : [{ scope: ticket.target_scope, key: ticket.target_key }];
+    const states = [null, ...window.getCharacterModes(frame || {}).map(m => m.id).filter(id => !window.isBaseMode(id))];
+    for (const { key } of edits.filter(e => e && e.scope === 'clipInputs')) {
+        for (const modeId of states) {
+            const [tab] = window.tabsShowingClip(key, modeId, { desc, frame });
+            if (!tab) continue;
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            if (modeId) url.searchParams.set('mode', modeId);
+            window.history.replaceState({}, '', url);
+            document.querySelectorAll(`#tab-${CSS.escape(tabId)}, #tab-${CSS.escape(tab)}`)
+                .forEach(pane => pane.classList.toggle('hidden', pane.id !== `tab-${tab}`));
+            return tab;
+        }
+    }
+    return tabId;
+}
+
 // Every way out of the boot shows what it left on the page: the new editor, the
 // legacy one, or the message in its header.
 document.addEventListener('DOMContentLoaded', () => bootEditor()
@@ -897,6 +922,8 @@ async function bootEditor() {
             window.editorAlert("Critical Error loading page data. Check console.");
             return;
         }
+
+        if (pageType === 'character' && !urlParams.get('tab')) tabId = placeOfSubmittedClip(tabId, descData, frameData);
 
         // Before the preview, so a ?mode= link opens on its state. From here
         // currentEditorDescData and currentEditorFrameData are views onto the masters.

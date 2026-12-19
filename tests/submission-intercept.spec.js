@@ -106,6 +106,57 @@ test('character routing is unchanged, deep link and all', async ({ page }) => {
   expect(overview.get('tab')).toBe('overview');
 });
 
+test('every kind of character edit opens on the tab it changed', async ({ page }) => {
+  // Only matchups, Counterplay and moves had their tab: a Starter Guide, Combos, Techs,
+  // Gallery or Changelog edit opened on the Overview.
+  await loadSubmissions(page);
+  const tabOf = async (target_scope, target_key = 'full', delta_payload = {}) => new URLSearchParams((await build(page, {
+    id: 'r', page_id: 'boomcat', page_type: 'character', is_delta: true, target_scope, target_key, delta_payload,
+  })).split('?')[1]).get('tab');
+  for (const [scope, key, tab] of [
+    ['matchup', 'Vessel', 'matchups'], ['counterplay', 'Zoning', 'counterplay'], ['starterGuide', 'Basics', 'starterGuide'],
+    ['comboIntro', 'full', 'combos'], ['comboTable', 'M1', 'combos'], ['charGalleryItem', 'Clip', 'gallery'], ['changelog', 'V1.01', 'changelog'],
+    ['extra', 'Myths', 'overview'], ['profile', 'full', 'overview'], ['order', 'frame.skills', 'skills'], ['order', 'desc.matchups', 'matchups'],
+    ['mode', 'ultimate::starterGuide::Basics', 'starterGuide'], ['mode', 'ultimate::move::m1s::a', 'm1s'],
+  ]) expect(await tabOf(scope, key), `${scope} ${key}`).toBe(tab);
+
+  // Several edits: the first that has a tab. A whole-page field and a clip have none.
+  expect(await tabOf('multi', 'batch', [{ scope: 'pageBadges', key: 'full' }, { scope: 'changelog', key: 'V1.01' }, { scope: 'matchup', key: 'x' }])).toBe('changelog');
+  expect(await tabOf('pageBadges')).toBeNull();
+  expect(await tabOf('clipInputs', 'https://clips.test/a.webm')).toBeNull();
+});
+
+for (const [name, frame, desc, place] of [
+  ['the tab that shows the clip', {}, (clip) => ({ counterplay: [{ topic: 'Zoning', content: [clip] }] }), { tab: 'counterplay', mode: null }],
+  ['the awakening that shows the clip', { modes: [{ id: 'base', label: 'Base Kit' }, { id: 'shrine', label: 'Shrine' }], modeData: { shrine: {} } },
+    (clip) => ({ counterplay: [], modeData: { shrine: { starterGuide: [{ topic: 'Basics', content: [clip] }] } } }), { tab: 'starterGuide', mode: 'shrine' }],
+]) {
+  test(`EDIT on a submission of a clip's inputs alone opens on ${name}`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const clip = 'https://clips.test/a.webm';
+    const row = { page_id: 'boomcat', desc_data: { profile: { stats: [], image: '' }, overview: [], strategy: [], extras: [], matchups: [], starterGuide: [], ...desc({ type: 'video', src: clip }) },
+      frame_data: { m1s: [], skills: [], specials: [], ...frame }, tab_settings: null };
+    const ticket = { id: 't-1', page_id: 'boomcat', author_id: 'a', author_name: 'A', status: 'pending', is_delta: true, target_scope: 'clipInputs', target_key: clip, delta_payload: [['M1', 1, 9]] };
+    for (const [table, data] of [['page_data', row], ['pending_revisions', ticket]]) {
+      await page.route(`**/rest/v1/${table}**`, (route) => {
+        const one = /vnd.pgrst.object/.test(route.request().headers().accept || '');
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(one ? data : [data]) });
+      });
+    }
+    await page.goto('/edit.html?char=boomcat&type=character&editTicket=t-1', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator(`#edit-nav-${place.tab}`)).toHaveClass(/active/, { timeout: 45000 });
+    expect(await page.evaluate(() => window.currentEditorTabId)).toBe(place.tab);
+    expect(await page.evaluate(() => (window.isBaseMode(window.editorActiveMode) ? null : window.editorActiveMode))).toBe(place.mode);
+    await expect(page.locator(`.live-preview-pane #tab-${place.tab}`)).toBeVisible();
+    await expect(page.locator('.live-preview-pane #tab-overview')).toBeHidden();
+    // Kept in the address, so a reload is the same place.
+    const query = new URL(page.url()).searchParams;
+    expect([query.get('tab'), query.get('mode')]).toEqual([place.tab, place.mode]);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('a page the list does not know opens as a character', async ({ page }) => {
   // The old default for a row with no kind, kept for a page with no entry:
   // the kind the row names is not a fallback.
