@@ -13,6 +13,7 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 
 - `page_data`: `desc_data` (the page's text, as Blocks), `frame_data` (moves and their Frame Tracks), `tab_settings` (optional tabs).
 - `pending_revisions`: a submission is one or more deltas, each a `scope`, a `key` and a `payload`.
+- `desc_data.pageConfig` and `desc_data.clipInputs` belong to the whole page, beside `modeData` and never in it. `shownPageField` reads either for the page on screen: the one in the editor, under review, or being read.
 - A character with states: `frame_data.modes` (the toggle), `frame_data.modeData` and `desc_data.modeData` (each state's own content).
 - `data/portraits.json` (the repo's copies of the portraits) and `data/archived-pages.json`.
 

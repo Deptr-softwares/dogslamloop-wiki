@@ -20,6 +20,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-notices.js`: the first-visit notices.
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
+- `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
+- `js/editor/tools/editor-clip-inputs.js`: the recorder under it, in both editors. Loaded when it is pressed; its look is in `style/clip-inputs.css`.
 - `style/editor.css`: the editor's look, which the Overseer, the owner tools, the Post editor and the tier editor load too.
 - `js/utility/diff-markers.js`: the inline text diff and each Block type's diff (`window.diffBlocks`, `BLOCK_DIFFS`), shared with the review queue.
 - `js/utility/side-by-side.js`: the side-by-side diff, shared with the Overseer.
@@ -28,6 +30,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 - `pending_revisions`: what Submit sends, one delta per section (several become a `multi` ticket). `page_permissions` and `site_settings` decide who may send and who skips the cooldown.
 - `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
+- `desc_data.clipInputs`: the inputs of the page's clips (`docs/character-page.md`), sent one clip at a time under the scope `clipInputs`, keyed by the clip's address.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
 - `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_legacy_editor` (set where Use Legacy Editor is ticked).
@@ -39,6 +42,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - An intercept whose ticket did not load is refused at Submit, never sent as a new submission.
 - On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views, and a tab's entries through `editorTabDesc(tab)`, which is the character's own data for a tab that is the same on every state (the Gallery, the Changelog). Test: `tests/changelog-editors.spec.js`.
 - What an entry is compared by is listed once, in `keyedEntryParts` (`js/utility/diff-markers.js`), for VIEW DIFF's change list and the Overseer's. A new field on an entry goes there, or a change to it alone reads as no change. Test: `tests/changelog-review.spec.js`.
+- Which clips' inputs changed is worked out once, in `clipInputChanges` (`js/utility/submission_delta.js`), for Submit, VIEW DIFF's change list and the Merge Compiler. A clip an edit takes off the page takes its inputs with it: left behind, they would keep its file "used" in the Media Library (`media_usage()` reads the page's text). Test: `tests/clip-inputs-editor.spec.js`.
+- While a take runs, the recorder reads the keyboard on the document in the capture phase, ahead of every shortcut, and a click beside the pop-up does not close it.
 - `triggerManualSync` and `updateLivePreview` branch on the page type and tab almost alike: a new tab or page type needs both.
 - The Block buffer reaches the page's data only on sync, so anything that switches what is on screen (a tab, a state, Find and Replace, VIEW DIFF) flushes first.
 - The tour's and the MoS's words come from the Writing Guide, never from code: a heading added there is a step in the tour. The notebook editor's tour reads its own section, "How to use the new editor?" (`docs/notebook-editor.md`).
@@ -50,6 +55,8 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-19, v1.4, #359.** Edit inputs, in the video pop-up of both editors, records a clip's inputs by pressing them along with it. The owner: "Press along with a countdown at the begining (So editors can have time to prepare their \"game mode\")", picked over placing them by hand and tapping along a combo's route, and "Both editors", the second exception to no new features for the legacy one (it is the same pop-up). It counts 3, 2, 1 and plays at half speed, which the speed button changes. Each press is a bar to drag, stretch or delete. With no placing by hand, a missed key is recorded again from the line, which replaces only what comes after it (Claude's call).
+- **2026-12-19, v1.4, #359.** Every change in Edit inputs is in the page at once, so closing the pop-up loses nothing, and the clip's button is marked where it stands: drawing the page again would start every clip over. The box has its own Undo, since the page's is under it; in the new editor a whole visit is one step of the page's.
 - **2026-12-19, v1.4, #358.** The Changelog tab is edited here too, an exception to "no new features" for the legacy editor (the owner: "Both editors"). Its change list is Playstyle's form with three lists (`lineListsForm`), which edits a copy: a blank line is never saved, and a card whose lines are all blank has no change list, so opening one is no change. A new card starts with no title, so the field shows its placeholder, V1.01. A new line takes the cursor, in Playstyle too.
 - **2026-12-19, v1.4, #358.** CHECK BEFORE SENDING also names entries of one list that share a name, or have none. Each is sent under its name, so approval would keep the last and drop the others without a word. Only a clash this edit made is named, and it can still be sent. A new Changelog Card starts untitled, so two of them would have been easy to make. Claude's addition, droppable.
 - **2026-12-19, v1.4, #358.** VIEW DIFF's change list shows every part Submit sends. It compared an entry's write-up only, so a matchup's tier, a Combo List row, a character's Gallery item or a Read First changed alone read as "No changes detected against the live database", and was sent. Found while making the change list show there.
