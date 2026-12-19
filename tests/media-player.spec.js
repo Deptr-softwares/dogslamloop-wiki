@@ -269,6 +269,21 @@ test('clicking the duration bar seeks', async ({ page }) => {
   expect(ratio).toBeLessThan(0.8);
 });
 
+test('the sound button says muted though the clip starts loading at that moment', async ({ page }) => {
+  // Loading a clip drops the events it had waiting, the volume's among them.
+  await serveClip(page);
+  await boot(page);
+  await render(page, [{ type: 'video', src: CLIP, controls: true }]);
+  const mute = page.locator('#render-host [data-player-mute]');
+  await expect(mute).toHaveAttribute('aria-label', 'Mute');
+  await mute.evaluate((button) => {
+    button.click();
+    document.querySelector('#render-host video').load();
+  });
+  await expect(page.locator('#render-host [data-wiki-player]')).toHaveClass(/is-muted/);
+  await expect(mute).toHaveAttribute('aria-label', 'Unmute');
+});
+
 test('the sound button mutes and unmutes', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
