@@ -4,8 +4,8 @@
  * Loaded the first time a clip that has inputs opens.
  * @since v1.4
  * @touches desc_data.clipInputs, { <clip address>: [[key, start, end], ...] } in frames,
- *   60 a second; INPUT_SLOT_IDS (input_slots.js); player.paintInputs, which the player
- *   calls with each frame it shows, and window.showClipFrame (page_render.js);
+ *   60 a second; INPUT_SLOT_IDS (input_slots.js); video_player.js, which loads with it:
+ *   makePlayerPart, showClipFrame, and player.paintInputs, called with each frame shown;
  *   localStorage dsl_clip_inputs, 'off' once a reader hides the indicator
  * @watch a clip's inputs are contributor data: readClipInputs drops what is not a key,
  *   and everything is drawn as text
@@ -25,14 +25,8 @@
     const TOGETHER = 6;
     const HELD = 20;
 
-    /** An element with its attributes and children, for this file and the editor's recorder. */
-    window.makeClipPart = (tag, attrs = {}, ...children) => {
-        const el = document.createElement(tag);
-        Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
-        el.append(...children);
-        return el;
-    };
-    const make = window.makeClipPart;
+    // Asked for when it is used: the two files load together, in either order.
+    const make = (...part) => window.makePlayerPart(...part);
 
     /** A clip's stored inputs as they can be drawn: known keys, whole frames, by their start. */
     window.readClipInputs = (list) => (Array.isArray(list) ? list : [])

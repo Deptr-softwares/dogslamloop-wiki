@@ -148,7 +148,7 @@ const MEDIA_PREVIEW_EMPTY = '<p class="media-lib-preview-empty">Pick a file to p
  * Puts "Edit inputs" in the video pop-up, for a clip of the page in the editor. The
  * recorder loads when it is pressed.
  * @since v1.4
- * @touches window.editClipInputs (editor-clip-inputs.js), window.loadClipInputs
+ * @touches window.editClipInputs (editor-clip-inputs.js), window.loadPlayer
  *   (page_render.js, which calls this for every clip opened)
  * @watch never on VIEW DIFF, whose clips can be another version's
  */
@@ -162,9 +162,12 @@ window.offerInputEditing = function (modal, clip) {
     button.addEventListener('click', async () => {
         button.disabled = true;
         try {
-            await window.loadClipInputs();
+            await window.loadPlayer(true);
             await window.loadSiteFile('js/editor/tools/editor-clip-inputs.js');
-            if (player.isConnected) window.editClipInputs(player, clip.dataset.wikiVideo, button);
+            if (!player.isConnected) return;
+            // Pressed before the player had its controls.
+            window.dressPlayer(player);
+            window.editClipInputs(player, clip.dataset.wikiVideo, button);
         } catch (err) {
             console.error('[Editor] The inputs could not be opened:', err);
             window.editorAlert('The inputs could not be opened. Check your connection and try again.');

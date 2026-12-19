@@ -160,11 +160,22 @@ test('a clip without inputs opens as before and loads none of the indicator', as
     expect(asked).toEqual([]);
 });
 
-test('an indicator that cannot load says so, and the clip still plays', async ({ page }) => {
+test('the indicator draws whichever of its files arrives first', async ({ page }) => {
+    await page.route('**/js/pages/core/video_player.js*', async (route) => {
+        await page.waitForFunction(() => typeof window.showClipInputs === 'function' && typeof window.dressPlayer !== 'function');
+        await route.fallback();
+    });
+    await open(page);
+    await watch(page);
+    await expect(keys(page)).toHaveText(['M1', '1', 'R', 'Space']);
+});
+
+test('a player that cannot load says so and leaves the browser\'s own, and the clip still plays', async ({ page }) => {
     await page.route('**/js/pages/core/clip_inputs.js*', r => r.abort());
     await open(page);
     await watch(page);
-    await expect(modal(page).getByText('The inputs of this video could not be loaded.')).toBeVisible();
+    await expect(modal(page).getByText('The player could not be loaded, so this is your browser\'s own.')).toBeVisible();
+    expect(await modal(page).locator('video').evaluate(v => v.controls)).toBe(true);
     await expect.poll(() => modal(page).locator('video').evaluate(v => v.currentTime)).toBeGreaterThan(0);
 });
 

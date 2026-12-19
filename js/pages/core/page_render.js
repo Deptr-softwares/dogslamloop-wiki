@@ -63,50 +63,36 @@ window.wikiMediaKind = function (value) {
     return null;
 };
 
-// A clip is counted in the game's frames, 60 a second, as the frame data is, whatever
-// rate the clip itself was recorded at.
-const CLIP_FPS = 60;
-const PLAYER_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
-
-// The native player, for a video Block with controls on and for the video modal.
-// It paints with var(--accent-blue), which site_lookups.js sets per character, so it
-// takes the character's colour by itself. The speed list is the site's dropdown, which
-// initLazyMedia and the modal dress.
+// The native player, for a video Block with controls on and for the video modal: the
+// clip, and the row its controls are built into once it is on the page (dressPlayers).
 window.wikiVideoPlayerHTML = function (url, extraClass) {
     const safe = window.escapeHtml(safeBlockUrl(url));
     if (!safe) return '';
     return `
         <div class="wiki-player${extraClass ? ' ' + window.escapeHtml(extraClass) : ''}" data-wiki-player>
             <div class="wiki-player-stage">
-                <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" loop playsinline></video>
+                <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
             </div>
-            <div class="wiki-player-controls">
-                <button type="button" class="wiki-player-btn wiki-player-toggle" data-player-toggle
-                        aria-label="Play">
-                    <span class="wiki-player-glyph" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="wiki-player-btn wiki-player-mute" data-player-mute
-                        aria-label="Mute">
-                    <span class="wiki-player-sound" aria-hidden="true"></span>
-                </button>
-                <div class="wiki-player-track" data-player-track role="slider" tabindex="0"
-                     aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="wiki-player-fill" data-player-fill></div>
-                </div>
-                <span class="wiki-player-count" data-player-count>frame 0</span>
-                <button type="button" class="wiki-player-btn" data-player-step="-1" aria-label="Back one frame">
-                    <span class="wiki-player-step-glyph" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="wiki-player-btn" data-player-step="1" aria-label="Forward one frame">
-                    <span class="wiki-player-step-glyph" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="wiki-player-btn wiki-player-word" data-player-repeat aria-pressed="true">Repeat</button>
-                <select class="editor-select wiki-player-speed" data-player-speed aria-label="Speed">
-                    ${PLAYER_SPEEDS.map(s => `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}x</option>`).join('')}
-                </select>
-            </div>
+            <div class="wiki-player-controls"></div>
         </div>
     `;
+};
+
+/**
+ * The address a clip's inputs are filed under (desc_data.clipInputs): the same one
+ * however the page wrote it, spaces or %20, with or without a ?query.
+ * @since v1.4
+ */
+window.clipAddress = function (url) {
+    const bare = String(url || '').trim().replace(/[?#].*$/, '');
+    if (!/^https?:/i.test(bare)) return bare;
+    try { return new URL(bare).href; } catch (e) { return bare; }
+};
+
+/** A clip's file name, for saying which one: contributor text, so escape it. */
+window.clipFileName = function (url) {
+    const name = window.clipAddress(url).split('/').pop();
+    try { return decodeURIComponent(name); } catch (e) { return name; }
 };
 
 /**
@@ -2514,7 +2500,7 @@ function onDemandClipAt(target) {
 function playOnDemand(video) {
     if (onDemandPlaying && onDemandPlaying !== video) onDemandPlaying.pause();
     onDemandPlaying = video;
-    ensurePlayerSource(video);
+    window.ensurePlayerSource(video);
     if (clipScreenObserver) clipScreenObserver.observe(video);
     playClip(video);
 }
@@ -2692,7 +2678,7 @@ window.initLazyMedia = function(rootElement = document) {
             });
         }, { rootMargin: STILL_AHEAD_MARGIN });
     }
-    if (rootElement.querySelector('[data-player-speed]')) window.initializeMangaSelects();
+    dressPlayers(rootElement.querySelectorAll('[data-wiki-player]'));
     if (hasWikiVideo(rootElement)) askForVideoStills();
     applyStills(rootElement);
 
@@ -2778,155 +2764,8 @@ document.addEventListener('error', (e) => {
     showMissingMedia(t.tagName === 'SOURCE' ? t.parentElement : t);
 }, true);
 
-// The player's controls: listeners on the document, because players are drawn into
-// innerHTML by many callers, drawn again on every editor keystroke, and created
-// inside a modal.
-
-function playerOf(el) {
-    return el ? el.closest('[data-wiki-player]') : null;
-}
-
-function playerVideo(player) {
-    return player ? player.querySelector('video') : null;
-}
-
-// The lazy observer has not necessarily reached this player yet - it only
-// swaps the source when the video scrolls into view, and pressing play IS the
-// reader asking for it now.
-function ensurePlayerSource(video) {
-    if (!video) return;
-    const lazy = video.getAttribute('data-lazy-src');
-    if (!lazy) return;
-    video.src = lazy;
-    video.removeAttribute('data-lazy-src');
-}
-
-function paintPlayerState(player) {
-    const video = playerVideo(player);
-    const toggle = player.querySelector('[data-player-toggle]');
-    if (!video || !toggle) return;
-    const playing = !video.paused && !video.ended;
-    player.classList.toggle('is-playing', playing);
-    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-}
-
-function paintPlayerSound(player) {
-    const video = playerVideo(player);
-    const mute = player.querySelector('[data-player-mute]');
-    if (!video || !mute) return;
-    // volume 0 counts as muted: the two are different flags on the element and
-    // a button that says "unmute" on a silent video is just wrong.
-    const silent = video.muted || video.volume === 0;
-    player.classList.toggle('is-muted', silent);
-    mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
-}
-
-function paintPlayerProgress(player) {
-    const video = playerVideo(player);
-    const fill = player.querySelector('[data-player-fill]');
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !fill) return;
-    // A stream still loading reports duration NaN or Infinity, and a width of
-    // "NaN%" silently leaves the bar wherever it was.
-    const total = video.duration;
-    const pct = (isFinite(total) && total > 0)
-        ? Math.max(0, Math.min(100, (video.currentTime / total) * 100))
-        : 0;
-    fill.style.width = pct + '%';
-    const frame = window.clipFrame(video);
-    const count = player.querySelector('[data-player-count]');
-    if (count) count.firstChild.data = `frame ${frame} / ${window.clipLength(video)}`;
-    if (player.paintInputs) player.paintInputs(frame);
-    if (track) {
-        track.setAttribute('aria-valuenow', String(Math.round(pct)));
-        track.setAttribute('aria-valuetext', `frame ${frame} of ${window.clipLength(video)}`);
-    }
-}
-
-// While it plays, every frame: timeupdate comes about four times a second. One loop a
-// player, however often it is paused and played.
-function followPlayer(player) {
-    if (player.following) return;
-    player.following = true;
-    const next = () => {
-        const video = playerVideo(player);
-        player.following = !!video && !video.paused && player.isConnected;
-        if (!player.following) return;
-        paintPlayerProgress(player);
-        requestAnimationFrame(next);
-    };
-    next();
-}
-
-/** The frame a clip is on, and how many it has (0 until it is known), in the game's 60 a second. */
-window.clipFrame = (video) => Math.floor(video.currentTime * CLIP_FPS + 0.01);
-window.clipLength = (video) => (isFinite(video.duration) ? Math.floor(video.duration * CLIP_FPS) : 0);
-
-/**
- * Puts a clip on one of its frames: in the middle of it, so rounding never shows the
- * one before. The bar, the counter and the inputs go there at once, ahead of the picture.
- * @since v1.4
- */
-window.showClipFrame = function (video, frame) {
-    const last = Math.max(0, window.clipLength(video) - 1);
-    video.currentTime = (Math.max(0, Math.min(last, frame)) + 0.5) / CLIP_FPS;
-    const player = playerOf(video);
-    if (player) paintPlayerProgress(player);
-};
-
-// preload="none" fetches nothing until the reader plays, so on its own the length
-// would never arrive. This is the smallest request that brings it.
-function askForLength(video) {
-    if (video.preload === 'metadata' || video.preload === 'auto') return;
-    video.preload = 'metadata';
-    video.load();
-}
-
-// A step stops the clip: one frame forward in a playing one shows nothing.
-function stepPlayer(player, frames) {
-    const video = playerVideo(player);
-    if (!video) return;
-    ensurePlayerSource(video);
-    if (!window.clipLength(video)) { askForLength(video); return; }
-    video.pause();
-    window.showClipFrame(video, window.clipFrame(video) + frames);
-}
-
-function seekPlayer(player, clientX) {
-    const video = playerVideo(player);
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !track) return;
-
-    const box = track.getBoundingClientRect();
-    if (box.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
-
-    // The source is lazy, so the FIRST thing a reader does to a player can
-    // easily be scrub a video the browser has not opened yet - duration is
-    // NaN, and simply returning made the bar look dead. Remember where they
-    // aimed and apply it when the metadata lands.
-    ensurePlayerSource(video);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0) {
-        player.dataset.pendingSeek = String(ratio);
-        askForLength(video);
-        return;
-    }
-
-    video.currentTime = ratio * total;
-    paintPlayerProgress(player);
-}
-
-function applyPendingSeek(player) {
-    const video = playerVideo(player);
-    if (!video || !player.dataset.pendingSeek) return;
-    const ratio = parseFloat(player.dataset.pendingSeek);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0 || !isFinite(ratio)) return;
-    delete player.dataset.pendingSeek;
-    video.currentTime = ratio * total;
-}
-
+// A clip's button opens it in the pop-up, and a tap plays a gallery card's clip: on the
+// document, because both are drawn into innerHTML by many callers.
 document.addEventListener('click', (e) => {
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
@@ -2941,90 +2780,17 @@ document.addEventListener('click', (e) => {
     if (tapped) {
         if (tapped.paused) playOnDemand(tapped);
         else tapped.pause();
-        return;
     }
-
-    const toggle = e.target.closest ? e.target.closest('[data-player-toggle]') : null;
-    if (toggle) {
-        const player = playerOf(toggle);
-        const video = playerVideo(player);
-        if (!video) return;
-        ensurePlayerSource(video);
-        if (video.paused || video.ended) video.play().catch(() => { /* the reader can press it again */ });
-        else video.pause();
-        return;
-    }
-
-    const mute = e.target.closest ? e.target.closest('[data-player-mute]') : null;
-    if (mute) {
-        const player = playerOf(mute);
-        const video = playerVideo(player);
-        if (!video) return;
-        // Unmuting a video whose volume was dragged to zero elsewhere has to
-        // restore a level too, or the button appears to do nothing.
-        video.muted = !(video.muted || video.volume === 0);
-        if (!video.muted && video.volume === 0) video.volume = 1;
-        paintPlayerSound(player);
-        return;
-    }
-
-    const step = e.target.closest ? e.target.closest('[data-player-step]') : null;
-    if (step) { stepPlayer(playerOf(step), Number(step.dataset.playerStep)); return; }
-
-    const repeat = e.target.closest ? e.target.closest('[data-player-repeat]') : null;
-    if (repeat) {
-        const video = playerVideo(playerOf(repeat));
-        if (!video) return;
-        video.loop = !video.loop;
-        repeat.setAttribute('aria-pressed', String(video.loop));
-        return;
-    }
-
-    const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
-    if (track) seekPlayer(playerOf(track), e.clientX);
 });
 
-// The bar's keys: an arrow is one frame, Home and End the first and the last.
-const PLAYER_KEYS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -Infinity, End: Infinity };
-document.addEventListener('keydown', (e) => {
-    const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
-    if (!track || !Object.prototype.hasOwnProperty.call(PLAYER_KEYS, e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
-    stepPlayer(playerOf(track), PLAYER_KEYS[e.key]);
-});
-
-// defaultPlaybackRate too: loading a source puts playbackRate back to it.
-document.addEventListener('change', (e) => {
-    const speed = e.target.closest ? e.target.closest('[data-player-speed]') : null;
-    const video = speed && playerVideo(playerOf(speed));
-    if (!video) return;
-    video.defaultPlaybackRate = video.playbackRate = Number(speed.value);
-});
-
-document.addEventListener('volumechange', (e) => {
-    const player = playerOf(e.target);
-    if (player) paintPlayerSound(player);
-}, true);
-
-// Capture phase: play, pause and timeupdate do not bubble, so a delegated
-// listener never sees them any other way.
-['play', 'pause', 'ended'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (!player) return;
-        paintPlayerState(player);
-        if (type === 'play') followPlayer(player);
-    }, true);
-});
-
-['timeupdate', 'loadedmetadata', 'durationchange', 'seeked'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (!player) return;
-        applyPendingSeek(player);
-        paintPlayerProgress(player);
-    }, true);
-});
+// Gives a clip its source now, ahead of the lazy observer: playing it, or using its bar,
+// is the reader asking for it.
+window.ensurePlayerSource = function (video) {
+    const lazy = video.getAttribute('data-lazy-src');
+    if (!lazy) return;
+    video.src = lazy;
+    video.removeAttribute('data-lazy-src');
+};
 
 // Built on first use and reused: most readers never open one.
 function wikiVideoModal() {
@@ -3052,19 +2818,33 @@ function wikiVideoModal() {
     return modal;
 }
 
-// The input indicator's files, the first time a clip that has inputs opens.
-window.loadClipInputs = () => Promise.all(['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'].map(window.loadSiteFile));
+/**
+ * The player's files, loaded the first time one is on the page: its controls, and with
+ * `inputs` the input indicator.
+ * @since v1.4
+ */
+window.loadPlayer = (inputs) => Promise.all([
+    'style/video-player.css', 'js/pages/core/video_player.js',
+    ...(inputs ? ['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'] : []),
+].map(window.loadSiteFile));
 
-async function drawClipInputs(player, inputs) {
+async function dressPlayers(players, inputs = null) {
+    if (!players.length) return;
     try {
-        await window.loadClipInputs();
-        if (player.isConnected) window.showClipInputs(player, inputs);
+        await window.loadPlayer(inputs);
+        players.forEach((player) => {
+            if (!player.isConnected) return;
+            window.dressPlayer(player);
+            if (inputs) window.showClipInputs(player, inputs);
+        });
     } catch (err) {
-        console.error('[Media] The inputs could not be drawn:', err);
-        const note = document.createElement('p');
-        note.className = 'wiki-player-note';
-        note.textContent = 'The inputs of this video could not be loaded.';
-        player.append(note);
+        console.error('[Media] The player did not load:', err);
+        players.forEach((player) => {
+            // The browser's own, so the clip can be stopped and sought all the same.
+            const video = player.querySelector('video');
+            if (video) video.controls = true;
+            player.querySelector('.wiki-player-controls').textContent = 'The player could not be loaded, so this is your browser\'s own.';
+        });
     }
 }
 
@@ -3079,14 +2859,13 @@ window.openWikiVideoModal = function (url, inputs = null) {
     const modal = wikiVideoModal();
     const body = modal.querySelector('.wiki-video-modal-body');
     body.innerHTML = window.wikiVideoPlayerHTML(src, 'wiki-player-modal');
-    window.initializeMangaSelects();
     window.openDialog(modal, { light: true });
 
     const video = body.querySelector('video');
     if (video) {
-        ensurePlayerSource(video);
+        window.ensurePlayerSource(video);
         video.play().catch(() => { /* the play button is right there */ });
-        if (inputs) drawClipInputs(body.querySelector('[data-wiki-player]'), inputs);
+        dressPlayers(body.querySelectorAll('[data-wiki-player]'), inputs);
     }
     return modal;
 };

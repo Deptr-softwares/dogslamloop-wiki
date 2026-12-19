@@ -9,7 +9,7 @@
 /* A keycap in its input's colour, filled while it is down. Always on its own dark
    ground: it lies over a video, or on a page of any theme. So its greys, its black and
    its white are its own: the palette's follow the theme. */
-:is(.clip-key, .clip-history) { --ink: hsl(0, 0%, 0%); --paper: hsl(0, 0%, 100%); }
+:is(.clip-key, .clip-history, .clip-countdown, .clip-lanes) { --ink: hsl(0, 0%, 0%); --paper: hsl(0, 0%, 100%); --ground: hsl(0, 0%, 8%); }
 .clip-key {
     --key: hsl(0, 0%, 90%);
     box-sizing: border-box;
@@ -102,7 +102,7 @@ dialog.video-dialog:has(.clip-editing) { max-height: calc(var(--screen-height) -
     display: grid;
     place-items: center;
     background: rgba(0, 0, 0, 0.45);
-    color: hsl(0, 0%, 100%);
+    color: var(--paper);
     font: bold clamp(4rem, 18vw, 9rem)/1 var(--text-mono);
     text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.8);
     pointer-events: none;
@@ -118,27 +118,27 @@ dialog.video-dialog:has(.clip-editing) { max-height: calc(var(--screen-height) -
 .clip-lane { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; cursor: pointer; }
 .clip-lane:not(:first-child) { border-top: 1px solid var(--border-color); }
 .clip-lane > b { color: var(--text-white); font: bold 0.75rem var(--text-mono); text-align: center; }
-.clip-lane-row { position: relative; height: 1.6rem; background: hsl(0, 0%, 8%); }
+.clip-lane-row { position: relative; height: 1.6rem; background: var(--ground); }
 .clip-bar {
     position: absolute;
     top: 0.25rem;
     bottom: 0.25rem;
     min-width: 4px;
     padding: 0;
-    background: var(--key, hsl(0, 0%, 90%));
+    background: var(--key, var(--paper));
     border: 0;
     cursor: grab;
 }
 /* A finger is wider than a tap's bar. */
 .clip-bar::before { content: ''; position: absolute; inset: -0.25rem -3px; }
-.clip-bar[aria-pressed="true"] { z-index: 1; outline: 2px solid hsl(0, 0%, 100%); }
-.clip-bar:focus-visible { outline: 2px solid hsl(0, 0%, 100%); outline-offset: 2px; }
+.clip-bar[aria-pressed="true"] { z-index: 1; outline: 2px solid var(--paper); }
+.clip-bar:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .clip-bar > [data-grip] {
     position: absolute;
     top: -0.25rem;
     bottom: -0.25rem;
     width: 0.7rem;
-    background: linear-gradient(hsl(0, 0%, 100%) 0 0) center / 3px 60% no-repeat;
+    background: linear-gradient(var(--paper) 0 0) center / 3px 60% no-repeat;
     cursor: ew-resize;
 }
 .clip-bar > [data-grip="start"] { right: 100%; }
@@ -149,7 +149,7 @@ dialog.video-dialog:has(.clip-editing) { max-height: calc(var(--screen-height) -
     bottom: 0;
     left: calc(3.5rem + (100% - 3.5rem) * var(--at, 0));
     width: 2px;
-    background: hsl(0, 0%, 100%);
+    background: var(--paper);
     pointer-events: none;
 }
 }

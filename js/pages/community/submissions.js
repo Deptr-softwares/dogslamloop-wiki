@@ -248,7 +248,8 @@ function renderSubmissionCard(rev) {
     if (rev.is_delta) {
         const ofClip = rev.target_scope === 'clipInputs';
         const scopeLabel = ofClip ? 'VIDEO INPUTS' : (rev.target_scope || 'section').toUpperCase();
-        const name = ofClip ? window.clipFileName(rev.target_key) : rev.target_key;
+        // The clip's file, out of the address its inputs are filed under.
+        const name = ofClip ? String(rev.target_key).split('/').pop().replace(/%20/g, ' ') : rev.target_key;
         targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';

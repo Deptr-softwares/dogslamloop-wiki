@@ -273,6 +273,25 @@ function restoreNoAuto(content, store) {
  */
 window.PAGE_WORD_LIMIT = 50;
 
+/**
+ * What belongs to the whole page (its settings, its clips' inputs) for the page on screen: the page in the editor, the version a
+ * reviewer is looking at, or the page being read. Never another page's.
+ * @since v1.4
+ * @param {string} field 'pageConfig' or 'clipInputs'
+ */
+window.shownPageField = function(field) {
+    // The whole page, not the character state being edited: these belong to the page.
+    if (window.editorMasterDescData) return window.editorMasterDescData[field] || null;
+    // The Overseer: Diff View is the proposed version, so it takes that one's.
+    if (window.activePreviewRevId) {
+        const desc = window.activePreviewViewMode === 'live'
+            ? window.currentLiveDescData : window.currentPendingDescData;
+        return (desc && desc[field]) || null;
+    }
+    const pageId = window.PAGE_ROUTE && window.PAGE_ROUTE.pageId;
+    return (pageId && ((window.readerPageConfigs || {})[pageId] || {})[field]) || null;
+};
+
 // How innerHTML serialises text, so a word matches the text it will sit in.
 function escPageText(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -4,9 +4,8 @@
  * can be moved, stretched or deleted. Loaded the first time it opens.
  * @since v1.4
  * @touches desc_data.clipInputs through window.editorMasterDescData, saveLocalDraft,
- *   window.notebookEditor.inputsChanged (the new editor's Undo); clip_inputs.js, which
- *   loads before it, and the player's clipFrame, clipLength and showClipFrame
- *   (page_render.js)
+ *   window.notebookEditor.inputsChanged (the new editor's Undo); clip_inputs.js and
+ *   video_player.js (clipFrame, clipLength, showClipFrame), which load before it
  * @watch every change is in the page at once, so closing the pop-up loses nothing. While
  *   a take runs its keys are read on the document, ahead of every shortcut of the page
  * @see docs/editor.md
@@ -20,7 +19,7 @@
     const UNDO_LIMIT = 50;
     const DIGITS = /^(?:Digit|Numpad)([1-4])$/;
 
-    const make = window.makeClipPart;
+    const make = window.makePlayerPart;
     const copy = (list) => list.map(i => i.slice());
 
     // The key an event names: a digit and a letter by its place on the board when what it

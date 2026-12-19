@@ -218,25 +218,6 @@ window.rememberPageConfig = function(pageId, descData) {
     window.readerPageConfigs[pageId] = { pageConfig, clipInputs };
 };
 
-/**
- * One of those fields for the page on screen: the page in the editor, the version a
- * reviewer is looking at, or the page being read. Never another page's.
- * @since v1.4
- * @param {string} field 'pageConfig' or 'clipInputs'
- */
-window.shownPageField = function(field) {
-    // The whole page, not the character state being edited: these belong to the page.
-    if (window.editorMasterDescData) return window.editorMasterDescData[field] || null;
-    // The Overseer: Diff View is the proposed version, so it takes that one's.
-    if (window.activePreviewRevId) {
-        const desc = window.activePreviewViewMode === 'live'
-            ? window.currentLiveDescData : window.currentPendingDescData;
-        return (desc && desc[field]) || null;
-    }
-    const pageId = window.PAGE_ROUTE && window.PAGE_ROUTE.pageId;
-    return (pageId && (window.readerPageConfigs[pageId] || {})[field]) || null;
-};
-
 /** A house style as Blocks, one paragraph a line, for the editor's window and the review diff. */
 window.houseStyleBlocks = function(text) {
     return String(text || '').split(/\n+/).map(line => line.trim()).filter(Boolean)

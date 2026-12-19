@@ -1,0 +1,129 @@
+/* The video player's controls (js/pages/core/video_player.js), loaded with it. The clip
+   itself and the row they stand in are in Blocks.css.
+   Since v0.15 in Blocks.css, its own file since v1.4.
+   See: docs/character-page.md */
+
+@layer site {
+.wiki-player-stage { position: relative; }
+/* Glyphs drawn with clip-path, not characters, so they are the same shape at every
+   size and need no font. */
+.wiki-player-btn {
+    position: relative;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex: 0 0 auto;
+    padding: 0;
+    background: transparent;
+    border: 2px solid var(--accent-blue);
+    box-shadow: 3px 3px 0px var(--manga-shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease, background 0.1s ease;
+}
+.wiki-player-btn:hover { background: rgb(from var(--accent-blue) r g b / 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
+.wiki-player-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--manga-shadow); }
+.wiki-player-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+/* The speaker: a box and a cone, cut from one square. */
+.wiki-player-sound {
+    display: block;
+    width: 0.9rem;
+    height: 0.9rem;
+    background: var(--accent-blue);
+    clip-path: polygon(0 33%, 28% 33%, 60% 4%, 60% 96%, 28% 67%, 0 67%);
+}
+/* Muted: the speaker dims, with a diagonal drawn on the button, since the glyph's
+   own clip would cut it away. */
+.wiki-player.is-muted .wiki-player-sound { opacity: 0.45; }
+.wiki-player.is-muted .wiki-player-mute::after {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 50%;
+    height: 2px;
+    background: var(--accent-blue);
+    transform: rotate(-45deg);
+}
+
+.wiki-player-glyph {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+    background: var(--accent-blue);
+    /* Play: a hard triangle. */
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+/* Pause: two bars, as a gradient, since one clip-path cutting two rectangles
+   depends on the fill rule. */
+.wiki-player.is-playing .wiki-player-glyph {
+    clip-path: none;
+    background: linear-gradient(
+        to right,
+        var(--accent-blue) 0 34%,
+        transparent 34% 66%,
+        var(--accent-blue) 66% 100%
+    );
+}
+
+/* The duration bar, taking the rest of the row: never so narrow that a frame cannot be
+   picked on it. */
+.wiki-player-track {
+    position: relative;
+    height: 0.5rem;
+    flex: 1 1 8rem;
+    min-width: 0;
+    background: var(--tint-8);
+    border: 1px solid var(--accent-blue);
+    cursor: pointer;
+    overflow: hidden;
+}
+.wiki-player-track:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wiki-player-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    background: var(--accent-blue);
+}
+.wiki-player-btn[hidden] { display: none; }
+/* One frame forward: the play triangle against a bar. Back is the same, turned round. */
+.wiki-player-step-glyph {
+    width: 0.85rem;
+    height: 0.75rem;
+    background: var(--accent-blue);
+    clip-path: polygon(0 0, 68% 50%, 68% 0, 100% 0, 100% 100%, 68% 100%, 68% 50%, 0 100%);
+}
+[data-player-step="-1"] > .wiki-player-step-glyph { transform: scaleX(-1); }
+/* A button with a word on it: filled while what it names is on. */
+.wiki-player-word {
+    width: auto;
+    padding: 0 0.5rem;
+    color: var(--text-white);
+    font: bold 0.75rem var(--text-mono);
+}
+.wiki-player-word[aria-pressed="true"] { background: var(--accent-blue); color: var(--character-ink, var(--black)); }
+/* As wide as its longest number, so the bar does not move while it counts. */
+.wiki-player-count {
+    min-width: 8.5rem;
+    color: var(--text-white);
+    font: 0.75rem var(--text-mono);
+    text-align: right;
+    white-space: nowrap;
+}
+/* On a phone the counter fits beside the bar, and the buttons share the next line. */
+@media (max-width: 600px) { .wiki-player-count { min-width: 6.75rem; } }
+/* The speeds open upward: the player stands at the bottom of its box. */
+.wiki-player-speed + .manga-select-wrapper { flex: 0 0 5rem; margin: 0; }
+.wiki-player-speed + .manga-select-wrapper > .manga-select-trigger { height: 1.9rem; }
+.wiki-player-speed + .manga-select-wrapper > .manga-select-options { top: auto; bottom: 100%; margin: 0 0 0.5rem; }
+}
+
+@layer dogslamloop {
+html:not(.look-classic) {
+.wiki-player-speed + .manga-select-wrapper > .manga-select-trigger { text-transform: none; }
+}
+}

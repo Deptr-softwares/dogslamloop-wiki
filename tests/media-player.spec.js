@@ -119,7 +119,11 @@ async function render(page, blocks) {
       document.body.appendChild(host);
     }
     host.innerHTML = window.generateHTMLForBlocks(b, '');
+    // As every page does once it has drawn: the player's controls load then (v1.4).
+    window.initLazyMedia(host);
   }, blocks);
+  const players = blocks.filter(b => b.type === 'video' && b.controls && b.src).length;
+  if (players) await expect(page.locator('#render-host [data-player-toggle]')).toHaveCount(players);
   return page.locator('#render-host');
 }
 
