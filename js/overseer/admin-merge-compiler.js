@@ -72,11 +72,11 @@ window.openMergeCompiler = async function(pageId) {
             tFullFrame = patched.newFrame;
         }
 
-        // The page's own settings, on every page type, before the system branch returns.
-        if (isDiff(tFullDesc.pageConfig, liveDesc.pageConfig)) {
-            addConflict('pageConfig', 'Page Settings (auto-color words and house style)', 'desc', liveDesc.pageConfig)
-                .options.push({ ticket: t, data: tFullDesc.pageConfig });
-        }
+        // What belongs to the whole page, on every page type, before the system branch returns.
+        Object.entries(window.PAGE_FIELDS).forEach(([field, name]) => {
+            if (!isDiff(tFullDesc[field], liveDesc[field])) return;
+            addConflict(field, name, 'desc', liveDesc[field]).options.push({ ticket: t, data: tFullDesc[field] });
+        });
 
         // Each clip's inputs, page-level too, so two people doing different clips never clash:
         // a character's code stands for it in the id, or "combo-1" and "combo_1" would be one.

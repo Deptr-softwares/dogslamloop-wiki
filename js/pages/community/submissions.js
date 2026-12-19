@@ -247,9 +247,11 @@ function renderSubmissionCard(rev) {
     let targetLabel;
     if (rev.is_delta) {
         const ofClip = rev.target_scope === 'clipInputs';
-        const scopeLabel = ofClip ? 'VIDEO INPUTS' : (rev.target_scope || 'section').toUpperCase();
-        // The clip's file, out of the address its inputs are filed under.
-        const name = ofClip ? String(rev.target_key).split('/').pop().replace(/%20/g, ' ') : rev.target_key;
+        const ofPage = Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, rev.target_scope);
+        const scopeLabel = (ofClip ? 'Video inputs' : ofPage ? window.PAGE_FIELDS[rev.target_scope] : rev.target_scope || 'section').toUpperCase();
+        // The clip's file, out of the address its inputs are filed under. A whole-page
+        // field's key is only ever 'full'.
+        const name = ofClip ? String(rev.target_key).split('/').pop().replace(/%20/g, ' ') : ofPage ? '' : rev.target_key;
         targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';

@@ -351,14 +351,14 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     else if (scope === 'tool_config') {
         newDesc.tool = payload;
     }
-    // A page's own settings (its words and house style). Page-level: on a character
-    // with states it sits beside modeData, never in it. null removes them.
-    else if (scope === 'pageConfig') {
-        if (payload === null || payload === undefined) delete newDesc.pageConfig;
-        else newDesc.pageConfig = payload;
+    // What belongs to the whole page (its settings, its banners). On a character with
+    // states it sits beside modeData, never in it. null removes it.
+    else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
+        if (payload === null || payload === undefined) delete newDesc[scope];
+        else newDesc[scope] = payload;
     }
-    // One clip's inputs, filed under its address. Page-level, like pageConfig; null
-    // removes them, and the last ones take the list with them.
+    // One clip's inputs, filed under its address. The page's too; null removes them, and
+    // the last ones take the list with them.
     else if (scope === 'clipInputs') {
         const all = { ...newDesc.clipInputs };
         if (payload === null || payload === undefined) delete all[key];

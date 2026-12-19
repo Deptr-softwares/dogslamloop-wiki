@@ -202,6 +202,7 @@ window.renderRevision = async function(index) {
 
     mainArea.innerHTML = '';
     if (partial) mainArea.appendChild(partialNote());
+    drawVersionMarks(renderDesc, mainArea);
 
     if (window.currentEditorPageType === 'system') {
         const tabs = renderDesc.tabs || [];
@@ -287,10 +288,22 @@ function servePageAs(pageId, desc, frame) {
     window.cachedMasterFrameData = {};
 }
 
+// The banners that version had. The owner's are ticks on the page today, which no version
+// keeps, so they are left out.
+function drawVersionMarks(desc, mainArea) {
+    const banners = document.createElement('div');
+    banners.id = 'character-alerts-container';
+    banners.className = 'character-alerts-container';
+    mainArea.appendChild(banners);
+    window.drawPageMarks(desc);
+    if (!banners.children.length) banners.remove();
+}
+
 // The live page's own markup (js/pages/core/page_router.js) and boot steps
 // (bootCharacterContent, js/pages/core/page_boot.js). Left out: what belongs to the page
-// today rather than to that version (the discussion and its button, alerts,
-// the way home), and the title, which history.html's header already says.
+// today rather than to that version (the discussion and its button, the way home), the
+// title, which history.html's header already says, and the banners' place, since
+// drawVersionMarks has drawn them.
 async function drawCharacterPage(pageId, mainArea) {
     // window.PAGE_ROUTE as the live page has it: switchCharacterMode returns
     // without one, and format_tags.js reads it for the page's colour

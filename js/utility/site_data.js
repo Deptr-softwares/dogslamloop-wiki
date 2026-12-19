@@ -209,13 +209,13 @@ window.resolveModeDesc = function(descData, modeId) {
 // its one row five times at boot, and each later call still reads fresh data.
 const inFlightPageData = new Map();
 
-// What belongs to the whole page being read (its settings, its clips' inputs), kept per
+// What belongs to the whole page being read (PAGE_FIELDS and its clips' inputs), kept per
 // page id, so a page that reads another page's row never picks up that page's.
 window.readerPageConfigs = window.readerPageConfigs || {};
 window.rememberPageConfig = function(pageId, descData) {
     if (!pageId) return;
-    const { pageConfig = null, clipInputs = null } = descData || {};
-    window.readerPageConfigs[pageId] = { pageConfig, clipInputs };
+    const fields = [...Object.keys(window.PAGE_FIELDS), 'clipInputs'];
+    window.readerPageConfigs[pageId] = Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null]));
 };
 
 /** A house style as Blocks, one paragraph a line, for the editor's window and the review diff. */

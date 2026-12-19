@@ -485,7 +485,7 @@
         const tabLabels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
         const named = {
             profile: 'Profile Card', playstyle: 'Playstyle', overview: 'Character Overview', strategy: 'General Strategy',
-            modes: 'the list of states', pageConfig: 'Page settings', tool_config: 'Tool setup',
+            modes: 'the list of states', tool_config: 'Tool setup', ...window.PAGE_FIELDS,
             system_tab_order: 'the order of the tabs', intro: 'Introduction', notes: 'Notes',
         };
         if (named[scope]) return named[scope];
@@ -587,6 +587,12 @@
         return window.PAGE_CONFIG_PAGE_TYPES.includes(window.currentEditorPageType || 'character') && !!pageDesc();
     }
 
+    // The page's banners, on every page with an Edit button. The Tier List's are the
+    // owner's alone: its page draws from tables of its own, with no such row to keep them.
+    function pageMarksHere() {
+        return (window.currentEditorPageType || 'character') !== 'tierlist' && !!pageDesc();
+    }
+
     // A copy to edit, so typing never writes half a word list into the page.
     function readPageConfig() {
         const config = (pageDesc() || {}).pageConfig || {};
@@ -667,6 +673,7 @@
         return `
             <div class="config-panel hidden" data-config-panel="page">
                 <p class="config-option-hint">These belong to this page, not your device. They go out with your next submission and are reviewed like any other edit.</p>
+                <div class="config-panel" data-page-marks-host><p class="config-option-hint">Loading...</p></div>${!pageSettingsHere() ? '' : `
                 <fieldset class="config-group">
                     <legend class="config-option-label">Auto-color words</legend>
                     <span class="config-option-hint">These custom words will be colored everywhere on this page. Whole words only, in the exact case typed ("Domain", not "domain"). [noauto=all] can stop it, and built-in auto-colors (character names, frame data, moves) are prioritized over this.</span>
@@ -680,7 +687,7 @@
                     <legend class="config-option-label">House style</legend>
                     <span class="config-option-hint">How this page is written, for the editors who come after you. Format tags work here. It opens from the House Style button next to MoS.</span>
                     <textarea class="editor-textarea config-house-style" data-house-style rows="6" spellcheck="true"></textarea>
-                </fieldset>
+                </fieldset>`}
             </div>`;
     }
 
@@ -706,6 +713,15 @@
             </div>
             ${typeof gradientBuilderHTML === 'function' ? gradientBuilderHTML() : ''}`;
         return el;
+    }
+
+    function wirePageMarks(host) {
+        window.loadSiteFile('js/editor/tools/editor-page-marks.js')
+            .then(() => { if (host.isConnected) window.initPageMarks(host); })
+            .catch((error) => {
+                console.error('[Config] The banners form did not load:', error);
+                host.firstElementChild.textContent = 'The banners could not be loaded. Close Config and open it again.';
+            });
     }
 
     function wirePagePanel(panel) {
@@ -920,7 +936,7 @@
         box.id = 'editor-config-modal';
         box.setAttribute('aria-labelledby', 'editor-config-title');
 
-        const withPage = pageSettingsHere();
+        const withPage = pageMarksHere();
         // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
         // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
         // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
@@ -999,7 +1015,8 @@
                 </div>`;
 
         document.body.appendChild(box);
-        if (withPage) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
+        if (withPage) wirePageMarks(box.querySelector('[data-page-marks-host]'));
+        if (pageSettingsHere()) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
 
         // Built per open, so every way of closing it takes it away. In the notebook a
         // change on the Page tab is one step of its Undo.

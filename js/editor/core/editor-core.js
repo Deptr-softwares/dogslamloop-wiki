@@ -289,6 +289,9 @@ window.buildInterceptDelta = function (ticket) {
         const list = window.currentEditorDescData[field];
         if (!Array.isArray(list)) return null;
         delta = list[parseInt(key, 10)];
+    } else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
+        // The page's, not the state's on screen: null when the reviewer took it out.
+        delta = (window.editorMasterDescData || {})[scope] || null;
     } else if (scope === 'clipInputs') {
         // One clip's of the page's: null when the reviewer took them all out.
         delta = ((window.editorMasterDescData || {}).clipInputs || {})[key] || null;
@@ -326,7 +329,7 @@ window.cancelEditor = function() {
 // A character state's edit is wrapped once here and unwrapped once in
 // applyDeltaToData. 'multi' holds deltas already wrapped, and the others belong to the
 // character, not to one state.
-const PAGE_LEVEL_SCOPES = ['multi', 'modes', 'pageConfig', 'clipInputs'];
+const PAGE_LEVEL_SCOPES = ['multi', 'modes', 'clipInputs', ...Object.keys(window.PAGE_FIELDS)];
 function scopeSubmissionDelta(scope, key) {
     return (PAGE_LEVEL_SCOPES.includes(scope) || typeof window.scopeEditorDelta !== 'function')
         ? { scope, key }
@@ -371,15 +374,7 @@ window.collectEditorDeltas = async function () {
         }
     }
 
-    // The page's own settings, read from the masters: on a character with states,
-    // currentEditorDescData is one state's slice.
-    if ((window.PAGE_CONFIG_PAGE_TYPES || []).includes(pageType)) {
-        const localConfig = (window.editorMasterDescData || window.currentEditorDescData || {}).pageConfig;
-        const cloudConfig = (window.originalCloudMasterDesc || window.originalCloudDescData || {}).pageConfig;
-        if (isDiff(localConfig, cloudConfig)) {
-            add('pageConfig', 'full', localConfig || null);
-        }
-    }
+    window.editorPageFieldChanges().forEach(({ field, after }) => add(field, 'full', after));
 
     // A gallery: one delta per item, keyed by name, so two people adding different
     // items never collide, and approving one never carries the other.
@@ -568,6 +563,20 @@ window.collectEditorDeltas = async function () {
     window.editorClipInputChanges().forEach(({ address, after }) => add('clipInputs', address, after));
 
     return deltas;
+};
+
+/**
+ * The whole-page fields (PAGE_FIELDS) this edit changes, { field, before, after } of each,
+ * for Submit and VIEW DIFF's change list. Read from the masters: on a character with
+ * states, currentEditorDescData is one state's slice.
+ * @since v1.4
+ */
+window.editorPageFieldChanges = function () {
+    const own = window.editorMasterDescData || {};
+    const live = window.originalCloudMasterDesc || {};
+    return Object.keys(window.PAGE_FIELDS)
+        .filter(field => window.editorDataDiffers(own[field], live[field]))
+        .map(field => ({ field, before: live[field] || null, after: own[field] || null }));
 };
 
 /**

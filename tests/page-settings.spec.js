@@ -485,7 +485,7 @@ test('the House Style button is always there, says so when nothing is written, a
 });
 
 // Gallery and tier list pages have no Config > Page, so no house style.
-test('a gallery page has no House Style button and no Page tab', async ({ page }) => {
+test('a gallery page has no House Style button, and its Page tab holds only what any page has', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await mockEditor(page, { items: [] });
   await page.goto('/edit.html?page=emotes&type=gallery', { waitUntil: 'domcontentloaded' });
@@ -493,7 +493,8 @@ test('a gallery page has no House Style button and no Page tab', async ({ page }
   await page.waitForFunction(() => window.currentEditorPageType === 'gallery', null, { timeout: 45000 });
   await expect(page.locator('#btn-house-style')).toBeHidden();
   await page.click('#btn-editor-config');
-  await expect(page.locator('#editor-config-modal [data-config-tab]')).toHaveText(['Editor', 'Actions']);
+  await expect(page.locator('#editor-config-modal [data-config-tab]')).toHaveText(['Editor', 'Actions', 'Page']);
+  await expect(page.locator('[data-word-add], [data-house-style]')).toHaveCount(0);
 });
 
 test('a page that already has a house style shows the button as the editor opens', async ({ page }) => {

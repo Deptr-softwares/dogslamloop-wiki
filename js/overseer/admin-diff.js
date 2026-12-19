@@ -209,9 +209,9 @@ function calculateTabDiffs(rev) {
                 // marked on its toggle.
                 if (!((isBase(modeId) && isBase(active)) || modeId === active)) return;
 
-                // The page's own settings belong to no tab, and a clip's inputs to those that
+                // What belongs to the whole page has no tab, and a clip's inputs have those that
                 // show it (below).
-                if (scope === 'pageConfig' || scope === 'clipInputs') return;
+                if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope) || scope === 'clipInputs') return;
 
                 let targetTab = 'overview';
                 if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) targetTab = 'overview';

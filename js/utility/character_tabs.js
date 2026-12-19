@@ -381,6 +381,16 @@
     ]);
 
     /**
+     * The fields of desc_data that belong to the whole page rather than to a tab or a
+     * character's state, each sent for review whole under its own scope, with the name
+     * the review screens give it. A clip's inputs are the page's too, and go clip by clip.
+     * @since v1.4
+     */
+    window.PAGE_FIELDS = Object.freeze({
+        pageConfig: 'Page Settings', pageBanners: 'Page Banners',
+    });
+
+    /**
      * A tab's introduction (Read First), the fixed Block section drawn above its
      * entries, or null.
      * @since v1.4

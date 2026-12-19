@@ -2406,6 +2406,21 @@ del.diff-del {
 .swatch-popup .format-color-presets-scroll { max-height: 180px; align-self: stretch; }
 .swatch-popup .cp-surface, .swatch-popup .cp-hue { align-self: stretch; }
 .config-house-style { width: 100%; box-sizing: border-box; resize: vertical; margin: 0; }
+
+/* Config > Page: a banner as readers see it, over its fields (editor-page-marks.js). */
+.page-mark-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.page-mark-list:empty { display: none; }
+.page-mark-card { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--grey-33); }
+.page-mark-fields { display: flex; flex-direction: column; gap: 0.3rem; }
+.page-mark-fields :is(.editor-input, .editor-textarea) { margin: 0; }
+.page-mark-remove { align-self: flex-start; }
+.page-mark-choices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.page-mark-choice {
+    width: 30px; height: 30px; padding: 0; border: 1px solid var(--grey-44);
+    background: var(--banner-color, var(--grey-11)); color: var(--white); font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.page-mark-choice[aria-pressed="true"] { outline: 2px solid var(--text-white, var(--white)); outline-offset: 1px; }
+.page-mark-choice:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .house-style-empty { margin: 0; color: var(--theme-text-muted, #9ca3af); font-style: italic; }
 
 /* Hide Block Type dropdown: the type as a badge. initializeMangaSelects draws its
