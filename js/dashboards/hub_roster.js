@@ -247,7 +247,11 @@ function rosterChips(card, entry) {
 async function showRosterBanner(card) {
     const base = (await loadRosterBanners())[card.dataset.pageId] || {};
     // A state's own banner, line and stats, each falling back to the base one.
-    const entry = { ...base, ...((base.modes || {})[card.dataset.state] || {}) };
+    const own = (base.modes || {})[card.dataset.state] || {};
+    const entry = { ...base, ...own };
+    // A banner that moves has its first frame as a still, for a reader who turned motion
+    // off. Both come from one entry: a state's banner never goes with the base's still.
+    const { image, still } = own.image ? own : base;
     // Left meanwhile, or nothing to show.
     if (rosterBannerFor !== card || (!entry.image && !entry.overview)) return;
 
@@ -259,7 +263,7 @@ async function showRosterBanner(card) {
     if (entry.image) {
         const img = document.createElement('img');
         img.className = 'roster-banner-image';
-        img.src = rootPath + entry.image;
+        img.src = rootPath + (still && document.documentElement.classList.contains('reduce-motion') ? still : image);
         img.alt = '';
         el.appendChild(img);
     } else {

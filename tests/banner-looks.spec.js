@@ -245,3 +245,22 @@ test('the nightly copy takes the archetype and difficulty off the Profile card, 
     delta: { difficulty: '3' },
   });
 });
+
+// --- ONE THAT MOVES ---
+
+test('a reader with motion off gets the still of the banner they are shown, never another one\'s', async ({ page }) => {
+  const banners = { full: { ...line, image: 'medias/banners/moves.webp', still: 'medias/banners/moves.still.webp', modes: { ultimate: { image: 'medias/banners/state.webp' } } } };
+  const shown = async () => (await popup(page).locator('img').getAttribute('src')).split('/').pop();
+  await openRoster(page, { banners });
+  await hover(page, 'full');
+  expect(await shown()).toBe('moves.webp');
+
+  await page.evaluate(() => document.documentElement.classList.add('reduce-motion'));
+  await hover(page, 'full');
+  expect(await shown()).toBe('moves.still.webp');
+  // The state's own banner does not move, so it has no still: not its character's.
+  await page.getByRole('button', { name: 'Awakening' }).click();
+  await expect(page.locator('.roster-card').first()).toHaveAttribute('data-state', 'ultimate');
+  await hover(page, 'full');
+  expect(await shown()).toBe('state.webp');
+});
