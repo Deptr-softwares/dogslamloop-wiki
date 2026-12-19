@@ -20,12 +20,15 @@ async function openReader(page, { url, pageId, desc, frame = { m1s: [], skills: 
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(one ? row : [row]) });
     });
     await page.route(/\/data\/navigation\.json(\?|$)/, async (route) => {
-        const response = await route.fetch();
+        // A test can end with the page still asking: there is then nobody to answer, and
+        // the list never arriving fails any test that waits for it.
+        const response = await route.fetch().catch(() => null);
+        if (!response) return;
         const nav = await response.json();
         const entry = Object.values(nav).flat().find(e => e.cms_config && e.cms_config.pageId === pageId);
         ['isWip', 'isEA', 'isMissingMedia', 'isSubjective'].forEach(flag => { delete entry[flag]; });
         Object.assign(entry, flags);
-        await route.fulfill({ response, json: nav });
+        await route.fulfill({ response, json: nav }).catch(() => {});
     });
     await page.addInitScript((s) => {
         localStorage.setItem('umami.disabled', '1');
