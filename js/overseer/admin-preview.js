@@ -939,11 +939,13 @@ async function renderSideBySideDiff() {
     showDiffContainer().innerHTML = '<p class="sbs-note">Drawing both versions...</p>';
 
     // Its clips with the live page's inputs: DIFF VIEW reads as the proposed version.
-    window.comparedClipInputs = (window.currentLiveDescData || {}).clipInputs || {};
+    const inputs = { ...(window.currentLiveDescData || {}).clipInputs };
+    window.comparedClipInputs = inputs;
     try {
         await renderPreviewVersion('live', tabId);
     } finally {
-        delete window.comparedClipInputs;
+        // Another tab picked meanwhile is drawing with its own.
+        if (window.comparedClipInputs === inputs) delete window.comparedClipInputs;
     }
     if (run !== sideBySideRun) return;
     const left = liftTabContent(tabId);

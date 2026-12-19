@@ -274,8 +274,9 @@ function restoreNoAuto(content, store) {
 window.PAGE_WORD_LIMIT = 50;
 
 /**
- * What belongs to the whole page (its settings, its clips' inputs) for the page on screen: the page in the editor, the version a
- * reviewer is looking at, or the page being read. Never another page's.
+ * What belongs to the whole page (its settings, its clips' inputs), for the page on
+ * screen: the one in the editor, the version a reviewer is looking at, or the one being
+ * read. Never another page's.
  * @since v1.4
  * @param {string} field 'pageConfig' or 'clipInputs'
  */

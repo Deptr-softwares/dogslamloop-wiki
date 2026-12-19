@@ -78,9 +78,10 @@ window.openMergeCompiler = async function(pageId) {
                 .options.push({ ticket: t, data: tFullDesc.pageConfig });
         }
 
-        // Each clip's inputs, page-level too, so two people doing different clips never clash.
+        // Each clip's inputs, page-level too, so two people doing different clips never clash:
+        // a character's code stands for it in the id, or "combo-1" and "combo_1" would be one.
         window.clipInputChanges({ desc: tFullDesc, frame: tFullFrame }, { desc: liveDesc, frame: liveFrame }).forEach(({ address, before, after }) => {
-            addConflict(`clipInputs_${address.replace(/[^a-zA-Z0-9]/g, '_')}`, `Inputs of ${window.clipFileName(address)}`, 'clipInputs', before, { address })
+            addConflict(`clipInputs_${address.replace(/[^a-zA-Z0-9]/g, c => `_${c.charCodeAt(0)}`)}`, `Inputs of ${window.clipFileName(address)}`, 'clipInputs', before, { address })
                 .options.push({ ticket: t, data: after });
         });
 

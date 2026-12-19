@@ -6,6 +6,8 @@ const { openOverseer, review } = require('./helpers/overseer');
 const { CLIP, serveClips } = require('./helpers/clip');
 
 const OTHER = 'https://clips.test/__clip__/a%20other%20clip.webm';
+// One character from the first clip's name.
+const TWIN = CLIP.replace('combo.webm', 'combo-webm');
 const video = (src) => ({ type: 'video', src, align: 'center', width: '50%' });
 const words = (text) => ({ type: 'paragraph', content: [text], align: 'left' });
 const OLD = [['M1', 10, 16], ['1', 40, 80]];
@@ -91,9 +93,9 @@ test('a clip only an awakening shows opens on that awakening', async ({ page }) 
 });
 
 test('the Merge Compiler keeps two people\'s clips apart and sends what was picked', async ({ page }) => {
-    const live = { ...FIGHTER, counterplay: [{ ...FIGHTER.counterplay[0], content: [video(CLIP), video(OTHER)] }] };
+    const live = { ...FIGHTER, counterplay: [{ ...FIGHTER.counterplay[0], content: [video(CLIP), video(OTHER), video(TWIN)] }] };
     await openTicket(page, {}, live);
-    const out = await page.evaluate(async ({ live, clip, other, mine }) => {
+    const out = await page.evaluate(async ({ live, clip, other, twin, mine }) => {
         const sent = [];
         const real = window.supabaseClient.from;
         window.supabaseClient.from = (table) => {
@@ -103,17 +105,18 @@ test('the Merge Compiler keeps two people\'s clips apart and sends what was pick
         };
         window.adminConfirm = async () => true;
         const ticket = (id, key, payload) => ({ id, page_id: 'test_fighter', is_delta: true, target_scope: 'clipInputs', target_key: key, delta_payload: payload, author_name: id, created_at: '2026-12-18T10:00:00Z', qa_metadata: {} });
-        window.currentQueueData = [ticket('a', clip, mine), ticket('b', other, [['R', 1, 9]])];
+        window.currentQueueData = [ticket('a', clip, mine), ticket('b', other, [['R', 1, 9]]), ticket('c', twin, [['F', 3, 9]])];
         await window.openMergeCompiler('test_fighter');
         const rows = Array.from(document.querySelectorAll('.compiler-conflict-title')).map(el => el.textContent);
         document.getElementById('btn-compiler-confirm').click();
         while (!sent.length) await new Promise(r => setTimeout(r, 20));
         const { newDesc } = window.applyDeltaToData(live, {}, sent[0].target_scope, sent[0].target_key, sent[0].delta_payload);
         return { rows, deltas: sent[0].delta_payload, inputs: newDesc.clipInputs };
-    }, { live, clip: CLIP, other: OTHER, mine: NEW });
-    expect(out.rows).toEqual(['Inputs of combo.webm', 'Inputs of a other clip.webm']);
-    expect(out.deltas).toEqual([{ scope: 'clipInputs', key: CLIP, payload: NEW }, { scope: 'clipInputs', key: OTHER, payload: [['R', 1, 9]] }]);
-    expect(out.inputs).toEqual({ [CLIP]: NEW, [OTHER]: [['R', 1, 9]] });
+    }, { live, clip: CLIP, other: OTHER, twin: TWIN, mine: NEW });
+    expect(out.rows).toEqual(['Inputs of combo.webm', 'Inputs of a other clip.webm', 'Inputs of combo-webm']);
+    expect(out.deltas).toEqual([
+        { scope: 'clipInputs', key: CLIP, payload: NEW }, { scope: 'clipInputs', key: OTHER, payload: [['R', 1, 9]] }, { scope: 'clipInputs', key: TWIN, payload: [['F', 3, 9]] }]);
+    expect(out.inputs).toEqual({ [CLIP]: NEW, [OTHER]: [['R', 1, 9]], [TWIN]: [['F', 3, 9]] });
 });
 
 test('an intercepted inputs edit sends that clip\'s inputs alone, or null once they are gone', async ({ page }) => {
