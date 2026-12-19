@@ -2,9 +2,10 @@
  * The hub pages' directories: the character roster with its filters, icons and
  * hover banners, the dashboard's category columns, and the systems directory.
  * The home page, the Characters hub and the Systems hub load it; no other page does.
- * @since v0.4, as part of pagebuilder.js
- * @touches data/navigation.json, data/banners.json, #roster-filter-bar,
- *   #roster-grid, #roster-banner, rosterIconPath (site_lookups.js)
+ * @since v0.4, as part of pagebuilder.js, changed v1.4
+ * @touches data/navigation.json, data/banners.json, page_data.frame_data.modes (the
+ *   Awakening toggle), #roster-filter-bar, #roster-grid, #roster-banner,
+ *   rosterIconPath (site_lookups.js), getCharacterModes (site_data.js)
  * @watch OWN_COLUMN_CATEGORIES lists the categories the home page's own columns
  *   draw; the systems directory leaves those out, so a page is never in both
  * @see docs/home.md
@@ -12,7 +13,41 @@
 let masterRosterData = [];
 // showHidden lets hidden characters in. WIP is not a filter: it says whether a
 // page is finished, which is not a thing a reader filters on.
-let currentFilters = { archetype: 'All', eaOnly: false, baseOnly: false, showHidden: false };
+let currentFilters = { archetype: 'All', eaOnly: false, baseOnly: false, showHidden: false, awakening: false };
+
+// The Awakening roster: one card for each of a character's states, opening the page in
+// it. Read from the pages themselves when first asked for, so a state is here as soon
+// as it is approved. page id -> [{ id, label }]
+let awakeningStates = null;
+let awakeningFailed = false;
+
+async function loadAwakeningStates() {
+    const { data, error } = await window.supabaseClient.from('page_data')
+        .select('page_id, modes:frame_data->modes').not('frame_data->modes', 'is', null);
+    if (error) throw new Error(error.message);
+    return new Map(data.map(row => [row.page_id, window.getCharacterModes(row).filter(m => !window.isBaseMode(m.id))]));
+}
+
+async function toggleAwakening(button) {
+    currentFilters.awakening = !currentFilters.awakening;
+    button.classList.toggle('active', currentFilters.awakening);
+    // The Awakening roster leaves base-only characters out, so the two cannot both be on.
+    const baseOnly = document.getElementById('filter-base');
+    baseOnly.disabled = currentFilters.awakening;
+    baseOnly.classList.remove('active');
+    currentFilters.baseOnly = false;
+
+    if (currentFilters.awakening && !awakeningStates) {
+        awakeningFailed = false;
+        try {
+            awakeningStates = await loadAwakeningStates();
+        } catch (err) {
+            console.error('The awakening states could not be loaded:', err);
+            awakeningFailed = true;
+        }
+    }
+    renderFilteredRoster();
+}
 
 /** Loads the roster from data/navigation.json and wires its filters. */
 window.initRosterFilters = async function() {
@@ -40,6 +75,7 @@ window.initRosterFilters = async function() {
              the same way #media-filter-select already is. -->
         <div class="filter-group"><span class="filter-label">Archetype</span><select id="filter-archetype" class="filter-select editor-select" aria-label="Archetype">${archetypes.map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
         <div class="filter-group filter-group-right">
+            <button id="filter-awakening" class="filter-toggle btn-manga btn-manga-slanted" data-tip="Every awakening state, each opening its character in it"><div class="btn-manga-content"><span class="btn-manga-text">Awakening</span></div></button>
             <button id="filter-ea" class="filter-toggle btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">EA Only</span></div></button>
             <button id="filter-base" class="filter-toggle btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Base Only</span></div></button>
             <button id="filter-hidden" class="filter-toggle btn-manga btn-manga-slanted" data-tip="Characters playable only in a Private Server"><div class="btn-manga-content"><span class="btn-manga-text">Show Hidden</span></div></button>
@@ -57,6 +93,7 @@ window.initRosterFilters = async function() {
         });
     };
     setupToggle('filter-ea', 'eaOnly'); setupToggle('filter-base', 'baseOnly'); setupToggle('filter-hidden', 'showHidden');
+    document.getElementById('filter-awakening').addEventListener('click', (e) => toggleAwakening(e.currentTarget));
 
     renderFilteredRoster();
 };
@@ -254,12 +291,25 @@ function bindRosterBanners(grid) {
     }, { passive: true });
 }
 
+function rosterMessage(grid, text) {
+    const message = document.createElement('div');
+    message.className = 'empty-tab-msg roster-empty-msg';
+    message.textContent = text;
+    grid.replaceChildren(message);
+}
+
 /** Draws the roster grid for the filters set. */
 window.renderFilteredRoster = function() {
     const rosterGrid = document.getElementById('roster-grid') || document.querySelector('.roster-grid');
     if (!rosterGrid) return;
     hideRosterBanner();
     rosterGrid.innerHTML = '';
+
+    if (currentFilters.awakening && !awakeningStates) {
+        rosterMessage(rosterGrid, awakeningFailed
+            ? 'The awakening states could not be loaded. Try refreshing.' : 'Loading the awakening states...');
+        return;
+    }
 
     const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../';
 
@@ -268,6 +318,7 @@ window.renderFilteredRoster = function() {
         if (currentFilters.archetype !== 'All' && char.archetype !== currentFilters.archetype) return false;
         if (currentFilters.eaOnly && !char.isEA) return false;
         if (currentFilters.baseOnly && !char.isBaseOnly) return false;
+        if (currentFilters.awakening && char.isBaseOnly) return false;
         // Hidden characters are out unless the toggle lets them in. `isHidden` is absent on
         // an ordinary entry (fetch-registry omits false flags), so this tests truthiness.
         if (!currentFilters.showHidden && char.isHidden) return false;
@@ -275,12 +326,18 @@ window.renderFilteredRoster = function() {
     });
 
     if (filteredChars.length === 0) {
-        rosterGrid.innerHTML = `<div class="empty-tab-msg roster-empty-msg">No characters found matching these filters.</div>`;
+        rosterMessage(rosterGrid, 'No characters found matching these filters.');
         return;
     }
 
+    // A card per character, or per state. One with no state keeps its base card.
+    const cards = filteredChars.flatMap(char => {
+        const states = (currentFilters.awakening && awakeningStates.get((char.cms_config || {}).pageId)) || [];
+        return states.length ? states.map((state, i) => ({ char, state, number: i + 1 })) : [{ char }];
+    });
+
     let html = '';
-    filteredChars.forEach(char => {
+    cards.forEach(({ char, state }) => {
         let charColor = 'var(--bg-main)';
         let textColor = 'var(--text-white)';
 
@@ -302,13 +359,17 @@ window.renderFilteredRoster = function() {
         // The colour goes out as a custom property, not background-color: it is the
         // card's background without an icon, the border with one, and the name slit's
         // fill, and an inline background-color would beat every rule that changes one.
+        const href = rootPath + char.url + (state ? `?mode=${encodeURIComponent(state.id)}` : '');
+        // The strip has room for the state's name alone, so the character's goes in the label.
+        const stateAttrs = state
+            ? ` data-state="${window.escapeHtml(state.id)}" aria-label="${window.escapeHtml(`${char.name}: ${state.label}`)}"` : '';
         html += `
-            <a href="${window.escapeHtml(rootPath + char.url)}" class="roster-card" data-page-id="${window.escapeHtml((char.cms_config || {}).pageId || '')}" style="--char-color: ${charColor};">
+            <a href="${window.escapeHtml(href)}" class="roster-card" data-page-id="${window.escapeHtml((char.cms_config || {}).pageId || '')}"${stateAttrs} style="--char-color: ${charColor};">
                 ${char.isEA ? `<span class="ea-star-indicator" data-tip="Early Access" style="color: ${textColor};">★</span>` : ''}
                 ${char.isWip ? `<span class="roster-wip-indicator" data-tip="Work In Progress" aria-label="Work In Progress">🚧</span>` : ''}
                 ${char.image ? `<img src="${window.escapeHtml(char.image)}" alt="${window.escapeHtml(char.name)}" class="roster-card-bg-image">` : ''}
                 ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy">` : ''}
-                <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(char.name)}</div>
+                <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(state ? state.label : char.name)}</div>
             </a>
         `;
     });
