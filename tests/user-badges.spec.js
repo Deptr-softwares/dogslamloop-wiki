@@ -402,6 +402,7 @@ test('a person sees how far the next rank is, from their own approved edits', as
 
 test('with no badge yet the first one is the goal; past Virtuoso, or banned, there is none', async ({ page }) => {
   await openOwnProfile(page, null, { approved: 0 });
+  await expect(page.locator('#profile-badges-next')).toBeVisible();
   await expect(page.locator('#profile-badges-next')).toContainText('Next: Novice Editor');
   await expect(page.locator('#profile-badges-next')).toContainText('0 of 1 edits approved');
   await expect(page.locator('#profile-badges-hint')).toBeHidden();

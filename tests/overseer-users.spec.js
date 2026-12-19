@@ -129,12 +129,16 @@ async function openSora(page, options) {
 test('typing part of a display name lists who has it, with their role, join date and edits', async ({ page }) => {
     const errors = await openUsers(page);
     await page.locator('#user-search').fill('s');
+    // Longer than the pause it waits for after a key.
+    await page.evaluate(() => new Promise(r => setTimeout(r, 500)));
+    await expect(page.locator('#user-results')).toHaveText('Type at least 2 letters of a display name.');
+    await page.locator('#user-search').fill('so');
     await page.locator('#user-search').fill('SOR');
     await expect(results(page)).toHaveCount(1);
     await expect(results(page)).toContainText('sora');
     await expect(results(page)).toContainText('REVIEWER');
     await expect(results(page)).toContainText('50 approved, 1 declined');
-    expect(await calls(page, 'find_users'), 'one letter asks nothing').toEqual([{ search_query: 'SOR' }]);
+    expect(await calls(page, 'find_users'), 'one letter asks nothing, and typing on asks once').toEqual([{ search_query: 'SOR' }]);
 
     await page.locator('#user-search').fill('mango');
     await expect(results(page)).toContainText('MEMBER');
