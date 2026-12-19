@@ -1433,6 +1433,20 @@ window.characterGalleryCard = function (item, { autoplay = false } = {}) {
 };
 
 /**
+ * A gallery item's name, and the text its search reads, as a reader sees them: the
+ * format tags in them are never sorted or searched by. The Emotes page (gallery.js)
+ * and the home page's Emotes column both sort and search through these.
+ * @since v1.4
+ */
+window.galleryItemName = (item) => window.stripStyleShortcodes(item.name).trim();
+window.galleryItemText = (item) => window.stripStyleShortcodes(
+    [item.name, item.note, ...(item.tags || [])].filter(Boolean).join(' ')).toLowerCase();
+
+/** A-Z by that name, a number in it as a number. @since v1.4 */
+window.byGalleryItemName = (a, b) => window.galleryItemName(a)
+    .localeCompare(window.galleryItemName(b), undefined, { numeric: true });
+
+/**
  * A gallery card's name, note and tags, for a gallery page's cards (gallery.js) and
  * a character's Gallery tab.
  * @since v1.4
