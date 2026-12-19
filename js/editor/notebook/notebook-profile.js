@@ -2,7 +2,8 @@
  * The notebook editor's profile card, open: the reader's own card, at its width and
  * place, with a field in place of each piece of its text, in that text's type. The
  * portrait opens a panel over the page (its address, the Media Library and the crop),
- * and a row at the card's foot holds the banner. Previous and Next are drawn, filled
+ * the featured guide has fields under Trivia, and a row at the card's foot holds the
+ * banner. Previous and Next are drawn, filled
  * in for you, and cannot be edited. A part of the notebook (notebook.js), which loads
  * first; the forms part (notebook-forms.js) opens it in the card's place.
  * @since v1.3
@@ -10,7 +11,7 @@
  *   window.currentEditorDescData at the first change), PORTRAIT_FOCUS_VALUES
  *   (site_media.js), fillProfilePager (page_render.js), openMediaLibraryPicker
  *   (editor-media.js), autoSizeEditorTextarea, autoSizeTogether and keepFieldOneLine
- *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT and profileBannerPreview (editor-tabs.js),
+ *   (editor-blocks.js), confirmDelete, PROFILE_BANNER_HINT, profileBannerPreview and guideAndPlayersForm (editor-tabs.js),
  *   window.notebookParts
  * @watch it writes what today's form writes (initProfileEditor, editor-tabs.js): an
  *   empty quote, speaker, Trivia or banner is no field, a new stat is "New Stat" and
@@ -228,7 +229,7 @@
         const pager = make('nav', { class: 'profile-pager', 'aria-label': 'Character navigation', 'data-profile-pager': '' });
         pager.hidden = true;
         pager.inert = true;
-        desc.append(figure, make('div', { class: 'profile-trivia-title' }, 'Trivia'), list, addTrivia, pager);
+        desc.append(figure, make('div', { class: 'profile-trivia-title' }, 'Trivia'), list, addTrivia, window.guideAndPlayersForm(profile, changed), pager);
 
         // --- The banner, at the card's foot ---
         const banner = make('div', { class: 'nb-profile-banner' });

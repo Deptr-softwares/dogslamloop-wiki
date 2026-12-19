@@ -669,6 +669,20 @@ window.blockGroupOf = (block) => (block && Object.prototype.hasOwnProperty.call(
     ? window.BLOCK_GROUPS[block.type](block) : null);
 const sameBlockRun = (a, b) => !!a && !!b && a.run === b.run;
 
+/**
+ * The id of the video a YouTube link is for (watch, share, Shorts, live or embed), or the
+ * id itself; '' for anything else.
+ * @since v1.4
+ * @watch held to the id's 11-character shape, so no contributor's text reaches an address
+ *   raw
+ */
+window.youTubeId = function (address) {
+    const text = String(address || '').trim();
+    const link = text.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
+    const id = link ? link[1] : text;
+    return /^[\w-]{11}$/.test(id) ? id : '';
+};
+
 // A YouTube Block, a Video Block, or an embed (their old stored name, drawn as a
 // YouTube video when it has an id).
 function videoBlockHTML(block) {
@@ -676,13 +690,7 @@ function videoBlockHTML(block) {
     let mediaInnerHtml = '';
 
     if (block.type === 'youtube' || bData.videoId) {
-        let videoId = String(bData.videoId || bData.url || '');
-        const ytMatch = videoId.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
-        if (ytMatch) videoId = ytMatch[1];
-
-        // Held to the 11-character id shape, so no contributor string reaches the src raw.
-        if (!/^[\w-]{11}$/.test(videoId)) videoId = '';
-
+        const videoId = window.youTubeId(bData.videoId || bData.url);
         if (videoId) {
             // The privacy-enhanced address: no cookies until the reader presses play. The
             // Privacy Policy says so.
@@ -1897,6 +1905,20 @@ function triviaItemHTML(line) {
         + `<span class="profile-trivia-tip" data-tip-body hidden>${window.escapeHtmlKeepBreaks(tip)}</span></span></li>`;
 }
 
+// The featured guide: the video's picture, title and channel, one button that opens it in
+// the pop-up. Only the picture comes from YouTube until then.
+function profileGuideHTML(guide) {
+    const id = window.youTubeId(guide && guide.url);
+    if (!id) return '';
+    const title = String(guide.title || '').trim() || 'Watch the guide';
+    const author = String(guide.author || '').trim();
+    return `<div class="profile-trivia-title">Featured guide</div>`
+        + `<button type="button" class="profile-guide" data-guide-video="${id}">`
+        + `<span class="profile-guide-picture"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"></span>`
+        + `<span class="profile-guide-title">${window.escapeHtml(title)}</span>`
+        + `<span class="profile-guide-author">${author ? `${window.escapeHtml(author)} on ` : ''}YouTube</span></button>`;
+}
+
 /**
  * A character's profile card: portrait, stats, and the description under them.
  * Null for a page with no profile.
@@ -1931,8 +1953,8 @@ window.profileCard = function (profile) {
 };
 
 /**
- * Quote, Trivia and Character Navigation in the profile card under a character's
- * stats. The reader page and the editor's preview both draw it here, so the two
+ * Quote, Trivia, the featured guide and Character Navigation in the profile card under a
+ * character's stats. The reader page and the editor's preview both draw it here, so the two
  * cannot drift.
  * @since v1.1
  * @touches desc_data.profile, fillProfilePager
@@ -1954,6 +1976,7 @@ window.profileDescriptionHTML = function (profile) {
         body += `<div class="profile-trivia-title">Trivia</div>`
             + `<ul class="wiki-block-list profile-trivia">${trivia.map(t => triviaItemHTML(t)).join('')}</ul>`;
     }
+    body += profileGuideHTML(p.guide);
     // With nothing written, this is only Character Navigation, and stays
     // hidden until fillProfilePager has something to put in it.
     return `<div class="profile-desc"${body ? '' : ' hidden'}>${body}`
@@ -2767,6 +2790,9 @@ document.addEventListener('error', (e) => {
 // A clip's button opens it in the pop-up, and a tap plays a gallery card's clip: on the
 // document, because both are drawn into innerHTML by many callers.
 document.addEventListener('click', (e) => {
+    const guide = e.target.closest ? e.target.closest('[data-guide-video]') : null;
+    if (guide) { window.openGuideModal(guide.dataset.guideVideo); return; }
+
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
         const { wikiVideo, clipInputs } = openBtn.dataset;
@@ -2867,6 +2893,35 @@ window.openWikiVideoModal = function (url, inputs = null) {
         video.play().catch(() => { /* the play button is right there */ });
         dressPlayers(body.querySelectorAll('[data-wiki-player]'), inputs);
     }
+    return modal;
+};
+
+/**
+ * Opens a YouTube video in the pop-up, playing in YouTube's own player, with a link to it
+ * on YouTube.
+ * @since v1.4
+ * @watch the privacy-enhanced address, as a YouTube Block's. YouTube plays nothing on a
+ *   page that does not say which site it is, so the frame sends the site's address
+ */
+window.openGuideModal = function (address) {
+    const id = window.youTubeId(address);
+    if (!id) return null;
+    const modal = wikiVideoModal();
+    const player = document.createElement('iframe');
+    player.className = 'wiki-guide-player';
+    player.title = 'YouTube video';
+    player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    player.allowFullscreen = true;
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+    const link = document.createElement('a');
+    link.className = 'btn-sys btn-sys-regular wiki-guide-link';
+    link.href = `https://www.youtube.com/watch?v=${id}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Watch on YouTube';
+    modal.querySelector('.wiki-video-modal-body').replaceChildren(player, link);
+    window.openDialog(modal, { light: true });
     return modal;
 };
 

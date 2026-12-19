@@ -42,6 +42,23 @@
 .profile-pager-title {
     margin-top: 1rem;
 }
+/* The featured guide: a button as wide as the card, YouTube's picture over its title. */
+.profile-guide {
+    display: block; width: 100%; margin: 0.6rem 0 0; padding: 0; border: 0; background: none;
+    color: var(--text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.profile-guide-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid var(--border-color); background: var(--black); }
+.profile-guide-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The play mark, drawn here: no picture to load. */
+.profile-guide-picture::before, .profile-guide-picture::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.profile-guide-picture::before { width: 52px; height: 38px; background: var(--red); }
+.profile-guide-picture::after { border: 9px solid transparent; border-left: 16px solid var(--white); border-right: 0; }
+.profile-guide-title, .profile-guide-author { display: block; overflow-wrap: anywhere; }
+.profile-guide-title { margin-top: 0.5rem; font-size: 0.9rem; font-weight: bold; color: var(--text-white); }
+.profile-guide-author { font-size: 0.8rem; color: var(--text-muted); }
+.profile-guide:hover .profile-guide-picture { border-color: var(--accent-blue); }
+.profile-guide:hover .profile-guide-title { text-decoration: underline; text-underline-offset: 3px; }
+.profile-guide:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 /* Two tiles: Previous in the left column and Next in the right, also when it
    is the only one. --pager-color is the character's, set inline. */
 .profile-pager-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
@@ -255,6 +272,11 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 /* In the box the player fills it and the video is capped by height, so a tall clip
    keeps the duration bar on screen. */
 .wiki-player-modal .wiki-video-native { max-height: 70vh; width: 100%; object-fit: contain; background: var(--black); }
+
+/* A guide in the pop-up: YouTube's player, as wide as the box and never taller than the
+   screen, with its link under it. */
+.wiki-guide-player { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(var(--screen-height) - 9rem); border: 0; background: var(--black); }
+.wiki-guide-link { display: inline-block; margin-top: 0.75rem; text-decoration: none; }
 
 /* A storage image pasted into a table cell. Sized down to the row rather than
    rendered full width, which is the whole point of the feature. */
