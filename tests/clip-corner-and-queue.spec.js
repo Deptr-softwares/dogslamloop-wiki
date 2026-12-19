@@ -275,6 +275,7 @@ test('the button plays a clip the queue has not reached yet', async ({ page }) =
 // 1600px screen, each drawn 183px wide. Their pick: "Play on hover or tap".
 
 const CARDS = ['a', 'b', 'c'];
+const BUCKET = 'https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/';
 async function placeCards(page, srcs) {
   await page.evaluate((srcs) => {
     const host = document.createElement('div');
@@ -351,9 +352,8 @@ test('a pointer that only crosses a gallery clip starts nothing', async ({ page 
 
 test('a first frame is the still where there is one, a piece of the file where there is none, and a dead link says so', async ({ page }) => {
   const net = await boot(page);
-  const bucket = 'https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/';
   const asked = [];
-  await page.route(`${bucket}**`, (route) => {
+  await page.route(`${BUCKET}**`, (route) => {
     asked.push({ file: route.request().url().split('/').pop(), range: route.request().headers()['range'] });
     if (route.request().url().endsWith('dead.webm')) return route.fulfill({ status: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
     return serve(route);
@@ -364,8 +364,8 @@ test('a first frame is the still where there is one, a piece of the file where t
     await route.fulfill({ json: { 'listed.webm': { still: 'medias/stills/0123456789abcdef.webp', w: 1920, h: 1080 } } });
   });
   await placeCards(page, [
-    { name: 'listed', src: `${bucket}listed.webm` },
-    { name: 'dead', src: `${bucket}dead.webm` },
+    { name: 'listed', src: `${BUCKET}listed.webm` },
+    { name: 'dead', src: `${BUCKET}dead.webm` },
     ownClips[0],
   ]);
 
@@ -374,6 +374,28 @@ test('a first frame is the still where there is one, a piece of the file where t
   await firstFrames(page, ['a']);
   expect(asked, 'the listed clip is never asked for').toEqual([{ file: 'dead.webm', range: 'bytes=0-262143' }]);
   expect(net.played).toEqual([]);
+});
+
+// Firefox refuses part of an MP4 (the owner's preview, 2026-12-19: no emote had a first
+// frame). CI has no Firefox, so here the part alone is what cannot be read.
+test('a clip whose start alone cannot be drawn gets its first frame from the file itself', async ({ page }) => {
+  await boot(page);
+  // On Storage's own address, as every real clip is: a picture from another site can
+  // only be read back when the video was asked for that way.
+  const src = `${BUCKET}refused.webm`;
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'video/webm' };
+  const file = fs.readFileSync(CLIP_FILE);
+  const asked = [];
+  await page.route(src, (route) => {
+    asked.push(route.request().resourceType());
+    return route.request().resourceType() === 'media'
+      ? route.fulfill({ status: 200, headers: cors, body: file })
+      : route.fulfill({ status: 206, headers: { ...cors, 'Content-Range': 'bytes 0-7/8' }, body: 'no video' });
+  });
+  await placeCards(page, [{ name: 'refused', src }]);
+  await firstFrames(page, ['refused']);
+  expect([...new Set(asked)], 'the piece first, then the file').toEqual(['fetch', 'media']);
+  expect(await playingCards(page), 'and it still waits to be asked').toEqual([]);
 });
 
 test.describe('on a touch screen', () => {

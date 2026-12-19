@@ -2519,6 +2519,35 @@ function askForVideoStills() {
 const FIRST_FRAME_BYTES = 256 * 1024;
 const firstFrames = new Map();    // address -> the promise of { poster } or { missing }
 
+// The first frame a video at this address shows, as a picture.
+async function drawFirstFrame(address) {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';    // or the canvas could not be read back
+    video.muted = true;
+    video.preload = 'metadata';
+    try {
+        // Once a frame is shown: at loadeddata the canvas can still draw an empty one.
+        await new Promise((resolve, reject) => {
+            const fail = () => reject(new Error('its start cannot be drawn'));
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(resolve);
+            else video.onloadeddata = resolve;
+            video.onerror = fail;
+            setTimeout(fail, 10000);
+            video.src = address;
+        });
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.8);
+    } finally {
+        // Stops the download where it is.
+        video.removeAttribute('src');
+        video.load();
+    }
+}
+
 async function readFirstFrame(src) {
     const res = await fetch(src, { headers: { Range: `bytes=0-${FIRST_FRAME_BYTES - 1}` } });
     if (res.status >= 400) return { missing: true };
@@ -2527,24 +2556,12 @@ async function readFirstFrame(src) {
 
     const start = URL.createObjectURL(await res.blob());
     try {
-        const video = document.createElement('video');
-        video.muted = true;
-        video.preload = 'auto';
-        // Once a frame is shown: at loadeddata the canvas can still draw an empty one.
-        await new Promise((resolve, reject) => {
-            const fail = () => reject(new Error('its start cannot be drawn'));
-            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(resolve);
-            else video.onloadeddata = resolve;
-            video.onerror = fail;
-            setTimeout(fail, 5000);
-            video.src = start;
-        });
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
-        canvas.width = Math.round(video.videoWidth * scale);
-        canvas.height = Math.round(video.videoHeight * scale);
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        return { poster: canvas.toDataURL('image/webp', 0.8) };
+        return { poster: await drawFirstFrame(start) };
+    } catch (err) {
+        // Firefox refuses part of an MP4, and an MP4 can keep its index at the end. The
+        // file itself always works, and comes second because Chromium downloads several
+        // MB of it before the first frame.
+        return { poster: await drawFirstFrame(src) };
     } finally {
         URL.revokeObjectURL(start);
     }

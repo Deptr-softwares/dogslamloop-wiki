@@ -24,11 +24,11 @@ const ROOT = path.join(__dirname, '..');
 const BUDGET = {
     'a character page': { js: 201, css: 53 },
     'a system page': { js: 189, css: 45 },
-    'a gallery page': { js: 192, css: 45 },
+    'a gallery page': { js: 193, css: 45 },
     'a tool page': { js: 191, css: 48 },
     'the create_tier_list tool page': { js: 203, css: 50 },
-    'the editor_playground tool page': { js: 191, css: 48 },
-    'the free_submit_tier_list tool page': { js: 195, css: 50 },
+    'the editor_playground tool page': { js: 192, css: 48 },
+    'the free_submit_tier_list tool page': { js: 196, css: 50 },
     '404.html': { js: 209, css: 48 },
     'overseer.html': { js: 273, css: 85 },
     // The Overseer's old address: a forward, with nothing of its own to load.
