@@ -292,7 +292,7 @@
   },
   "js/pages/types/gallery.js": {
     "no-unsanitized/property": {
-      "count": 2
+      "count": 1
     }
   },
   "js/pages/types/tool_page.js": {

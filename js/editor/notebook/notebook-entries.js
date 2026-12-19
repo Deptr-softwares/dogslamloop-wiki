@@ -15,8 +15,8 @@
  *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
  *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
  *   desc_data.tabs[].sections with drawSystemTab (page_render.js) and
- *   newSystemSection (editor-system.js), desc_data.items with renderGalleryPage and
- *   galleryInternals.buildGalleryCard (gallery.js), window.notebookParts
+ *   newSystemSection (editor-system.js), desc_data.items with renderGalleryPage
+ *   (gallery.js), window.notebookParts
  * @watch an entry's heading is the reader's own element, marked, never wrapped.
  *   Adding, moving or deleting an entry draws its tab again; an entry's Blocks are
  *   found through the box the reader drew, by the entry's place in its tab. A table
@@ -180,7 +180,7 @@
             grid: () => byId('gallery-grid'),
             head: (unit) => unit,
             box: () => null,
-            drawHead: (entry) => window.galleryInternals.buildGalleryCard(entry),
+            drawHead: (entry) => window.characterGalleryCard(entry),
             drawTab: () => window.renderGalleryPage(window.currentEditorCharId),
             add: (place) => window.openMediaItemModal({ items: () => d.items || [], onAdd: place }),
         };

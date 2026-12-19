@@ -72,6 +72,27 @@ test('only a character page with a banner or an Overview is listed, and only a w
   });
 });
 
+test('a state a character declares has its own banner and line, and nothing else is read as one', () => {
+  const own = (n) => ({ profile: { banner: `https://cdn.example/${n}.webp` }, overview: [para(`${n} line.`)] });
+  const rows = [{
+    page_id: 'alpha',
+    modes: [{ id: 'base' }, { id: 'ultimate' }, { id: 'ultimate-2' }, { id: '../../evil' }, { id: 'never-written' }, null],
+    desc_data: {
+      profile: {}, overview: [para('Alpha line.')],
+      modeData: { ultimate: own('first'), 'ultimate-2': { overview: [para('Second line.')] }, '../../evil': own('evil'), removed: own('removed') },
+    },
+  }, {
+    page_id: 'beta', modes: null, desc_data: { profile: {}, overview: [para('Beta line.')] },
+  }];
+  expect(bannerSources(rows, strip)).toEqual({
+    alpha: {
+      overview: 'Alpha line.',
+      modes: { ultimate: { source: 'https://cdn.example/first.webp', overview: 'first line.' }, 'ultimate-2': { overview: 'Second line.' } },
+    },
+    beta: { overview: 'Beta line.' },
+  });
+});
+
 // --- THE DISCORD PREVIEW ---
 
 const NAV = {

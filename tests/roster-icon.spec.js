@@ -32,6 +32,7 @@ test('the icon path is derived from the page id', async ({ page }) => {
     twoWords: window.rosterIconPath('honored_one'),
     oneWord: window.rosterIconPath('perfection'),
     threeWords: window.rosterIconPath('head_hei'),
+    secondState: window.rosterIconPath('honored_one', 2),
     empty: window.rosterIconPath(''),
     nullish: window.rosterIconPath(null),
     // Truthy, but every segment is empty. This is the ONLY input that reaches
@@ -44,6 +45,8 @@ test('the icon path is derived from the page id', async ({ page }) => {
   expect(resolved.twoWords).toBe('medias/images/HonoredOneIcon.webp');
   expect(resolved.oneWord).toBe('medias/images/PerfectionIcon.webp');
   expect(resolved.threeWords).toBe('medias/images/HeadHeiIcon.webp');
+  // An awakening state's, by its place among the character's states.
+  expect(resolved.secondState).toBe('medias/images/HonoredOneIcon2.webp');
 
   // A page with no usable id must not produce "medias/images/Icon.webp", which
   // would be a real request for a file that will never exist.

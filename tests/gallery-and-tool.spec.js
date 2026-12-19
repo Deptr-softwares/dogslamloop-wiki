@@ -120,8 +120,8 @@ test('a gallery renders every item, video and image alike', async ({ page }) => 
     // soon as an element is on screen, and in a test viewport they all are, so
     // asserting the attribute on the rendered grid would be asserting that
     // lazy loading had *failed*.
-    builtLazy: window.galleryInternals
-      .buildGalleryCard({ name: 'X', src: '/a.mp4' })
+    builtLazy: window
+      .characterGalleryCard({ name: 'X', src: '/a.mp4' })
       .querySelector('video')
       .hasAttribute('data-lazy-src'),
     // <video> has no alt attribute; the label has to go somewhere real.

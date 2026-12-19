@@ -65,7 +65,8 @@
         const link = box.querySelector('.emote-dialog-page');
         if (pageUrl) link.href = pageUrl; else link.removeAttribute('href');
         const body = box.querySelector('.emote-dialog-body');
-        body.replaceChildren(window.characterGalleryCard(item));
+        // Opening the box is asking for the clip.
+        body.replaceChildren(window.characterGalleryCard(item, { autoplay: true }));
         window.openDialog(box, { light: true });
         if (typeof window.initLazyMedia === 'function') window.initLazyMedia(body);
     }

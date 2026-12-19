@@ -100,10 +100,10 @@ window.wikiVideoButtonHTML = function (url, label) {
 };
 
 /**
- * An autoplaying muted clip with a corner button that opens it in the video
- * modal. The video Block, skill-card media, the character Gallery tab and gallery
- * pages all draw clips with it.
- * @since v0.20
+ * A muted loop with a corner button that opens it in the video modal. It plays by
+ * itself while on screen (the video Block, skill-card media) or, with onDemand, when
+ * the reader asks for it (a gallery card).
+ * @since v0.20, changed v1.4
  * @watch a failed or moderated clip replaces the whole .wiki-clip wrapper
  *   (showMissingMedia, blockedMediaTarget in site_media.js), so the button never
  *   outlives its clip
@@ -115,7 +115,7 @@ window.wikiClipHTML = function (url, opts) {
     const label = o.label ? ` aria-label="${window.escapeHtml(o.label)}"` : '';
     return `<div class="wiki-clip">`
         + `<video data-lazy-src="${safe}" class="${window.escapeHtml(o.className || 'wiki-video-native')}"${label}`
-        + ` autoplay loop muted playsinline preload="none"></video>`
+        + ` ${o.onDemand ? 'data-on-demand' : 'autoplay'} loop muted playsinline preload="none"></video>`
         + `<button type="button" class="wiki-clip-open" data-wiki-video="${safe}"`
         + ` aria-label="Open in player" data-tip="Open in player">`
         + `<span class="wiki-clip-open-glyph" aria-hidden="true"></span></button>`
@@ -1396,12 +1396,13 @@ function isCharacterGalleryVideo(src) {
 }
 
 /**
- * One card of a character's Gallery tab.
- * @since v0.18
+ * One gallery card: a gallery page's, a character's Gallery tab's, and the home page's
+ * emote box. Its clip plays when asked, or by itself with autoplay.
+ * @since v0.18, changed v1.4
  * @watch the notebook editor (js/editor/notebook/) draws one card again with this after
  *   an edit
  */
-window.characterGalleryCard = function (item) {
+window.characterGalleryCard = function (item, { autoplay = false } = {}) {
     const card = document.createElement('figure');
     card.className = 'gallery-card';
 
@@ -1412,7 +1413,7 @@ window.characterGalleryCard = function (item) {
         if (isCharacterGalleryVideo(item.src)) {
             // The shared clip. An aria-label, because <video> has no alt.
             media.innerHTML = window.wikiClipHTML(item.src, {
-                className: 'gallery-media', label: item.alt || item.name || '',
+                className: 'gallery-media', label: item.alt || item.name || '', onDemand: !autoplay,
             });
         } else {
             const img = document.createElement('img');
@@ -2391,6 +2392,11 @@ function onClipAhead(entries) {
 
 function onClipScreen(entries) {
     entries.forEach(({ target: video, isIntersecting }) => {
+        // The reader starts an on-demand clip; scrolling away still stops it.
+        if (isOnDemand(video)) {
+            if (!isIntersecting) video.pause();
+            return;
+        }
         const started = !video.hasAttribute('data-lazy-src');
         if (isIntersecting) {
             clipOnScreen.add(video);
@@ -2402,13 +2408,52 @@ function onClipScreen(entries) {
     });
 }
 
+// Clips that play when asked: while a mouse is over one, or from a tap to the next
+// tap. One at a time, and nothing is downloaded before that but a first frame.
+const ON_DEMAND_HOVER_MS = 150;   // a pointer crossing the grid starts nothing
+let onDemandPlaying = null;
+let onDemandTimer = null;
+let lastPointerType = '';
+
+const isOnDemand = (video) => video.hasAttribute('data-on-demand');
+
+function onDemandClipAt(target) {
+    const clip = target && target.closest ? target.closest('.wiki-clip') : null;
+    return clip ? clip.querySelector('video[data-on-demand]') : null;
+}
+
+function playOnDemand(video) {
+    if (onDemandPlaying && onDemandPlaying !== video) onDemandPlaying.pause();
+    onDemandPlaying = video;
+    ensurePlayerSource(video);
+    if (clipScreenObserver) clipScreenObserver.observe(video);
+    playClip(video);
+}
+
+// pointerover and pointerout, not enter and leave, because only these reach the
+// document, and cards are drawn again on every search and every edit.
+document.addEventListener('pointerover', (e) => {
+    const video = e.pointerType === 'touch' ? null : onDemandClipAt(e.target);
+    if (!video || video.closest('.wiki-clip').contains(e.relatedTarget)) return;
+    clearTimeout(onDemandTimer);
+    onDemandTimer = setTimeout(() => playOnDemand(video), ON_DEMAND_HOVER_MS);
+});
+document.addEventListener('pointerout', (e) => {
+    const video = e.pointerType === 'touch' ? null : onDemandClipAt(e.target);
+    if (!video || video.closest('.wiki-clip').contains(e.relatedTarget)) return;
+    clearTimeout(onDemandTimer);
+    video.pause();
+});
+// A click does not say in every browser what made it, so the press before it does.
+document.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
+
 // Video stills (data/video-stills.json, from scripts/fetch-video-stills.js). A
 // video gets its shape as soon as the list is here, and its first frame once it is
 // within three screens. The list can arrive after the page has drawn.
 const STILL_AHEAD_MARGIN = '300% 0px';
 const STILL_PATH_RE = /^medias\/stills\/[0-9a-f]{16}\.webp$/;
 let videoStills = null;
-let videoStillsAsked = false;
+let videoStillsAsked = null;      // the promise of the list, settled either way
 let stillObserver = null;
 
 // The video's file in the wiki-media bucket, decoded, as the job keys it.
@@ -2458,10 +2503,9 @@ function hasWikiVideo(root) {
 function askForVideoStills() {
     // Both from site_utils.js, which a cache-skewed load can be missing.
     if (videoStillsAsked || typeof window.fetchJson !== 'function' || typeof window.getRootPath !== 'function') return;
-    videoStillsAsked = true;
     // Deliberately quiet past the console: without the list, a video draws without
     // its still.
-    window.fetchJson(`${window.getRootPath()}data/video-stills.json`, { cache: true })
+    videoStillsAsked = window.fetchJson(`${window.getRootPath()}data/video-stills.json`, { cache: true })
         .then((list) => {
             videoStills = list && typeof list === 'object' ? list : {};
             applyStills(document);
@@ -2469,10 +2513,81 @@ function askForVideoStills() {
         .catch((err) => console.warn('[Media] No video stills this time:', err.message));
 }
 
+// The first frame of an on-demand clip the list does not have: one uploaded since the
+// list was made, or still under review. It is drawn from the start of the file, since
+// preload="metadata" downloads several MB of it.
+const FIRST_FRAME_BYTES = 256 * 1024;
+const firstFrames = new Map();    // address -> the promise of { poster } or { missing }
+
+// The first frame a video at this address shows, as a picture.
+async function drawFirstFrame(address) {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';    // or the canvas could not be read back
+    video.muted = true;
+    video.preload = 'metadata';
+    try {
+        // Once a frame is shown: at loadeddata the canvas can still draw an empty one.
+        await new Promise((resolve, reject) => {
+            const fail = () => reject(new Error('its start cannot be drawn'));
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(resolve);
+            else video.onloadeddata = resolve;
+            video.onerror = fail;
+            setTimeout(fail, 10000);
+            video.src = address;
+        });
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.8);
+    } finally {
+        // Stops the download where it is.
+        video.removeAttribute('src');
+        video.load();
+    }
+}
+
+async function readFirstFrame(src) {
+    const res = await fetch(src, { headers: { Range: `bytes=0-${FIRST_FRAME_BYTES - 1}` } });
+    if (res.status >= 400) return { missing: true };
+    // Anything but a part of the file would be all of it.
+    if (res.status !== 206) { if (res.body) res.body.cancel(); return {}; }
+
+    const start = URL.createObjectURL(await res.blob());
+    try {
+        return { poster: await drawFirstFrame(start) };
+    } catch (err) {
+        // Firefox refuses part of an MP4, and an MP4 can keep its index at the end. The
+        // file itself always works, and comes second because Chromium downloads several
+        // MB of it before the first frame.
+        return { poster: await drawFirstFrame(src) };
+    } finally {
+        URL.revokeObjectURL(start);
+    }
+}
+
+async function showFirstFrame(video) {
+    await videoStillsAsked;
+    const src = video.getAttribute('src');
+    if (!src || stillFor(video)) return;
+    if (!firstFrames.has(src)) {
+        // Quiet past the console: without a first frame the card is plain until it plays.
+        firstFrames.set(src, readFirstFrame(src).catch((err) => {
+            console.warn('[Media] No first frame for', src, err.message);
+            return {};
+        }));
+    }
+    const { poster, missing } = await firstFrames.get(src);
+    if (missing) showMissingMedia(video);
+    else if (poster) video.poster = poster;
+}
+
 /**
  * Starts the media under rootElement: clips join the clip queue, other videos and
- * iframes get their source 300px ahead, and videos get their stills.
- * @since v0.4
+ * iframes get their source 300px ahead, and videos get their stills. An on-demand clip
+ * is one of the other videos: its source downloads nothing until it plays.
+ * @since v0.4, changed v1.4
  * @watch called on every render, and the editor renders on every keystroke. The
  *   observers are built once, and observing an element twice is a no-op.
  */
@@ -2508,6 +2623,7 @@ window.initLazyMedia = function(rootElement = document) {
                 media.src = media.getAttribute('data-lazy-src');
                 media.removeAttribute('data-lazy-src');
                 observer.unobserve(media);
+                if (isOnDemand(media)) showFirstFrame(media);
             });
         }, { rootMargin: '300px 0px' });
         clipAheadObserver = new IntersectionObserver(onClipAhead, { rootMargin: CLIP_AHEAD_MARGIN });
@@ -2676,6 +2792,13 @@ document.addEventListener('click', (e) => {
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
         window.openWikiVideoModal(openBtn.getAttribute('data-wiki-video'));
+        return;
+    }
+
+    const tapped = lastPointerType === 'touch' ? onDemandClipAt(e.target) : null;
+    if (tapped) {
+        if (tapped.paused) playOnDemand(tapped);
+        else tapped.pause();
         return;
     }
 
