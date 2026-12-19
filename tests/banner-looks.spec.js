@@ -153,6 +153,74 @@ test('a long name keeps its four chips inside the banner', async ({ page }) => {
   }
 });
 
+// --- THE BACKGROUND ---
+
+const paintIn = (page, colors) => page.evaluate((colors) => {
+  Object.assign(window.CHARACTER_COLORS, colors);
+  window.renderFilteredRoster();
+}, colors);
+// What is behind the banner's words, as pixels: its ground, and a stripe over it.
+const behindWords = (page) => popup(page).locator('.roster-banner-body').evaluate((el) => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const paint = (...layers) => {
+    c.clearRect(0, 0, 1, 1);
+    layers.forEach((css) => { c.fillStyle = css; c.fillRect(0, 0, 1, 1); });
+    return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const { backgroundColor, backgroundImage } = getComputedStyle(el);
+  const panel = getComputedStyle(el.parentElement).backgroundColor;
+  const stripe = backgroundImage === 'none' ? 'transparent' : backgroundImage.match(/(rgba?|color)\([^)]*\)/)[0];
+  const words = [...el.querySelectorAll('.roster-banner-name, .roster-banner-overview')].map(w => paint(getComputedStyle(w).color));
+  return { striped: backgroundImage.startsWith('repeating-linear-gradient'), panel: paint(panel), ground: paint(panel, backgroundColor), stripe: paint(panel, backgroundColor, stripe), words };
+});
+
+test('the banner is striped in a light tone of its character\'s color, and plain in Classic', async ({ page }) => {
+  await openRoster(page);
+  await paintIn(page, { 'Full One': '#ff0000', 'Base One': '#00ff00' });
+  await hover(page, 'full');
+  const red = await behindWords(page);
+  await hover(page, 'base_only');
+  const green = await behindWords(page);
+  for (const [color, [on, off]] of [[red, [0, 1]], [green, [1, 0]]]) {
+    expect(color.striped).toBe(true);
+    expect(color.ground[on]).toBeGreaterThan(color.ground[off]);
+    expect(color.stripe[on], 'a stripe is stronger than the ground under it').toBeGreaterThan(color.ground[on]);
+  }
+  const slant = () => chips(page).first().evaluate(el => getComputedStyle(el).transform);
+  expect(await slant()).not.toBe('none');
+
+  await page.evaluate(() => document.documentElement.classList.add('look-classic'));
+  const plain = await behindWords(page);
+  expect(plain.striped).toBe(false);
+  expect(plain.ground).toEqual(plain.panel);
+  expect(await slant()).toBe('none');
+});
+
+// Extremes rather than today's roster: a color between them tones the ground less.
+test('the words on the tone read at 4.5:1 or more in every theme, whatever the character\'s color', async ({ page }) => {
+  await openRoster(page);
+  await hover(page, 'full');
+  const light = ([r, g, b]) => [r, g, b].map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const low = [];
+  for (const theme of [null, 'light', 'shadow', 'brown-paper', 'light-blue']) {
+    for (const color of ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff']) {
+      await page.evaluate(({ theme, color }) => {
+        if (theme) document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('roster-banner').style.setProperty('--banner-color', color);
+      }, { theme, color });
+      const { ground, stripe, words, striped } = await behindWords(page);
+      expect(striped).toBe(true);
+      for (const word of words) for (const behind of [ground, stripe]) {
+        const ratio = contrast(word, behind);
+        if (ratio < 4.5) low.push(`${theme || 'dark'}, ${color}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+  }
+  expect(low).toEqual([]);
+});
+
 // --- WHERE THE WORDS COME FROM ---
 
 test('the nightly copy takes the archetype and difficulty off the Profile card, a state\'s own apart', () => {

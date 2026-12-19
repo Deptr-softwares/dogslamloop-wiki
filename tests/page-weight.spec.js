@@ -34,7 +34,7 @@ const BUDGET = {
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
     'blog.html': { js: 184, css: 49 },
-    'characters/index.html': { js: 200, css: 49 },
+    'characters/index.html': { js: 200, css: 50 },
     'edit.html': { js: 415, css: 75 },
     'forum.html': { js: 216, css: 54 },
     'history.html': { js: 222, css: 51 },
@@ -45,7 +45,7 @@ const BUDGET = {
     'recent-changes.html': { js: 137, css: 31 },
     'search.html': { js: 135, css: 31 },
     'submissions.html': { js: 137, css: 32 },
-    'systems/index.html': { js: 200, css: 49 },
+    'systems/index.html': { js: 200, css: 50 },
     'systems/tierlist/index.html': { js: 196, css: 50 },
     'systems/updatelog/index.html': { js: 187, css: 46 },
     'terms.html': { js: 133, css: 35 },

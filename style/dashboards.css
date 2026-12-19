@@ -364,6 +364,12 @@ a.reading-step-title:hover { color: var(--accent-text); }
 /* The Dogslamloop look: Default's own, off when a reader picks Classic. */
 @layer dogslamloop {
 html:not(.look-classic) {
+/* The roster card's stripes, in a light tone of the character. The Overview is read on
+   it: a stronger tone takes the text under 4.5:1. */
+.roster-banner-body {
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--banner-color) 14%, transparent) 0 2px, transparent 2px 8px),
+        color-mix(in srgb, var(--banner-color) 9%, var(--bg-main));
+}
 .roster-chip {
     border-width: 2px; transform: skewX(-12deg); box-shadow: 2px 2px 0 var(--manga-shadow);
     font-family: var(--font-title), sans-serif; text-transform: uppercase;
