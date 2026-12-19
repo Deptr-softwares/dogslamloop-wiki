@@ -30,7 +30,8 @@ test('the owner\'s banners come first, then the editors\', and the page\'s row i
 });
 
 test('the Subjective tick shows its banner, once, though an editor added the ready-made one too', async ({ page }) => {
-    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBanners: [{ kind: 'subjective' }, CUSTOM] }, flags: { isSubjective: true } });
+    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBanners: [CUSTOM, { kind: 'subjective' }] }, flags: { isSubjective: true } });
+    // First, as the owner's: the editors' own order has it second.
     await expect(titles(page)).toHaveText(['Subjective Strategy', 'Being reworked']);
 });
 
@@ -87,10 +88,12 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         // Nothing to show yet, so nothing is in the page's data.
         expect(await page.evaluate(() => window.editorMasterDescData.pageBanners)).toBeUndefined();
         await page.keyboard.type('Being reworked');
+        const preview = config.locator('[data-banner-card] .site-banner');
+        await expect(preview, 'it follows the typing').toContainText('Being reworked');
         await config.getByLabel('Text', { exact: true }).fill('Numbers are from V1.84.');
+        await expect(preview).toContainText('Numbers are from V1.84.');
         await config.getByRole('button', { name: 'Cyan' }).click();
         await config.getByRole('button', { name: '🧪' }).click();
-        const preview = config.locator('[data-banner-card] .site-banner');
         await expect(preview).toHaveClass(/banner-cyan/);
         await expect(preview).toContainText('🧪Being reworkedNumbers are from V1.84.');
         await expect(config.getByRole('button', { name: 'Cyan' })).toHaveAttribute('aria-pressed', 'true');

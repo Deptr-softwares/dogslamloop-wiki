@@ -128,6 +128,8 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         await expect(form.getByLabel('Title')).toHaveValue('From YouTube');
         await expect(form.getByLabel('Channel')).toHaveValue('Their Channel');
         expect(asked.filter(u => u.includes('oembed'))).toHaveLength(1);
+        // Saved as it came, with nothing more typed.
+        expect(await page.evaluate(() => window.editorMasterDescData.profile.guide)).toEqual({ url: GUIDE.url, title: 'From YouTube', author: 'Their Channel' });
         await form.getByLabel('Title').fill('A better title');
         const guide = { url: GUIDE.url, title: 'A better title', author: 'Their Channel' };
         if (notebook) await page.locator('.nb-form.nb-open .nb-done').click();

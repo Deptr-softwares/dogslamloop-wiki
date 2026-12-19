@@ -27,6 +27,7 @@ test('each player has a face, a name and links named by where they go, and the n
 
     const tip = page.locator('#wiki-frame-tooltip');
     await expect(players.nth(0)).not.toContainText('[b]');
+    await expect(players.nth(0).locator('.profile-trivia-tip'), 'the note is not in the card').toBeHidden();
     await players.nth(0).locator('.profile-player-name').hover();
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText('Plays safe.');
@@ -56,7 +57,7 @@ test.describe('on a phone', () => {
 
 test('a link is named by its real address, and what is no link is left out', async ({ page }) => {
     const errors = await openReader(page, { ...CROW, desc: fighter({ players: [
-        null, { name: '  ' }, { name: '<img src=x onerror=alert(1)>', note: '<b>x</b>', avatar: 'javascript:alert(1)', urls: ['javascript:alert(1)', 'https://youtube.com@evil.test/x', 'https://notyoutube.com/x', '"><img src=x>', 'https://m.youtube.com/@a"onclick="x'] },
+        null, { name: '  ' }, { name: '<img src=x onerror=alert(1)>', note: '<b>x</b>', avatar: 'javascript:alert(1)', urls: ['javascript:alert(1)', 'javascript://youtube.com/%0Aalert(1)', 'https://youtube.com@evil.test/x', 'https://notyoutube.com/x', '"><img src=x>', 'https://m.youtube.com/@a"onclick="x'] },
     ] }) });
     const player = page.locator('.profile-player');
     await expect(player).toHaveCount(1);
@@ -99,9 +100,9 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         const form = page.locator('[data-profile-part="players"]');
         await form.locator('.guide-players-add').click();
         await expect(form.getByLabel('Name')).toBeFocused();
-        expect(await deltas(page), 'a player with no name is nobody yet').toEqual([]);
-        await page.keyboard.type('Player One');
         await form.getByLabel('Note').fill(ONE.note);
+        expect(await deltas(page), 'a player with no name is nobody yet').toEqual([]);
+        await form.getByLabel('Name').fill('Player One');
         await form.getByLabel('Links').fill('youtube.com/@one\n');
         await expect(form).toContainText('Not shown, as only an http or https address links: youtube.com/@one');
         await form.getByLabel('Links').fill(`${ONE.urls.join('\n')}\n`);
