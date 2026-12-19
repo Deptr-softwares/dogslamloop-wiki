@@ -1252,6 +1252,12 @@
                 await drawPage();
                 nb.paintStates();
             },
+            // A clip's inputs changed in the video pop-up, which marks the clip itself: one
+            // step of Undo, and what is open stays open.
+            inputsChanged: () => {
+                commitOpen();
+                recordChange();
+            },
             // A tool changed the page (Find & Replace): one step of Undo, and the page
             // drawn again. Nothing is open, since Tools closes it before a tool opens:
             // an open Block's form would write its own copy back over the change.

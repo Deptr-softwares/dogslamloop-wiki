@@ -199,7 +199,9 @@ function renderQueue() {
                 const targetCount = Array.isArray(rev.delta_payload) ? rev.delta_payload.length : 0;
                 targetLabel = `${targetCount} TARGET${targetCount === 1 ? '' : 'S'}`;
             } else if (rev.target_key) {
-                if (unwrapped.scope === 'move' && unwrapped.key.includes('::')) {
+                if (unwrapped.scope === 'clipInputs') {
+                    targetLabel = `VIDEO INPUTS: ${window.clipFileName(unwrapped.key)}`;
+                } else if (unwrapped.scope === 'move' && unwrapped.key.includes('::')) {
                     const [moveCategory, moveId] = unwrapped.key.split('::');
                     targetLabel = `${statePrefix}${moveCategory.toUpperCase()}: ${moveId}`;
                 } else {

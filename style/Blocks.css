@@ -147,98 +147,14 @@
     border: 2px solid var(--accent-blue);
     display: block;
 }
-/* One row: play, sound, then the bar taking the rest. */
+/* The controls' row (video-player.css), its room kept until they are built. */
 .wiki-player-controls {
     display: flex;
-    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 1.9rem;
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
-}
-
-/* Glyphs drawn with clip-path, not characters, so they are the same shape at every
-   size and need no font. */
-.wiki-player-btn {
-    position: relative;
-    width: 1.9rem;
-    height: 1.9rem;
-    flex: 0 0 auto;
-    padding: 0;
-    background: transparent;
-    border: 2px solid var(--accent-blue);
-    box-shadow: 3px 3px 0px var(--manga-shadow);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.1s ease, background 0.1s ease;
-}
-.wiki-player-btn:hover { background: rgb(from var(--accent-blue) r g b / 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
-.wiki-player-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--manga-shadow); }
-.wiki-player-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-
-/* The speaker: a box and a cone, cut from one square. */
-.wiki-player-sound {
-    display: block;
-    width: 0.9rem;
-    height: 0.9rem;
-    background: var(--accent-blue);
-    clip-path: polygon(0 33%, 28% 33%, 60% 4%, 60% 96%, 28% 67%, 0 67%);
-}
-/* Muted: the speaker dims, with a diagonal drawn on the button, since the glyph's
-   own clip would cut it away. */
-.wiki-player.is-muted .wiki-player-sound { opacity: 0.45; }
-.wiki-player.is-muted .wiki-player-mute::after {
-    content: '';
-    position: absolute;
-    left: 12%;
-    right: 12%;
-    top: 50%;
-    height: 2px;
-    background: var(--accent-blue);
-    transform: rotate(-45deg);
-}
-
-.wiki-player-glyph {
-    display: block;
-    width: 0.85rem;
-    height: 0.85rem;
-    background: var(--accent-blue);
-    /* Play: a hard triangle. */
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-/* Pause: two bars, as a gradient, since one clip-path cutting two rectangles
-   depends on the fill rule. */
-.wiki-player.is-playing .wiki-player-glyph {
-    clip-path: none;
-    background: linear-gradient(
-        to right,
-        var(--accent-blue) 0 34%,
-        transparent 34% 66%,
-        var(--accent-blue) 66% 100%
-    );
-}
-
-/* The duration bar, taking the rest of the row. min-width:0 so it can shrink
-   inside the flex row rather than pushing the buttons out of the card. */
-.wiki-player-track {
-    position: relative;
-    height: 0.5rem;
-    flex: 1 1 auto;
-    min-width: 0;
-    background: var(--tint-8);
-    border: 1px solid var(--accent-blue);
-    cursor: pointer;
-    overflow: hidden;
-}
-.wiki-player-track:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.wiki-player-fill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    background: var(--accent-blue);
 }
 
 /* The video button (a cell or a card has no room for a player) and its modal. */
@@ -295,6 +211,20 @@
     clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .wiki-clip-open:hover .wiki-clip-open-glyph { background: var(--character-ink, var(--black)); }
+
+/* A clip with inputs carries a key: on the corner of its button, or after "Watch". */
+[data-clip-inputs]::after {
+    content: '';
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--black);
+    border: 2px solid var(--accent-blue);
+    border-bottom-width: 4px;
+}
+.wiki-clip-open[data-clip-inputs]::after { position: absolute; top: -0.4rem; right: -0.4rem; }
+.wiki-video-btn[data-clip-inputs]::after { background: none; border-color: currentColor; }
 
 /* The video player: the site's dialog (Modals.css) in the player's own look. */
 dialog.site-dialog.video-dialog {

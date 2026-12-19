@@ -81,6 +81,7 @@ const PAGE_PLACES = {
     system_data: 'the whole page', system_tab_order: 'the tab order', modes: 'the states',
     intro: 'the intro', gallery_intro: 'the intro', notes: 'the notes', tool_config: 'the tool',
     tierlist_tiers: 'the tiers', tierlist_changelog: 'the changelog', pageConfig: 'Page Settings',
+    clipInputs: 'a video\'s inputs',
 };
 
 /**

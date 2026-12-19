@@ -518,8 +518,12 @@ async function loadPastVersions() {
 // The left side: the live page as loaded, or a past version. The open state's data, or
 // the character's whole data for a tab that is the same on every state.
 async function comparedVersion(id, tabId) {
+    const inputsOf = (whole) => (whole && whole.clipInputs) || {};
     if (id === 'live') {
-        return { desc: window.editorTabCloudDesc(tabId), frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {} };
+        return {
+            desc: window.editorTabCloudDesc(tabId), frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {},
+            clipInputs: inputsOf(window.originalCloudMasterDesc || window.originalCloudDescData),
+        };
     }
     if (!pastVersionPages.has(id)) {
         const { data, error } = await window.supabaseClient.rpc('get_page_after_revision', { target_revision_id: id });
@@ -529,7 +533,7 @@ async function comparedVersion(id, tabId) {
     const page = pastVersionPages.get(id);
     const whole = window.currentEditorPageType === 'system' || window.isCharacterWideTab(tabId);
     const desc = whole ? (page.desc_data || {}) : editorModeSlice(page.desc_data || {});
-    return { desc, frame: page.frame_data || {} };
+    return { desc, frame: page.frame_data || {}, clipInputs: inputsOf(page.desc_data) };
 }
 
 // One version of a tab in a box of its own, so the preview stays as it was. While
@@ -569,6 +573,8 @@ async function drawTabApart(tabId, version) {
         window.currentEditorDescData = version.desc;
         window.currentEditorFrameData = editorModeSlice(version.frame);
         window.cachedMasterFrameData[charId] = version.frame;
+        // Its clips with that version's inputs, not the editor's.
+        window.comparedClipInputs = version.clipInputs;
     }
     try {
         if (window.isOnePanePage(pageType)) {
@@ -596,6 +602,7 @@ async function drawTabApart(tabId, version) {
         window.currentEditorDescData = saved.desc;
         window.currentEditorFrameData = saved.frameView;
         window.cachedMasterFrameData[charId] = saved.frame;
+        delete window.comparedClipInputs;
         host.remove();
         parked.forEach(el => { el.id = el.dataset.sbsParked; delete el.dataset.sbsParked; });
         drawingApart = false;
@@ -836,6 +843,9 @@ window.renderDiffView = function() {
     (window.FIXED_BLOCK_SECTIONS || []).forEach(f => {
         const label = `${window.getCharacterTabLabels()[f.tab]}: ${f.label}`;
         compareAndRender(label, window.editorTabCloudDesc(f.tab)[f.field], window.editorTabDesc(f.tab)[f.field], 'blocks');
+    });
+    window.editorClipInputChanges().forEach(({ address, before, after }) => {
+        compareAndRender(`Inputs of ${window.clipFileName(address)}`, ...window.clipInputBlocks(before, after), 'blocks');
     });
 
     // Order: the submit scan (editor-core.js) and this summary both decide whether a

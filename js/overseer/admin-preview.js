@@ -122,7 +122,7 @@ async function previewRevision(revId) {
         const unwrapped = window.unwrapModeDelta(rev.target_scope, rev.target_key);
 
         let activeTabId = null;
-        if (rev.target_scope === 'multi') {
+        if (rev.target_scope === 'multi' || rev.target_scope === 'clipInputs') {
             activeTabId = (window.changedTabs || [])[0] || 'overview';
         } else if (window.getKeyedSectionByScope(unwrapped.scope)) {
             // From the vocabulary: a tab name is not the scope plus an "s".
@@ -263,6 +263,7 @@ async function switchVersionView(mode) {
                 'tool_config': 'Tool Setup',
                 'order': 'Order',
                 'pageConfig': 'Page Settings',
+                'clipInputs': 'Video inputs',
             });
             return map[scope] || scope;
         };
@@ -354,7 +355,8 @@ async function switchVersionView(mode) {
                 if (!tabName && scope === 'move' && key) tabName = tabLabels[String(key).split('::')[0]];
 
                 const rawKeyLabel = key === null || key === undefined ? 'full' : String(key);
-                const entryName = rawKeyLabel === 'full' ? '' : rawKeyLabel.split('::').pop();
+                const entryName = scope === 'clipInputs' ? window.clipFileName(rawKeyLabel)
+                    : (rawKeyLabel === 'full' ? '' : rawKeyLabel.split('::').pop());
 
                 // A system page's tabs are its own, so their names come from the data.
                 if (SYSTEM_SCOPES.includes(scope)) {
@@ -496,6 +498,16 @@ async function switchVersionView(mode) {
                     renderDiffBlock('House Style',
                         window.houseStyleBlocks(liveDesc.pageConfig && liveDesc.pageConfig.houseStyle),
                         window.houseStyleBlocks(payload && payload.houseStyle));
+                }
+                // A clip's inputs, a line each, and the clip itself to watch with the new ones.
+                else if (scope === 'clipInputs') {
+                    renderDiffBlock('Video inputs', ...window.clipInputBlocks((liveDesc.clipInputs || {})[key], payload));
+                    const watch = document.createElement('button');
+                    watch.className = 'wiki-video-btn';
+                    watch.textContent = 'Watch';
+                    Object.entries({ type: 'button', 'data-wiki-video': key, ...window.clipButtonAttributes(key, 'Watch') })
+                        .forEach(([name, value]) => { if (value !== null) watch.setAttribute(name, value); });
+                    diffContainer.append(watch);
                 }
                 // The prose diffs as prose and the layout fields as fields, so a reviewer tells
                 // a wording change from a width change.
@@ -926,7 +938,15 @@ async function renderSideBySideDiff() {
     const tabId = openRevisionTabId();
     showDiffContainer().innerHTML = '<p class="sbs-note">Drawing both versions...</p>';
 
-    await renderPreviewVersion('live', tabId);
+    // Its clips with the live page's inputs: DIFF VIEW reads as the proposed version.
+    const inputs = { ...(window.currentLiveDescData || {}).clipInputs };
+    window.comparedClipInputs = inputs;
+    try {
+        await renderPreviewVersion('live', tabId);
+    } finally {
+        // Another tab picked meanwhile is drawing with its own.
+        if (window.comparedClipInputs === inputs) delete window.comparedClipInputs;
+    }
     if (run !== sideBySideRun) return;
     const left = liftTabContent(tabId);
 

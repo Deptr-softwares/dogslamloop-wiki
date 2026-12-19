@@ -10,14 +10,17 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 - `js/utility/input_slots.js`: which input slot each move name belongs to, for colouring combo routes.
 - `js/utility/character_tabs.js`: the tab list and the keyed sections the rest of the site derives from.
 - `js/pages/core/format_tags.js`: the format tags, in `docs/format-tags.md`.
+- `js/pages/core/video_player.js` and `style/video-player.css`: what the player has beyond play, sound and the bar (the counter, the frame steps, Repeat, the speed, the bar's keys). Loaded the first time a player is on the page (`completePlayer`).
+- `js/pages/core/clip_inputs.js` and `style/clip-inputs.css`: the input indicator in the video pop-up (Keys, History, Route). Loaded with it the first time a clip that has inputs opens.
 - `style/Blocks.css`: the Blocks as the renderer draws them, loaded by every kind of page that loads `page_render.js`.
 
 ## Data
 
 - `page_data.desc_data`: the page's text, as Blocks per part (`overview`, `strategy`, `extras`, `matchups`, the keyed tabs, `combos`, `techs`, `gallery`, `changelog`, `moveStrategies`), plus `profile` and `playstyle`. A Changelog Card is `{ title, changes: { buffs, adjustments, nerfs }, content }`, each list of `changes` lines of text; a card with no lines has no `changes`. The tab's Read First is `changelogIntro`. A system page's is `tabs`, each with `sections` of `blocks`. Written by approved submissions.
+- `desc_data.clipInputs`: the inputs of the page's clips, on any kind of page: `{ "<clip address>": [["M1", 24, 30], ...] }`, each a key with the frame it goes down and the frame it is let go, 60 frames a second. The address is `clipAddress`'s, so one clip written two ways is one entry. The page's, never one state's.
 - `data/navigation.json`: the character list Previous and Next follow. Generated from `site_pages`.
 - `data/video-stills.json` and `medias/stills/`: each video's first frame and size. Generated nightly by `scripts/fetch-video-stills.js`.
-- `localStorage` `dsl-combo-notation`: the notation style a reader picked.
+- `localStorage` `dsl-combo-notation`: the notation style a reader picked. `dsl_clip_inputs`: `off` once they hide the indicator.
 
 ## Watch for
 
@@ -30,12 +33,18 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 - A tab that is the character's (`modeScoped: false`: the Gallery, the Changelog) keeps its data once, and `resolveModeDesc` puts it in every state's (`characterWideFields`). An editor writes it through `editorTabDesc`, never into a state. Test: `tests/changelog-tab.spec.js`, `tests/changelog-editors.spec.js`.
 - The Gallery is drawn only into an empty pane, so a state switch leaves its clips alone. A caller drawing two versions empties the pane before each (the Overseer, the editor's VIEW DIFF). Test: `tests/gallery-review.spec.js`.
 - A gallery card's clip plays when asked (`data-on-demand`), every other loop by itself (`autoplay`): `wikiClipHTML`'s `onDemand` picks, and the clip queue takes only the second kind. A first frame is judged by its pixels, never by `loadeddata`, which can come before there is a picture. Test: `tests/clip-corner-and-queue.spec.js`.
+- A clip's button carries its inputs (`data-clip-inputs`, written by `clipButtonAttributes`), so the two sides of a comparison open each with their own. Whoever draws a version that is not the page on screen says whose inputs to use (`window.comparedClipInputs`). Test: `tests/clip-inputs-review.spec.js`.
+- The player counts the game's frames, 60 a second (`clipFrame`, `clipLength`), and shows one from its middle (`showClipFrame`): a seek to its edge can land on the one before. Test: `tests/clip-player.spec.js`.
 - Five specs read `page_render.js` as text: `block-styling-coverage`, `combo-card-sections`, `render-escaping`, `sectioned-box` and `theorybox`. Renaming a function or a class they look for fails them.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-19, v1.4, #359.** The video pop-up has a speed button, frame by frame, Repeat and a frame counter. The owner's list: "Videos can be slowed down or spep up in the video pop-up"; the rest were Claude's suggestions and their pick. The speeds are the site's dropdown, 0.25x to 2x ("One button with a list", over every speed in a row), and a clip opens at 1x. Repeat starts on: a clip there played once and stopped, and half of them are under 5 seconds. The counter counts 60 a second whatever the clip was recorded at, as the frame data does (58 of 63 clips measured are 60 fps; Claude's call).
+- **2026-12-19, v1.4, #359.** A clip can have its inputs shown with it. The owner's list: "Videos can have an optional input indicator in them". Of four working mockups they picked three to show together: Keys, History and Route, under one Inputs button the browser remembers; turned down: Lanes, a line per key under the video. In the pop-up only, with a small key on the clip, since a loop on a move card is 254px wide and a combo's clip is a button. 
+- **2026-12-19, v1.4, #359.** What is new in the player loads when one opens, not with the page: written into `page_render.js` first, it added 2 KB to every page that draws Blocks, for a box most visits never open. The base player (play, sound, the bar) stays there and works without the rest, and says so when it cannot load (Claude's call).
+- **2026-12-19, v1.4, #359.** A clip's inputs belong to the page and the clip, not to each place that shows it or to a state: 23 of 581 clips were on a page more than once. Turned down: a list beside each address, which every kind of delta and every form would have had to carry, and one set for the whole site, which needs a table of its own and a review of its own, for 7 clips that are on two pages (Claude's call).
 - **2026-12-19, v1.4, #358.** Every character page has a Changelog tab, last in the strip: a Read First, then a card per game version with a title, an optional change list (Buffs, Adjustments, Nerfs) and a write-up. The owner's list: "The purpose is to document character changes throughout the game". The owner's picks, from mockups: the change list in Playstyle's boxes, all three always, an empty one saying None (turned down: only the boxes with changes, and lists with no box), and one changelog for the character, not one per state. Claude's calls: a new card goes first and nothing sorts itself, since the title is free text; a card with no lines shows no boxes; the boxes share a row or stack, never two and one; Classic keeps the +, / and - in place of bullets; it is not counted in the home page's What needs work, which is SQL.
 - **2026-12-19, v1.4, #358.** What a character holds once (the Gallery, the Changelog) comes with a state's data out of `resolveModeDesc`, in place of each caller asking which data to draw a tab from. The Overseer did not ask, so the Gallery was blank there on a state.
 - **2026-12-19, v1.4, #358.** Adjustments' grey is `--grey-text` (`Common.css`): the theme's muted text with its hue taken out, so it reads on every theme and never takes the character's tone.

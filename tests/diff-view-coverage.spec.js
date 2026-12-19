@@ -100,6 +100,8 @@ const PAYLOADS = {
   tool_config: { url: 'https://changed.example.com' },
   // v1.1: the page's own settings, words and house style together.
   pageConfig: { words: [{ word: 'Domain', colors: ['#123456'] }], houseStyle: 'Bold the move names.' },
+  // v1.4: one clip's inputs, [key, first frame, last frame] each, filed under its address.
+  clipInputs: [['M1', 10, 16], ['Space', 40, 52]],
   system_section: { sectionTitle: 'Intro', layout: 'full', width: 100, alignment: 'left',
                     blocks: [{ type: 'paragraph', content: 'CHANGED system text' }] },
   system_tab: { tabId: 'basics', tabLabel: 'The Basics', order: ['intro'] },
@@ -119,6 +121,7 @@ const KEYS = {
   system_section: 'basics::intro', system_tab: 'basics',
   tierlist_tiers: 'basics', tierlist_changelog: 'basics',
   move: 'skills::explosion',
+  clipInputs: 'https://clips.test/combo.webm',
 };
 
 async function renderScope(page, scope, key, payload) {

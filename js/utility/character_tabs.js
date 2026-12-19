@@ -597,6 +597,8 @@
         // Which grid a Color Swatches Block draws, and a Collaborator's kind, badge
         // colour and avatar: replacing "line" would change what the Block is.
         'set', 'kind', 'badge', 'avatar',
+        // The keys pressed in each clip: replacing "M1" would rewrite them.
+        'clipInputs',
     ]);
     const NOT_TEXT = new Set(window.NOT_TEXT_FIELDS);
     const isBlock = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.type === 'string';

@@ -1,9 +1,10 @@
 // The real overseer.html as an admin, with the queue and the live pages answered here.
 // `pages` ({ page_id: pageType }) are made up and added to the page list in flight, so
-// no owner edit can change what a spec asserts. Clips are never fetched.
+// no owner edit can change what a spec asserts. Clips are never fetched. `frames`
+// ({ page_id: frame_data }) is for a page with moves or states.
 const { expect } = require('@playwright/test');
 
-async function openOverseer(page, rows, livePages, pages) {
+async function openOverseer(page, rows, livePages, pages, frames = {}) {
     await page.route('**/*', route => route.request().resourceType() === 'media' ? route.abort() : route.fallback());
     await page.route('**/data/navigation.json*', async (route) => {
         const response = await route.fetch();
@@ -14,7 +15,7 @@ async function openOverseer(page, rows, livePages, pages) {
         }
         await route.fulfill({ response, json: nav });
     });
-    await page.addInitScript(({ rows, livePages }) => {
+    await page.addInitScript(({ rows, livePages, frames }) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -40,7 +41,7 @@ async function openOverseer(page, rows, livePages, pages) {
                         if (table === 'user_roles') return chain(() => ({ data: [{ role: 'admin' }], error: null }));
                         if (table === 'pending_revisions') return chain(() => ({ data: rows.map(r => ({ ...r })), error: null }));
                         if (table === 'page_data') {
-                            return chain((pageId) => ({ data: { desc_data: livePages[pageId], frame_data: { modes: [], m1s: [], skills: [], specials: [] }, tab_settings: null }, error: null }));
+                            return chain((pageId) => ({ data: { desc_data: livePages[pageId], frame_data: frames[pageId] || { modes: [], m1s: [], skills: [], specials: [] }, tab_settings: null }, error: null }));
                         }
                         return chain(() => ({ data: [], error: null }));
                     };
@@ -51,7 +52,7 @@ async function openOverseer(page, rows, livePages, pages) {
                 };
             },
         });
-    }, { rows, livePages });
+    }, { rows, livePages, frames });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/overseer.html', { waitUntil: 'networkidle' });
 }

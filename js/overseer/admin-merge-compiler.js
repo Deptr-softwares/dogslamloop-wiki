@@ -78,6 +78,13 @@ window.openMergeCompiler = async function(pageId) {
                 .options.push({ ticket: t, data: tFullDesc.pageConfig });
         }
 
+        // Each clip's inputs, page-level too, so two people doing different clips never clash:
+        // a character's code stands for it in the id, or "combo-1" and "combo_1" would be one.
+        window.clipInputChanges({ desc: tFullDesc, frame: tFullFrame }, { desc: liveDesc, frame: liveFrame }).forEach(({ address, before, after }) => {
+            addConflict(`clipInputs_${address.replace(/[^a-zA-Z0-9]/g, c => `_${c.charCodeAt(0)}`)}`, `Inputs of ${window.clipFileName(address)}`, 'clipInputs', before, { address })
+                .options.push({ ticket: t, data: after });
+        });
+
         // A system or tier list page holds tabs of sections, which the character scan
         // below would find no conflicts in.
         if (isSystemShaped(tFullDesc) || isSystemShaped(liveDesc)) {
@@ -311,6 +318,13 @@ window.openMergeCompiler = async function(pageId) {
                 const prop = c.modeId ? c.sectionId.split('__').pop() : c.sectionId;
                 descSlice[prop] = chosenOpt.data;
                 pushDelta(c.modeId, prop, null, chosenOpt.data);
+            }
+            else if (c.type === 'clipInputs') {
+                const { address } = c.liveStratData;
+                const { newDesc } = window.applyDeltaToData(masterDesc, masterFrame, 'clipInputs', address, chosenOpt.data);
+                if (newDesc.clipInputs) masterDesc.clipInputs = newDesc.clipInputs;
+                else delete masterDesc.clipInputs;
+                batchedDeltas.push({ scope: 'clipInputs', key: address, payload: chosenOpt.data });
             }
             // One system section from the chosen ticket, as the editor's scoped delta.
             else if (c.type === 'system_section') {

@@ -63,38 +63,76 @@ window.wikiMediaKind = function (value) {
     return null;
 };
 
-// The native player, for a video Block with controls on and for the video modal.
-// It paints with var(--accent-blue), which site_lookups.js sets per character, so it
-// takes the character's colour by itself.
+// The native player, for a video Block with controls on and for the video modal: the
+// clip, and the row its controls are built into once it is on the page (dressPlayers).
 window.wikiVideoPlayerHTML = function (url, extraClass) {
     const safe = window.escapeHtml(safeBlockUrl(url));
     if (!safe) return '';
     return `
         <div class="wiki-player${extraClass ? ' ' + window.escapeHtml(extraClass) : ''}" data-wiki-player>
-            <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
-            <div class="wiki-player-controls">
-                <button type="button" class="wiki-player-btn wiki-player-toggle" data-player-toggle
-                        aria-label="Play">
-                    <span class="wiki-player-glyph" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="wiki-player-btn wiki-player-mute" data-player-mute
-                        aria-label="Mute">
-                    <span class="wiki-player-sound" aria-hidden="true"></span>
-                </button>
-                <div class="wiki-player-track" data-player-track role="slider" tabindex="0"
-                     aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="wiki-player-fill" data-player-fill></div>
-                </div>
+            <div class="wiki-player-stage">
+                <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
             </div>
+            <div class="wiki-player-controls"></div>
         </div>
     `;
 };
 
+/**
+ * The address a clip's inputs are filed under (desc_data.clipInputs): the same one
+ * however the page wrote it, spaces or %20, with or without a ?query.
+ * @since v1.4
+ */
+window.clipAddress = function (url) {
+    const bare = String(url || '').trim().replace(/[?#].*$/, '');
+    if (!/^https?:/i.test(bare)) return bare;
+    try { return new URL(bare).href; } catch (e) { return bare; }
+};
+
+/** A clip's file name, for saying which one: contributor text, so escape it. */
+window.clipFileName = function (url) {
+    const name = window.clipAddress(url).split('/').pop();
+    try { return decodeURIComponent(name); } catch (e) { return name; }
+};
+
+/**
+ * The inputs an editor gave a clip on the page on screen, or null.
+ * @since v1.4
+ * @touches desc_data.clipInputs; window.comparedClipInputs, set while the editor's VIEW
+ *   DIFF draws a version that is not the one in the editor (editor-sync.js)
+ */
+window.clipInputsOf = function (url) {
+    const all = window.comparedClipInputs || window.shownPageField('clipInputs');
+    const address = window.clipAddress(url);
+    const list = all && Object.prototype.hasOwnProperty.call(all, address) ? all[address] : null;
+    return Array.isArray(list) && list.length ? list : null;
+};
+
+/**
+ * What a button that opens a clip says and carries, null for an attribute it goes
+ * without. The inputs go with the button, so the two sides of a comparison each open
+ * with their own, and differ when those do.
+ * @since v1.4
+ * @param {string|null} word the button's own word, or null for the corner button, which
+ *   has none and so always has a tooltip
+ */
+window.clipButtonAttributes = function (url, word) {
+    const inputs = window.clipInputsOf(url);
+    const said = (word || 'Open in player') + (inputs ? ', with inputs' : '');
+    return {
+        'aria-label': said,
+        'data-tip': inputs || !word ? said : null,
+        'data-clip-inputs': inputs && JSON.stringify(inputs),
+    };
+};
+const clipButtonAttrs = (url, word) => Object.entries({ 'data-wiki-video': safeBlockUrl(url), ...window.clipButtonAttributes(url, word) })
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => ` ${name}="${window.escapeHtml(value)}"`).join('');
+
 // A video in a table cell or a card: a button that opens the video modal.
 window.wikiVideoButtonHTML = function (url, label) {
-    const safe = window.escapeHtml(safeBlockUrl(url));
-    if (!safe) return '';
-    return `<button type="button" class="wiki-video-btn" data-wiki-video="${safe}">`
+    if (!safeBlockUrl(url)) return '';
+    return `<button type="button" class="wiki-video-btn"${clipButtonAttrs(url, label || 'Watch')}>`
         + `<span class="wiki-video-btn-glyph" aria-hidden="true"></span>`
         + `${window.escapeHtml(label || 'Watch')}</button>`;
 };
@@ -116,8 +154,7 @@ window.wikiClipHTML = function (url, opts) {
     return `<div class="wiki-clip">`
         + `<video data-lazy-src="${safe}" class="${window.escapeHtml(o.className || 'wiki-video-native')}"${label}`
         + ` ${o.onDemand ? 'data-on-demand' : 'autoplay'} loop muted playsinline preload="none"></video>`
-        + `<button type="button" class="wiki-clip-open" data-wiki-video="${safe}"`
-        + ` aria-label="Open in player" data-tip="Open in player">`
+        + `<button type="button" class="wiki-clip-open"${clipButtonAttrs(url, null)}>`
         + `<span class="wiki-clip-open-glyph" aria-hidden="true"></span></button>`
         + `</div>`;
 };
@@ -2463,7 +2500,7 @@ function onDemandClipAt(target) {
 function playOnDemand(video) {
     if (onDemandPlaying && onDemandPlaying !== video) onDemandPlaying.pause();
     onDemandPlaying = video;
-    ensurePlayerSource(video);
+    window.ensurePlayerSource(video);
     if (clipScreenObserver) clipScreenObserver.observe(video);
     playClip(video);
 }
@@ -2641,6 +2678,7 @@ window.initLazyMedia = function(rootElement = document) {
             });
         }, { rootMargin: STILL_AHEAD_MARGIN });
     }
+    dressPlayers(rootElement.querySelectorAll('[data-wiki-player]'));
     if (hasWikiVideo(rootElement)) askForVideoStills();
     applyStills(rootElement);
 
@@ -2726,110 +2764,15 @@ document.addEventListener('error', (e) => {
     showMissingMedia(t.tagName === 'SOURCE' ? t.parentElement : t);
 }, true);
 
-// The player's controls: listeners on the document, because players are drawn into
-// innerHTML by many callers, drawn again on every editor keystroke, and created
-// inside a modal.
-
-function playerOf(el) {
-    return el ? el.closest('[data-wiki-player]') : null;
-}
-
-function playerVideo(player) {
-    return player ? player.querySelector('video') : null;
-}
-
-// The lazy observer has not necessarily reached this player yet - it only
-// swaps the source when the video scrolls into view, and pressing play IS the
-// reader asking for it now.
-function ensurePlayerSource(video) {
-    if (!video) return;
-    const lazy = video.getAttribute('data-lazy-src');
-    if (!lazy) return;
-    video.src = lazy;
-    video.removeAttribute('data-lazy-src');
-}
-
-function paintPlayerState(player) {
-    const video = playerVideo(player);
-    const toggle = player.querySelector('[data-player-toggle]');
-    if (!video || !toggle) return;
-    const playing = !video.paused && !video.ended;
-    player.classList.toggle('is-playing', playing);
-    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-}
-
-function paintPlayerSound(player) {
-    const video = playerVideo(player);
-    const mute = player.querySelector('[data-player-mute]');
-    if (!video || !mute) return;
-    // volume 0 counts as muted: the two are different flags on the element and
-    // a button that says "unmute" on a silent video is just wrong.
-    const silent = video.muted || video.volume === 0;
-    player.classList.toggle('is-muted', silent);
-    mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
-}
-
-function paintPlayerProgress(player) {
-    const video = playerVideo(player);
-    const fill = player.querySelector('[data-player-fill]');
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !fill) return;
-    // A stream still loading reports duration NaN or Infinity, and a width of
-    // "NaN%" silently leaves the bar wherever it was.
-    const total = video.duration;
-    const pct = (isFinite(total) && total > 0)
-        ? Math.max(0, Math.min(100, (video.currentTime / total) * 100))
-        : 0;
-    fill.style.width = pct + '%';
-    if (track) track.setAttribute('aria-valuenow', String(Math.round(pct)));
-}
-
-function seekPlayer(player, clientX) {
-    const video = playerVideo(player);
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !track) return;
-
-    const box = track.getBoundingClientRect();
-    if (box.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
-
-    // The source is lazy, so the FIRST thing a reader does to a player can
-    // easily be scrub a video the browser has not opened yet - duration is
-    // NaN, and simply returning made the bar look dead. Remember where they
-    // aimed and apply it when the metadata lands.
-    ensurePlayerSource(video);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0) {
-        player.dataset.pendingSeek = String(ratio);
-        // preload="none" means the browser fetches NOTHING until playback is
-        // asked for, so on its own the metadata would never arrive and the
-        // pending seek would never fire. Asking for metadata is the smallest
-        // request that makes the bar work before the first play.
-        if (video.preload !== 'metadata' && video.preload !== 'auto') {
-            video.preload = 'metadata';
-            video.load();
-        }
-        return;
-    }
-
-    video.currentTime = ratio * total;
-    paintPlayerProgress(player);
-}
-
-function applyPendingSeek(player) {
-    const video = playerVideo(player);
-    if (!video || !player.dataset.pendingSeek) return;
-    const ratio = parseFloat(player.dataset.pendingSeek);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0 || !isFinite(ratio)) return;
-    delete player.dataset.pendingSeek;
-    video.currentTime = ratio * total;
-}
-
+// A clip's button opens it in the pop-up, and a tap plays a gallery card's clip: on the
+// document, because both are drawn into innerHTML by many callers.
 document.addEventListener('click', (e) => {
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
-        window.openWikiVideoModal(openBtn.getAttribute('data-wiki-video'));
+        const { wikiVideo, clipInputs } = openBtn.dataset;
+        const modal = window.openWikiVideoModal(wikiVideo, clipInputs ? JSON.parse(clipInputs) : null);
+        // The editor's own, where a clip gets its inputs.
+        if (modal && window.offerInputEditing) window.offerInputEditing(modal, openBtn);
         return;
     }
 
@@ -2837,59 +2780,17 @@ document.addEventListener('click', (e) => {
     if (tapped) {
         if (tapped.paused) playOnDemand(tapped);
         else tapped.pause();
-        return;
     }
-
-    const toggle = e.target.closest ? e.target.closest('[data-player-toggle]') : null;
-    if (toggle) {
-        const player = playerOf(toggle);
-        const video = playerVideo(player);
-        if (!video) return;
-        ensurePlayerSource(video);
-        if (video.paused || video.ended) video.play().catch(() => { /* the reader can press it again */ });
-        else video.pause();
-        return;
-    }
-
-    const mute = e.target.closest ? e.target.closest('[data-player-mute]') : null;
-    if (mute) {
-        const player = playerOf(mute);
-        const video = playerVideo(player);
-        if (!video) return;
-        // Unmuting a video whose volume was dragged to zero elsewhere has to
-        // restore a level too, or the button appears to do nothing.
-        video.muted = !(video.muted || video.volume === 0);
-        if (!video.muted && video.volume === 0) video.volume = 1;
-        paintPlayerSound(player);
-        return;
-    }
-
-    const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
-    if (track) seekPlayer(playerOf(track), e.clientX);
 });
 
-document.addEventListener('volumechange', (e) => {
-    const player = playerOf(e.target);
-    if (player) paintPlayerSound(player);
-}, true);
-
-// Capture phase: play, pause and timeupdate do not bubble, so a delegated
-// listener never sees them any other way.
-['play', 'pause', 'ended'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (player) paintPlayerState(player);
-    }, true);
-});
-
-['timeupdate', 'loadedmetadata', 'durationchange', 'seeked'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (!player) return;
-        applyPendingSeek(player);
-        paintPlayerProgress(player);
-    }, true);
-});
+// Gives a clip its source now, ahead of the lazy observer: playing it, or using its bar,
+// is the reader asking for it.
+window.ensurePlayerSource = function (video) {
+    const lazy = video.getAttribute('data-lazy-src');
+    if (!lazy) return;
+    video.src = lazy;
+    video.removeAttribute('data-lazy-src');
+};
 
 // Built on first use and reused: most readers never open one.
 function wikiVideoModal() {
@@ -2917,7 +2818,41 @@ function wikiVideoModal() {
     return modal;
 }
 
-window.openWikiVideoModal = function (url) {
+/**
+ * The player's files, loaded the first time one is on the page: its controls, and with
+ * `inputs` the input indicator.
+ * @since v1.4
+ */
+window.loadPlayer = (inputs) => Promise.all([
+    'style/video-player.css', 'js/pages/core/video_player.js',
+    ...(inputs ? ['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'] : []),
+].map(window.loadSiteFile));
+
+async function dressPlayers(players, inputs = null) {
+    if (!players.length) return;
+    try {
+        await window.loadPlayer(inputs);
+        players.forEach((player) => {
+            if (!player.isConnected) return;
+            window.dressPlayer(player);
+            if (inputs) window.showClipInputs(player, inputs);
+        });
+    } catch (err) {
+        console.error('[Media] The player did not load:', err);
+        players.forEach((player) => {
+            // The browser's own, so the clip can be stopped and sought all the same.
+            const video = player.querySelector('video');
+            if (video) video.controls = true;
+            player.querySelector('.wiki-player-controls').textContent = 'The player could not be loaded, so this is your browser\'s own.';
+        });
+    }
+}
+
+/**
+ * Opens a clip in the video pop-up, playing.
+ * @param {Array|null} [inputs] the presses to show with it, as in desc_data.clipInputs
+ */
+window.openWikiVideoModal = function (url, inputs = null) {
     const src = safeBlockUrl(url);
     if (!src) return null;
 
@@ -2928,8 +2863,9 @@ window.openWikiVideoModal = function (url) {
 
     const video = body.querySelector('video');
     if (video) {
-        ensurePlayerSource(video);
+        window.ensurePlayerSource(video);
         video.play().catch(() => { /* the play button is right there */ });
+        dressPlayers(body.querySelectorAll('[data-wiki-player]'), inputs);
     }
     return modal;
 };

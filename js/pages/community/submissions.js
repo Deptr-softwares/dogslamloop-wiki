@@ -246,8 +246,11 @@ function renderSubmissionCard(rev) {
 
     let targetLabel;
     if (rev.is_delta) {
-        const scopeLabel = (rev.target_scope || 'section').toUpperCase();
-        targetLabel = rev.target_key ? `${scopeLabel}: ${window.escapeHtml(rev.target_key)}` : scopeLabel;
+        const ofClip = rev.target_scope === 'clipInputs';
+        const scopeLabel = ofClip ? 'VIDEO INPUTS' : (rev.target_scope || 'section').toUpperCase();
+        // The clip's file, out of the address its inputs are filed under.
+        const name = ofClip ? String(rev.target_key).split('/').pop().replace(/%20/g, ' ') : rev.target_key;
+        targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';
     }
