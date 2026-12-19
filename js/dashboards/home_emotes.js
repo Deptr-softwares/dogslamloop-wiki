@@ -3,17 +3,16 @@
  * names A-Z in a list that scrolls, and a box with an emote's clip, description and
  * tags when one is picked.
  * @since v1.4
- * @touches page_data.desc_data.items of the page it is given, characterGalleryCard
- *   and initLazyMedia (page_render.js), openDialog and buildPageUrl (site_utils.js)
+ * @touches page_data.desc_data.items of the page it is given, characterGalleryCard,
+ *   galleryItemName, galleryItemText, byGalleryItemName and initLazyMedia
+ *   (page_render.js), applyInternalStyling (format_tags.js), openDialog and buildPageUrl (site_utils.js)
  * @watch names, notes and tags are contributor text: put in with textContent. The
- *   search reads what the Emotes page's own search reads (gallery.js indexItems).
+ *   sort and the search are the Emotes page's own (byGalleryItemName, galleryItemText).
  * @see docs/home.md
  */
 (function () {
     let emotes = [];
     let pageUrl = null;
-
-    const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
 
     function drawList(list, query) {
         const q = query.trim().toLowerCase();
@@ -32,7 +31,7 @@
             button.type = 'button';
             button.className = 'home-emote-btn';
             button.dataset.emote = String(emote.index);
-            button.textContent = emote.item.name || 'Untitled';
+            button.textContent = window.galleryItemName(emote.item) || 'Untitled';
             row.appendChild(button);
             list.appendChild(row);
         });
@@ -61,13 +60,15 @@
 
     function openEmote(item) {
         const box = emoteDialog();
-        box.querySelector('#home-emote-title').textContent = item.name || 'Untitled';
+        box.querySelector('#home-emote-title').textContent = window.galleryItemName(item) || 'Untitled';
         const link = box.querySelector('.emote-dialog-page');
         if (pageUrl) link.href = pageUrl; else link.removeAttribute('href');
         const body = box.querySelector('.emote-dialog-body');
         // Opening the box is asking for the clip.
         body.replaceChildren(window.characterGalleryCard(item, { autoplay: true }));
         window.openDialog(box, { light: true });
+        // The box is outside <main>, where format tags are drawn by themselves.
+        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
         if (typeof window.initLazyMedia === 'function') window.initLazyMedia(body);
     }
 
@@ -97,8 +98,8 @@
         const items = (row && row.desc_data && Array.isArray(row.desc_data.items)) ? row.desc_data.items : [];
         emotes = items.map((item, index) => ({
             item, index,
-            haystack: [item.name, item.note, ...(item.tags || [])].filter(Boolean).join(' ').toLowerCase(),
-        })).sort((a, b) => byName(a.item, b.item));
+            haystack: window.galleryItemText(item),
+        })).sort((a, b) => window.byGalleryItemName(a.item, b.item));
 
         drawList(list, search.value);
         search.addEventListener('input', () => drawList(list, search.value));

@@ -160,9 +160,9 @@
             }));
         }
         if (!isCharacter()) return [];
-        const field = (name) => ({
-            list: () => d[name],
-            own: () => (Array.isArray(d[name]) ? d[name] : (d[name] = [])),
+        const field = (name, desc = d) => ({
+            list: () => desc[name],
+            own: () => (Array.isArray(desc[name]) ? desc[name] : (desc[name] = [])),
         });
         const overview = [
             { key: 'overview', containerId: 'overview-text-subnode', title: 'Character Overview', ...field('overview') },
@@ -187,11 +187,11 @@
                 };
             });
         });
-        // A document tab's introduction (Read First), drawn only once it has a Block.
+        // A tab's introduction (Read First), drawn only once it has a Block.
         const intros = nb.entryKinds().filter(kind => kind.intro).map(kind => ({
             key: kind.intro.field, containerId: `${kind.tab}-intro-content`, title: '',
             tabEl: `tab-${kind.tab}`, context: kind.tab,
-            redraw: () => nb.drawEntryTab(kind), ...field(kind.intro.field),
+            redraw: () => nb.drawEntryTab(kind), ...field(kind.intro.field, kind.desc),
         }));
         const strategies = () => d.moveStrategies || (d.moveStrategies = {});
         const moves = [...drawnFrameTabs].flatMap(tab => movesOf(tab).map(move => ({
@@ -1090,7 +1090,7 @@
         if (fold) { nb.toggleFold(fold); return; }
         const headForm = nb.openHeadForm();
         if (headForm && headForm.contains(t)) { nb.onOpenHeadClick(e); return; }
-        const head = t.closest('.nb-head:not(.nb-open)');
+        const head = t.closest('.nb-head:not(.nb-open)') || nb.headOver(t);
         if (head && !t.closest(CELL_CONTROLS)) {
             if (t.closest('a')) e.preventDefault();
             nb.openHead(head);

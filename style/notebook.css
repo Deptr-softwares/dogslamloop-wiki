@@ -467,6 +467,10 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     outline: 2px solid var(--accent-blue);
     outline-offset: -2px;
 }
+/* A change list opens and closes with its card's heading. */
+[data-nb-unit] > .change-list { cursor: pointer; }
+[data-nb-unit] > .change-list:hover { outline: 1px dashed var(--accent-blue); outline-offset: 2px; }
+.nb-head.nb-open ~ .change-list { display: none; }
 .nb-head-fields { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .nb-head-field { flex: 1 1 14rem; min-width: 0; }
 .nb-head-field .editor-input { min-height: 32px; }

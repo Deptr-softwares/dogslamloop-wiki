@@ -1,18 +1,19 @@
 /**
  * The notebook editor's entries: a matchup, a Counterplay or Starter Guide topic, a
- * Combos or Techs group, a Combo List or Tech List table, a custom tab, a Gallery item,
- * a system page's section, a gallery page's item. Each entry's
+ * Changelog Card, a Combos or Techs group, a Combo List or Tech List table, a custom
+ * tab, a Gallery item, a system page's section, a gallery page's item. Each entry's
  * heading is a cell of its own, which opens into its fields with the entry's tools
  * on its top edge, and the Blocks under it stay cells of the notebook (notebook.js),
  * which loads first and calls these. Also the Adds for Block lists the reader draws
  * nothing for while empty, and which entries a phone starts folded.
  * @since v1.3
- * @touches window.currentEditorDescData (written directly; the Gallery is the
- *   character's on every state, isCharacterWideTab), drawMatchupEntry,
+ * @touches window.currentEditorDescData (written directly; the Gallery and the
+ *   Changelog are the character's on every state, isCharacterWideTab), drawMatchupEntry,
  *   drawKeyedEntry, documentGroupHeading, drawMatchupsTab, drawKeyedTab,
  *   renderDocumentTab, renderComboListTable and drawOverviewExtras (page_render.js),
  *   getKeyedSections, getDocumentSections and getDocumentTabIds (character_tabs.js),
- *   newEntryData and offeredMatchupTiers (editor-tabs.js), characterGalleryCard and
+ *   newEntryData, offeredMatchupTiers and initChangeListEditor (editor-tabs.js),
+ *   characterGalleryCard and
  *   renderCharacterGalleryTab (page_render.js), openMediaItemModal (editor-gallery.js),
  *   desc_data.tabs[].sections with drawSystemTab (page_render.js) and
  *   newSystemSection (editor-system.js), desc_data.items with renderGalleryPage
@@ -42,16 +43,18 @@
         if (pageKind() === 'gallery') return [galleryPageKind()];
         if (!isCharacter()) return [];
         const d = data();
-        // The Gallery is the character's, the same on every state.
+        // The Gallery and the Changelog are the character's, the same on every state.
         const mine = characterData();
+        const descOf = (tab) => (window.isCharacterWideTab(tab) ? mine : d);
         const tabBox = (tab) => byId(`tab-${tab}`);
         const under = (tab, selector) => {
             const box = tabBox(tab);
             return box ? Array.from(box.querySelectorAll(selector)) : [];
         };
         const kind = (k) => {
-            const from = window.isCharacterWideTab(k.tab) ? mine : d;
+            const from = descOf(k.tab);
             return {
+                desc: from,
                 list: () => from[k.field],
                 own: () => (Array.isArray(from[k.field]) ? from[k.field] : (from[k.field] = [])),
                 ...k,
@@ -59,7 +62,7 @@
         };
         const card = (k, drawEntry) => kind({
             shape: 'card', drawEntry,
-            units: () => under(k.tab, ':scope > section.wiki-section'),
+            units: () => under(k.tab, ':scope > section.wiki-section:not(.combo-intro)'),
             head: (unit) => unit.querySelector(':scope > .card-header-flex'),
             box: (unit) => unit.querySelector(':scope > div[id]'),
             redrawBlocks: (i) => redrawEntry(kinds.find(x => x.field === k.field), i),
@@ -92,14 +95,17 @@
             }, (entry, put) => window.drawMatchupEntry(entry, put)),
             ...window.getKeyedSections().filter(s => !s.customRenderer).map(s => card({
                 field: s.field, tab: s.tab, noun: s.entryLabel, context: s.tab,
-                fields: [{ key: s.keyField, label: `${s.entryLabel} Name`, placeholder: s.placeholder || 'e.g. Dealing with M1s' }]
+                intro: window.getTabIntro(s.tab), newestFirst: s.newestFirst === true,
+                fields: [{ key: s.keyField, label: s.keyLabel || `${s.entryLabel} Name`, placeholder: s.placeholder || 'e.g. Dealing with M1s' }]
                     .concat(s.metaField ? [{ key: s.metaField, label: capital(s.metaLabel || s.metaField), options: (entry) => {
                         const values = Object.keys(s.metaColors || {});
                         const value = entry[s.metaField] || '';
                         return { values: !value || values.includes(value) ? values : [value, ...values], value };
-                    } }] : []),
+                    } }] : [])
+                    .concat(s.changesField ? [{ key: s.changesField, type: 'form',
+                        mount: (host, entry) => window.initChangeListEditor(host, entry, s.changesField, { mode: 'cell', onChange: () => recordChange() }) }] : []),
                 deleteQuestion: `Delete this entire ${s.entryLabel.toLowerCase()}?`,
-                drawTab: () => window.drawKeyedTab(s, d),
+                drawTab: () => window.drawKeyedTab(s, descOf(s.tab)),
             }, (entry, put) => window.drawKeyedEntry(s, entry, put))),
             ...window.getDocumentTabIds().map(id => {
                 const { intro, groups } = window.getDocumentSections(id);
@@ -308,6 +314,12 @@
     function headField(field, entry) {
         const id = `nb-head-${field.key}`;
         const wrap = make('div', { class: 'nb-head-field' });
+        // A form of its own (a change list), drawn once the heading is in the page.
+        if (field.type === 'form') {
+            wrap.classList.add('nb-head-field-wide', 'nb-form-fields');
+            wrap.dataset.nbMount = field.key;
+            return wrap;
+        }
         const value = entry[field.key];
         if (field.type === 'tags') {
             const group = make('fieldset', { class: 'nb-head-tags', 'data-nb-tags': field.key });
@@ -378,11 +390,14 @@
         // Under the entry's Blocks: the new one goes after the whole entry.
         const unit = kind.units()[index];
         const addRow = entryAddRow(kind, `+ Add ${kind.noun} here`);
-        if (kind.shape === 'heading') kind.box(unit).after(addRow);
+        // Over the entry where the newest comes first.
+        if (kind.newestFirst) unit.prepend(addRow);
+        else if (kind.shape === 'heading') kind.box(unit).after(addRow);
         else if (kind.shape === 'item') form.appendChild(addRow);
         else unit.appendChild(addRow);
         shown.replaceWith(form);
         headOpen = { kind, index, form, head: shown, addRow, original: JSON.stringify(entry) };
+        kind.fields.filter(f => f.mount).forEach(f => f.mount(form.querySelector(`[data-nb-mount="${f.key}"]`), entry));
 
         const target = focusTool ? form.querySelector(`[data-nb-tool="${focusTool}"]`) : form.querySelector('[data-nb-field]');
         if (target) target.focus({ preventScroll: true });
@@ -400,11 +415,11 @@
             form.replaceWith(head);
             return head;
         }
-        if (kind.rows) {
-            // A table has no Blocks to keep: drawn again whole.
-            redrawEntry(kind, index);
-        } else if (kind.redrawsTab) {
+        if (kind.redrawsTab) {
             drawEntryTab(kind);
+        } else if (kind.rows || (kind.shape === 'card' && !(entry.content || []).length)) {
+            // No Blocks to keep: drawn again whole.
+            redrawEntry(kind, index);
         } else if (kind.shape === 'card') {
             // A new card, keeping the old one's Blocks: the box takes the new card's id,
             // which follows the entry's name.
@@ -510,12 +525,12 @@
         drawEntryTab(kind);
     }
 
-    // After the open entry, or at the end of an empty list, as the current editor adds
-    // it, and opened.
+    // After the open entry (before it where the newest comes first), or at the end of an
+    // empty list, as the current editor adds it, and opened.
     function addEntry(btn) {
         const kind = kindByField(btn.getAttribute('data-nb-add-entry'));
         if (!kind) return;
-        const at = headOpen && headOpen.addRow.contains(btn) ? headOpen.index + 1 : (kind.list() || []).length;
+        const at = headOpen && headOpen.addRow.contains(btn) ? headOpen.index + (kind.newestFirst ? 0 : 1) : (kind.list() || []).length;
         closeAny();
         if (kind.add) kind.add((entry) => placeEntry(kind, at, entry));
         else placeEntry(kind, at, window.newEntryData(kind.field));
@@ -549,8 +564,8 @@
     }
 
     // A Block list the reader draws nothing for while it is empty (General Strategy, a
-    // document tab's introduction) has no box to hold its Add Block, so it gets a row
-    // where the reader would draw it.
+    // tab's introduction) has no box to hold its Add Block, so it gets a row where the
+    // reader would draw it.
     function markMissingLists() {
         document.querySelectorAll('.live-preview-pane .nb-add-missing').forEach(row => row.remove());
         if (!isCharacter()) return;
@@ -572,8 +587,15 @@
             });
     }
 
+    // The heading over a change list, which opens with it: a click on the list opens both.
+    function headOver(el) {
+        const list = el.closest('.change-list');
+        const unit = list && list.closest('[data-nb-unit]');
+        return unit ? unit.querySelector(':scope > .nb-head:not(.nb-open)') : null;
+    }
+
     nb.share({
-        entryKinds, kindByField, markEntries, markMissingLists, drawEntryTab, redrawEntry, openHead, closeHead, onOpenHeadClick,
+        headOver, entryKinds, kindByField, markEntries, markMissingLists, drawEntryTab, redrawEntry, openHead, closeHead, onOpenHeadClick,
         escapeHead, addEntry, dragEntry, onHeadInput,
         openHeadForm: () => (headOpen ? headOpen.form : null),
     });

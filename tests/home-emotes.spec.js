@@ -117,6 +117,35 @@ test('emotes that cannot be loaded say so', async ({ page }) => {
     await expect(page.locator('#home-emote-list')).toHaveText('The emotes could not be loaded. Try refreshing.');
 });
 
+// Two live names carry [noauto], so their words are not colored. The page draws the
+// tags, so a name sorts and is found without them.
+test('format tags in a name are never shown, sorted or searched by', async ({ page }) => {
+    const errors = await openHome(page, { items: [
+        { name: '[noauto]Puppet[/noauto]', src: '', note: 'A [b]long[/b] note', tags: [] },
+        { name: 'Zebra', src: '', note: '', tags: [] },
+        { name: 'Apple', src: '', note: '', tags: [] },
+        { name: '[color=#ff0000]Bass[/color] da da', src: '', note: '', tags: [] },
+    ] });
+    await expect(names(page)).toHaveText(['Apple', 'Bass da da', 'Puppet', 'Zebra']);
+
+    const search = page.locator('#home-emote-search');
+    for (const tag of ['noauto', 'color=', '[b]']) {
+        await search.fill(tag);
+        await expect(page.locator('#home-emote-list'), tag).toHaveText('No emote matches that search.');
+    }
+    // Words a tag splits are found as they read.
+    await search.fill('a long note');
+    await expect(names(page)).toHaveText(['Puppet']);
+
+    await names(page).first().click();
+    const box = page.locator('#home-emote-dialog');
+    await expect(box.locator('h3')).toHaveText('Puppet');
+    await expect(box.locator('.gallery-card-name')).toHaveText('Puppet');
+    await expect(box.locator('.gallery-card-note')).toHaveText('A long note');
+    await expect(box.locator('.gallery-card-note :is(b, strong)')).toHaveText('long');
+    expect(errors).toEqual([]);
+});
+
 test('a number in a name sorts as a number', async ({ page }) => {
     await openHome(page, { items: ['Emote 10', 'Emote 2'].map(name => ({ name, src: '', note: '', tags: [] })) });
     await expect(names(page)).toHaveText(['Emote 2', 'Emote 10']);

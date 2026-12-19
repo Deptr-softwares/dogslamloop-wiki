@@ -3,7 +3,7 @@
  * the editor's diff mode, so the two screens cannot disagree about what a change is.
  * @since v0.20
  * @touches escapeHtml (site_utils.js), the block renderer and diffComboNotations
- *   (page_render.js)
+ *   (page_render.js), CHANGE_LIST and changeLines (character_tabs.js)
  * @watch the text stays raw and the change boundaries are control-character
  *   markers: the renderer escapes the text once, as it does all content, the
  *   markers pass through escapeHtml untouched, and resolveDiffMarkers then swaps
@@ -256,5 +256,36 @@
             diffedBlocks.push(b);
         }
         return diffedBlocks;
+    };
+
+    // A change list as Blocks, so its lines are diffed as any list's: each heading with
+    // its lines under it, all three once there is a line, as the page draws them.
+    const changeListBlocks = (changes) => {
+        const lists = window.CHANGE_LIST.map(c => ({ label: c.label, items: window.changeLines(changes, c.field) }));
+        if (!lists.some(l => l.items.length)) return [];
+        return lists.flatMap(l => [{ type: 'heading', content: l.label }, { type: 'list', items: l.items }]);
+    };
+
+    /**
+     * Everything an entry of a keyed section (character_tabs.js) holds, in the parts a
+     * reviewer compares: its name and dropdown, its change list, and its Blocks or rows.
+     * VIEW DIFF's change list (editor-sync.js) and the Overseer's (admin-preview.js)
+     * both read an entry through this, so a change to any part shows in both.
+     * @since v1.4
+     * @param {Object} [entry] nothing for a side that has no such entry
+     * @returns {Array} { label, kind, data } of each: kind is 'fields', 'blocks', 'rows'
+     *   or 'whole', and both sides of an entry give the same parts in the same order
+     */
+    window.keyedEntryParts = function (section, entry) {
+        const e = entry || {};
+        if (section.wholeEntryDiff) return [{ label: '', kind: 'whole', data: entry || null }];
+        const fields = { [section.keyField]: e[section.keyField] };
+        if (section.metaField) fields[section.metaField] = e[section.metaField];
+        const parts = [{ label: 'Metadata', kind: 'fields', data: fields }];
+        if (section.changesField) parts.push({ label: 'Change List', kind: 'blocks', data: changeListBlocks(e[section.changesField]) });
+        parts.push(section.rowsField
+            ? { label: 'Rows', kind: 'rows', data: e[section.rowsField] || [] }
+            : { label: 'Notes', kind: 'blocks', data: e.content || [] });
+        return parts;
     };
 })();

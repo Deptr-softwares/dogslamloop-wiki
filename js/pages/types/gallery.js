@@ -5,7 +5,8 @@
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
  * @since v0.12, changed v1.4
  * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
- *   the editor), characterGalleryCard and initLazyMedia (page_render.js)
+ *   the editor), characterGalleryCard, byGalleryItemName, galleryItemText and
+ *   initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
  *   index rather than the DOM, and the grid is rebuilt from a fragment
  * @see docs/page-shell.md
@@ -29,8 +30,6 @@ window.GALLERY_TAGS = ['Stationary', 'Traversal', 'Solo', 'Duo', 'Group', 'Inter
 const GALLERY_VIEW = () => ({ query: '', sort: 'az', tags: new Set(), every: true });
 let galleryView = GALLERY_VIEW();
 
-const byGalleryName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
-
 function visibleGalleryItems() {
     // The notebook editor ties each card to its item by place: every item, in the
     // page's order. Its CSS leaves the controls out.
@@ -42,8 +41,8 @@ function visibleGalleryItems() {
         const has = (tag) => (item.tags || []).includes(tag);
         return !picked.length || (galleryView.every ? picked.every(has) : picked.some(has));
     });
-    if (galleryView.sort === 'az') items.sort(byGalleryName);
-    else if (galleryView.sort === 'za') items.sort((a, b) => byGalleryName(b, a));
+    if (galleryView.sort === 'az') items.sort(window.byGalleryItemName);
+    else if (galleryView.sort === 'za') items.sort((a, b) => window.byGalleryItemName(b, a));
     return items;
 }
 
@@ -59,11 +58,7 @@ function isVideoSrc(src) {
 // One searchable string per item, built once, so typing stays responsive at a few
 // hundred items.
 function indexItems(items) {
-    return items.map(item => ({
-        ...item,
-        _haystack: [item.name, item.note, ...(item.tags || [])]
-            .filter(Boolean).join(' ').toLowerCase(),
-    }));
+    return items.map(item => ({ ...item, _haystack: window.galleryItemText(item) }));
 }
 
 function renderGrid(items) {

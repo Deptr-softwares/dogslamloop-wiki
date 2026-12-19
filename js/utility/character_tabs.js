@@ -29,6 +29,8 @@
     //   documentTab  a document in three parts (getDocumentSections)
     //   optional     off until the owner turns it on for a character
     //   keyed        its data is an array of named entries (getKeyedSections)
+    //                A tab not modeScoped holds its data once, for every state
+    //                (characterWideFields)
     const TABS = [
         {
             id: 'overview', label: 'Overview & Strategy', editorLabel: 'Overview',
@@ -79,6 +81,7 @@
             // for that select.
             keyed: {
                 keyField: 'topic', scope: 'starterGuide', entryLabel: 'Starter Guide Topic',
+                entryNoun: 'Topic',
                 emptyMessage: 'A starter guide for this character has not been written yet.',
                 emptyEntryMessage: 'No details recorded for this topic yet.',
             },
@@ -104,6 +107,7 @@
             editable: true, frameMoves: false, modeScoped: true,
             keyed: {
                 keyField: 'topic', scope: 'counterplay', entryLabel: 'Counterplay',
+                entryNoun: 'Topic',
                 metaField: 'importance',
                 // The importance labels and their colours. Selected BY the
                 // value, never supplied by it, so a contributor picks a colour
@@ -146,6 +150,26 @@
                 unitNoun: 'Gallery Item',
                 emptyMessage: 'No media has been added for this character yet.',
                 emptyEntryMessage: 'Nothing recorded for this item yet.',
+            },
+        },
+        {
+            // What each version of the game changed about a character, with a Read First
+            // (FIXED_BLOCK_SECTIONS). modeScoped false: one history for every state.
+            id: 'changelog', label: 'Changelog',
+            panelClass: 'vessel-content',
+            editable: true, frameMoves: false, modeScoped: false,
+            keyed: {
+                // The game version, as free text. Not `version`: an order delta finds an
+                // entry by the few field names submission_delta.js knows.
+                keyField: 'title', scope: 'changelog', entryLabel: 'Changelog Card',
+                keyLabel: 'Title', placeholder: 'V1.01', entryNoun: 'Card',
+                // The entry's field holding a change list (CHANGE_LIST).
+                changesField: 'changes',
+                // A new card goes first, as the latest version is read first, and starts
+                // with no title, so the editors show the placeholder.
+                newestFirst: true,
+                emptyMessage: 'No changelog has been written for this character yet.',
+                emptyEntryMessage: 'No details recorded for this version yet.',
             },
         },
     ];
@@ -220,8 +244,9 @@
 
     /**
      * Whether a tab's entries are the character's rather than one state's
-     * (`modeScoped: false`, the Gallery). A state's data does not hold them, so
-     * they are drawn and edited from the character's own data on every state.
+     * (`modeScoped: false`: the Gallery, the Changelog). A state's data does not hold
+     * them, so they are drawn (resolveModeDesc, site_data.js) and edited from the
+     * character's own data on every state.
      * @since v1.3
      * @watch the Ultimate tab is declared so too, but its moves are drawn per state
      *   by loadMoveSection, which does not ask
@@ -352,7 +377,39 @@
     window.FIXED_BLOCK_SECTIONS = Object.freeze([
         Object.freeze({ tab: 'combos', role: 'intro', field: 'comboIntro', scope: 'comboIntro', label: 'Read First' }),
         Object.freeze({ tab: 'techs', role: 'intro', field: 'techIntro', scope: 'techIntro', label: 'Technical Overview' }),
+        Object.freeze({ tab: 'changelog', role: 'intro', field: 'changelogIntro', scope: 'changelogIntro', label: 'Read First' }),
     ]);
+
+    /**
+     * A tab's introduction (Read First), the fixed Block section drawn above its
+     * entries, or null.
+     * @since v1.4
+     */
+    window.getTabIntro = function (tabId) {
+        return window.FIXED_BLOCK_SECTIONS.find(s => s.tab === tabId && s.role === 'intro') || null;
+    };
+
+    /**
+     * A change list's three lists, in the order they are drawn: the field each is
+     * stored in, its heading, the mark before each line, and the Playstyle box colour
+     * it takes (Blocks.css).
+     * @since v1.4
+     */
+    window.CHANGE_LIST = Object.freeze([
+        Object.freeze({ field: 'buffs', label: 'Buffs', mark: '+', tone: 'likes' }),
+        Object.freeze({ field: 'adjustments', label: 'Adjustments', mark: '/', tone: 'neutral' }),
+        Object.freeze({ field: 'nerfs', label: 'Nerfs', mark: '-', tone: 'dislikes' }),
+    ]);
+
+    /**
+     * One of those lists as it is drawn: its lines, without the blank ones.
+     * @since v1.4
+     * @param {Object} changes an entry's change list, or nothing
+     */
+    window.changeLines = function (changes, field) {
+        const lines = changes && changes[field];
+        return Array.isArray(lines) ? lines.filter(line => typeof line === 'string' && line.trim()) : [];
+    };
 
     // Keyed sections: arrays of entries, each named by one field and holding its own
     // Blocks (desc_data[field] = [{ <keyField>: 'Vessel', content: [blocks] }]). The
@@ -380,16 +437,24 @@
         const tab = window.CHARACTER_TABS.find(t => t.id === tabId);
         if (!tab || !tab.documentTab) return null;
 
-        const intro = (window.FIXED_BLOCK_SECTIONS || [])
-            .find(s => s.tab === tabId && s.role === 'intro') || null;
         const keyed = window.getKeyedSectionsForTab(tabId);
 
         return {
             tab,
-            intro,
+            intro: window.getTabIntro(tabId),
             groups: keyed.find(s => s.role === 'groups') || null,
             list: keyed.find(s => s.role === 'list') || null,
         };
+    };
+
+    /**
+     * The desc_data fields a character holds once, for every state: the character-wide
+     * tabs' entries and introductions.
+     * @since v1.4
+     */
+    window.characterWideFields = function () {
+        return window.getKeyedSections().concat(window.FIXED_BLOCK_SECTIONS)
+            .filter(s => window.isCharacterWideTab(s.tab)).map(s => s.field);
     };
 
     /** Every document tab that is on: Combos, and Techs where switched on. */
@@ -779,6 +844,11 @@
                     const parent = key
                         ? addMajor(tabId, `${section.headingPrefix || ''}${key}`)
                         : null;
+                    if (collectText && parent && section.changesField) {
+                        const changed = window.CHANGE_LIST.flatMap(c => window.changeLines(entry[section.changesField], c.field))
+                            .map(line => window.stripStyleShortcodes(line).trim());
+                        if (changed.length) parent.text = changed;
+                    }
                     collectHeadings(entry.content, t => addMinor(tabId, parent, t), 0, sinkFor(parent));
                 });
             });

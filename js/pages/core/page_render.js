@@ -133,34 +133,35 @@ function getMediaAttributes(align, customWidth, extraStyles = '') {
     return `class="wiki-media ${alignClass}" style="width: ${safeBlockWidth(customWidth) || '100%'}; ${extraStyles}"`;
 }
 
+// A box of short lines under a heading, each with its mark: Playstyle's two, and the
+// three of a change list, which says None in an empty one.
+function lineBoxHTML(heading, lines, mark, tone, empty = '') {
+    const items = lines.map(text => `
+        <li class="playstyle-item">
+            <span class="playstyle-icon ${tone}">${mark}</span>
+            <span class="playstyle-item-text">${window.escapeHtml(text)}</span>
+        </li>
+    `).join('');
+    return `
+            <div class="playstyle-col ${tone}">
+                <h4 class="playstyle-header">${heading}</h4>
+                ${!lines.length && empty ? `<p class="change-list-none">${empty}</p>` : `<ul class="playstyle-list">
+                    ${items}
+                </ul>`}
+            </div>`;
+}
+
 /**
  * The Overview's "Pick if you like" and "Avoid if you dislike" lists.
  * @since v0.4
  */
 window.generatePlaystyleHTML = function(playstyle) {
     if (!playstyle || (!playstyle.likes?.length && !playstyle.dislikes?.length)) return '';
-    
-    const renderList = (items, icon, variant) => items.map(text => `
-        <li class="playstyle-item">
-            <span class="playstyle-icon ${variant}">${icon}</span>
-            <span class="playstyle-item-text">${window.escapeHtml(text)}</span>
-        </li>
-    `).join('');
 
     return `
-        <div class="playstyle-container">
-            <div class="playstyle-col likes">
-                <h4 class="playstyle-header">Pick if you like</h4>
-                <ul class="playstyle-list">
-                    ${renderList(playstyle.likes || [], '✓', 'likes')}
-                </ul>
-            </div>
-            <div class="playstyle-col dislikes">
-                <h4 class="playstyle-header">Avoid if you dislike</h4>
-                <ul class="playstyle-list">
-                    ${renderList(playstyle.dislikes || [], '✖', 'dislikes')}
-                </ul>
-            </div>
+        <div class="playstyle-container">${
+            lineBoxHTML('Pick if you like', playstyle.likes || [], '✓', 'likes')}${
+            lineBoxHTML('Avoid if you dislike', playstyle.dislikes || [], '✖', 'dislikes')}
         </div>
     `;
 };
@@ -176,7 +177,23 @@ window.playstyleBox = function (playstyle) {
     const html = window.generatePlaystyleHTML(playstyle);
     if (!html) return null;
     const box = document.createElement('div');
-    box.innerHTML = html;
+    putDrawnHTML(box, html);
+    return box;
+};
+
+/**
+ * A Changelog Card's change list: Buffs, Adjustments and Nerfs, in Playstyle's boxes.
+ * Null when it has no lines.
+ * @since v1.4
+ * @param {Object} changes { buffs, adjustments, nerfs }, each a list of lines
+ *   (CHANGE_LIST, character_tabs.js)
+ */
+window.changeListBox = function (changes) {
+    const lists = window.CHANGE_LIST.map(c => ({ ...c, lines: window.changeLines(changes, c.field) }));
+    if (!lists.some(c => c.lines.length)) return null;
+    const box = document.createElement('div');
+    box.className = 'change-list';
+    putDrawnHTML(box, `<div class="playstyle-container">${lists.map(c => lineBoxHTML(c.label, c.lines, c.mark, c.tone, 'None')).join('')}</div>`);
     return box;
 };
 
@@ -1233,6 +1250,26 @@ window.restoreNestedViewState = function (container, state) {
     }
 };
 
+// A tab's introduction (Read First), at the end of the tab: a card, as it holds
+// prose. Draws nothing while it has no Blocks.
+function drawTabIntro(container, intro, data) {
+    const blocks = intro ? data[intro.field] : null;
+    if (!blocks || !blocks.length) return;
+    const section = document.createElement('section');
+    section.className = 'wiki-section wiki-section-clip combo-intro';
+    section.innerHTML = `<div class="card-header-flex"><h3 class="card-header-title">${window.escapeHtml(intro.label)}</h3></div>`;
+    const body = document.createElement('div');
+    body.className = 'combos-content';
+    // Every id carries the tab: a character can have Combos and Techs open in one
+    // document, and populateTextSection finds its target by id.
+    body.id = `${intro.tab}-intro-content`;
+    section.appendChild(body);
+    container.appendChild(section);
+    populateTextSection(body.id, '', blocks, intro.tab);
+    const injected = body.querySelector('section.wiki-section');
+    if (injected) injected.classList.remove('wiki-section');
+}
+
 // A document tab (Combos, Techs), in three parts: the introduction (Read First),
 // the author's groups (Combo Cards and prose), and the list (one sortable table per
 // group). Every difference between the two tabs is a string in character_tabs.js;
@@ -1262,22 +1299,7 @@ window.renderDocumentTab = function (tabId, data) {
         return;
     }
 
-    // Read First stays a card: it holds prose, like Overview.
-    if (introBlocks && introBlocks.length) {
-        const section = document.createElement('section');
-        section.className = 'wiki-section wiki-section-clip combo-intro';
-        section.innerHTML = `<div class="card-header-flex"><h3 class="card-header-title">${window.escapeHtml(intro.label)}</h3></div>`;
-        const body = document.createElement('div');
-        body.className = 'combos-content';
-        // Every id carries the tab: a character can have Combos and Techs open in one
-        // document, and populateTextSection finds its target by id.
-        body.id = `${tabId}-intro-content`;
-        section.appendChild(body);
-        container.appendChild(section);
-        populateTextSection(body.id, '', introBlocks, tabId);
-        const injected = body.querySelector('section.wiki-section');
-        if (injected) injected.classList.remove('wiki-section');
-    }
+    drawTabIntro(container, intro, data);
 
     (groupList || []).forEach((group, idx) => {
         if (!group) return;
@@ -1431,6 +1453,20 @@ window.characterGalleryCard = function (item, { autoplay = false } = {}) {
     card.appendChild(window.galleryCardCaption(item));
     return card;
 };
+
+/**
+ * A gallery item's name, and the text its search reads, as a reader sees them: the
+ * format tags in them are never sorted or searched by. The Emotes page (gallery.js)
+ * and the home page's Emotes column both sort and search through these.
+ * @since v1.4
+ */
+window.galleryItemName = (item) => window.stripStyleShortcodes(item.name).trim();
+window.galleryItemText = (item) => window.stripStyleShortcodes(
+    [item.name, item.note, ...(item.tags || [])].filter(Boolean).join(' ')).toLowerCase();
+
+/** A-Z by that name, a number in it as a number. @since v1.4 */
+window.byGalleryItemName = (a, b) => window.galleryItemName(a)
+    .localeCompare(window.galleryItemName(b), undefined, { numeric: true });
 
 /**
  * A gallery card's name, note and tags, for a gallery page's cards (gallery.js) and
@@ -1732,8 +1768,8 @@ window.drawMatchupsTab = function (data) {
 };
 
 /**
- * One entry of a keyed tab with no renderer of its own (Counterplay, Starter Guide),
- * placed by put(card) as drawMatchupEntry places a matchup.
+ * One entry of a keyed tab with no renderer of its own (Counterplay, Starter Guide,
+ * Changelog), placed by put(card) as drawMatchupEntry places a matchup.
  * @since v1.3
  */
 window.drawKeyedEntry = function (section, entry, put) {
@@ -1758,6 +1794,9 @@ window.drawKeyedEntry = function (section, entry, put) {
     `;
     put(entrySection);
 
+    const changes = section.changesField ? window.changeListBox(entry[section.changesField]) : null;
+    if (changes) entrySection.appendChild(changes);
+
     const contentWrapper = document.createElement('div');
     contentWrapper.className = `${section.tab}-content`;
     contentWrapper.id = `${section.tab}-content-${(entry[section.keyField] || 'Unknown').replace(/\s+/g, '-')}`;
@@ -1771,12 +1810,12 @@ window.drawKeyedEntry = function (section, entry, put) {
 
         const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
         if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
-    } else {
+    } else if (!changes) {
         contentWrapper.innerHTML = `<p class="empty-notes-msg">${window.escapeHtml(section.emptyEntryMessage || 'Nothing recorded yet.')}</p>`;
     }
 };
 
-/** Such a keyed tab, or its empty message. @since v1.3 */
+/** Such a keyed tab, under its introduction if it has one, or its empty message. @since v1.3 */
 window.drawKeyedTab = function (section, data) {
     const container = document.getElementById(`tab-${section.tab}`);
     if (!container) return;
@@ -1784,8 +1823,9 @@ window.drawKeyedTab = function (section, data) {
     container.innerHTML = '';
     container.classList.add('vessel-content', 'space-y-6');
 
-    const entries = data[section.field];
-    if (!entries || entries.length === 0) {
+    const entries = data[section.field] || [];
+    drawTabIntro(container, window.getTabIntro(section.tab), data);
+    if (!entries.length && !container.hasChildNodes()) {
         container.innerHTML = `
         <div class="empty-tab-msg">
             ${window.escapeHtml(section.emptyMessage || 'Not written yet.')}
@@ -1798,7 +1838,7 @@ window.drawKeyedTab = function (section, data) {
     window.consolidateTabContributors(container);
 };
 
-// A tab that is not mode-scoped (Gallery) is drawn only into an empty pane, so a
+// The Gallery is the same on every state, so it is drawn only into an empty pane: a
 // mode switch leaves its clips alone, while a caller that empties the panes before
 // each version (the Overseer, the editor's VIEW DIFF) gets it drawn from that
 // version's data. The editor's preview calls its renderer directly.
@@ -2248,17 +2288,15 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(s => s.rendererFn && typeof window[s.rendererFn] === 'function')
                 .filter(s => !drawableTabs || drawableTabs.includes(s.tab))
-                // A modeScoped: false tab (Gallery) belongs to the character, so it is drawn
-                // from the character's data, and only into an empty pane.
                 .filter(s => modeScopedTabIsDrawable(s))
                 .forEach(s => {
                     if (selfRendered.has(s.rendererFn)) return;
                     selfRendered.add(s.rendererFn);
-                    window[s.rendererFn](window.isCharacterWideTab(s.tab) ? characterData : data);
+                    window[s.rendererFn](data);
                 });
 
-            // Keyed tabs (Counterplay, Starter Guide): one renderer for every array of keyed
-            // entries. Matchups is drawn above, because its card carries a tier colour.
+            // Keyed tabs (Counterplay, Starter Guide, Changelog): one renderer for every array
+            // of keyed entries. Matchups is drawn above, because its card carries a tier colour.
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(section => !section.customRenderer)
                 .forEach(section => window.drawKeyedTab(section, data));

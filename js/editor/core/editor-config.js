@@ -390,7 +390,11 @@
         }
         if (window.usesSharedKeyedUI && window.usesSharedKeyedUI(tab)) {
             const section = window.getKeyedSectionByTab(tab);
-            return (d[section.field] || []).map((e, i) => ({ blocks: e && e.content, open: () => window.loadKeyedEntryIntoEditor(tab, i) }));
+            const intro = window.getTabIntro(tab);
+            const desc = window.editorTabDesc(tab);
+            const open = (id) => () => window.loadKeyedEntryIntoEditor(tab, id);
+            return (intro ? [{ blocks: desc[intro.field], open: open('intro') }] : [])
+                .concat((desc[section.field] || []).map((e, i) => ({ blocks: e && e.content, open: open(i) })));
         }
         return [];
     }
