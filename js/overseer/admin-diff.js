@@ -145,6 +145,37 @@ function getTabData(tab, mode) {
     return dataObj[tab] || null;
 }
 
+// What a tab draws, out of a page's data, whole or one state's.
+function tabParts(tab, desc, frame) {
+    if (window.FRAME_MOVE_CATEGORIES.includes(tab)) {
+        const moves = (frame || {})[tab] || [];
+        return [moves, moves.map(m => ((desc || {}).moveStrategies || {})[m && m.id])];
+    }
+    if (tab === 'overview') return ['profile', 'overview', 'strategy', 'extras'].map(field => (desc || {})[field]);
+    return window.getKeyedSections().concat(window.FIXED_BLOCK_SECTIONS || [])
+        .filter(s => s.tab === tab).map(s => (desc || {})[s.field]);
+}
+
+/** The addresses of the clips whose inputs a revision changes. */
+window.clipInputEdits = function (rev) {
+    if (!rev || !rev.is_delta) return [];
+    const edits = rev.target_scope === 'multi' && Array.isArray(rev.delta_payload)
+        ? rev.delta_payload : [{ scope: rev.target_scope, key: rev.target_key }];
+    return edits.filter(e => e && e.scope === 'clipInputs').map(e => e.key);
+};
+
+/**
+ * The character tabs that show a clip in one state, on either side of the revision. A
+ * clip's inputs are the page's, so its edit names no tab of its own.
+ * @since v1.4
+ */
+window.tabsShowingClip = function (address, modeId) {
+    const sides = [[window.currentLiveDescData, window.currentLiveFrameData], [window.currentPendingDescData, window.currentPendingFrameData]]
+        .map(([desc, frame]) => [window.resolveModeDesc(desc || {}, modeId), window.resolveModeFrame(frame || {}, modeId)]);
+    return window.getCharacterTabIds({ includeInjected: true, editableOnly: true })
+        .filter(tab => window.clipAddressesIn(...sides.flatMap(([desc, frame]) => tabParts(tab, desc, frame))).has(address));
+};
+
 /**
  * Works out which tabs the revision changed in the state on screen and marks
  * them in the strip. Re-run on a character-state switch (admin-modes.js).
@@ -152,6 +183,7 @@ function getTabData(tab, mode) {
  */
 function calculateTabDiffs(rev) {
     window.changedTabs = [];
+    const clips = window.clipInputEdits(rev);
 
     if (window.activePreviewPageType === 'system' || window.activePreviewPageType === 'tierlist') {
         const oldTabs = window.currentLiveDescData.tabs || [];
@@ -161,7 +193,8 @@ function calculateTabDiffs(rev) {
         allTabIds.forEach(tabId => {
             const oTab = oldTabs.find(t => (t.tabId || t.id) === tabId);
             const nTab = newTabs.find(t => (t.tabId || t.id) === tabId);
-            if (JSON.stringify(oTab) !== JSON.stringify(nTab)) window.changedTabs.push(tabId);
+            const shown = clips.length ? window.clipAddressesIn(oTab, nTab) : new Set();
+            if (JSON.stringify(oTab) !== JSON.stringify(nTab) || clips.some(c => shown.has(c))) window.changedTabs.push(tabId);
         });
     } else {
         if (rev && rev.is_delta) {
@@ -176,8 +209,9 @@ function calculateTabDiffs(rev) {
                 // marked on its toggle.
                 if (!((isBase(modeId) && isBase(active)) || modeId === active)) return;
 
-                // The page's own settings belong to no tab.
-                if (scope === 'pageConfig') return;
+                // The page's own settings belong to no tab, and a clip's inputs to those that
+                // show it (below).
+                if (scope === 'pageConfig' || scope === 'clipInputs') return;
 
                 let targetTab = 'overview';
                 if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) targetTab = 'overview';
@@ -206,6 +240,9 @@ function calculateTabDiffs(rev) {
 
             if (rev.target_scope === 'multi') rev.delta_payload.forEach(edit => addScopeTab(edit.scope, edit.key));
             else addScopeTab(rev.target_scope, rev.target_key);
+            clips.flatMap(c => window.tabsShowingClip(c, active)).forEach((tab) => {
+                if (!window.changedTabs.includes(tab)) window.changedTabs.push(tab);
+            });
         } else {
             // The added Ultimate too, so a base-only character's ultimate edits mark it.
             const tabs = window.getCharacterTabIds({ includeInjected: true, editableOnly: true });

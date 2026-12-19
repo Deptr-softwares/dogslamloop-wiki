@@ -246,8 +246,10 @@ function renderSubmissionCard(rev) {
 
     let targetLabel;
     if (rev.is_delta) {
-        const scopeLabel = (rev.target_scope || 'section').toUpperCase();
-        targetLabel = rev.target_key ? `${scopeLabel}: ${window.escapeHtml(rev.target_key)}` : scopeLabel;
+        const ofClip = rev.target_scope === 'clipInputs';
+        const scopeLabel = ofClip ? 'VIDEO INPUTS' : (rev.target_scope || 'section').toUpperCase();
+        const name = ofClip ? window.clipFileName(rev.target_key) : rev.target_key;
+        targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';
     }

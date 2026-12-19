@@ -267,6 +267,23 @@
     };
 
     /**
+     * A clip's inputs before and after as two lists of lines for diffBlocks, in the order
+     * of the clip. A press only one side has stands across from an empty line, since a
+     * list is compared line by line: one added at the start would mark every line after it.
+     * @since v1.4
+     * @returns {Array} [before, after], each Blocks
+     */
+    window.clipInputBlocks = function (before, after) {
+        const line = ([key, start, end]) => `[noauto]${key}: frame ${start}, held ${end - start} frames[/noauto]`;
+        const [old, now] = [before, after].map(list => (Array.isArray(list) ? list.filter(Array.isArray) : []));
+        const rows = [...new Set(old.concat(now).sort((a, b) => a[1] - b[1]).map(line))];
+        return [old, now].map((list) => {
+            const has = new Set(list.map(line));
+            return [{ type: 'list', items: rows.map(row => (has.has(row) ? row : '')) }];
+        });
+    };
+
+    /**
      * Everything an entry of a keyed section (character_tabs.js) holds, in the parts a
      * reviewer compares: its name and dropdown, its change list, and its Blocks or rows.
      * VIEW DIFF's change list (editor-sync.js) and the Overseer's (admin-preview.js)

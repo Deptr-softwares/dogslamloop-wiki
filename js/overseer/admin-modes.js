@@ -76,7 +76,10 @@
                 : [{ scope: rev.target_scope, key: rev.target_key }];
 
             edits.forEach(({ scope, key }) => {
-                mark(window.unwrapModeDelta(scope, key).modeId);
+                if (scope !== 'clipInputs') { mark(window.unwrapModeDelta(scope, key).modeId); return; }
+                // Every state that shows the clip, or the base kit when none does.
+                const showing = [BASE(), ...previewModes().map(m => m.id)].filter(id => window.tabsShowingClip(key, id).length);
+                (showing.length ? showing : [BASE()]).forEach(mark);
             });
             return changed;
         }
