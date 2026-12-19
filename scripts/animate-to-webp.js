@@ -67,20 +67,31 @@ async function framesOf({ data, type, fps, maxSeconds, maxBytes, steps }) {
         const video = document.createElement('video');
         video.muted = true;
         video.preload = 'auto';
-        const reach = (event, go) => new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error(`it was still waiting for ${event} after 20 seconds`)), 20000);
-            video.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once: true });
+        const reach = (what, start) => new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error(`it was still waiting for ${what} after 20 seconds`)), 20000);
             video.addEventListener('error', () => { clearTimeout(timer); reject(new Error(`the browser could not decode it (media error ${video.error && video.error.code})`)); }, { once: true });
-            go();
+            start(() => { clearTimeout(timer); resolve(); });
         });
-        await reach('loadeddata', () => { video.src = URL.createObjectURL(new Blob([bytes])); });
+        // "seeked" can come before there is a frame to draw, and what is drawn then is
+        // empty: the frame is up once it has been shown as well.
+        const seek = (time) => reach('a frame', (done) => {
+            let left = 2;
+            const one = () => { if (--left === 0) done(); };
+            video.addEventListener('seeked', one, { once: true });
+            video.requestVideoFrameCallback(one);
+            video.currentTime = time;
+        });
+        await reach('its start', (done) => {
+            video.addEventListener('loadeddata', done, { once: true });
+            video.src = URL.createObjectURL(new Blob([bytes]));
+        });
         if (!video.videoWidth) throw new Error('it has no picture');
         // A recorded WebM does not say how long it is until its end is reached.
-        if (!Number.isFinite(video.duration)) await reach('seeked', () => { video.currentTime = 1e9; });
+        if (!Number.isFinite(video.duration)) await seek(1e9);
         const count = Math.max(1, Math.round(Math.min(maxSeconds, video.duration) * fps));
         for (let i = 0; i < count; i++) {
             // The middle of its fifteenth, where no rounding can show the one before.
-            await reach('seeked', () => { video.currentTime = Math.min((i + 0.5) / fps, video.duration); });
+            await seek(Math.min((i + 0.5) / fps, video.duration));
             await keep(video, video.videoWidth, video.videoHeight, i / fps, (i + 1) / fps);
         }
     }

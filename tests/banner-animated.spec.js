@@ -109,6 +109,28 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
   }
 });
 
+// A slow machine says a seek is done before there is a frame to draw. The banner then
+// opened on nothing, and its still was empty.
+test('a video\'s frames are drawn once they are up, not when the seek says it is done', async ({ page }) => {
+  test.setTimeout(90000);
+  const m = mirrorFolder({
+    rows: [row('a_recording', 'recording.webm'), row('a_wrong_name', 'moving-h264.webm')],
+    served: { 'recording.webm': withoutLength(clip('banner-moving.webm')), 'moving-h264.webm': clip('banner-moving-h264.webm') },
+    lateFrames: true,
+  });
+  try {
+    const run = m.run();
+    expect(run.status, `${run.stdout}${run.stderr}`).toBe(0);
+    expect(run.stdout).not.toContain('::warning');
+    for (const name of ['a_recording', 'a_wrong_name']) {
+      expect(await read(page, m.bytes(`${name}.still.webp`), [0]), `${name}'s still`).toMatchObject({ colors: ['red'] });
+      expect(await read(page, m.bytes(`${name}.webp`), [0, 0.2, 0.6, 1]), name).toMatchObject({ colors: ['red', 'red', 'green', 'blue'] });
+    }
+  } finally {
+    m.done();
+  }
+});
+
 test('a banner that moves is made again only when its file changed, and a still one leaves nothing behind', async ({ page }) => {
   test.setTimeout(90000);
   const m = mirrorFolder({ rows: [row('alpha', 'moving.gif')], served: { 'moving.gif': clip('banner-moving.gif') } });

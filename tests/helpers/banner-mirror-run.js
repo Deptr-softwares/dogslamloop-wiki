@@ -10,13 +10,30 @@ const ROOT = path.join(__dirname, '..', '..');
 // Where this run finds Playwright: the copied job has no node_modules of its own.
 const MODULES = path.join(path.dirname(require.resolve('playwright/package.json')), '..');
 
+// In the job's page: after a seek the video has no picture until a frame was shown.
+function framesComeLate() {
+  const video = HTMLVideoElement.prototype;
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  const waiting = new WeakSet();
+  Object.defineProperty(video, 'currentTime', { get: time.get, set(value) { waiting.add(this); time.set.call(this, value); } });
+  const shown = video.requestVideoFrameCallback;
+  video.requestVideoFrameCallback = function (done) {
+    return shown.call(this, (...said) => { waiting.delete(this); done(...said); });
+  };
+  const canvas = OffscreenCanvasRenderingContext2D.prototype;
+  const draw = canvas.drawImage;
+  canvas.drawImage = function (what, ...where) { if (!waiting.has(what)) draw.call(this, what, ...where); };
+}
+
 /**
  * rows: what page_data answers. previous: last night's banners.json. files: names already
  * in medias/banners, each holding "old <name>". served: name -> bytes the store answers
  * with; any other name gets a small WebP that needs no browser, and one with "flaky" in
  * it fails. rushed: the run's clock jumps five minutes every time the job looks at it.
+ * lateFrames: a video draws nothing after a seek until its new frame has been shown, as on
+ * a slow machine.
  */
-function mirrorFolder({ rows, previous, files, served = {}, rushed = false }) {
+function mirrorFolder({ rows, previous, files, served = {}, rushed = false, lateFrames = false }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'banner-mirror-'));
   const at = (...p) => path.join(tmp, ...p);
   for (const dir of ['scripts', 'data', 'js/utility', 'medias/banners', 'served']) fs.mkdirSync(at(dir), { recursive: true });
@@ -41,6 +58,20 @@ function mirrorFolder({ rows, previous, files, served = {}, rushed = false }) {
       const etag = '"' + crypto.createHash('md5').update(bytes).digest('hex') + '"';
       return { ok: true, status: 200, headers: new Headers({ etag }), arrayBuffer: async () => new Uint8Array(bytes).buffer };
     };
+    if (${lateFrames}) {
+      const { chromium } = require('playwright');
+      const launch = chromium.launch.bind(chromium);
+      chromium.launch = async (...how) => {
+        const browser = await launch(...how);
+        const newPage = browser.newPage.bind(browser);
+        browser.newPage = async (...what) => {
+          const page = await newPage(...what);
+          await page.addInitScript(${framesComeLate});
+          return page;
+        };
+        return browser;
+      };
+    }
     if (${rushed}) {
       const now = Date.now.bind(Date);
       let ahead = 0;
