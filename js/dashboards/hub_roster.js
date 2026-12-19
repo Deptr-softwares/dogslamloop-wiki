@@ -5,7 +5,8 @@
  * @since v0.4, as part of pagebuilder.js, changed v1.4
  * @touches data/navigation.json, data/banners.json, page_data.frame_data.modes (the
  *   Awakening toggle), #roster-filter-bar, #roster-grid, #roster-banner,
- *   rosterIconPath (site_lookups.js), getCharacterModes (site_data.js)
+ *   rosterIconPath (site_lookups.js), getCharacterModes (site_data.js),
+ *   COMBO_DIFFICULTIES (page_render.js)
  * @watch OWN_COLUMN_CATEGORIES lists the categories the home page's own columns
  *   draw; the systems directory leaves those out, so a page is never in both
  * @see docs/home.md
@@ -208,9 +209,44 @@ function placeRosterBanner(el, card) {
     el.style.left = `${Math.round(left)}px`;
 }
 
+// The Combo List's scale, where a Profile card's "Moderate" is its Medium.
+const difficultySlot = (word) => {
+    const name = word.trim().toLowerCase();
+    return window.COMBO_DIFFICULTIES.findIndex(d => d.toLowerCase() === (name === 'moderate' ? 'medium' : name));
+};
+
+// The chips beside the name: the archetype, the difficulty, Full, Base Only or
+// Awakening, then the version the character came in, or Early Access. What is missing
+// draws none. A state may be newer than its character, so it has no version.
+function rosterChips(card, entry) {
+    const char = masterRosterData.find(c => (c.cms_config || {}).pageId === card.dataset.pageId) || {};
+    const { state } = card.dataset;
+    const texts = [
+        entry.archetype || (char.archetype === 'TBD' ? '' : char.archetype),
+        entry.difficulty,
+        state ? 'Awakening' : (char.isBaseOnly ? 'Base Only' : 'Full'),
+        state ? '' : (char.isEA ? 'Early Access' : char.releaseDate),
+    ];
+    return texts.map((text, i) => {
+        if (!text) return null;
+        const chip = document.createElement('span');
+        chip.className = 'roster-chip';
+        chip.textContent = text;
+        // A range ("Easy-Moderate", "Easy to Hard") runs from its first word's color to
+        // its last's, and a word off the scale has no color to give.
+        const slots = i === 1 ? text.split(/[-\u2013/]|\sto\s/i).map(difficultySlot).filter(slot => slot !== -1) : [];
+        if (slots.length) {
+            chip.classList.add('roster-chip-difficulty');
+            chip.style.setProperty('--chip-from', `var(--difficulty-${slots[0]})`);
+            chip.style.setProperty('--chip-to', `var(--difficulty-${slots[slots.length - 1]})`);
+        }
+        return chip;
+    }).filter(Boolean);
+}
+
 async function showRosterBanner(card) {
     const base = (await loadRosterBanners())[card.dataset.pageId] || {};
-    // A state's own banner and line, each falling back to the base one.
+    // A state's own banner, line and stats, each falling back to the base one.
     const entry = { ...base, ...((base.modes || {})[card.dataset.state] || {}) };
     // Left meanwhile, or nothing to show.
     if (rosterBannerFor !== card || (!entry.image && !entry.overview)) return;
@@ -231,13 +267,16 @@ async function showRosterBanner(card) {
         band.className = 'roster-banner-band';
         el.appendChild(band);
     }
-    // textContent throughout: the line is contributor text.
+    // textContent throughout: the line and the chips are contributor text.
     const body = document.createElement('div');
     body.className = 'roster-banner-body';
     const name = document.createElement('div');
     name.className = 'roster-banner-name';
     name.textContent = card.getAttribute('aria-label') || (card.querySelector('.roster-card-text') || card).textContent.trim();
-    body.appendChild(name);
+    const head = document.createElement('div');
+    head.className = 'roster-banner-head';
+    head.append(name, ...rosterChips(card, entry));
+    body.appendChild(head);
     if (entry.overview) {
         const line = document.createElement('p');
         line.className = 'roster-banner-overview';

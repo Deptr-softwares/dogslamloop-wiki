@@ -2,11 +2,12 @@
 /**
  * Hover Banners (v1.2, the owner's Kanban card "Hover Banners for every
  * characters"): each character's banner, mirrored into medias/banners/, and the
- * first line of their Overview, written to data/banners.json. The roster's
+ * first line of their Overview, with the Archetype and Difficulty off their
+ * Profile card (v1.4), written to data/banners.json. The roster's
  * popup (js/dashboards/hub_roster.js) and each page's Discord preview
- * (scripts/generate-pages.js) read that file. An awakening state with a banner
- * or an Overview of its own has them under its character's "modes", which only
- * the popup reads.
+ * (scripts/generate-pages.js) read that file. An awakening state with any of
+ * these of its own has them under its character's "modes", which only the
+ * popup reads.
  *
  * The banner is desc_data.profile.banner, set in the editor's Profile tab like
  * the portrait (owner, 2026-11-19: "the banner image is uploaded and edited by
@@ -72,17 +73,29 @@ function overviewLine(overview, strip) {
 // A state's id names its banner's file, and it comes from page content.
 const STATE_ID_RE = /^[a-z0-9_-]+$/i;
 
+// A stat off the Profile card by its label, as plain words. Labels are typed by hand.
+function profileStat(profile, label, strip) {
+    const stats = profile && Array.isArray(profile.stats) ? profile.stats : [];
+    const stat = stats.find(s => s && String(s.label || '').trim().toLowerCase() === label);
+    if (!stat || stat.value == null) return '';
+    return strip(String(stat.value).replace(/<br\s*\/?>/gi, ' ')).replace(/\s+/g, ' ').trim();
+}
+
 function bannerSource(desc, strip) {
     const entry = {};
     const banner = desc.profile && desc.profile.banner;
     if (typeof banner === 'string' && /^https?:\/\//i.test(banner.trim())) entry.source = banner.trim();
     const line = overviewLine(desc.overview, strip);
     if (line) entry.overview = line;
+    for (const label of ['archetype', 'difficulty']) {
+        const said = profileStat(desc.profile, label, strip);
+        if (said) entry[label] = said;
+    }
     return entry;
 }
 
 /**
- * pageId -> { source?, overview?, modes?: { stateId: { source?, overview? } } }
+ * pageId -> { source?, overview?, archetype?, difficulty?, modes?: { stateId: the same } }
  * for every character page (a page with a profile) that has any. Only a web
  * address can be fetched, so a banner that is not one is left out: the same rule
  * portraits follow. Only the states the character still declares are read.
@@ -103,7 +116,7 @@ function bannerSources(rows, strip) {
     return out;
 }
 
-// Every { image?, overview? } in the file: the characters' and their states'.
+// Every entry in the file: the characters' and their states'.
 const allEntries = (manifest) => Object.values(manifest).flatMap(e => [e, ...Object.values(e.modes || {})]);
 
 function loadStripper() {
@@ -167,8 +180,8 @@ async function write() {
     const manifest = {};
     const failures = [];
     let changed = 0;
-    // One banner mirrored to medias/banners/<name>, with its line beside it.
-    const mirror = async (name, { source, overview }, before) => {
+    // One banner mirrored to medias/banners/<name>, with its words beside it.
+    const mirror = async (name, { source, overview, archetype, difficulty }, before) => {
         const entry = {};
         if (source) {
             let body = null;
@@ -210,7 +223,7 @@ async function write() {
                 entry.image = rel;
             }
         }
-        if (overview) entry.overview = overview;
+        for (const [key, words] of Object.entries({ overview, archetype, difficulty })) if (words) entry[key] = words;
         return entry;
     };
     for (const pageId of Object.keys(sources).sort()) {
