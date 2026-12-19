@@ -476,6 +476,9 @@ test("the Profile tab's Banner field sets the banner, previews it, and an emptie
   await expect(field).toBeVisible({ timeout: 45000 });
   await expect(field).toHaveValue(hostile);
   await expect(page.locator('#pwned-banner')).toHaveCount(0);
+  // Drawn when the form opens, not only once the field is typed in.
+  const preview = page.locator('#profile-banner-preview');
+  await expect(preview.locator('img')).toHaveAttribute('src', hostile);
   const stored = () => page.evaluate(() => window.currentEditorDescData.profile);
 
   // The banner card sits under the portrait's.
@@ -488,7 +491,6 @@ test("the Profile tab's Banner field sets the banner, previews it, and an emptie
 
   await field.fill(`/${LOGO}`);
   expect((await stored()).banner).toBe(`/${LOGO}`);
-  const preview = page.locator('#profile-banner-preview');
   await expect(preview.locator('img')).toHaveAttribute('src', `/${LOGO}`);
 
   // A clip plays there, muted and over and over, as the popup will (v1.4).

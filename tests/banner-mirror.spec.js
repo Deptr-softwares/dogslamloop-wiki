@@ -59,7 +59,7 @@ const para = (content) => ({ type: 'paragraph', content });
 test('a banner is mirrored with its line, a broken one keeps its last good copy, and a removed one loses its file', () => {
   const m = mirrorFolder({
     rows: [
-      { page_id: 'fine', desc_data: { profile: { banner: `${STORE}/fine.webp` }, overview: [para('Fine [b]line[/b].')] } },
+      { page_id: 'fine', desc_data: { profile: { banner: `${STORE}/fine.webp`, stats: [{ label: 'Archetype', value: '[i]Fisher[/i]' }, { label: 'Difficulty', value: 'Easy-Moderate' }] }, overview: [para('Fine [b]line[/b].')] } },
       // The fetch fails, and it had a banner before.
       { page_id: 'flaky', desc_data: { profile: { banner: `${STORE}/flaky.webp` }, overview: [para('Flaky line.')] } },
       // Something that is no picture set as the banner, on a character that never had one.
@@ -79,7 +79,7 @@ test('a banner is mirrored with its line, a broken one keeps its last good copy,
     expect(first.status, `the run carries on:\n${first.stdout}${first.stderr}`).toBe(0);
 
     expect(JSON.parse(m.manifest())).toEqual({
-      fine: { image: 'medias/banners/fine.webp', overview: 'Fine line.' },
+      fine: { image: 'medias/banners/fine.webp', overview: 'Fine line.', archetype: 'Fisher', difficulty: 'Easy-Moderate' },
       flaky: { image: 'medias/banners/flaky.webp', overview: 'Flaky line.' },
       line_only: { overview: 'Only a line.' },
     });

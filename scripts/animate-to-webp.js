@@ -12,8 +12,8 @@
  */
 const { inBrowser, isWebp } = require('./shrink-to-webp');
 
-// The roster's popup is 360px wide. Four seconds at 15 frames a second is under the size
-// for most clips at the first step; a busier one goes down the steps until it fits.
+// The roster's popup is 360px wide. Each step is a width and a quality, tried in turn until
+// the file is under the size: a clip of the game fits somewhere from the third to the last.
 const FPS = 15;
 const MAX_SECONDS = 4;
 const MAX_ANIMATED_BYTES = 400 * 1024;
@@ -96,18 +96,19 @@ async function framesOf({ data, type, fps, maxSeconds, maxBytes, steps }) {
         if (blob.type !== 'image/webp') throw new Error(`the browser wrote ${blob.type}, not image/webp`);
         return { webp: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height };
     };
-    // A still WebP's picture: what is see-through in it and its colours, without the
-    // header and the colour profile an animation states once or not at all.
+    // A still WebP's picture: what is see-through in it, then its colors, one after the
+    // other. Not the header or the color profile before them, which a frame does not carry.
     const pictureOf = (webp) => {
-        const parts = [];
+        let from = 0;
         for (let at = 12; at + 8 <= webp.length;) {
             const id = String.fromCharCode(...webp.subarray(at, at + 4));
             const length = new DataView(webp.buffer).getUint32(at + 4, true);
             const end = at + 8 + length + (length & 1);
-            if (['ALPH', 'VP8 ', 'VP8L'].includes(id)) parts.push(...webp.subarray(at, end));
+            if (id === 'ALPH') from = at;
+            if (id === 'VP8 ' || id === 'VP8L') return webp.slice(from || at, end);
             at = end;
         }
-        return Uint8Array.from(parts);
+        throw new Error('the browser wrote a WebP with no picture in it');
     };
     const base64 = (view) => {
         let binary = '';

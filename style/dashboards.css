@@ -352,8 +352,8 @@ a.reading-step-title:hover { color: var(--accent-text); }
 }
 .roster-banner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem; }
 .roster-chip {
-    max-width: 100%; box-sizing: border-box; padding: 0.15rem 0.4rem;
-    border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-white);
+    padding: 0.15rem 0.4rem; border: 1px solid var(--border-color);
+    background: var(--bg-main); color: var(--text-white);
     font-size: 0.7rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* From one color of the difficulty scale to another, which are the same for a single word. */

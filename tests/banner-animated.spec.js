@@ -14,6 +14,16 @@ const STORE = 'https://example.supabase.co/storage/v1/object/public/wiki-media';
 const clip = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', name));
 const row = (pageId, file, more = {}) => ({ page_id: pageId, desc_data: { profile: { banner: `${STORE}/${file}` }, ...more } });
 
+// A recorder that stops without going back to the top of its file leaves the length out. The
+// clip with that field (Duration, 7 bytes) turned into one every reader passes over (Void).
+function withoutLength(webm) {
+  const out = Buffer.from(webm);
+  const at = out.indexOf(Buffer.from('448984', 'hex'));
+  if (at < 0) throw new Error('the clip has no length to take out');
+  out.set([0xEC, 0x85, 0, 0, 0, 0, 0], at);
+  return out;
+}
+
 // What a WebP shows, read by the browser: its size, how long it runs, how many frames it
 // has, and the color in the top corner and the middle at a moment.
 async function read(page, bytes, moments = []) {
@@ -47,15 +57,15 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
   const m = mirrorFolder({
     rows: [
       row('a_gif', 'moving.gif'),
-      // Recorded in a browser, so the file does not say how long it is.
       row('a_webm', 'moving.webm'),
+      row('a_recording', 'recording.webm'),
       // H.264 under a .webm name, which the Media Library takes.
       row('a_wrong_name', 'moving-h264.webm'),
       { ...row('a_webp', 'moving.webp', { modeData: { ultimate: { profile: { banner: `${STORE}/moving.gif` } } } }), ...state },
     ],
     served: {
       'moving.gif': clip('banner-moving.gif'), 'moving.webm': clip('banner-moving.webm'),
-      'moving-h264.webm': clip('banner-moving-h264.webm'), 'moving.webp': clip('banner-moving.webp'),
+      'recording.webm': withoutLength(clip('banner-moving.webm')), 'moving-h264.webm': clip('banner-moving-h264.webm'), 'moving.webp': clip('banner-moving.webp'),
     },
   });
   try {
@@ -66,10 +76,10 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
     const manifest = JSON.parse(m.manifest());
     const both = (name) => ({ image: `medias/banners/${name}.webp`, still: `medias/banners/${name}.still.webp`, etag: expect.stringMatching(/^"[0-9a-f]{32}"$/) });
     expect(manifest).toEqual({
-      a_gif: both('a_gif'), a_webm: both('a_webm'), a_wrong_name: both('a_wrong_name'),
+      a_gif: both('a_gif'), a_webm: both('a_webm'), a_recording: both('a_recording'), a_wrong_name: both('a_wrong_name'),
       a_webp: { ...both('a_webp'), modes: { ultimate: both('a_webp--ultimate') } },
     });
-    for (const name of ['a_gif', 'a_webm', 'a_wrong_name', 'a_webp', 'a_webp--ultimate']) {
+    for (const name of ['a_gif', 'a_webm', 'a_recording', 'a_wrong_name', 'a_webp', 'a_webp--ultimate']) {
       const moving = await read(page, m.bytes(`${name}.webp`), [0.2, 0.6, 1]);
       expect(moving, name).toMatchObject({ loops: true, size: '160x90', colors: ['red', 'green', 'blue'] });
       expect(Math.abs(moving.seconds - 1.2), `${name} runs ${moving.seconds} s`).toBeLessThan(0.2);
@@ -163,6 +173,7 @@ test('a run out of time leaves the rest for the next one, and publishes what it 
     expect(manifest.b_second.still).toBeTruthy();
     // No time left: the last good copy, else a picture's first frame, else nothing.
     expect(manifest.c_had_one).toEqual(good);
+    expect(m.file('c_had_one.webp'), 'not its new one\'s first frame').toBe('old c_had_one.webp');
     expect(manifest.d_gif).toEqual({ image: 'medias/banners/d_gif.webp' });
     expect((await read(page, m.bytes('d_gif.webp'), [0])).frames).toBe(1);
     const warnings = run.stdout.split('\n').filter(l => l.startsWith('::warning'));

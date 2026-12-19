@@ -147,9 +147,11 @@ test('a long name keeps its four chips inside the banner', async ({ page }) => {
         inside: rects.every(r => r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom),
         onName: rects.some(r => meet(r, name)),
         below: rects.every(r => r.bottom <= el.querySelector('.roster-banner-overview').getBoundingClientRect().top),
+        cutShort: [...el.querySelectorAll('.roster-chip')].filter(c => c.scrollWidth > c.clientWidth).length,
       };
     });
-    expect(at, id).toEqual({ inside: true, onName: false, below: true });
+    // Only the one no line could hold is cut short: the rest wrap.
+    expect(at, id).toEqual({ inside: true, onName: false, below: true, cutShort: id === 'full' ? 1 : 0 });
   }
 });
 
