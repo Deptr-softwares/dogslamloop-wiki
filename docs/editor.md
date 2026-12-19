@@ -21,6 +21,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
+- `js/editor/tools/editor-page-marks.js`: the Badges and Banners parts of Config > Page, on every page with an Edit button. Loaded when Config opens.
+- `js/editor/tabs/editor-guide-players.js`: the featured guide's and the players' fields, in both editors' Profile forms. Loaded when one opens (`guideAndPlayersForm`, `editor-tabs.js`).
 - `js/editor/tools/editor-clip-inputs.js`: the recorder under it, in both editors. Loaded when it is pressed; its look is in `style/clip-inputs.css`.
 - `style/editor.css`: the editor's look, which the Overseer, the owner tools, the Post editor and the tier editor load too.
 - `js/utility/diff-markers.js`: the inline text diff and each Block type's diff (`window.diffBlocks`, `BLOCK_DIFFS`), shared with the review queue.
@@ -29,7 +31,7 @@ edit.html: where editors write a page and send it for review. The header and its
 ## Data
 
 - `pending_revisions`: what Submit sends, one delta per section (several become a `multi` ticket). `page_permissions` and `site_settings` decide who may send and who skips the cooldown.
-- `desc_data.pageConfig`: a page's own words to colour and its house style document, sent as their own scope.
+- `desc_data.pageConfig` (a page's own words to colour and its house style document), `pageBanners` and `pageBadges` (`docs/page-shell.md`): the whole-page fields, each sent whole as a scope of its own.
 - `desc_data.clipInputs`: the inputs of the page's clips (`docs/character-page.md`), sent one clip at a time under the scope `clipInputs`, keyed by the clip's address.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
@@ -42,6 +44,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - An intercept whose ticket did not load is refused at Submit, never sent as a new submission.
 - On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views, and a tab's entries through `editorTabDesc(tab)`, which is the character's own data for a tab that is the same on every state (the Gallery, the Changelog). Test: `tests/changelog-editors.spec.js`.
 - What an entry is compared by is listed once, in `keyedEntryParts` (`js/utility/diff-markers.js`), for VIEW DIFF's change list and the Overseer's. A new field on an entry goes there, or a change to it alone reads as no change. Test: `tests/changelog-review.spec.js`.
+- The whole-page fields are listed once, in `window.PAGE_FIELDS` (`character_tabs.js`), each a scope: the delta engine, Submit's scan, interception, the Merge Compiler and every label read it, and `pageFieldParts` (`diff-markers.js`) puts each in words for both change lists. A new one needs its entry in each of the two. Two fields that people edit for different reasons are two entries: a field is replaced whole, so approving one edit of it undoes another's.
+- YouTube is asked for a pasted guide's title and channel (`youtube.com/oembed`) by the editor's browser. A link it will not answer for is kept, with the title typed by hand. Test: `tests/profile-guide.spec.js`.
 - Which clips' inputs changed is worked out once, in `clipInputChanges` (`js/utility/submission_delta.js`), for Submit, VIEW DIFF's change list and the Merge Compiler. A clip an edit takes off the page takes its inputs with it: left behind, they would keep its file "used" in the Media Library (`media_usage()` reads the page's text). Test: `tests/clip-inputs-editor.spec.js`.
 - While a take runs, the recorder reads the keyboard on the document in the capture phase, ahead of every shortcut, and a click beside the pop-up does not close it.
 - `triggerManualSync` and `updateLivePreview` branch on the page type and tab almost alike: a new tab or page type needs both.
