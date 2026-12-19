@@ -352,9 +352,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     color: var(--text-muted);
 }
 
-/* Badges: a skill slot with the badge's picture, framed in the badge's own color
-   (--badge, set by user_badges.js), with a key on the larger size. Here, since the
-   profile boxes, the threads and the Overseer all draw them. */
+/* Badges: a skill slot with the badge's picture, framed in its own color (--badge,
+   set by user_badges.js). Here, since boxes, threads and the Overseer draw them. */
 .user-badge {
     position: relative;
     display: inline-flex;
@@ -367,8 +366,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     border: 2px solid var(--badge, #6e7681);
 }
 .user-badge img { display: block; width: 80%; height: 80%; object-fit: contain; }
-.user-badge .px-icon { color: var(--badge); }
-.user-badge-mark { color: var(--badge); font-size: 0.7rem; line-height: 1; }
+.user-badge .px-icon, .user-badge-mark { color: var(--badge); }
+.user-badge-mark { font-size: 0.7rem; line-height: 1; }
 .user-badge-small { width: 18px; height: 18px; align-self: center; }
 .user-badge-medium {
     width: 38px;
@@ -399,8 +398,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
 .badge-words strong { font-size: 0.75rem; color: var(--text-white); overflow-wrap: anywhere; }
 .badge-words span { font-size: 0.65rem; line-height: 1.4; color: var(--text-muted); }
 
-/* Your own profile: the next edit rank, then each badge with SHOW and NAME. */
-.profile-badges-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
+/* Your own profile: the next rank, then every badge. */
+.profile-badges-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem; }
 .profile-badges-bar { flex: 1 0 100%; border: 1px solid var(--border-color); }
 .profile-badges-bar span { display: block; height: 6px; }
 .profile-badges { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -430,7 +429,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
 }
 .profile-badge-show input:disabled { cursor: not-allowed; opacity: 0.4; }
 
-/* Somebody else's profile: the badges they show. */
+/* Somebody else's: the badges they show. */
 .pubprofile-badges {
     display: flex;
     flex-direction: column;
