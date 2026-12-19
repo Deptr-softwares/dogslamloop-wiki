@@ -43,6 +43,7 @@
         'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', mask: 'medias/icons/dock-submissions.png' },
         'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', mask: 'medias/icons/history.png' },
 
+        // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png' },
         'halloween-2026': { name: 'DSL Halloween 2026', how: 'Hit the final Black Flash on a later try', key: '3', image: 'medias/images/Pumpkin2026.png' },
     };
