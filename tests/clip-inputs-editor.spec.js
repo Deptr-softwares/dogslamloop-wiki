@@ -111,6 +111,8 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         expect(made[1][2] - made[1][1], 'a tap is long enough to see').toBeGreaterThanOrEqual(3);
         expect(made[2][1]).toBeGreaterThan(made[1][1]);
         await expect(bars(page)).toHaveCount(3);
+        // The draft in this browser has them already: the tab could close now.
+        expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.clipInputs[c], CLIP)).toEqual(made);
 
         await button(page, 'Done').click();
         await expect(modal(page).locator('.clip-step')).toHaveCount(3);
@@ -122,8 +124,6 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         await expect(page.locator('#tab-overview .wiki-video-btn')).toHaveAccessibleName('Watch, with inputs');
         await expect(clips(page).last()).toHaveAccessibleName('Open in player');
         expect(await deltas(page)).toEqual([{ scope: 'clipInputs', key: CLIP, payload: made }]);
-        // The draft in this browser has them too.
-        expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dsl_playground')).desc_data.clipInputs[c], CLIP)).toEqual(made);
         expect(errors).toEqual([]);
     });
 }
@@ -147,6 +147,19 @@ test('the same steps send the same change to an approved page, and taking them a
     expect(out.all).toEqual([{ scope: 'clipInputs', key: CLIP, payload: null }]);
     expect(out.newDesc, 'no empty list is left behind').not.toHaveProperty('clipInputs');
     expect(out.mine).not.toHaveProperty('clipInputs');
+});
+
+test('inputs edited from an awakening are the page\'s, not that awakening\'s', async ({ page }) => {
+    await open(page, { notebook: false, inputs: RECORDED });
+    await page.locator('#editor-mode-bar .character-mode-chip', { hasText: 'Shrine' }).click();
+    await expect.poll(() => page.evaluate(() => window.editorActiveMode)).toBe('shrine');
+    await expect(clips(page)).toHaveCount(1);
+    await expect(clips(page)).toHaveAccessibleName('Open in player, with inputs');
+    await edit(page);
+    await bars(page).nth(2).click();
+    await button(page, 'Delete').click();
+    expect(await deltas(page)).toEqual([{ scope: 'clipInputs', key: CLIP, payload: [['M1', 10, 16], ['1', 40, 80]] }]);
+    expect(await page.evaluate(() => 'clipInputs' in window.editorMasterDescData.modeData.shrine)).toBe(false);
 });
 
 test('a countdown comes first, presses in it are not recorded, and a key held through it starts with the clip', async ({ page }) => {

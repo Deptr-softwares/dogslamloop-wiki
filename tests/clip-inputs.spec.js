@@ -107,6 +107,14 @@ test('History lists the presses so far, the last six, with how long one has been
     await expect(rows, 'the clip started over').toHaveCount(0);
 });
 
+test('History keeps the last six however many there were', async ({ page }) => {
+    const ten = ['M1', '1', '2', '3', '4', 'R', 'Q', 'F', 'Space', 'G'].map((key, i) => [key, i * 10, i * 10 + 5]);
+    await open(page, { desc: { ...DESC, clipInputs: { [CLIP]: ten } } });
+    await watch(page);
+    await showFrame(page, 97);
+    await expect(modal(page).locator('.clip-history > div')).toHaveText(['4', 'R', 'Q', 'F', 'Space', 'G']);
+});
+
 test('Route has every input in order, outlines the one on screen, and goes to the one clicked', async ({ page }) => {
     await open(page);
     await watch(page);
@@ -258,7 +266,8 @@ test('on a phone the indicator stays inside the video and its parts never overla
     expect(route.y).toBeGreaterThanOrEqual(stage.y + stage.height);
     expect(route.y + route.height).toBeLessThanOrEqual(bar.y);
     expect(bar.y + bar.height).toBeLessThanOrEqual(844);
-    // The long route scrolls to the step on screen.
+    // Three lines of it, and it scrolls to the step on screen.
+    expect(route.height).toBeLessThanOrEqual(112);
     const now = await box('.clip-step[aria-current="step"]');
     expect(now.y).toBeGreaterThanOrEqual(route.y - 1);
     expect(now.y + now.height).toBeLessThanOrEqual(route.y + route.height + 1);

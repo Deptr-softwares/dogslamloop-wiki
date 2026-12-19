@@ -4,8 +4,8 @@
  * page (page_render.js draws the clip and the row these go in).
  * @since v0.15 as part of description.js, its own file v1.4
  * @touches [data-wiki-player] (wikiVideoPlayerHTML) and ensurePlayerSource, both in
- *   page_render.js; player.paintInputs, set by
- *   clip_inputs.js; the site's dropdown (initializeMangaSelects)
+ *   page_render.js; player.paintInputs, set by clip_inputs.js; the speed is a
+ *   select.editor-select, which site_utils.js draws as the site's dropdown
  * @see docs/character-page.md
  */
 (function () {
@@ -126,7 +126,6 @@
 
         // Ahead of what an editor's page has put there (Edit inputs).
         row.prepend(toggle, mute, track, count, stepper(-1, 'Back one frame'), stepper(1, 'Forward one frame'), repeat, speed);
-        window.initializeMangaSelects();
 
         // --- What they show ---
 
