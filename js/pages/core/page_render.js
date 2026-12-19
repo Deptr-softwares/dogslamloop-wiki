@@ -192,8 +192,8 @@ window.changeListBox = function (changes) {
     const lists = window.CHANGE_LIST.map(c => ({ ...c, lines: window.changeLines(changes, c.field) }));
     if (!lists.some(c => c.lines.length)) return null;
     const box = document.createElement('div');
-    box.className = 'playstyle-container change-list';
-    putDrawnHTML(box, lists.map(c => lineBoxHTML(c.label, c.lines, c.mark, c.tone, 'None')).join(''));
+    box.className = 'change-list';
+    putDrawnHTML(box, `<div class="playstyle-container">${lists.map(c => lineBoxHTML(c.label, c.lines, c.mark, c.tone, 'None')).join('')}</div>`);
     return box;
 };
 

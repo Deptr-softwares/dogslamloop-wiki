@@ -62,7 +62,7 @@ async function openChangelog(page, ...args) {
 
 const cards = (page) => page.locator('#tab-changelog > section.wiki-section:not(.combo-intro)');
 // A change list as a reader sees it: each box's heading, then its marks and lines, or None.
-const boxesOf = (card) => card.locator('.change-list > .playstyle-col').evaluateAll(cols => cols.map(col => ({
+const boxesOf = (card) => card.locator('.change-list .playstyle-col').evaluateAll(cols => cols.map(col => ({
     heading: col.querySelector('.playstyle-header').textContent,
     lines: Array.from(col.querySelectorAll('.playstyle-item')).map(li => li.innerText.replace(/\s+/g, ' ').trim()),
     none: col.querySelector('.change-list-none')?.textContent || null,
@@ -90,7 +90,7 @@ test('the tab draws its Read First, then a card per version with its change list
     // Format tags are drawn, as in Playstyle's lines.
     await expect(cards(page).nth(0).locator('.playstyle-item').first().locator('strong, b')).toHaveText('faster');
     const order = await cards(page).nth(0).evaluate(card => Array.from(card.children).map(el => el.classList[0]));
-    expect(order).toEqual(['card-header-flex', 'playstyle-container', 'changelog-content']);
+    expect(order).toEqual(['card-header-flex', 'change-list', 'changelog-content']);
 
     // A blank line is no line, and a box with none says so.
     expect(await boxesOf(cards(page).nth(1))).toEqual([

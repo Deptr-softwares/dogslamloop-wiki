@@ -81,6 +81,7 @@
             // for that select.
             keyed: {
                 keyField: 'topic', scope: 'starterGuide', entryLabel: 'Starter Guide Topic',
+                entryNoun: 'Topic',
                 emptyMessage: 'A starter guide for this character has not been written yet.',
                 emptyEntryMessage: 'No details recorded for this topic yet.',
             },
@@ -106,6 +107,7 @@
             editable: true, frameMoves: false, modeScoped: true,
             keyed: {
                 keyField: 'topic', scope: 'counterplay', entryLabel: 'Counterplay',
+                entryNoun: 'Topic',
                 metaField: 'importance',
                 // The importance labels and their colours. Selected BY the
                 // value, never supplied by it, so a contributor picks a colour
@@ -159,11 +161,12 @@
             keyed: {
                 // The game version, as free text. Not `version`: an order delta finds an
                 // entry by the few field names submission_delta.js knows.
-                keyField: 'title', scope: 'changelog', entryLabel: 'Changelog',
-                placeholder: 'V1.01',
+                keyField: 'title', scope: 'changelog', entryLabel: 'Changelog Card',
+                keyLabel: 'Title', placeholder: 'V1.01', entryNoun: 'Card',
                 // The entry's field holding a change list (CHANGE_LIST).
                 changesField: 'changes',
-                // A new card goes first: the latest version is read first.
+                // A new card goes first, as the latest version is read first, and starts
+                // with no title, so the editors show the placeholder.
                 newestFirst: true,
                 emptyMessage: 'No changelog has been written for this character yet.',
                 emptyEntryMessage: 'No details recorded for this version yet.',

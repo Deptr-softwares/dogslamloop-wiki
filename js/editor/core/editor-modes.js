@@ -68,6 +68,20 @@
     };
 
     /**
+     * The data a character tab's entries are edited in: the open state's, or the
+     * character's own for a tab that is the same on every state (isCharacterWideTab).
+     * @since v1.4
+     */
+    window.editorTabDesc = function(tabId) {
+        return (window.isCharacterWideTab(tabId) && window.editorMasterDescData) || window.currentEditorDescData || {};
+    };
+
+    /** The live page's copy of the same data, as it was loaded. @since v1.4 */
+    window.editorTabCloudDesc = function(tabId) {
+        return (window.isCharacterWideTab(tabId) && window.originalCloudMasterDesc) || window.originalCloudDescData || {};
+    };
+
+    /**
      * The scope a delta is sent under: plain for the base state, so every ticket in
      * the queue keeps applying, and wrapped once for any other (applyDeltaToData
      * unwraps it), so the scopes in between never learn states exist.

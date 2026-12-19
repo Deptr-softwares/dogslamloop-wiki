@@ -37,7 +37,8 @@ edit.html: where editors write a page and send it for review. The header and its
 
 - The role and cooldown checks in the editor only choose the message: RLS and `check_revision_rate_limit()` are the boundary, and the two must agree. Roles are compared by rank.
 - An intercept whose ticket did not load is refused at Submit, never sent as a new submission.
-- On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views.
+- On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views, and a tab's entries through `editorTabDesc(tab)`, which is the character's own data for a tab that is the same on every state (the Gallery, the Changelog). Test: `tests/changelog-editors.spec.js`.
+- What an entry is compared by is listed once, in `keyedEntryParts` (`js/utility/diff-markers.js`), for VIEW DIFF's change list and the Overseer's. A new field on an entry goes there, or a change to it alone reads as no change. Test: `tests/changelog-review.spec.js`.
 - `triggerManualSync` and `updateLivePreview` branch on the page type and tab almost alike: a new tab or page type needs both.
 - The Block buffer reaches the page's data only on sync, so anything that switches what is on screen (a tab, a state, Find and Replace, VIEW DIFF) flushes first.
 - The tour's and the MoS's words come from the Writing Guide, never from code: a heading added there is a step in the tour. The notebook editor's tour reads its own section, "How to use the new editor?" (`docs/notebook-editor.md`).
@@ -48,6 +49,11 @@ edit.html: where editors write a page and send it for review. The header and its
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-19, v1.4, #358.** The Changelog tab is edited here too, an exception to "no new features" for the legacy editor (the owner: "Both editors"). Its change list is Playstyle's form with three lists (`lineListsForm`), which edits a copy: a blank line is never saved, and a card whose lines are all blank has no change list, so opening one is no change. A new card starts with no title, so the field shows its placeholder, V1.01. A new line takes the cursor, in Playstyle too.
+- **2026-12-19, v1.4, #358.** VIEW DIFF's change list shows every part Submit sends. It compared an entry's write-up only, so a matchup's tier, a Combo List row, a character's Gallery item or a Read First changed alone read as "No changes detected against the live database", and was sent. Found while making the change list show there.
+- **2026-12-19, v1.4, #358.** Opening a section that has nothing in it sends nothing. The editor makes an empty list to edit, which Submit and VIEW DIFF took for a change, so opening Combos with no Read First, or a state with no General Strategy, added an empty one to whatever was sent. Both now ask `editorDataDiffers`, to which an empty list is no list. Claude's fix, droppable.
+- **2026-12-19, v1.4, #358.** VIEW DIFF on a state compares the Gallery and the Changelog with the character's live ones. It read the live side from the state, which holds neither, so everything showed as new.
 
 - **2026-12-18, v1.4, #352.** A gallery page item's tags are ticked in the bin, one box each from the fixed list (`GALLERY_TAGS`), and stored in that list's order; the preview's card shows them at once. A character's Gallery has none (the owner asked for the Emotes page).
 - **2026-12-18, v1.4, #351.** Sync and the preview's redraw on a gallery page only save the draft: the bin writes through as it goes. Both ran a character page's branch there, which wrote the empty Block list into the gallery as an `overview`, so CHANGE LIST listed a "CHARACTER OVERVIEW" change. Nothing showed in the preview, and a gallery page's submission sends only its items, so nothing reached a submission. Since v0.12; found while making VIEW DIFF draw gallery pages, which runs Sync first. Claude's fix, droppable.

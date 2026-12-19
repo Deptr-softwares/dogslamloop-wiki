@@ -127,7 +127,7 @@
 .playstyle-icon.neutral { color: var(--grey-text); }
 .playstyle-item-text { line-height: 1.4; }
 /* A Changelog Card's change list (changeListBox): Playstyle's boxes, over the write-up. */
-.change-list { margin: 0 0 1rem; }
+.change-list .playstyle-container { margin: 0 0 1rem; }
 .change-list-none { margin: 0; padding: 0.5rem 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
 
 /* Content Blocks (generateHTMLForBlocks): media, callout tooltip content, tables,
@@ -723,7 +723,7 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 /* A change list's three boxes share a row where the card has 36rem for them, and stack
    where it has not, never two and one: the basis is below zero or past the whole row.
    Its marks say what each line is, and take the bullets' place. */
-.change-list { display: flex; }
+.change-list .playstyle-container { display: flex; }
 .change-list .playstyle-col { flex-basis: calc((36rem - 100%) * 999); }
 .change-list .playstyle-list { padding-left: 0.75rem; list-style: none; }
 .change-list .playstyle-item { display: flex; }

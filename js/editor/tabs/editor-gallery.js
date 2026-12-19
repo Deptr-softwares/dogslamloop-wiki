@@ -379,7 +379,7 @@ window.setGalleryEditorItems = function(items) {
 // directly, because the keyed-section scan in collectEditorDeltas reads that: a
 // working copy would edit and preview cleanly and submit nothing. The character's
 // data, not a state's: the Gallery is the same on every state.
-const characterGalleryDesc = () => window.editorMasterDescData || window.currentEditorDescData || {};
+const characterGalleryDesc = () => window.editorTabDesc('gallery');
 
 function characterGalleryItems() {
     const desc = characterGalleryDesc();

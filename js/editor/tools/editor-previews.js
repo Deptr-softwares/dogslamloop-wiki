@@ -157,77 +157,15 @@ function renderMatchupsPreview() {
 }
 
 /**
- * The preview of any keyed section (character_tabs.js), one renderer for all of
- * them, mirroring page_render.js's keyed-section renderer.
+ * The preview of any keyed section (character_tabs.js), drawn as the live page draws it.
  * @since v0.15
  */
 function renderKeyedSectionPreview(tabId) {
-    const descData = window.currentEditorDescData;
-    if (!descData) return;
-
-    const section = window.getKeyedSectionByTab ? window.getKeyedSectionByTab(tabId) : null;
-    if (!section) return;
-
-    const container = document.getElementById(`tab-${section.tab}`);
-    if (!container) return;
-
-    // A section with its own renderer draws itself, as on the live page.
-    if (section.rendererFn && typeof window[section.rendererFn] === 'function') {
-        window[section.rendererFn](descData);
-        if (typeof window.applyInternalStyling === 'function') setTimeout(window.applyInternalStyling, 50);
-        return;
-    }
-
-    container.innerHTML = '';
-    container.classList.add('vessel-content', 'space-y-6');
-
-    const entries = descData[section.field];
-    if (!entries || entries.length === 0) {
-        container.innerHTML = `<div class="empty-tab-msg">${window.escapeHtml(section.emptyMessage || 'Not written yet.')}</div>`;
-        return;
-    }
-
-    entries.forEach(entry => {
-        const key = entry[section.keyField] || 'Unknown';
-        const safeKey = String(key).replace(/\s+/g, '-');
-
-        const entrySection = document.createElement('section');
-        entrySection.className = 'wiki-section';
-        entrySection.style.overflow = 'hidden';
-
-        let metaHTML = '';
-        if (section.metaField) {
-            const value = entry[section.metaField];
-            // Picked by the value, never supplied by it.
-            const colour = (section.metaColors || {})[value] || '#9ca3af';
-            metaHTML = `<span class="card-tier-label" style="--scale-color: ${colour};">${window.escapeHtml(value || '')}</span>`;
-        }
-
-        entrySection.innerHTML = `
-            <div class="card-header-flex">
-                <h3 class="card-header-title">${window.escapeHtml(key)}</h3>
-                ${metaHTML}
-            </div>
-        `;
-        container.appendChild(entrySection);
-
-        const contentWrapper = document.createElement('div');
-        contentWrapper.className = `${section.tab}-content`;
-        contentWrapper.id = `${section.tab}-content-${safeKey}`;
-        entrySection.appendChild(contentWrapper);
-
-        if (typeof window.populateTextSection === 'function') {
-            if (entry.content && entry.content.length > 0) {
-                window.populateTextSection(contentWrapper.id, '', entry.content, section.tab);
-                unwrapInjectedSection(contentWrapper);
-                const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
-                if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
-            } else {
-                contentWrapper.innerHTML = `<p class="empty-notes-msg">${window.escapeHtml(section.emptyEntryMessage || 'Nothing recorded yet.')}</p>`;
-            }
-        }
-    });
-
+    const section = window.getKeyedSectionByTab(tabId);
+    if (!section || !window.currentEditorDescData) return;
+    const desc = window.editorTabDesc(tabId);
+    if (section.rendererFn && typeof window[section.rendererFn] === 'function') window[section.rendererFn](desc);
+    else window.drawKeyedTab(section, desc);
     if (typeof window.applyInternalStyling === 'function') setTimeout(window.applyInternalStyling, 50);
 }
 window.renderKeyedSectionPreview = renderKeyedSectionPreview;

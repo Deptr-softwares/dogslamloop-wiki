@@ -331,6 +331,17 @@ function scopeSubmissionDelta(scope, key) {
 }
 
 /**
+ * Whether two versions of one part of a page differ, for Submit and for VIEW DIFF's
+ * change list (editor-sync.js), which must agree. An empty list is no list: the
+ * editor makes one as it opens a section that has none.
+ * @since v1.4
+ */
+window.editorDataDiffers = function (a, b) {
+    const plain = (value) => JSON.stringify(Array.isArray(value) && !value.length ? null : value || null);
+    return plain(a) !== plain(b);
+};
+
+/**
  * Every change on screen as Submit sends it, [{ scope, key, payload }] against
  * the page as loaded, each wrapped for its character state. Config's Edit
  * Conflict Check reads this same list.
@@ -339,7 +350,7 @@ function scopeSubmissionDelta(scope, key) {
  */
 window.collectEditorDeltas = async function () {
     const pageType = window.currentEditorPageType || 'character';
-    const isDiff = (a, b) => JSON.stringify(a || null) !== JSON.stringify(b || null);
+    const isDiff = window.editorDataDiffers;
     const deltas = [];
     // Wrapped as found: the state scan opens each state in turn.
     const add = (scope, key, payload) => {
@@ -1157,7 +1168,7 @@ async function bootEditor() {
                 if (!liveError && liveData && !window.activeEditTicketId) {
                     let hasCollision = false;
                     const tabId = window.currentEditorTabId;
-                    const isDiff = (objA, objB) => JSON.stringify(objA || null) !== JSON.stringify(objB || null);
+                    const isDiff = window.editorDataDiffers;
 
                     // originalCloudDescData is the active state's slice, so the row just read is
                     // narrowed the same way, or every state would warn of a collision.
@@ -1196,7 +1207,8 @@ async function bootEditor() {
                             && window.currentKeyedIndex?.[tabId] !== undefined) {
                         const field = window.getKeyedSectionByTab(tabId).field;
                         const i = window.currentKeyedIndex[tabId];
-                        hasCollision = isDiff(liveDesc?.[field]?.[i], window.originalCloudDescData?.[field]?.[i]);
+                        const open = (desc) => (i === 'intro' ? desc?.[window.getTabIntro(tabId).field] : desc?.[field]?.[i]);
+                        hasCollision = isDiff(open(window.isCharacterWideTab(tabId) ? liveData.desc_data : liveDesc), open(window.editorTabCloudDesc(tabId)));
                     }
 
                     if (hasCollision) {

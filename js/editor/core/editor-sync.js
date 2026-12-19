@@ -13,17 +13,22 @@
  * @see docs/editor.md
  */
 
-// Writes the buffer back into the open entry of a keyed section (character_tabs.js):
-// the buffer reaches desc_data only on sync. Checked that the entry still
-// exists, since a sync racing a delete could write into another topic. Not named
-// `flush`: every file here shares one global scope.
+// Writes the buffer back into what is open of a keyed section (character_tabs.js), an
+// entry or the tab's introduction: the buffer reaches desc_data only on sync. Checked
+// that the entry still exists, since a sync racing a delete could write into another
+// topic. Not named `flush`: every file here shares one global scope.
 function flushKeyedSection(id, blocks) {
     const section = window.getKeyedSectionByTab ? window.getKeyedSectionByTab(id) : null;
     const idx = (window.currentKeyedIndex || {})[id];
-    if (!section || idx === undefined || !window.currentEditorDescData) return;
-    const entry = (window.currentEditorDescData[section.field] || [])[idx];
-    if (!entry) return;
-    entry.content = JSON.parse(JSON.stringify(blocks));
+    if (!section || idx === undefined) return;
+    const desc = window.editorTabDesc(id);
+    const copy = JSON.parse(JSON.stringify(blocks));
+    if (idx === 'intro') {
+        desc[window.getTabIntro(id).field] = copy;
+        return;
+    }
+    const entry = (desc[section.field] || [])[idx];
+    if (entry) entry.content = copy;
 }
 
 
