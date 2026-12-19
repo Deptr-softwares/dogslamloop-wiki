@@ -4,7 +4,9 @@
  * characters"): each character's banner, mirrored into medias/banners/, and the
  * first line of their Overview, written to data/banners.json. The roster's
  * popup (js/dashboards/hub_roster.js) and each page's Discord preview
- * (scripts/generate-pages.js) read that file.
+ * (scripts/generate-pages.js) read that file. An awakening state with a banner
+ * or an Overview of its own has them under its character's "modes", which only
+ * the popup reads.
  *
  * The banner is desc_data.profile.banner, set in the editor's Profile tab like
  * the portrait (owner, 2026-11-19: "the banner image is uploaded and edited by
@@ -67,25 +69,42 @@ function overviewLine(overview, strip) {
     return null;
 }
 
+// A state's id names its banner's file, and it comes from page content.
+const STATE_ID_RE = /^[a-z0-9_-]+$/i;
+
+function bannerSource(desc, strip) {
+    const entry = {};
+    const banner = desc.profile && desc.profile.banner;
+    if (typeof banner === 'string' && /^https?:\/\//i.test(banner.trim())) entry.source = banner.trim();
+    const line = overviewLine(desc.overview, strip);
+    if (line) entry.overview = line;
+    return entry;
+}
+
 /**
- * pageId -> { source?, overview? } for every character page (a page with a
- * profile) that has either. Only a web address can be fetched, so a banner
- * that is not one is left out: the same rule portraits follow.
+ * pageId -> { source?, overview?, modes?: { stateId: { source?, overview? } } }
+ * for every character page (a page with a profile) that has any. Only a web
+ * address can be fetched, so a banner that is not one is left out: the same rule
+ * portraits follow. Only the states the character still declares are read.
  */
 function bannerSources(rows, strip) {
     const out = {};
     for (const row of rows) {
         const desc = row && row.desc_data;
         if (!desc || !desc.profile || typeof desc.profile !== 'object') continue;
-        const entry = {};
-        const banner = desc.profile.banner;
-        if (typeof banner === 'string' && /^https?:\/\//i.test(banner.trim())) entry.source = banner.trim();
-        const line = overviewLine(desc.overview, strip);
-        if (line) entry.overview = line;
+        const entry = bannerSource(desc, strip);
+        for (const { id } of Array.isArray(row.modes) ? row.modes.filter(Boolean) : []) {
+            const state = STATE_ID_RE.test(id) && desc.modeData && desc.modeData[id];
+            const own = state ? bannerSource(state, strip) : {};
+            if (Object.keys(own).length) entry.modes = { ...entry.modes, [id]: own };
+        }
         if (Object.keys(entry).length) out[row.page_id] = entry;
     }
     return out;
 }
+
+// Every { image?, overview? } in the file: the characters' and their states'.
+const allEntries = (manifest) => Object.values(manifest).flatMap(e => [e, ...Object.values(e.modes || {})]);
 
 function loadStripper() {
     const fakeWindow = {};
@@ -115,11 +134,11 @@ function check() {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
     const problems = [];
     const named = new Set();
-    for (const [pageId, entry] of Object.entries(manifest)) {
-        if (!entry || !entry.image) continue;
-        if (!entry.image.startsWith(`${REPO_REL_DIR}/`)) problems.push(`${pageId}: ${entry.image} is not in ${REPO_REL_DIR}/`);
-        else if (!fs.existsSync(path.join(ROOT, entry.image))) problems.push(`${pageId}: ${entry.image} does not exist`);
-        named.add(path.basename(entry.image));
+    for (const { image } of allEntries(manifest)) {
+        if (!image) continue;
+        if (!image.startsWith(`${REPO_REL_DIR}/`)) problems.push(`${image} is not in ${REPO_REL_DIR}/`);
+        else if (!fs.existsSync(path.join(ROOT, image))) problems.push(`${image} does not exist`);
+        named.add(path.basename(image));
     }
     const files = fs.existsSync(BANNER_DIR) ? fs.readdirSync(BANNER_DIR) : [];
     for (const f of files) if (!named.has(f)) problems.push(`${REPO_REL_DIR}/${f} is in no entry`);
@@ -134,7 +153,7 @@ function check() {
 }
 
 async function write() {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/page_data?select=page_id,desc_data`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/page_data?select=page_id,desc_data,modes:frame_data->modes`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) throw new Error(`Supabase returned HTTP ${res.status}: ${await res.text()}`);
     const rows = await res.json();
     // An empty answer is a broken query or an outage, never "every banner is
@@ -148,8 +167,8 @@ async function write() {
     const manifest = {};
     const failures = [];
     let changed = 0;
-    for (const pageId of Object.keys(sources).sort()) {
-        const { source, overview } = sources[pageId];
+    // One banner mirrored to medias/banners/<name>, with its line beside it.
+    const mirror = async (name, { source, overview }, before) => {
         const entry = {};
         if (source) {
             let body = null;
@@ -172,15 +191,15 @@ async function write() {
                     body = await shrinkToWebp(body, MAX_SIDE);
                     savedExt = '.webp';
                 } catch (err) {
-                    console.log(`::warning title=Banner not shrunk::${pageId}: ${err.message.split('\n')[0]}. Kept as downloaded (${Math.round(body.length / 1024)} KB).`);
+                    console.log(`::warning title=Banner not shrunk::${name}: ${err.message.split('\n')[0]}. Kept as downloaded (${Math.round(body.length / 1024)} KB).`);
                 }
             }
             if (failure) {
-                const kept = previous[pageId] && previous[pageId].image && fs.existsSync(path.join(ROOT, previous[pageId].image)) ? previous[pageId].image : null;
+                const kept = before && before.image && fs.existsSync(path.join(ROOT, before.image)) ? before.image : null;
                 if (kept) entry.image = kept;
-                failures.push({ pageId, failure, kept });
+                failures.push({ name, failure, kept });
             } else {
-                const rel = `${REPO_REL_DIR}/${pageId}${savedExt}`;
+                const rel = `${REPO_REL_DIR}/${name}${savedExt}`;
                 const abs = path.join(ROOT, rel);
                 // Byte comparison, so a night that changes nothing leaves the
                 // tree clean and the job has nothing to commit.
@@ -192,18 +211,27 @@ async function write() {
             }
         }
         if (overview) entry.overview = overview;
+        return entry;
+    };
+    for (const pageId of Object.keys(sources).sort()) {
+        const before = previous[pageId] || {};
+        const entry = await mirror(pageId, sources[pageId], before);
+        for (const [id, state] of Object.entries(sources[pageId].modes || {})) {
+            const own = await mirror(`${pageId}--${id}`, state, (before.modes || {})[id]);
+            if (Object.keys(own).length) entry.modes = { ...entry.modes, [id]: own };
+        }
         if (Object.keys(entry).length) manifest[pageId] = entry;
     }
     await closeShrinker();
 
-    for (const { pageId, failure, kept } of failures) {
+    for (const { name, failure, kept } of failures) {
         const outcome = kept ? `kept the last good copy (${kept})` : 'no banner until it is fixed';
-        console.log(`::warning title=Banner not mirrored::${pageId}: ${failure}. ${outcome}.`);
+        console.log(`::warning title=Banner not mirrored::${name}: ${failure}. ${outcome}.`);
     }
 
     // Files no entry names any more: a banner removed, or saved under another
     // extension.
-    const keep = new Set(Object.values(manifest).filter(e => e.image).map(e => path.basename(e.image)));
+    const keep = new Set(allEntries(manifest).filter(e => e.image).map(e => path.basename(e.image)));
     let removed = 0;
     for (const f of fs.readdirSync(BANNER_DIR)) {
         if (!keep.has(f)) { fs.unlinkSync(path.join(BANNER_DIR, f)); removed++; }
@@ -212,7 +240,7 @@ async function write() {
     const next = JSON.stringify(manifest, null, 2) + '\n';
     if (!fs.existsSync(MANIFEST_PATH) || fs.readFileSync(MANIFEST_PATH, 'utf8') !== next) fs.writeFileSync(MANIFEST_PATH, next);
 
-    const banners = Object.values(manifest).filter(e => e.image).length;
+    const banners = keep.size;
     console.log(`fetch-banners: ${Object.keys(manifest).length} characters, ${banners} banners `
         + `(${changed} changed, ${removed} removed)`
         + (failures.length ? `, ${failures.length} not mirrored (warned above).` : '.'));

@@ -141,3 +141,47 @@ test('a state shows its own icon, then its character\'s, then the plain card', a
     [false, null],
   ]);
 });
+
+// --- THE HOVER POPUP ---
+
+test('a state\'s popup shows its own banner and line, each falling back to the character\'s', async ({ page }) => {
+  await openRoster(page);
+  await page.route('**/data/banners.json*', route => route.fulfill({ json: {
+    two_state: {
+      image: 'medias/images/DogslamloopIcon.webp', overview: 'The base line.',
+      modes: { ultimate: { image: 'medias/images/PerfectionIcon.webp' }, 'ultimate-2': { overview: 'The second form\'s line.' } },
+    },
+    // A state with a line, on a character with nothing of its own.
+    one_state: { modes: { state: { overview: 'Only the state has a line.' } } },
+  } }));
+  const popup = page.locator('#roster-banner');
+  const show = async (n) => {
+    await page.locator('.roster-card').nth(n).hover();
+    await expect(popup).toBeVisible();
+  };
+  const image = () => popup.locator('img.roster-banner-image');
+
+  await toggle(page).click();
+  await expect(names(page)).toHaveText(AWAKENED);
+
+  await show(0);
+  await expect(popup.locator('.roster-banner-name')).toHaveText('Two State: First Form');
+  await expect(image()).toHaveAttribute('src', /PerfectionIcon\.webp$/);
+  await expect(popup.locator('.roster-banner-overview')).toHaveText('The base line.');
+
+  await show(1);
+  await expect(popup.locator('.roster-banner-name')).toHaveText('Two State: Second <b>Form</b>');
+  await expect(image()).toHaveAttribute('src', /DogslamloopIcon\.webp$/);
+  await expect(popup.locator('.roster-banner-overview')).toHaveText('The second form\'s line.');
+
+  await show(2);
+  await expect(popup.locator('.roster-banner-overview')).toHaveText('Only the state has a line.');
+  await expect(image()).toHaveCount(0);
+
+  // The ordinary roster is the character's own, whatever its states have.
+  await toggle(page).click();
+  await show(0);
+  await expect(popup.locator('.roster-banner-name')).toHaveText('Two State');
+  await expect(image()).toHaveAttribute('src', /DogslamloopIcon\.webp$/);
+  await expect(popup.locator('.roster-banner-overview')).toHaveText('The base line.');
+});

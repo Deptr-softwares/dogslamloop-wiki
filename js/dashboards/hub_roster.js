@@ -209,9 +209,11 @@ function placeRosterBanner(el, card) {
 }
 
 async function showRosterBanner(card) {
-    const entry = (await loadRosterBanners())[card.dataset.pageId];
+    const base = (await loadRosterBanners())[card.dataset.pageId] || {};
+    // A state's own banner and line, each falling back to the base one.
+    const entry = { ...base, ...((base.modes || {})[card.dataset.state] || {}) };
     // Left meanwhile, or nothing to show.
-    if (rosterBannerFor !== card || !entry || (!entry.image && !entry.overview)) return;
+    if (rosterBannerFor !== card || (!entry.image && !entry.overview)) return;
 
     const el = rosterBannerElement();
     const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../';
@@ -234,7 +236,7 @@ async function showRosterBanner(card) {
     body.className = 'roster-banner-body';
     const name = document.createElement('div');
     name.className = 'roster-banner-name';
-    name.textContent = (card.querySelector('.roster-card-text') || card).textContent.trim();
+    name.textContent = card.getAttribute('aria-label') || (card.querySelector('.roster-card-text') || card).textContent.trim();
     body.appendChild(name);
     if (entry.overview) {
         const line = document.createElement('p');

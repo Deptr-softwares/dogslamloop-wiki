@@ -24,11 +24,14 @@ test('an entry is a banner on the site and a plain line, never a remote address 
   const fakeWindow = {};
   new Function('window', fs.readFileSync(path.join(ROOT, 'js', 'utility', 'character_tabs.js'), 'utf8'))(fakeWindow);
   const strip = fakeWindow.stripStyleShortcodes;
-  for (const [pageId, entry] of Object.entries(manifest)) {
+  const states = Object.entries(manifest).flatMap(([pageId, { modes = {} }]) =>
+    Object.entries(modes).map(([id, entry]) => [`${pageId}--${id}`, entry]));
+  const characters = Object.entries(manifest).map(([pageId, { modes, ...entry }]) => [pageId, entry]);
+  for (const [pageId, entry] of [...characters, ...states]) {
     expect(Object.keys(entry).filter(k => k !== 'image' && k !== 'overview'), pageId).toEqual([]);
     // A local file: what keeps a hover off Supabase, and the Discord preview
     // on the site's own address.
-    if ('image' in entry) expect(entry.image, pageId).toMatch(/^medias\/banners\/[a-z0-9_]+\.(webp|png|jpe?g|gif)$/);
+    if ('image' in entry) expect(entry.image, pageId).toMatch(/^medias\/banners\/[a-z0-9_-]+\.(webp|png|jpe?g|gif)$/i);
     if ('overview' in entry) {
       expect(typeof entry.overview, pageId).toBe('string');
       expect(strip(entry.overview), `${pageId}'s line still has a style tag`).toBe(entry.overview);
@@ -118,6 +121,41 @@ test('a banner is mirrored with its line, a broken one keeps its last good copy,
     expect(m.manifest()).toBe(before);
 
     // And the offline check agrees with what was written.
+    const check = m.run('--check');
+    expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
+  } finally {
+    m.done();
+  }
+});
+
+test('a state\'s banner is a file of its own, kept, replaced and removed like a character\'s', () => {
+  const desc = (states) => ({ profile: { banner: `${STORE}/base.webp` }, modeData: states });
+  const modes = ['base', 'ultimate', 'ultimate-2', 'ultimate-3'].map(id => ({ id }));
+  const m = mirrorFolder({
+    rows: [{ page_id: 'alpha', modes, desc_data: desc({
+      ultimate: { profile: { banner: `${STORE}/first.webp` }, overview: [para('First line.')] },
+      // The fetch fails, and it had a banner before.
+      'ultimate-2': { profile: { banner: `${STORE}/flaky.webp` } },
+      // Its banner was taken out in the editor.
+      'ultimate-3': { profile: {} },
+    }) }],
+    previous: { alpha: { image: 'medias/banners/alpha.webp', modes: {
+      'ultimate-2': { image: 'medias/banners/alpha--ultimate-2.webp' }, 'ultimate-3': { image: 'medias/banners/alpha--ultimate-3.webp' },
+    } } },
+    files: ['alpha.webp', 'alpha--ultimate-2.webp', 'alpha--ultimate-3.webp'],
+  });
+  try {
+    const run = m.run();
+    expect(run.status, `${run.stdout}${run.stderr}`).toBe(0);
+    expect(JSON.parse(m.manifest())).toEqual({ alpha: { image: 'medias/banners/alpha.webp', modes: {
+      ultimate: { image: 'medias/banners/alpha--ultimate.webp', overview: 'First line.' },
+      'ultimate-2': { image: 'medias/banners/alpha--ultimate-2.webp' },
+    } } });
+    expect(m.file('alpha--ultimate.webp')).toBe(`RIFF0000WEBPnew ${STORE}/first.webp`);
+    expect(m.file('alpha--ultimate-2.webp'), 'the last good banner is kept').toBe('old alpha--ultimate-2.webp');
+    expect(m.file('alpha--ultimate-3.webp'), 'a banner taken out loses its copy').toBeNull();
+    expect(run.stdout.split('\n').filter(l => l.startsWith('::warning')).join(), 'the warning names the state').toContain('alpha--ultimate-2');
+
     const check = m.run('--check');
     expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
   } finally {
