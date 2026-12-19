@@ -993,19 +993,12 @@ function placeToasts() {
  * A short message in the top right corner that goes by itself: hovering it or
  * focusing in it keeps it, and its close button takes it away. Newest on top, three
  * at most. Over an open box it shows inside the box, so it can still be clicked.
- *   head      the small line above the message ('DONE')
- *   tone      'done' (green), 'badge' or 'gold'
- *   lead      a node drawn before the words (a badge)
- *   note      a muted line under the message
- *   action    { label, onClick }: a button that closes the toast, then runs onClick
- *   duration  milliseconds before it goes (5000)
- *   className more classes on the toast
  * @since v1.3
  * @watch errors and warnings stay boxes (showSystemAlert, editorAlert, adminAlert):
  *   a toast is for a message that only says something worked
  */
-window.showToast = function (message, opts = {}) {
-    const { head = 'DONE', tone = 'done', lead = null, note = '', action = null, duration = 5000, className = '' } = opts;
+window.showToast = function (message) {
+    const head = 'DONE';
     if (!document.body) return null;
     if (!toastShelf) {
         toastShelf = document.createElement('div');
@@ -1018,9 +1011,8 @@ window.showToast = function (message, opts = {}) {
     }
 
     const toast = document.createElement('div');
-    toast.className = `site-toast toast-${tone} is-new ${className}`.trim();
+    toast.className = 'site-toast is-new';
     toast.addEventListener('animationend', () => toast.classList.remove('is-new'), { once: true });
-    if (lead) toast.appendChild(lead);
 
     const words = document.createElement('div');
     words.className = 'site-toast-text';
@@ -1031,12 +1023,6 @@ window.showToast = function (message, opts = {}) {
     msgEl.className = 'site-toast-msg';
     msgEl.textContent = message;
     words.append(headEl, msgEl);
-    if (note) {
-        const noteEl = document.createElement('span');
-        noteEl.className = 'site-toast-note';
-        noteEl.textContent = note;
-        words.appendChild(noteEl);
-    }
     toast.appendChild(words);
 
     let timer = null;
@@ -1050,7 +1036,7 @@ window.showToast = function (message, opts = {}) {
     };
     const arm = () => {
         clearTimeout(timer);
-        if (!hovered && !focused) timer = setTimeout(dismiss, duration);
+        if (!hovered && !focused) timer = setTimeout(dismiss, 5000);
     };
     toast.addEventListener('pointerenter', () => { hovered = true; clearTimeout(timer); });
     toast.addEventListener('pointerleave', () => { hovered = false; arm(); });
@@ -1061,14 +1047,6 @@ window.showToast = function (message, opts = {}) {
         arm();
     });
 
-    if (action) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'btn-sys btn-sys-regular site-toast-action';
-        button.textContent = action.label;
-        button.addEventListener('click', () => { dismiss(); action.onClick(); });
-        toast.appendChild(button);
-    }
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'site-toast-close';

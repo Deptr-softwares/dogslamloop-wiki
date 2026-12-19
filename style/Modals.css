@@ -352,9 +352,9 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     color: var(--text-muted);
 }
 
-/* Badges: a skill slot with the badge's picture, the "3" key on the larger sizes, a
-   gold frame for Gold Ver. Here, since the profile boxes, the toast and the threads
-   all draw them. */
+/* Badges: a skill slot with the badge's picture, framed in the badge's own color
+   (--badge, set by user_badges.js), with a key on the larger size. Here, since the
+   profile boxes, the threads and the Overseer all draw them. */
 .user-badge {
     position: relative;
     display: inline-flex;
@@ -364,18 +364,20 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     box-sizing: border-box;
     vertical-align: middle;
     background: #0b0d10;
-    border: 2px solid #6e7681;
+    border: 2px solid var(--badge, #6e7681);
 }
-.user-badge-gold { border-color: #f2c94c; }
 .user-badge img { display: block; width: 80%; height: 80%; object-fit: contain; }
+.user-badge .px-icon { color: var(--badge); }
+.user-badge-mark { color: var(--badge); font-size: 0.7rem; line-height: 1; }
 .user-badge-small { width: 18px; height: 18px; align-self: center; }
 .user-badge-medium {
     width: 38px;
     height: 38px;
     border-width: 3px;
-    box-shadow: inset 0 0 0 2px var(--black), inset 0 0 0 4px #30363d, 2px 2px 0 var(--manga-shadow);
+    box-shadow: inset 0 0 0 2px var(--black), inset 0 0 0 4px rgb(from var(--badge, #8696a6) r g b / 0.3), 2px 2px 0 var(--manga-shadow);
 }
-.user-badge-medium.user-badge-gold { box-shadow: inset 0 0 0 2px var(--black), inset 0 0 0 4px #4a3d14, 2px 2px 0 var(--manga-shadow); }
+.user-badge-medium .px-icon { --px-size: 32px; }
+.user-badge-medium .user-badge-mark { font-size: 1.25rem; }
 .user-badge-key {
     position: absolute;
     top: 2px;
@@ -384,9 +386,8 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     font-size: 0.5rem;
     font-weight: bold;
     line-height: 1;
-    color: #c9d1d9;
+    color: var(--badge, #c9d1d9);
 }
-.user-badge-gold .user-badge-key { color: #f2c94c; }
 
 .badge-words {
     display: flex;
@@ -398,18 +399,19 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
 .badge-words strong { font-size: 0.75rem; color: var(--text-white); overflow-wrap: anywhere; }
 .badge-words span { font-size: 0.65rem; line-height: 1.4; color: var(--text-muted); }
 
-/* Your own profile: each badge with SHOW. */
+/* Your own profile: the next edit rank, then each badge with SHOW and NAME. */
+.profile-badges-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
+.profile-badges-bar { flex: 1 0 100%; border: 1px solid var(--border-color); }
+.profile-badges-bar span { display: block; height: 6px; }
 .profile-badges { display: flex; flex-direction: column; gap: 0.5rem; }
+.profile-badge-row, .profile-badge-main { display: flex; align-items: center; gap: 0.75rem; }
 .profile-badge-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
     padding: 0.6rem 0.75rem;
     background: var(--bg-main);
     border: 1px solid var(--border-color);
-    cursor: pointer;
 }
-.profile-badge-row .badge-words { flex: 1 1 auto; }
+.profile-badge-row label { cursor: pointer; }
+.profile-badge-main, .profile-badge-row .badge-words { flex: 1 1 auto; min-width: 0; }
 .profile-badge-show {
     display: flex;
     align-items: center;
@@ -426,6 +428,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     accent-color: var(--purple);
     cursor: pointer;
 }
+.profile-badge-show input:disabled { cursor: not-allowed; opacity: 0.4; }
 
 /* Somebody else's profile: the badges they show. */
 .pubprofile-badges {
@@ -484,13 +487,9 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
 }
 .site-toast.is-new { animation: modal-fade-in 0.15s ease-out; }
 html.reduce-motion .site-toast.is-new { animation: none; }
-.toast-badge { --toast-tone: #ff8c2e; }
-.toast-gold { --toast-tone: #f2c94c; }
 .site-toast-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
 .site-toast-head { font-size: 0.6rem; font-weight: bold; letter-spacing: 0.08em; color: var(--toast-tone); }
 .site-toast-msg { font-size: 0.75rem; font-weight: bold; line-height: 1.4; color: var(--text-white); overflow-wrap: anywhere; }
-.site-toast-note { font-size: 0.65rem; color: var(--text-muted); }
-.site-toast-action { flex: 0 0 auto; }
 .site-toast-close {
     align-self: flex-start;
     flex: 0 0 auto;

@@ -203,10 +203,11 @@
                 slot.appendChild(el('span', 'discussion-flair', p.flair));
             }
 
-            // The badges they show, after the flair: the flair is what they wrote, a badge is
-            // what they did.
-            if (typeof window.knownBadges === 'function' && !slot.querySelector('.user-badge')) {
-                window.knownBadges(p.badges).forEach(id => slot.appendChild(window.badgeSlot(id, { named: true })));
+            // Their badges, after the flair: the flair is what they wrote, a badge is what they
+            // did.
+            if (!slot.querySelector('.user-badge')) {
+                window.badgesByName(p.badges, p.shown_badges)
+                    .forEach(id => slot.appendChild(window.badgeSlot(id, { named: true })));
             }
         });
     }
