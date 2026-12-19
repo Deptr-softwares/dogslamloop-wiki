@@ -103,14 +103,24 @@ window.initRosterFilters = async function() {
 
 // Marks the cards whose icon loaded, and drops the ones that did not. The class is
 // added on load, never written into the markup, so a missing icon leaves the plain
-// card (its colour, the name centred): the fallback is the absence of an opt-in.
+// card (its colour, the name centred): the fallback is the absence of an opt-in. A
+// state's icon that is missing gives way to the base one first.
 // Listeners, not inline handlers, and a cached image may be complete already.
 window.markLoadedRosterIcons = function (root) {
     const scope = root || document;
-    scope.querySelectorAll('.roster-card-icon').forEach(img => {
+    const watch = (img) => {
         const card = img.closest('.roster-card');
         const keep = () => { if (card) card.classList.add('has-icon'); };
-        const drop = () => { img.remove(); };
+        const drop = () => {
+            const { baseIcon } = img.dataset;
+            if (!baseIcon) { img.remove(); return; }
+            // A new image, so nothing still to come from the first one reaches it.
+            const base = img.cloneNode();
+            delete base.dataset.baseIcon;
+            base.src = baseIcon;
+            img.replaceWith(base);
+            watch(base);
+        };
 
         if (img.complete) {
             if (img.naturalWidth > 0) keep(); else drop();
@@ -118,7 +128,8 @@ window.markLoadedRosterIcons = function (root) {
         }
         img.addEventListener('load', keep, { once: true });
         img.addEventListener('error', drop, { once: true });
-    });
+    };
+    scope.querySelectorAll('.roster-card-icon').forEach(watch);
 };
 
 // Hover banners: about 0.25s over a roster card opens the character's banner with
@@ -337,7 +348,7 @@ window.renderFilteredRoster = function() {
     });
 
     let html = '';
-    cards.forEach(({ char, state }) => {
+    cards.forEach(({ char, state, number }) => {
         let charColor = 'var(--bg-main)';
         let textColor = 'var(--text-white)';
 
@@ -354,7 +365,8 @@ window.renderFilteredRoster = function() {
 
         // WIP is its own corner marker, beside the Early Access star, not part of the
         // name: the name is hidden until hover.
-        const iconSrc = window.rosterIconPath((char.cms_config || {}).pageId);
+        const baseIcon = window.rosterIconPath((char.cms_config || {}).pageId);
+        const iconSrc = state ? window.rosterIconPath((char.cms_config || {}).pageId, number) : baseIcon;
 
         // The colour goes out as a custom property, not background-color: it is the
         // card's background without an icon, the border with one, and the name slit's
@@ -368,7 +380,7 @@ window.renderFilteredRoster = function() {
                 ${char.isEA ? `<span class="ea-star-indicator" data-tip="Early Access" style="color: ${textColor};">★</span>` : ''}
                 ${char.isWip ? `<span class="roster-wip-indicator" data-tip="Work In Progress" aria-label="Work In Progress">🚧</span>` : ''}
                 ${char.image ? `<img src="${window.escapeHtml(char.image)}" alt="${window.escapeHtml(char.name)}" class="roster-card-bg-image">` : ''}
-                ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy">` : ''}
+                ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy"${state ? ` data-base-icon="${window.escapeHtml(rootPath + baseIcon)}"` : ''}>` : ''}
                 <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(state ? state.label : char.name)}</div>
             </a>
         `;

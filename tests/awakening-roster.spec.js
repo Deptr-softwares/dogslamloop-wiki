@@ -118,3 +118,26 @@ test('states that cannot be loaded say so, and pressing again asks again', async
   await toggle(page).click();
   await expect(names(page)).toHaveText(AWAKENED);
 });
+
+// --- THE STATES' ICONS ---
+
+test('a state shows its own icon, then its character\'s, then the plain card', async ({ page }) => {
+  const icon = fs.readFileSync(path.join(__dirname, '..', 'medias', 'images', 'DogslamloopIcon.webp'));
+  const there = ['TwoStateIcon.webp', 'TwoStateIcon2.webp'];
+  await page.route('**/medias/images/*StateIcon*.webp', route => there.includes(route.request().url().split('/').pop())
+    ? route.fulfill({ contentType: 'image/webp', body: icon }) : route.fulfill({ status: 404, body: 'missing' }));
+  await openRoster(page);
+  await toggle(page).click();
+  await expect(names(page)).toHaveText(AWAKENED);
+
+  const shown = () => page.locator('.roster-card').evaluateAll(cards => cards.map((c) => {
+    const img = c.querySelector('.roster-card-icon');
+    return [c.classList.contains('has-icon'), img && img.naturalWidth > 0 ? img.src.split('/').pop() : null];
+  }));
+  await expect.poll(shown).toEqual([
+    [true, 'TwoStateIcon.webp'],    // no TwoStateIcon1.webp: the character's
+    [true, 'TwoStateIcon2.webp'],
+    [false, null],                  // neither OneStateIcon1.webp nor OneStateIcon.webp
+    [false, null],
+  ]);
+});
