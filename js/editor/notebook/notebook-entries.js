@@ -415,11 +415,11 @@
             form.replaceWith(head);
             return head;
         }
-        if (kind.rows || (kind.shape === 'card' && !(entry.content || []).length)) {
+        if (kind.redrawsTab) {
+            drawEntryTab(kind);
+        } else if (kind.rows || (kind.shape === 'card' && !(entry.content || []).length)) {
             // No Blocks to keep: drawn again whole.
             redrawEntry(kind, index);
-        } else if (kind.redrawsTab) {
-            drawEntryTab(kind);
         } else if (kind.shape === 'card') {
             // A new card, keeping the old one's Blocks: the box takes the new card's id,
             // which follows the entry's name.
