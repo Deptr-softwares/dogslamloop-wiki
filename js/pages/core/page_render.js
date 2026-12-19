@@ -109,11 +109,33 @@ window.wikiVideoPlayerHTML = function (url, extraClass) {
     `;
 };
 
+/**
+ * The inputs an editor gave a clip on the page on screen, or null.
+ * @since v1.4
+ * @touches desc_data.clipInputs; window.comparedClipInputs, set while the editor's VIEW
+ *   DIFF draws a version that is not the one in the editor (editor-sync.js)
+ */
+window.clipInputsOf = function (url) {
+    const all = window.comparedClipInputs || window.shownPageField('clipInputs');
+    const address = window.clipAddress(url);
+    const list = all && Object.prototype.hasOwnProperty.call(all, address) ? all[address] : null;
+    return Array.isArray(list) && list.length ? list : null;
+};
+
+// What a button that opens a clip says and carries. The inputs go with the button, so
+// the two sides of a comparison each open with their own, and differ when those do.
+function clipButtonAttrs(url, name, tip = false) {
+    const inputs = window.clipInputsOf(url);
+    const said = window.escapeHtml(inputs ? `${name}, with inputs` : name);
+    return ` data-wiki-video="${window.escapeHtml(safeBlockUrl(url))}" aria-label="${said}"`
+        + (tip || inputs ? ` data-tip="${said}"` : '')
+        + (inputs ? ` data-clip-inputs="${window.escapeHtml(JSON.stringify(inputs))}"` : '');
+}
+
 // A video in a table cell or a card: a button that opens the video modal.
 window.wikiVideoButtonHTML = function (url, label) {
-    const safe = window.escapeHtml(safeBlockUrl(url));
-    if (!safe) return '';
-    return `<button type="button" class="wiki-video-btn" data-wiki-video="${safe}">`
+    if (!safeBlockUrl(url)) return '';
+    return `<button type="button" class="wiki-video-btn"${clipButtonAttrs(url, label || 'Watch')}>`
         + `<span class="wiki-video-btn-glyph" aria-hidden="true"></span>`
         + `${window.escapeHtml(label || 'Watch')}</button>`;
 };
@@ -135,8 +157,7 @@ window.wikiClipHTML = function (url, opts) {
     return `<div class="wiki-clip">`
         + `<video data-lazy-src="${safe}" class="${window.escapeHtml(o.className || 'wiki-video-native')}"${label}`
         + ` ${o.onDemand ? 'data-on-demand' : 'autoplay'} loop muted playsinline preload="none"></video>`
-        + `<button type="button" class="wiki-clip-open" data-wiki-video="${safe}"`
-        + ` aria-label="Open in player" data-tip="Open in player">`
+        + `<button type="button" class="wiki-clip-open"${clipButtonAttrs(url, 'Open in player', true)}>`
         + `<span class="wiki-clip-open-glyph" aria-hidden="true"></span></button>`
         + `</div>`;
 };
@@ -2804,6 +2825,7 @@ function paintPlayerProgress(player) {
     const frame = window.clipFrame(video);
     const count = player.querySelector('[data-player-count]');
     if (count) count.firstChild.data = `frame ${frame} / ${clipLength(video)}`;
+    if (player.paintInputs) player.paintInputs(frame);
     if (track) {
         track.setAttribute('aria-valuenow', String(Math.round(pct)));
         track.setAttribute('aria-valuetext', `frame ${frame} of ${clipLength(video)}`);
@@ -2896,7 +2918,8 @@ function applyPendingSeek(player) {
 document.addEventListener('click', (e) => {
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
-        window.openWikiVideoModal(openBtn.getAttribute('data-wiki-video'));
+        const { wikiVideo, clipInputs } = openBtn.dataset;
+        window.openWikiVideoModal(wikiVideo, clipInputs ? JSON.parse(clipInputs) : null);
         return;
     }
 
@@ -3015,7 +3038,27 @@ function wikiVideoModal() {
     return modal;
 }
 
-window.openWikiVideoModal = function (url) {
+// The input indicator's files, the first time a clip that has inputs opens.
+const loadClipInputs = () => Promise.all(['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'].map(window.loadSiteFile));
+
+async function drawClipInputs(player, inputs) {
+    try {
+        await loadClipInputs();
+        if (player.isConnected) window.showClipInputs(player, inputs);
+    } catch (err) {
+        console.error('[Media] The inputs could not be drawn:', err);
+        const note = document.createElement('p');
+        note.className = 'wiki-player-note';
+        note.textContent = 'The inputs of this video could not be loaded.';
+        player.append(note);
+    }
+}
+
+/**
+ * Opens a clip in the video pop-up, playing.
+ * @param {Array|null} [inputs] the presses to show with it, as in desc_data.clipInputs
+ */
+window.openWikiVideoModal = function (url, inputs = null) {
     const src = safeBlockUrl(url);
     if (!src) return null;
 
@@ -3029,6 +3072,7 @@ window.openWikiVideoModal = function (url) {
     if (video) {
         ensurePlayerSource(video);
         video.play().catch(() => { /* the play button is right there */ });
+        if (inputs) drawClipInputs(body.querySelector('[data-wiki-player]'), inputs);
     }
     return modal;
 };

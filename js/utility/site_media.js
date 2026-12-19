@@ -403,6 +403,23 @@ document.addEventListener('keydown', (e) => {
     }
 }, true);
 
+/**
+ * The address a clip's inputs are filed under (desc_data.clipInputs): the same one
+ * however the page wrote it, spaces or %20, with or without a ?query.
+ * @since v1.4
+ */
+window.clipAddress = function (url) {
+    const bare = String(url || '').trim().replace(/[?#].*$/, '');
+    if (!/^https?:/i.test(bare)) return bare;
+    try { return new URL(bare).href; } catch (e) { return bare; }
+};
+
+/** A clip's file name, for saying which one: contributor text, so escape it. */
+window.clipFileName = function (url) {
+    const name = window.clipAddress(url).split('/').pop();
+    try { return decodeURIComponent(name); } catch (e) { return name; }
+};
+
 // Math: KaTeX is fetched the first time a text node holds a $...$ pair, the only
 // text auto-render can turn into math, so a page without math never fetches it.
 const KATEX_DIST = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';

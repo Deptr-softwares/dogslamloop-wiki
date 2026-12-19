@@ -273,22 +273,6 @@ function restoreNoAuto(content, store) {
  */
 window.PAGE_WORD_LIMIT = 50;
 
-// Whose words: the page in the editor, the version a reviewer is looking at,
-// or the page being read. Never another page's.
-function currentPageConfig() {
-    // The whole page, not the character state being edited: the settings
-    // belong to the page.
-    if (window.editorMasterDescData) return window.editorMasterDescData.pageConfig || null;
-    // The Overseer: Diff View is the proposed version, so it takes those words.
-    if (window.activePreviewRevId) {
-        const desc = window.activePreviewViewMode === 'live'
-            ? window.currentLiveDescData : window.currentPendingDescData;
-        return (desc && desc.pageConfig) || null;
-    }
-    const pageId = window.PAGE_ROUTE && window.PAGE_ROUTE.pageId;
-    return (pageId && (window.readerPageConfigs || {})[pageId]) || null;
-}
-
 // How innerHTML serialises text, so a word matches the text it will sit in.
 function escPageText(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -300,7 +284,7 @@ function escPageText(text) {
 let pageWordsCache = { key: null, value: null };
 
 function buildPageWords() {
-    const config = currentPageConfig();
+    const config = window.shownPageField('pageConfig');
     const list = config && Array.isArray(config.words) ? config.words.slice(0, window.PAGE_WORD_LIMIT) : [];
     const key = JSON.stringify(list);
     if (key === pageWordsCache.key) return pageWordsCache.value;

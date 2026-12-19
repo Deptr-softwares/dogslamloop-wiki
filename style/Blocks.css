@@ -247,6 +247,7 @@
 }
 /* On a phone the counter fits beside the bar, and the buttons share the next line. */
 @media (max-width: 600px) { .wiki-player-count { min-width: 6.75rem; } }
+.wiki-player-note { margin: 0.5rem 0 0; color: var(--text-white); font: 0.8rem var(--text-mono); }
 /* The speeds open upward: the player stands at the bottom of its box. */
 .wiki-player-speed + .manga-select-wrapper { flex: 0 0 5rem; margin: 0; }
 .wiki-player-speed + .manga-select-wrapper > .manga-select-trigger { height: 1.9rem; }
@@ -328,6 +329,20 @@
     clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .wiki-clip-open:hover .wiki-clip-open-glyph { background: var(--character-ink, var(--black)); }
+
+/* A clip with inputs carries a key: on the corner of its button, or after "Watch". */
+[data-clip-inputs]::after {
+    content: '';
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--black);
+    border: 2px solid var(--accent-blue);
+    border-bottom-width: 4px;
+}
+.wiki-clip-open[data-clip-inputs]::after { position: absolute; top: -0.4rem; right: -0.4rem; }
+.wiki-video-btn[data-clip-inputs]::after { background: none; border-color: currentColor; }
 
 /* The video player: the site's dialog (Modals.css) in the player's own look. */
 dialog.site-dialog.video-dialog {

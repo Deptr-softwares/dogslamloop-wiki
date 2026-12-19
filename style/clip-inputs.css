@@ -1,0 +1,83 @@
+/* A clip's inputs in the video pop-up (js/pages/core/clip_inputs.js) and the box an
+   editor adds them in (js/editor/tools/editor-clip-inputs.js). Loaded the first time
+   either shows.
+   Since v1.4.
+   Touches: the input colours in ColorCoding.css.
+   See: docs/character-page.md */
+
+@layer site {
+/* A keycap in its input's colour, filled while it is down. Always on its own dark
+   ground: it lies over a video, or on a page of any theme. So its greys, its black and
+   its white are its own: the palette's follow the theme. */
+:is(.clip-key, .clip-history) { --ink: hsl(0, 0%, 0%); --paper: hsl(0, 0%, 100%); }
+.clip-key {
+    --key: hsl(0, 0%, 90%);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1em;
+    height: 2.1em;
+    padding: 0 0.45em;
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid var(--key);
+    border-bottom-width: 4px;
+    color: var(--key);
+    font: bold 1em/1 var(--text-mono);
+}
+.clip-key.is-down { background: var(--key); color: var(--ink); border-bottom-width: 2px; }
+[data-key="M1"] { --key: var(--input-color-m1); }
+[data-key="1"] { --key: var(--input-color-1); }
+[data-key="2"] { --key: var(--input-color-2); }
+[data-key="3"] { --key: var(--input-color-3); }
+[data-key="4"] { --key: var(--input-color-4); }
+[data-key="R"] { --key: var(--input-color-r); }
+[data-key="Q"] { --key: var(--input-color-q); }
+[data-key="F"] { --key: var(--input-color-f); }
+[data-key="Space"] { --key: var(--input-color-space); }
+/* Lighter than the Shift of a route, which is too dark to read on black. */
+[data-key="Shift"] { --key: hsl(0, 0%, 72%); }
+[data-key="G"] { --key: hsl(88, 60%, 62%); }
+
+/* Over the video, and never in the way of a click on it. */
+.clip-keys,
+.clip-history { position: absolute; left: 0.7rem; display: flex; pointer-events: none; }
+.clip-keys { bottom: 0.7rem; flex-wrap: wrap; gap: 0.35rem; font-size: clamp(0.7rem, 1.9vw, 1.05rem); }
+.clip-keys > .clip-key:not(.is-down) { opacity: 0.6; }
+.clip-history { top: 0.7rem; flex-direction: column; gap: 0.25rem; font-size: clamp(0.62rem, 1.6vw, 0.9rem); }
+.clip-history > div { display: flex; align-items: center; gap: 0.4rem; }
+.clip-history small { padding: 0.1em 0.4em; background: rgba(0, 0, 0, 0.8); color: var(--paper); font: 0.85em var(--text-mono); }
+
+/* Under it, three lines at most before it scrolls. */
+.clip-route {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0;
+    max-height: 6.6rem;
+    margin-top: 0.6rem;
+    padding: 2px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+}
+.clip-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 2px;
+    background: none;
+    border: 0;
+    color: var(--text-white);
+    font: inherit;
+    cursor: pointer;
+}
+.clip-step:not(:first-child)::before { content: '>'; margin: 0 0.3rem; color: var(--text-muted); }
+.clip-step small { font: 0.7rem var(--text-mono); }
+.clip-step > .clip-key { opacity: 0.6; }
+.clip-step:is(.is-past, :hover) > .clip-key { opacity: 0.85; }
+.clip-step[aria-current] > .clip-key { opacity: 1; background: var(--key); color: var(--ink); }
+.clip-step:focus-visible { outline: 2px solid var(--accent-text); }
+
+.clip-inputs-off :is(.clip-keys, .clip-history, .clip-route) { display: none; }
+}
