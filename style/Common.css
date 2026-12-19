@@ -88,6 +88,8 @@
     --red-text: oklch(from var(--red) max(l, var(--text-shade-floor)) c h); --green-text: var(--green);
     --yellow-text: var(--yellow); --purple-text: oklch(from var(--purple) max(l, var(--text-shade-floor)) c h);
     --accent-text: var(--accent-blue); --accent-hover-text: var(--accent-blue-hover); --accent-yellow-text: var(--accent-yellow);
+    /* A grey with no hue on every theme and tone, as light as the theme's muted text. */
+    --grey-text: oklch(from var(--text-muted) l 0 0);
     /* Text with a white outline (a dark character's name and headings) keeps the colour. */
     --accent-outline-text: var(--accent-blue);
 

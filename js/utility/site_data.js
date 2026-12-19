@@ -191,17 +191,18 @@ window.resolveModeFrame = function(frameData, modeId) {
 };
 
 /**
- * The description data a mode draws from. `profile` alone falls back to the base:
- * it is the character's identity card, not an analysis of the kit.
+ * The description data a mode draws from: its own, with what is the character's on
+ * every mode (the Gallery, the Changelog: characterWideFields). `profile` alone falls
+ * back to the base: it is the character's identity card, not an analysis of the kit.
  */
 window.resolveModeDesc = function(descData, modeId) {
     const base = descData || {};
     if (window.isBaseMode(modeId)) return base;
 
     const scoped = (base.modeData && base.modeData[modeId]) || {};
-    return Object.assign({}, scoped, {
-        profile: scoped.profile || base.profile,
-    });
+    const own = { profile: scoped.profile || base.profile };
+    window.characterWideFields().forEach(field => { own[field] = base[field]; });
+    return Object.assign({}, scoped, own);
 };
 
 // In-flight page data requests are shared, never cached: a character page asks for

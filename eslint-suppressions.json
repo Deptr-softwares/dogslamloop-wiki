@@ -232,7 +232,7 @@
       "count": 2
     },
     "no-unsanitized/property": {
-      "count": 11
+      "count": 10
     }
   },
   "js/pages/core/page_rescue.js": {
