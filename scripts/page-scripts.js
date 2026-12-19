@@ -78,16 +78,21 @@ const PARTS = [
     'utility/site_lookups.js',
 ];
 const SITE = [SUPABASE, ...TABS, ...PARTS];
-// Where a change is, in keys and in words (Recent Changes needs only this), then
-// the delta engine: only the pages that apply a submission (the editor, the
+// Where a change is, in keys and in words (Recent Changes and My Submissions need only
+// this), then the delta engine: only the pages that apply a submission (the editor, the
 // Overseer, History).
 const PLACE = 'utility/revision_place.js';
 const DELTA = [PLACE, 'utility/submission_delta.js'];
 // The sidebar, header and search box a reader page draws. The hubs add
 // dashboards/hub_roster.js, their roster and directories.
 const SHELL = ['pages/core/page_shell.js', 'utility/search.js'];
+// A page's banners and badges, on the kinds that show them, and where an edit to one is
+// made or reviewed. History loads it for a version that had some.
+const BANNERS = 'pages/core/page_banners.js';
 // Blocks to markup, then format tags in that markup.
 const RENDER = ['pages/core/page_render.js', 'pages/core/format_tags.js'];
+// The Profile card, after page_render.js, on the kinds that draw a character.
+const PROFILE = 'pages/core/profile_card.js';
 // Reader pages only, never a staff or editor page (CLAUDE.md, Stack). Deferred, so
 // it runs once the page is read, after site_utils.js: it reads Site Settings.
 const ANALYTICS = { src: 'others/analytics.js', defer: true };
@@ -107,26 +112,28 @@ const PAGE_SCRIPTS = {
     // A character page's discussion (emoji.js, discussions.js) is loaded by
     // page_boot.js as the thread nears the screen.
     character: [
-        ...ROUTED,
+        ...ROUTED, BANNERS,
         'pages/core/skill_card.js',
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
         ...BOOT,
     ],
-    system: [...ROUTED, ...RENDER, ...BOOT],
-    gallery: [...ROUTED, ...RENDER, 'pages/types/gallery.js', ...BOOT],
-    tool: [...ROUTED, ...RENDER, 'pages/types/tool_page.js', OWN, ...BOOT],
+    system: [...ROUTED, BANNERS, ...RENDER, ...BOOT],
+    gallery: [...ROUTED, BANNERS, ...RENDER, 'pages/types/gallery.js', ...BOOT],
+    tool: [...ROUTED, BANNERS, ...RENDER, 'pages/types/tool_page.js', OWN, ...BOOT],
 
     // The hand-written pages, by the file they live in (HAND_WRITTEN below).
     // Every page type's renderer, so an address with no stub that is a live
     // page draws here. page_router.js and page_boot.js do nothing without a
     // window.PAGE_ROUTE, which page_rescue.js sets only for a live page.
     'not-found': [
-        ...SITE, ...SHELL,
+        ...SITE, ...SHELL, BANNERS,
         'pages/core/page_router.js',
         'pages/core/skill_card.js',
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/character_modes.js',
         'pages/types/gallery.js',
         'pages/types/tool_page.js',
@@ -157,12 +164,12 @@ const PAGE_SCRIPTS = {
         ANALYTICS,
     ]),
     // page_render.js and format_tags.js draw the hub's own text, which is Blocks.
-    hub: [...SITE, ...SHELL, 'dashboards/hub_roster.js', ...RENDER, 'dashboards/hub_content.js', 'dashboards/dashboards.js', ANALYTICS],
+    hub: [...SITE, ...SHELL, BANNERS, 'dashboards/hub_roster.js', ...RENDER, 'dashboards/hub_content.js', 'dashboards/dashboards.js', ANALYTICS],
     // page_render.js draws each list's introduction and reasoning, which are
     // Blocks. It has no DOMContentLoaded handler, so it boots nothing here.
-    'tier-lists': [...SITE, ...SHELL, ...RENDER, 'pages/tier-lists/tierlist.js', 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
+    'tier-lists': [...SITE, ...SHELL, BANNERS, ...RENDER, 'pages/tier-lists/tierlist.js', 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
     // A hotfix note draws its full Block content.
-    'update-log': [...SITE, ...SHELL, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
+    'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
     forum: [
         ...SITE, ...SHELL,
@@ -183,6 +190,7 @@ const PAGE_SCRIPTS = {
         'utility/input_slots.js',
         ...PARTS, ...DELTA, ...SHELL,
         'pages/core/page_render.js',
+        PROFILE,
         'pages/core/skill_card.js',
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
@@ -194,11 +202,11 @@ const PAGE_SCRIPTS = {
     'recent-changes': [...SITE, PLACE, ...SHELL, 'pages/records/recent-changes.js', ANALYTICS],
     search: [...SITE, ...SHELL, 'pages/records/search-page.js', ANALYTICS],
     policy: [...SITE, ...SHELL, ANALYTICS],
-    submissions: [...SITE, ...SHELL, 'pages/community/submissions.js'],
+    submissions: [...SITE, PLACE, ...SHELL, 'pages/community/submissions.js'],
     editor: [
-        ...SITE, ...DELTA, ...SHELL,
+        ...SITE, ...DELTA, ...SHELL, BANNERS,
         'pages/core/skill_card.js',
-        ...RENDER,
+        ...RENDER, PROFILE,
         // Before every editor module: ?playground decides which page opens.
         'editor/tools/editor-playground.js',
         'editor/core/editor-dialogs.js',
@@ -270,9 +278,9 @@ const PAGE_SCRIPTS = {
         'pages/tier-lists/tier-editor.js',
     ],
     overseer: [
-        ...SITE, ...DELTA, ...SHELL,
+        ...SITE, ...DELTA, ...SHELL, BANNERS,
         'pages/core/skill_card.js',
-        ...RENDER,
+        ...RENDER, PROFILE,
         'pages/tier-lists/tierlist.js',
         'overseer/admin-core.js',
         'overseer/admin-queue.js',

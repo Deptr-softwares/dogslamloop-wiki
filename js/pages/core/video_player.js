@@ -80,6 +80,8 @@
             // the button appears to do nothing.
             video.muted = !(video.muted || video.volume === 0);
             if (!video.muted && video.volume === 0) video.volume = 1;
+            // Now as well as on volumechange, which a clip that starts loading drops.
+            paintSound();
         }, glyph('wiki-player-sound'));
 
         const fill = make('div', { class: 'wiki-player-fill', 'data-player-fill': '' });

@@ -2,8 +2,8 @@
  * The page shell: what surrounds a page's content. The skip link, the left
  * sidebar's menu and account dock, the phone drawers and bottom bar, the Edit and
  * History buttons, the tab strips (setupTabs), section anchors and in-page jumps,
- * the table of contents, page alerts and the footer. The hubs' roster and
- * directories are in js/dashboards/hub_roster.js.
+ * the table of contents and the footer. A page's banners are in page_banners.js, and
+ * the hubs' roster and directories in js/dashboards/hub_roster.js.
  * @since v0.01, as page_shell.js
  * @touches data/navigation.json, user_roles, page_experts,
  *   user_notifications, cms_config.editRole, ?tab= and #sec- in the address
@@ -1153,56 +1153,6 @@ document.addEventListener('focusin', (e) => {
 document.addEventListener('focusout', (e) => {
     if (jumpLinkAt(e.target) && typeof window.hideTooltip === 'function') window.hideTooltip();
 });
-
-/** Adds a page alert (wip, ea and the like), the site's banner, to a container. */
-window.showWikiAlert = function(containerId, type, message) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-
-    const alertMap = {
-        'wip': { icon: '🚧', tone: 'yellow', title: 'Work In Progress' },
-        'medialess': { icon: '🎥', tone: 'red', title: 'Media Missing' },
-        'ea': { icon: '⭐', tone: 'orange', title: 'Early Access Content' },
-        'unverified': { icon: '⚠️', tone: 'magenta', title: 'Unverified Data' },
-        'subjective': { icon: '👁️', tone: 'cyan', title: 'Subjective Strategy' },
-        'outdated': { icon: '🕒', tone: 'grey', title: 'Outdated Patch' }
-    };
-    const kind = alertMap[type] ? type : 'wip';
-    const config = alertMap[kind];
-
-    container.appendChild(window.siteBanner({
-        tone: config.tone, icon: config.icon, title: config.title, text: message,
-        className: `wiki-alert alert-${kind}`,
-    }));
-};
-
-/** The page's alerts from its navigation.json flags (WIP, Early Access, missing media). */
-window.loadPageAlerts = async function(pageId) {
-    const container = document.getElementById('character-alerts-container');
-    if (!container) return;
-    container.innerHTML = ''; 
-    
-    try {
-        const rootPath = window.getRootPath ? window.getRootPath() : '../../';
-        let navData;
-        if (window.fetchJson) navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
-        else { const res = await fetch(`${rootPath}data/navigation.json`); navData = await res.json(); }
-
-        let targetEntry = null;
-        for (const items of Object.values(navData)) {
-            const found = items.find(i => i.cms_config && i.cms_config.pageId === pageId);
-            if (found) { targetEntry = found; break; }
-        }
-        
-        if (!targetEntry) return;
-
-        if (targetEntry.isWip) window.showWikiAlert('character-alerts-container', 'wip', 'This page is actively being drafted. Data may be incomplete or subject to change.');
-        if (targetEntry.isEA) window.showWikiAlert('character-alerts-container', 'ea', 'This character is currently in Early Access. Strategies and frame data will likely change constantly.');
-        if (targetEntry.isMissingMedia) window.showWikiAlert('character-alerts-container', 'medialess', 'Some videos or images are missing from this page. We are working on recording them!');
-    } catch (e) {
-        console.error("Failed to load page alerts:", e);
-    }
-};
 
 // The footer, added by script rather than copied into every page. The .site-layout
 // guard keeps it off edit.html, overseer.html and owner.html, whose editor.css sets

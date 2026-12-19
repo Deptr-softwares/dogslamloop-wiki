@@ -669,6 +669,20 @@ window.blockGroupOf = (block) => (block && Object.prototype.hasOwnProperty.call(
     ? window.BLOCK_GROUPS[block.type](block) : null);
 const sameBlockRun = (a, b) => !!a && !!b && a.run === b.run;
 
+/**
+ * The id of the video a YouTube link is for (watch, share, Shorts, live or embed), or the
+ * id itself; '' for anything else.
+ * @since v1.4
+ * @watch held to the id's 11-character shape, so no contributor's text reaches an address
+ *   raw
+ */
+window.youTubeId = function (address) {
+    const text = String(address || '').trim();
+    const link = text.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
+    const id = link ? link[1] : text;
+    return /^[\w-]{11}$/.test(id) ? id : '';
+};
+
 // A YouTube Block, a Video Block, or an embed (their old stored name, drawn as a
 // YouTube video when it has an id).
 function videoBlockHTML(block) {
@@ -676,13 +690,7 @@ function videoBlockHTML(block) {
     let mediaInnerHtml = '';
 
     if (block.type === 'youtube' || bData.videoId) {
-        let videoId = String(bData.videoId || bData.url || '');
-        const ytMatch = videoId.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
-        if (ytMatch) videoId = ytMatch[1];
-
-        // Held to the 11-character id shape, so no contributor string reaches the src raw.
-        if (!/^[\w-]{11}$/.test(videoId)) videoId = '';
-
+        const videoId = window.youTubeId(bData.videoId || bData.url);
         if (videoId) {
             // The privacy-enhanced address: no cookies until the reader presses play. The
             // Privacy Policy says so.
@@ -1884,145 +1892,6 @@ function modeScopedTabIsDrawable(section) {
     const pane = document.getElementById(`tab-${section.tab}`);
     return !pane || !pane.hasChildNodes();
 }
-
-// "Label | text": the label underlined, the text in the site's tooltip on hover, a
-// tap or focus. Only the first "|" splits; a line empty on one side of it shows as
-// written. The text sits hidden in the label, so the format tags reach it.
-function triviaItemHTML(line) {
-    const at = line.indexOf('|');
-    const label = at < 0 ? '' : line.slice(0, at).trim();
-    const tip = at < 0 ? '' : line.slice(at + 1).trim();
-    if (!label || !tip) return `<li>${window.escapeHtmlKeepBreaks(line)}</li>`;
-    return `<li><span class="profile-trivia-term" tabindex="0" data-tip data-tip-now>${window.escapeHtmlKeepBreaks(label)}`
-        + `<span class="profile-trivia-tip" data-tip-body hidden>${window.escapeHtmlKeepBreaks(tip)}</span></span></li>`;
-}
-
-/**
- * A character's profile card: portrait, stats, and the description under them.
- * Null for a page with no profile.
- * @since v1.3
- * @touches desc_data.profile, profileDescriptionHTML, PORTRAIT_FOCUS_VALUES
- * @watch the notebook editor (js/editor/notebook/) draws the card again with this
- *   after an edit, then fills its Previous and Next (fillProfilePager)
- */
-window.profileCard = function (profile) {
-    if (!profile) return null;
-    const statsHTML = (profile.stats || []).map(stat => `
-        <div class="profile-stat-row">
-            <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
-            <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
-        </div>`).join('');
-
-    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
-    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(profile.imageFocus) ? profile.imageFocus : null;
-    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
-    const imgHTML = profile.image
-        ? `<img src="${window.escapeHtml(profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
-        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
-
-    const card = document.createElement('aside');
-    card.className = 'wiki-section profile-card';
-    card.innerHTML = `
-            ${imgHTML}
-            <div class="profile-stats-container">${statsHTML}</div>
-            ${window.profileDescriptionHTML(profile)}
-        `;
-    return card;
-};
-
-/**
- * Quote, Trivia and Character Navigation in the profile card under a character's
- * stats. The reader page and the editor's preview both draw it here, so the two
- * cannot drift.
- * @since v1.1
- * @touches desc_data.profile, fillProfilePager
- * @watch a Trivia line splits at its first "|": "Label | text"
- */
-window.profileDescriptionHTML = function (profile) {
-    const p = profile || {};
-    const quote = String(p.quote || '').trim();
-    const speaker = String(p.quoteSpeaker || '').trim();
-    const trivia = (Array.isArray(p.trivia) ? p.trivia : [])
-        .map(t => String(t == null ? '' : t).trim()).filter(Boolean);
-
-    let body = '';
-    if (quote) {
-        body += `<figure class="profile-quote"><blockquote><p>${window.escapeHtmlKeepBreaks(quote)}</p></blockquote>`
-            + `${speaker ? `<figcaption><p>${window.escapeHtmlKeepBreaks(speaker)}</p></figcaption>` : ''}</figure>`;
-    }
-    if (trivia.length) {
-        body += `<div class="profile-trivia-title">Trivia</div>`
-            + `<ul class="wiki-block-list profile-trivia">${trivia.map(t => triviaItemHTML(t)).join('')}</ul>`;
-    }
-    // With nothing written, this is only Character Navigation, and stays
-    // hidden until fillProfilePager has something to put in it.
-    return `<div class="profile-desc"${body ? '' : ' hidden'}>${body}`
-        + `<nav class="profile-pager" aria-label="Character navigation" data-profile-pager hidden></nav></div>`;
-};
-
-// The Characters page's order, without the characters it does not show, base-only
-// characters last. A hidden character's own page gets no Previous or Next.
-function profilePagerOrder(characters) {
-    const shown = (Array.isArray(characters) ? characters : [])
-        .filter(c => c && c.published !== false && !c.isHidden);
-    return shown.filter(c => !c.isBaseOnly).concat(shown.filter(c => c.isBaseOnly));
-}
-
-/**
- * Fills Character Navigation (Previous and Next) in a profile card.
- * @since v1.1
- * @touches data/navigation.json, window.CHARACTER_COLORS, rosterIconPath
- * @watch fails quietly (the console only): the rest of the profile has drawn
- */
-window.fillProfilePager = async function (root, pageId) {
-    const box = root && root.querySelector('.profile-desc');
-    const nav = box && box.querySelector('[data-profile-pager]');
-    if (!nav || typeof window.fetchJson !== 'function') return;
-
-    const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../../';
-    let navData;
-    try {
-        navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
-    } catch (e) {
-        // Deliberately quiet on the page: Previous and Next are a convenience,
-        // and the rest of the profile has already rendered without them.
-        console.warn('[Profile] Could not load the character list for Previous and Next:', e);
-        return;
-    }
-
-    const order = profilePagerOrder(navData && navData.Characters);
-    const at = order.findIndex(c => String((c.cms_config || {}).pageId || '').toLowerCase() === String(pageId || '').toLowerCase());
-    if (at < 0) return;
-
-    // Two tiles, each the character's icon framed in their colour, with their name. A
-    // dark colour gets the [outline] tag's white outline, since the card behind it is
-    // dark. No tile for a side with nobody.
-    const tile = (c, dir, label) => {
-        if (!c) return '';
-        const color = (window.CHARACTER_COLORS || {})[c.name];
-        const dark = color && typeof window.isDarkCharacterColor === 'function' && window.isDarkCharacterColor(color);
-        const iconPath = typeof window.rosterIconPath === 'function' ? window.rosterIconPath((c.cms_config || {}).pageId) : null;
-        const icon = iconPath ? `<img class="profile-pager-icon" src="${window.escapeHtml(rootPath + iconPath)}" alt="">` : '';
-        const name = `<span class="profile-pager-name${dark ? ' sc-outline' : ''}">${window.escapeHtml(c.name)}</span>`;
-        return `<a class="profile-pager-link profile-pager-${dir}" href="${window.escapeHtml(rootPath + c.url)}"${color ? ` style="--pager-color: ${window.escapeHtml(color)};"` : ''}>`
-            + `<span class="profile-pager-dir">${label}</span>`
-            + `<span class="profile-pager-who">${icon}${name}</span></a>`;
-    };
-    const prev = order[at - 1];
-    const next = order[at + 1];
-    if (!prev && !next) return;
-
-    nav.innerHTML = `<div class="profile-pager-title">Character Navigation</div>`
-        + `<div class="profile-pager-tiles">${tile(prev, 'prev', '&#8249; Previous')}${tile(next, 'next', 'Next &#8250;')}</div>`;
-    // A character with no icon yet keeps just the name. Listeners, not inline handlers;
-    // a cached broken image has failed before they attach.
-    nav.querySelectorAll('img.profile-pager-icon').forEach(img => {
-        if (img.complete && img.naturalWidth === 0) { img.remove(); return; }
-        img.addEventListener('error', () => img.remove(), { once: true });
-    });
-    nav.hidden = false;
-    box.hidden = false;
-};
 
 /**
  * A system page section's width (a percentage), alignment and whether it starts a

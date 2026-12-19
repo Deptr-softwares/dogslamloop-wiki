@@ -109,7 +109,7 @@
   },
   "js/editor/tools/editor-previews.js": {
     "no-unsanitized/property": {
-      "count": 3
+      "count": 2
     }
   },
   "js/editor/tools/editor-tutorial.js": {
@@ -232,7 +232,7 @@
       "count": 2
     },
     "no-unsanitized/property": {
-      "count": 10
+      "count": 8
     }
   },
   "js/pages/core/page_rescue.js": {

@@ -283,6 +283,43 @@
         });
     };
 
+    const listOf = (items) => (items.length ? [{ type: 'list', items }] : []);
+    // [noauto], so a hex like #f00 is not read as a frame count.
+    const plainText = (text) => `[noauto]${text}[/noauto]`;
+
+    // Each whole-page field (PAGE_FIELDS, character_tabs.js) in the parts a reviewer reads.
+    const PAGE_FIELD_PARTS = {
+        pageConfig: (config) => [
+            ['Auto-Color Words', listOf(((config && Array.isArray(config.words)) ? config.words : [])
+                .filter(w => w && w.word)
+                .map(w => `${w.word}: ${plainText((w.colors || []).join(' → '))}`))],
+            ['House Style', window.houseStyleBlocks(config && config.houseStyle)],
+        ],
+        pageBanners: (list) => [
+            ['Page Banners', listOf(window.pageBannersOf(list).map(b => plainText(b.kind === 'custom'
+                ? `${b.icon} ${b.title} (custom, ${b.tone}): ${b.text}`.trim()
+                : `${b.icon} ${b.title} (ready-made)`)))],
+        ],
+        pageBadges: (badges) => {
+            const { quality, completeness } = window.pageBadgesOf(badges);
+            return [['Page Badges', listOf(badges ? [
+                `Quality: ${quality ? quality.name : 'None'}`,
+                `Completeness: ${completeness ? completeness.name : 'None'}`,
+            ] : [])]];
+        },
+    };
+
+    /**
+     * A whole-page field before and after, in the parts a reviewer compares. VIEW DIFF's
+     * change list (editor-sync.js) and the Overseer's (admin-preview.js) both read it here.
+     * @since v1.4
+     * @returns {Array} { label, before, after } of each part, its sides Blocks
+     */
+    window.pageFieldParts = function (field, before, after) {
+        const now = PAGE_FIELD_PARTS[field](after);
+        return PAGE_FIELD_PARTS[field](before).map(([label, blocks], i) => ({ label, before: blocks, after: now[i][1] }));
+    };
+
     /**
      * Everything an entry of a keyed section (character_tabs.js) holds, in the parts a
      * reviewer compares: its name and dropdown, its change list, and its Blocks or rows.

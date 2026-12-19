@@ -193,14 +193,17 @@ window.resolveModeFrame = function(frameData, modeId) {
 /**
  * The description data a mode draws from: its own, with what is the character's on
  * every mode (the Gallery, the Changelog: characterWideFields). `profile` alone falls
- * back to the base: it is the character's identity card, not an analysis of the kit.
+ * back to the base: it is the character's identity card, not an analysis of the kit. A
+ * state with a card of its own still has the character's guide and players until it names
+ * others.
  */
 window.resolveModeDesc = function(descData, modeId) {
     const base = descData || {};
     if (window.isBaseMode(modeId)) return base;
 
     const scoped = (base.modeData && base.modeData[modeId]) || {};
-    const own = { profile: scoped.profile || base.profile };
+    const { guide, players } = base.profile || {};
+    const own = { profile: scoped.profile ? { ...(guide && { guide }), ...(players && { players }), ...scoped.profile } : base.profile };
     window.characterWideFields().forEach(field => { own[field] = base[field]; });
     return Object.assign({}, scoped, own);
 };
@@ -209,13 +212,13 @@ window.resolveModeDesc = function(descData, modeId) {
 // its one row five times at boot, and each later call still reads fresh data.
 const inFlightPageData = new Map();
 
-// What belongs to the whole page being read (its settings, its clips' inputs), kept per
+// What belongs to the whole page being read (PAGE_FIELDS and its clips' inputs), kept per
 // page id, so a page that reads another page's row never picks up that page's.
 window.readerPageConfigs = window.readerPageConfigs || {};
 window.rememberPageConfig = function(pageId, descData) {
     if (!pageId) return;
-    const { pageConfig = null, clipInputs = null } = descData || {};
-    window.readerPageConfigs[pageId] = { pageConfig, clipInputs };
+    const fields = [...Object.keys(window.PAGE_FIELDS), 'clipInputs'];
+    window.readerPageConfigs[pageId] = Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null]));
 };
 
 /** A house style as Blocks, one paragraph a line, for the editor's window and the review diff. */

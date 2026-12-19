@@ -262,8 +262,8 @@ async function switchVersionView(mode) {
                 'notes': 'Notes',
                 'tool_config': 'Tool Setup',
                 'order': 'Order',
-                'pageConfig': 'Page Settings',
                 'clipInputs': 'Video inputs',
+                ...window.PAGE_FIELDS,
             });
             return map[scope] || scope;
         };
@@ -483,21 +483,10 @@ async function switchVersionView(mode) {
                 else if (scope === 'tool_config') {
                     renderDiffBlock('Tool Configuration', liveDesc.tool || {}, payload);
                 }
-                // The page's own settings: the words painted in their colours, and the house
-                // style as prose.
-                else if (scope === 'pageConfig') {
-                    const wordLines = (cfg) => ((cfg && Array.isArray(cfg.words)) ? cfg.words : [])
-                        .filter(w => w && w.word)
-                        // [noauto], so a hex like #f00 is not read as a frame count.
-                        .map(w => `${w.word}: [noauto]${(w.colors || []).join(' → ')}[/noauto]`);
-                    const asList = (cfg) => {
-                        const items = wordLines(cfg);
-                        return items.length ? [{ type: 'list', items }] : [];
-                    };
-                    renderDiffBlock('Auto-Color Words', asList(liveDesc.pageConfig), asList(payload));
-                    renderDiffBlock('House Style',
-                        window.houseStyleBlocks(liveDesc.pageConfig && liveDesc.pageConfig.houseStyle),
-                        window.houseStyleBlocks(payload && payload.houseStyle));
+                // What belongs to the whole page: its settings, its banners and badges.
+                else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
+                    window.pageFieldParts(scope, liveDesc[scope], payload)
+                        .forEach(part => renderDiffBlock(part.label, part.before, part.after));
                 }
                 // A clip's inputs, a line each, and the clip itself to watch with the new ones.
                 else if (scope === 'clipInputs') {

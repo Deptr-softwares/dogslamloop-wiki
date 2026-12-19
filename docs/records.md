@@ -17,7 +17,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 ## Watch for
 
 - A contributor's reply goes through the RPC, never a table write: `pending_revisions` grants all to authenticated, and RLS cannot limit which columns an update touches.
-- My Submissions' editor link copies the Overseer's routing (`editCurrentTicket` in admin-actions.js) and must carry `&type=`, or every page opens in the character editor. The page kind comes from the page list, never the submission's `page_type`.
+- My Submissions' editor link opens the tab the first edit is on (`scopeTab`, `revision_place.js`) and must carry `&type=`, or every page opens in the character editor. An edit of a clip's inputs names no tab: the editor finds the one that shows the clip (`placeOfSubmittedClip`, `editor-core.js`). Test: `tests/submission-intercept.spec.js`. The page kind comes from the page list, never the submission's `page_type`.
 - A link from Recent Changes is the page's real path from the page list, so a page under others/ or tools/ resolves.
 - The Search page and the search box share one ranker (`window.__siteSearch`), so a query means the same in both. Every snippet is contributor prose, escaped.
 
@@ -25,6 +25,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 
 Newest first. One entry per decision.
 
+- **2026-12-20, v1.4, #360.** EDIT on My Submissions opens the editor on the tab the submission changes, whatever it is. Only a matchup, a Counterplay topic and a move had theirs; a Starter Guide, Combos, Techs, Gallery or Changelog edit, and a clip's inputs, opened on the Overview. `scopeTab` answers for the Overseer's tab marks, Recent Changes' and History's words and this link, in place of a copy each. Found by Claude while building batch 7.
 - **2026-12-05, v1.3, #330.** The Search page finds what the editor's Find and Replace finds in a page's Blocks: Practicality, damage, a Combo Card tab's label, the people on Collaborators, the Blocks inside Section Boxes, and each character state's text. It found 95% of those words, and finds 99.6% (the rest is text the page never draws, a tool page's intro and one Color Codes paragraph). A result for a state's text opens the page as it opens, not the state (owner's pick, "Fields + boxes + states"). How it reads them is in `docs/character-page.md`.
 - **2026-12-04, v1.3, #329.** A Recent Changes card says where the edit was, as History's card does and from the same function: "Changed: Skills", "Changed: Skills and Innate", "Changed: 5 places", "Changed: the whole page". It printed the stored scope: "BATCHED MULTI-EDIT (3 targets)", "MATCHUP: Vessel", "FULL PAGE REWRITE". The owner's pick, "Yes, in D-1a". How the words are made is in `docs/page-data.md`.
 - **2026-12-03, v1.3, #327.** The full-text index holds each Block's text as a reader sees it, without format tags: it held 758 `[b]`, 178 `[icon=]`, 274 `[color=]` and 130 `[url=]`, so results quoted the tags and a search for "color" matched them. `blockText` in `character_tabs.js` strips them with the stripper anchors use.

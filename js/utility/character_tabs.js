@@ -381,6 +381,16 @@
     ]);
 
     /**
+     * The fields of desc_data that belong to the whole page rather than to a tab or a
+     * character's state, each sent for review whole under its own scope, with the name
+     * the review screens give it. A clip's inputs are the page's too, and go clip by clip.
+     * @since v1.4
+     */
+    window.PAGE_FIELDS = Object.freeze({
+        pageConfig: 'Page Settings', pageBanners: 'Page Banners', pageBadges: 'Page Badges',
+    });
+
+    /**
      * A tab's introduction (Read First), the fixed Block section drawn above its
      * entries, or null.
      * @since v1.4
@@ -587,7 +597,7 @@
         // A colour: renaming "Red" would make the bar's value invalid, and no bar.
         'sideBar',
         // Links and media.
-        'src', 'videoId', 'video', 'image', 'media', 'url', 'href', 'thumbnail',
+        'src', 'videoId', 'video', 'image', 'media', 'url', 'urls', 'href', 'thumbnail',
         // Credit and identity.
         'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
         // Editor-only organisation: renaming a folder would regroup the Block list.

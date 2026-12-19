@@ -289,6 +289,9 @@ window.buildInterceptDelta = function (ticket) {
         const list = window.currentEditorDescData[field];
         if (!Array.isArray(list)) return null;
         delta = list[parseInt(key, 10)];
+    } else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
+        // The page's, not the state's on screen: null when the reviewer took it out.
+        delta = (window.editorMasterDescData || {})[scope] || null;
     } else if (scope === 'clipInputs') {
         // One clip's of the page's: null when the reviewer took them all out.
         delta = ((window.editorMasterDescData || {}).clipInputs || {})[key] || null;
@@ -326,7 +329,7 @@ window.cancelEditor = function() {
 // A character state's edit is wrapped once here and unwrapped once in
 // applyDeltaToData. 'multi' holds deltas already wrapped, and the others belong to the
 // character, not to one state.
-const PAGE_LEVEL_SCOPES = ['multi', 'modes', 'pageConfig', 'clipInputs'];
+const PAGE_LEVEL_SCOPES = ['multi', 'modes', 'clipInputs', ...Object.keys(window.PAGE_FIELDS)];
 function scopeSubmissionDelta(scope, key) {
     return (PAGE_LEVEL_SCOPES.includes(scope) || typeof window.scopeEditorDelta !== 'function')
         ? { scope, key }
@@ -371,15 +374,7 @@ window.collectEditorDeltas = async function () {
         }
     }
 
-    // The page's own settings, read from the masters: on a character with states,
-    // currentEditorDescData is one state's slice.
-    if ((window.PAGE_CONFIG_PAGE_TYPES || []).includes(pageType)) {
-        const localConfig = (window.editorMasterDescData || window.currentEditorDescData || {}).pageConfig;
-        const cloudConfig = (window.originalCloudMasterDesc || window.originalCloudDescData || {}).pageConfig;
-        if (isDiff(localConfig, cloudConfig)) {
-            add('pageConfig', 'full', localConfig || null);
-        }
-    }
+    window.editorPageFieldChanges().forEach(({ field, after }) => add(field, 'full', after));
 
     // A gallery: one delta per item, keyed by name, so two people adding different
     // items never collide, and approving one never carries the other.
@@ -571,6 +566,20 @@ window.collectEditorDeltas = async function () {
 };
 
 /**
+ * The whole-page fields (PAGE_FIELDS) this edit changes, { field, before, after } of each,
+ * for Submit and VIEW DIFF's change list. Read from the masters: on a character with
+ * states, currentEditorDescData is one state's slice.
+ * @since v1.4
+ */
+window.editorPageFieldChanges = function () {
+    const own = window.editorMasterDescData || {};
+    const live = window.originalCloudMasterDesc || {};
+    return Object.keys(window.PAGE_FIELDS)
+        .filter(field => window.editorDataDiffers(own[field], live[field]))
+        .map(field => ({ field, before: live[field] || null, after: own[field] || null }));
+};
+
+/**
  * The clips whose inputs this edit changes, for Submit and VIEW DIFF's change list.
  * @since v1.4
  */
@@ -603,6 +612,31 @@ async function loadNewEditor() {
     await Promise.all(['style/notebook.css', 'js/editor/notebook/notebook.js'].map(window.loadSiteFile));
     await Promise.all(['notebook-moves.js', 'notebook-move-card.js', 'notebook-boxes.js', 'notebook-entries.js', 'notebook-forms.js', 'notebook-profile.js', 'notebook-tables.js', 'notebook-states.js', 'notebook-pages.js', 'notebook-tools.js', 'notebook-select.js', 'notebook-folds.js', 'notebook-drag.js']
         .map(file => window.loadSiteFile(`js/editor/notebook/${file}`)));
+}
+
+// A submission of clips' inputs opens on the first tab that shows one, in the state that
+// shows it: such an edit names neither. Returns the tab to open, and puts both in the
+// address, where initEditorModes reads the state and a reload finds them.
+function placeOfSubmittedClip(tabId, desc, frame) {
+    const ticket = window.interceptedTicketData;
+    if (!ticket || !ticket.is_delta) return tabId;
+    const edits = ticket.target_scope === 'multi' && Array.isArray(ticket.delta_payload)
+        ? ticket.delta_payload : [{ scope: ticket.target_scope, key: ticket.target_key }];
+    const states = [null, ...window.getCharacterModes(frame || {}).map(m => m.id).filter(id => !window.isBaseMode(id))];
+    for (const { key } of edits.filter(e => e && e.scope === 'clipInputs')) {
+        for (const modeId of states) {
+            const [tab] = window.tabsShowingClip(key, modeId, { desc, frame });
+            if (!tab) continue;
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            if (modeId) url.searchParams.set('mode', modeId);
+            window.history.replaceState({}, '', url);
+            document.querySelectorAll(`#tab-${CSS.escape(tabId)}, #tab-${CSS.escape(tab)}`)
+                .forEach(pane => pane.classList.toggle('hidden', pane.id !== `tab-${tab}`));
+            return tab;
+        }
+    }
+    return tabId;
 }
 
 // Every way out of the boot shows what it left on the page: the new editor, the
@@ -888,6 +922,8 @@ async function bootEditor() {
             window.editorAlert("Critical Error loading page data. Check console.");
             return;
         }
+
+        if (pageType === 'character' && !urlParams.get('tab')) tabId = placeOfSubmittedClip(tabId, descData, frameData);
 
         // Before the preview, so a ?mode= link opens on its state. From here
         // currentEditorDescData and currentEditorFrameData are views onto the masters.

@@ -22,7 +22,32 @@
 .profile-stat-label { font-size: 0.9rem; }
 .profile-stat-val { font-size: 0.9rem; }
 
-/* Profile Description (profileDescriptionHTML): the quote, Trivia and Character
+/* A page's badges, beside its name (pageBadgesEl, page_banners.js): the quality badge's
+   picture in a frame, its name, and under it five steps for how complete the page is.
+   Since v1.4. Touches: --badge-color and --badge-text, set by a .page-badges-<id> class. */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; }
+.page-badges { --badge-color: var(--green); --badge-text: var(--green-text); display: flex; align-items: center; gap: 0.75rem; }
+.page-title-row .page-badges { margin-left: auto; }
+.page-badges-boomcat { --badge-color: var(--accent-yellow); --badge-text: var(--accent-yellow-text); }
+.page-badges-incredible { --badge-color: var(--purple); --badge-text: var(--purple-text); }
+.page-badge-slot {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 58px; height: 58px;
+    border: 3px solid var(--badge-color); background: color-mix(in srgb, var(--badge-color) 16%, var(--bg-main));
+    color: var(--badge-color); font-size: 2rem; line-height: 1;
+}
+.page-badge-slot img { width: 42px; height: 42px; object-fit: contain; }
+.page-badge-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+.page-badge-name { font-family: var(--font-label), sans-serif; font-size: 0.95rem; color: var(--badge-text); cursor: help; }
+.page-badge-completeness { display: inline-flex; align-items: center; gap: 0.5rem; cursor: help; color: var(--text-primary); font-size: 0.8rem; }
+.page-badge-steps { display: inline-flex; gap: 2px; }
+.page-badge-step { width: 7px; height: 13px; background: color-mix(in srgb, var(--green) 25%, var(--bg-main)); }
+.page-badge-step.is-on { background: var(--green); }
+:is(.page-badge-name, .page-badge-completeness):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (max-width: 640px) {
+    .page-title-row .page-badges { margin-left: 0; }
+}
+
+/* Profile Description (profileDescription): the quote, Trivia and Character
    Navigation under the stats. */
 .profile-desc[hidden], .profile-pager[hidden] { display: none; }
 .profile-quote { margin: 1rem 0 0.25rem; }
@@ -42,6 +67,39 @@
 .profile-pager-title {
     margin-top: 1rem;
 }
+/* The featured guide: a button as wide as the card, YouTube's picture over its title. */
+.profile-guide {
+    display: block; width: 100%; margin: 0.6rem 0 0; padding: 0; border: 0; background: none;
+    color: var(--text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.profile-guide-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid var(--border-color); background: var(--black); }
+.profile-guide-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The play mark, drawn here: no picture to load. */
+.profile-guide-picture::before, .profile-guide-picture::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.profile-guide-picture::before { width: 52px; height: 38px; background: var(--red); }
+.profile-guide-picture::after { border: 9px solid transparent; border-left: 16px solid var(--white); border-right: 0; }
+.profile-guide-title, .profile-guide-author { display: block; overflow-wrap: anywhere; }
+.profile-guide-title { margin-top: 0.5rem; font-size: 0.9rem; font-weight: bold; color: var(--text-white); }
+.profile-guide-author { font-size: 0.8rem; color: var(--text-muted); }
+.profile-guide:hover .profile-guide-picture { border-color: var(--accent-blue); }
+.profile-guide:hover .profile-guide-title { text-decoration: underline; text-underline-offset: 3px; }
+.profile-guide:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+/* Players to watch: a face beside a name and its links. */
+.profile-players { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.profile-player { display: flex; align-items: center; gap: 0.6rem; }
+.profile-player-face {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 36px; height: 36px;
+    border: 2px solid var(--border-color); background: var(--bg-main); object-fit: cover;
+    color: var(--accent-text); font-family: var(--font-title), sans-serif; line-height: 1;
+}
+.profile-player-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.profile-player-name { max-width: 100%; color: var(--text-white); font-size: 0.9rem; font-weight: bold; overflow-wrap: anywhere; }
+.profile-player-links { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.profile-player-links a {
+    display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; padding: 0.2rem 0.45rem; border: 1px solid var(--border-color); background: var(--bg-main);
+    color: var(--accent-text); font-family: var(--text-mono); font-size: 0.7rem; line-height: 1.1; text-decoration: none; overflow-wrap: anywhere;
+}
+.profile-player-links a:hover { border-color: var(--accent-blue); text-decoration: underline; }
 /* Two tiles: Previous in the left column and Next in the right, also when it
    is the only one. --pager-color is the character's, set inline. */
 .profile-pager-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
@@ -255,6 +313,11 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 /* In the box the player fills it and the video is capped by height, so a tall clip
    keeps the duration bar on screen. */
 .wiki-player-modal .wiki-video-native { max-height: 70vh; width: 100%; object-fit: contain; background: var(--black); }
+
+/* A guide in the pop-up: YouTube's player, as wide as the box and never taller than the
+   screen, with its link under it. */
+.wiki-guide-player { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(var(--screen-height) - 9rem); border: 0; background: var(--black); }
+.wiki-guide-link { display: inline-block; margin-top: 0.75rem; text-decoration: none; }
 
 /* A storage image pasted into a table cell. Sized down to the row rather than
    rendered full width, which is the whole point of the feature. */

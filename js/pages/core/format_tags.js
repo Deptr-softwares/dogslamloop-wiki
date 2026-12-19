@@ -278,7 +278,7 @@ window.PAGE_WORD_LIMIT = 50;
  * screen: the one in the editor, the version a reviewer is looking at, or the one being
  * read. Never another page's.
  * @since v1.4
- * @param {string} field 'pageConfig' or 'clipInputs'
+ * @param {string} field one of PAGE_FIELDS (character_tabs.js), or 'clipInputs'
  */
 window.shownPageField = function(field) {
     // The whole page, not the character state being edited: these belong to the page.

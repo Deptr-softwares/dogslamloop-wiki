@@ -56,6 +56,29 @@ window.clipAddressesIn = function(...data) {
     return found;
 };
 
+// What a character tab draws, out of a page's data narrowed to one state.
+function tabParts(tab, desc, frame) {
+    if (window.FRAME_MOVE_CATEGORIES.includes(tab)) {
+        const moves = (frame || {})[tab] || [];
+        return [moves, moves.map(m => ((desc || {}).moveStrategies || {})[m && m.id])];
+    }
+    if (tab === 'overview') return ['profile', 'overview', 'strategy', 'extras'].map(field => (desc || {})[field]);
+    return window.getKeyedSections().concat(window.FIXED_BLOCK_SECTIONS || [])
+        .filter(s => s.tab === tab).map(s => (desc || {})[s.field]);
+}
+
+/**
+ * The character tabs that show a clip in one state, in any of the versions given. A clip's
+ * inputs are the page's, so an edit to them names no tab of its own.
+ * @since v1.4
+ * @param {...Object} versions { desc, frame } of each, whole
+ */
+window.tabsShowingClip = function (address, modeId, ...versions) {
+    const parts = versions.map(({ desc, frame }) => [window.resolveModeDesc(desc || {}, modeId), window.resolveModeFrame(frame || {}, modeId)]);
+    return window.getCharacterTabIds({ includeInjected: true, editableOnly: true })
+        .filter(tab => window.clipAddressesIn(...parts.flatMap(([desc, frame]) => tabParts(tab, desc, frame))).has(address));
+};
+
 /**
  * Each clip whose inputs differ between two versions of a page, [{ address, before,
  * after }], a side without any null. Submit, VIEW DIFF's change list and the Merge
@@ -351,14 +374,14 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     else if (scope === 'tool_config') {
         newDesc.tool = payload;
     }
-    // A page's own settings (its words and house style). Page-level: on a character
-    // with states it sits beside modeData, never in it. null removes them.
-    else if (scope === 'pageConfig') {
-        if (payload === null || payload === undefined) delete newDesc.pageConfig;
-        else newDesc.pageConfig = payload;
+    // What belongs to the whole page (its settings, its banners and badges). On a character with
+    // states it sits beside modeData, never in it. null removes it.
+    else if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) {
+        if (payload === null || payload === undefined) delete newDesc[scope];
+        else newDesc[scope] = payload;
     }
-    // One clip's inputs, filed under its address. Page-level, like pageConfig; null
-    // removes them, and the last ones take the list with them.
+    // One clip's inputs, filed under its address. The page's too; null removes them, and
+    // the last ones take the list with them.
     else if (scope === 'clipInputs') {
         const all = { ...newDesc.clipInputs };
         if (payload === null || payload === undefined) delete all[key];

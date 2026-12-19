@@ -1924,7 +1924,27 @@ window.profileBannerPreview = function (src) {
 };
 
 /**
- * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
+ * The featured guide's and the players' fields, for both editors' Profile forms: a box
+ * that fills in once their file has loaded.
+ * @since v1.4
+ * @param {Object} profile edited in place
+ * @param {Function} changed called after each edit
+ */
+window.guideAndPlayersForm = function (profile, changed) {
+    const host = document.createElement('div');
+    host.className = 'guide-players';
+    host.textContent = 'Loading...';
+    window.loadSiteFile('js/editor/tabs/editor-guide-players.js')
+        .then(() => window.initGuideAndPlayers(host, profile, changed))
+        .catch((error) => {
+            console.error('[Editor] The guide form did not load:', error);
+            host.textContent = 'These fields could not be loaded. Close the Profile form and open it again.';
+        });
+    return host;
+};
+
+/**
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia, the guide, the players), editing
  * profileData in place. The new editor has a form of its own, on the card
  * (notebook-profile.js), which writes the same data.
  * @since v0.4
@@ -2029,8 +2049,13 @@ function initProfileEditor(containerId, profileData) {
                     <textarea class="editor-textarea" id="profile-trivia-input" rows="3" placeholder="One fact per line. Label | details shows just the label, with the details on hover. Format tags work here.">${window.escapeHtml((profileData.trivia || []).join('\n'))}</textarea>
                     <p class="config-option-hint">Previous and Next are added for you, in the order of the Characters page.</p>
                 </div>
+
+                <div class="block-card" data-guide-players-card>
+                    <div class="block-header"><span class="block-type-badge">GUIDE AND PLAYERS</span></div>
+                </div>
             </div>
         `;
+        container.querySelector('[data-guide-players-card]').appendChild(window.guideAndPlayersForm(profileData, triggerSync));
 
         bindStructuredFormToolbar(container, history);
 

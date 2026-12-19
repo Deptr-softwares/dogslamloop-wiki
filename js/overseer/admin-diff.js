@@ -89,22 +89,23 @@ window.renderStructuredDiff = function(oldObj, newObj) {
             const bothPlainObjects = oldVal && newVal && typeof oldVal === 'object' && typeof newVal === 'object'
                 && !Array.isArray(oldVal) && !Array.isArray(newVal);
             // Lists of objects compare position by position, so one changed field shows as
-            // that field.
-            const bothObjectArrays = Array.isArray(oldVal) && Array.isArray(newVal) && (depth || 0) < 3
-                && [...oldVal, ...newVal].some(v => v && typeof v === 'object')
-                && [...oldVal, ...newVal].every(v => v === null || typeof v === 'object');
+            // that field, and a list that is new or gone shows all each thing holds.
+            const [oldList, newList] = [oldVal, newVal].map(v => (v === undefined ? [] : v));
+            const bothObjectArrays = Array.isArray(oldList) && Array.isArray(newList) && (depth || 0) < 3
+                && [...oldList, ...newList].some(v => v && typeof v === 'object')
+                && [...oldList, ...newList].every(v => v === null || typeof v === 'object');
 
             let valueHtml;
             if (bothPlainObjects) {
                 valueHtml = `<div class="diff-field-nested">${renderFields(oldVal, newVal, (depth || 0) + 1)}</div>`;
             } else if (bothObjectArrays) {
                 let inner = '';
-                for (let i = 0; i < Math.max(oldVal.length, newVal.length); i++) {
-                    if (JSON.stringify(oldVal[i]) === JSON.stringify(newVal[i])) continue;
+                for (let i = 0; i < Math.max(oldList.length, newList.length); i++) {
+                    if (JSON.stringify(oldList[i]) === JSON.stringify(newList[i])) continue;
                     const label = i + 1;
-                    if (oldVal[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Added #${label}</span> <ins class="diff-add">${show(newVal[i])}</ins></div>`;
-                    else if (newVal[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Removed #${label}</span> <del class="diff-del">${show(oldVal[i])}</del></div>`;
-                    else inner += `<div class="diff-field-row"><span class="diff-field-key">#${label}</span><div class="diff-field-nested">${renderFields(oldVal[i], newVal[i], (depth || 0) + 1)}</div></div>`;
+                    if (oldList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Added #${label}</span> <ins class="diff-add">${show(newList[i])}</ins></div>`;
+                    else if (newList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Removed #${label}</span> <del class="diff-del">${show(oldList[i])}</del></div>`;
+                    else inner += `<div class="diff-field-row"><span class="diff-field-key">#${label}</span><div class="diff-field-nested">${renderFields(oldList[i], newList[i], (depth || 0) + 1)}</div></div>`;
                 }
                 valueHtml = `<div class="diff-field-nested">${inner}</div>`;
             } else if (oldVal === undefined) {
@@ -145,17 +146,6 @@ function getTabData(tab, mode) {
     return dataObj[tab] || null;
 }
 
-// What a tab draws, out of a page's data, whole or one state's.
-function tabParts(tab, desc, frame) {
-    if (window.FRAME_MOVE_CATEGORIES.includes(tab)) {
-        const moves = (frame || {})[tab] || [];
-        return [moves, moves.map(m => ((desc || {}).moveStrategies || {})[m && m.id])];
-    }
-    if (tab === 'overview') return ['profile', 'overview', 'strategy', 'extras'].map(field => (desc || {})[field]);
-    return window.getKeyedSections().concat(window.FIXED_BLOCK_SECTIONS || [])
-        .filter(s => s.tab === tab).map(s => (desc || {})[s.field]);
-}
-
 /** The addresses of the clips whose inputs a revision changes. */
 window.clipInputEdits = function (rev) {
     if (!rev || !rev.is_delta) return [];
@@ -164,17 +154,10 @@ window.clipInputEdits = function (rev) {
     return edits.filter(e => e && e.scope === 'clipInputs').map(e => e.key);
 };
 
-/**
- * The character tabs that show a clip in one state, on either side of the revision. A
- * clip's inputs are the page's, so its edit names no tab of its own.
- * @since v1.4
- */
-window.tabsShowingClip = function (address, modeId) {
-    const sides = [[window.currentLiveDescData, window.currentLiveFrameData], [window.currentPendingDescData, window.currentPendingFrameData]]
-        .map(([desc, frame]) => [window.resolveModeDesc(desc || {}, modeId), window.resolveModeFrame(frame || {}, modeId)]);
-    return window.getCharacterTabIds({ includeInjected: true, editableOnly: true })
-        .filter(tab => window.clipAddressesIn(...sides.flatMap(([desc, frame]) => tabParts(tab, desc, frame))).has(address));
-};
+/** The character tabs that show a clip in one state, on either side of the revision under review. */
+window.previewTabsShowingClip = (address, modeId) => window.tabsShowingClip(address, modeId,
+    { desc: window.currentLiveDescData, frame: window.currentLiveFrameData },
+    { desc: window.currentPendingDescData, frame: window.currentPendingFrameData });
 
 /**
  * Works out which tabs the revision changed in the state on screen and marks
@@ -209,38 +192,20 @@ function calculateTabDiffs(rev) {
                 // marked on its toggle.
                 if (!((isBase(modeId) && isBase(active)) || modeId === active)) return;
 
-                // The page's own settings belong to no tab, and a clip's inputs to those that
+                // What belongs to the whole page has no tab, and a clip's inputs have those that
                 // show it (below).
-                if (scope === 'pageConfig' || scope === 'clipInputs') return;
+                if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope) || scope === 'clipInputs') return;
 
-                let targetTab = 'overview';
-                if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) targetTab = 'overview';
-                else if (window.getKeyedSectionByScope(scope)) targetTab = window.getKeyedSectionByScope(scope).tab;
-                // A fixed Block section names its own tab.
-                else if ((window.FIXED_BLOCK_SECTIONS || []).some(f => f.scope === scope)) {
-                    targetTab = window.FIXED_BLOCK_SECTIONS.find(f => f.scope === scope).tab;
-                }
-                // An order delta's dotted path names its list, and so its tab.
-                else if (scope === 'order') {
-                    const [root, field] = String(key || '').split('.');
-                    if (root === 'frame') targetTab = field;
-                    else if (field === 'extras') targetTab = 'overview';
-                    else {
-                        const section = window.getKeyedSectionByField && window.getKeyedSectionByField(field);
-                        if (section) targetTab = section.tab;
-                    }
-                }
-                // A null key must not throw: this scan says which tabs to look at.
-                else if (scope === 'move') targetTab = String(key || '').split('::')[0] || 'overview';
-                // No branch for the system scopes: a system or tier list page is caught by the
-                // page-type check at the top, and never reaches here.
+                // A system page's scopes never reach here: the page-type check at the top
+                // catches them.
+                const targetTab = window.scopeTab(scope, key) || 'overview';
 
                 if (!window.changedTabs.includes(targetTab)) window.changedTabs.push(targetTab);
             };
 
             if (rev.target_scope === 'multi') rev.delta_payload.forEach(edit => addScopeTab(edit.scope, edit.key));
             else addScopeTab(rev.target_scope, rev.target_key);
-            clips.flatMap(c => window.tabsShowingClip(c, active)).forEach((tab) => {
+            clips.flatMap(c => window.previewTabsShowingClip(c, active)).forEach((tab) => {
                 if (!window.changedTabs.includes(tab)) window.changedTabs.push(tab);
             });
         } else {

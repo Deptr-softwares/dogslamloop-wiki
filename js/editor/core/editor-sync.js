@@ -844,6 +844,9 @@ window.renderDiffView = function() {
         const label = `${window.getCharacterTabLabels()[f.tab]}: ${f.label}`;
         compareAndRender(label, window.editorTabCloudDesc(f.tab)[f.field], window.editorTabDesc(f.tab)[f.field], 'blocks');
     });
+    window.editorPageFieldChanges().forEach(({ field, before, after }) => {
+        window.pageFieldParts(field, before, after).forEach(part => compareAndRender(part.label, part.before, part.after, 'blocks'));
+    });
     window.editorClipInputChanges().forEach(({ address, before, after }) => {
         compareAndRender(`Inputs of ${window.clipFileName(address)}`, ...window.clipInputBlocks(before, after), 'blocks');
     });

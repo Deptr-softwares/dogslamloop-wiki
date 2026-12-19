@@ -206,6 +206,7 @@ window.renderGalleryPage = async function(pageId, host = null) {
         const { data: row } = await window.supabaseClient
             .from('page_data').select('desc_data').eq('page_id', pageId).maybeSingle();
         data = row ? row.desc_data : null;
+        window.rememberPageConfig(pageId, data);
     }
 
     const intro = (data && Array.isArray(data.intro)) ? data.intro : [];
