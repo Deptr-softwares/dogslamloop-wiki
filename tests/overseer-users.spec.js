@@ -322,6 +322,8 @@ test('the tab says how many votes are open before anyone opens it, and loads not
 
 // --- GAME UPDATES ---
 
+test.describe('from New York', () => {
+test.use({ timezoneId: 'America/New_York' });
 test('an admin adds a game update in their own time and removes one; a Reviewer has no such list', async ({ page }) => {
     const errors = await openUsers(page, { role: 'admin', updates: [{ id: 'g1', version: 'V1.80', released_at: '2026-11-01T12:00:00Z' }] });
     const list = page.locator('#game-update-list');
@@ -331,7 +333,7 @@ test('an admin adds a game update in their own time and removes one; a Reviewer 
     await page.locator('#game-update-add').click();
     await expect(list).toContainText('V1.85');
     const [sent] = await calls(page, 'add_game_update');
-    expect(sent).toEqual({ update_version: 'V1.85', update_released_at: await page.evaluate(() => new Date('2026-12-12T22:30').toISOString()) });
+    expect(sent).toEqual({ update_version: 'V1.85', update_released_at: '2026-12-13T03:30:00.000Z' });
     await expect(page.getByLabel('Version'), 'ready for the next').toHaveValue('');
 
     await list.locator('.game-update', { hasText: 'V1.80' }).getByRole('button', { name: 'REMOVE' }).click();
@@ -344,4 +346,5 @@ test('an admin adds a game update in their own time and removes one; a Reviewer 
     const reviewer = await page.context().newPage();
     await openUsers(reviewer);
     await expect(reviewer.locator('#game-updates')).toBeHidden();
+});
 });
