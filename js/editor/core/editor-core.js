@@ -289,6 +289,9 @@ window.buildInterceptDelta = function (ticket) {
         const list = window.currentEditorDescData[field];
         if (!Array.isArray(list)) return null;
         delta = list[parseInt(key, 10)];
+    } else if (scope === 'clipInputs') {
+        // One clip's of the page's: null when the reviewer took them all out.
+        delta = ((window.editorMasterDescData || {}).clipInputs || {})[key] || null;
     } else {
         delta = window.currentEditorDescData[scope];
     }
@@ -321,11 +324,11 @@ window.cancelEditor = function() {
 };
 
 // A character state's edit is wrapped once here and unwrapped once in
-// applyDeltaToData. 'multi' holds deltas already wrapped, and 'modes' and
-// 'pageConfig' belong to the character, not to one state.
+// applyDeltaToData. 'multi' holds deltas already wrapped, and the others belong to the
+// character, not to one state.
+const PAGE_LEVEL_SCOPES = ['multi', 'modes', 'pageConfig', 'clipInputs'];
 function scopeSubmissionDelta(scope, key) {
-    const unwrappable = scope === 'multi' || scope === 'modes' || scope === 'pageConfig';
-    return (unwrappable || typeof window.scopeEditorDelta !== 'function')
+    return (PAGE_LEVEL_SCOPES.includes(scope) || typeof window.scopeEditorDelta !== 'function')
         ? { scope, key }
         : window.scopeEditorDelta(scope, key);
 }
@@ -560,8 +563,20 @@ window.collectEditorDeltas = async function () {
         }
     }
 
+    // The clips' inputs, on every page type, after the branches above have put the open
+    // Blocks into the page: a clip just taken out takes its inputs with it.
+    window.editorClipInputChanges().forEach(({ address, after }) => add('clipInputs', address, after));
+
     return deltas;
 };
+
+/**
+ * The clips whose inputs this edit changes, for Submit and VIEW DIFF's change list.
+ * @since v1.4
+ */
+window.editorClipInputChanges = () => window.clipInputChanges(
+    { desc: window.editorMasterDescData || window.currentEditorDescData, frame: window.editorMasterFrameData || window.currentEditorFrameData },
+    { desc: window.originalCloudMasterDesc || window.originalCloudDescData, frame: window.originalCloudMasterFrame || window.originalCloudFrameData });
 
 /**
  * Starts the new editor (js/editor/notebook/) on the page the editor has open,

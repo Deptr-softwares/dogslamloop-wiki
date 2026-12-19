@@ -499,6 +499,7 @@
         if (scope === 'system_section') return `Section "${k.split('::').slice(1).join('::') || k}" in tab "${k.split('::')[0]}"`;
         if (scope === 'system_tab') return `Tab "${k}"`;
         if (scope === 'gallery_item') return `Gallery item "${k}"`;
+        if (scope === 'clipInputs') return `the inputs of ${window.clipFileName(k)}`;
         const keyed = (typeof window.getKeyedSections === 'function' ? window.getKeyedSections() : []).find(s => s.scope === scope);
         if (keyed) return `${keyed.entryLabel} "${k}"`;
         const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(s => s.scope === scope);

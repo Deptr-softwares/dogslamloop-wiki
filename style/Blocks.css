@@ -175,6 +175,7 @@
     justify-content: center;
     transition: transform 0.1s ease, background 0.1s ease;
 }
+.wiki-player-btn[hidden] { display: none; }
 .wiki-player-btn:hover { background: rgb(from var(--accent-blue) r g b / 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
 .wiki-player-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--manga-shadow); }
 .wiki-player-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }

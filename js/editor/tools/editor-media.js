@@ -145,6 +145,37 @@ function mediaKind(name) {
 const MEDIA_PREVIEW_EMPTY = '<p class="media-lib-preview-empty">Pick a file to preview it here.</p>';
 
 /**
+ * Puts "Edit inputs" in the video pop-up, for a clip of the page in the editor. The
+ * recorder loads when it is pressed.
+ * @since v1.4
+ * @touches window.editClipInputs (editor-clip-inputs.js), window.loadClipInputs
+ *   (page_render.js, which calls this for every clip opened)
+ * @watch never on VIEW DIFF, whose clips can be another version's
+ */
+window.offerInputEditing = function (modal, clip) {
+    if (!window.editorMasterDescData || clip.closest('#diff-view-container')) return;
+    const player = modal.querySelector('[data-wiki-player]');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wiki-player-btn wiki-player-word';
+    button.textContent = 'Edit inputs';
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            await window.loadClipInputs();
+            await window.loadSiteFile('js/editor/tools/editor-clip-inputs.js');
+            if (player.isConnected) window.editClipInputs(player, clip.dataset.wikiVideo, button);
+        } catch (err) {
+            console.error('[Editor] The inputs could not be opened:', err);
+            window.editorAlert('The inputs could not be opened. Check your connection and try again.');
+        } finally {
+            button.disabled = false;
+        }
+    });
+    player.querySelector('.wiki-player-controls').append(button);
+};
+
+/**
  * Uploads one file to the wiki-media bucket and returns its public URL. Videos
  * and GIFs keep their extension, and only still images become WebP (a GIF would
  * lose its animation); a failed conversion uploads the original. A name already

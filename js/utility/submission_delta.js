@@ -39,6 +39,47 @@ window.listOrderToSend = function(localIds, cloudIds) {
 };
 
 /**
+ * The addresses of every clip some page data names, as their inputs are filed.
+ * @since v1.4
+ */
+window.clipAddressesIn = function(...data) {
+    const found = new Set();
+    const walk = (value) => {
+        // Text is never an address, and a page has thousands of lines of it.
+        if (typeof value === 'string') {
+            if (value.length < 1000 && /[./]/.test(value) && !value.includes('\n')) found.add(window.clipAddress(value));
+        } else if (value && typeof value === 'object') {
+            Object.keys(value).forEach(key => { if (key !== 'clipInputs') walk(value[key]); });
+        }
+    };
+    data.forEach(walk);
+    return found;
+};
+
+/**
+ * Each clip whose inputs differ between two versions of a page, [{ address, before,
+ * after }], a side without any null. Submit, VIEW DIFF's change list and the Merge
+ * Compiler all ask it, so they agree.
+ * @since v1.4
+ * @param {Object} page the edited page, { desc, frame }, whole, never one state
+ * @param {Object} live the page it is compared with, the same way
+ * @watch a clip the edit takes off the page takes its inputs with it: left behind, they
+ *   would keep its file "used" in the Media Library (media_usage reads the page's text)
+ */
+window.clipInputChanges = function(page, live) {
+    const own = (data) => (data.desc || {}).clipInputs || {};
+    const [mine, theirs] = [own(page), own(live)];
+    const addresses = [...new Set([...Object.keys(theirs), ...Object.keys(mine)])];
+    if (!addresses.length) return [];
+    const [here, there] = [page, live].map(data => window.clipAddressesIn(data.desc, data.frame));
+    const list = (all, address) => (Array.isArray(all[address]) && all[address].length ? all[address] : null);
+    return addresses.map((address) => {
+        const removed = !here.has(address) && (there.has(address) || !theirs[address]);
+        return { address, before: list(theirs, address), after: removed ? null : list(mine, address) };
+    }).filter(({ before, after }) => JSON.stringify(before) !== JSON.stringify(after));
+};
+
+/**
  * Applies one stored delta (scope, key, payload) to copies of desc_data and
  * frame_data: the review screens' preview, the merge on approval, and History's
  * replay all go through it.
@@ -315,6 +356,15 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     else if (scope === 'pageConfig') {
         if (payload === null || payload === undefined) delete newDesc.pageConfig;
         else newDesc.pageConfig = payload;
+    }
+    // One clip's inputs, filed under its address. Page-level, like pageConfig; null
+    // removes them, and the last ones take the list with them.
+    else if (scope === 'clipInputs') {
+        const all = { ...newDesc.clipInputs };
+        if (payload === null || payload === undefined) delete all[key];
+        else all[key] = payload;
+        if (Object.keys(all).length) newDesc.clipInputs = all;
+        else delete newDesc.clipInputs;
     }
     else if (scope === 'move') {
         const [cat, moveId] = key.split('::');

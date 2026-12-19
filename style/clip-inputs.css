@@ -79,5 +79,77 @@
 .clip-step[aria-current] > .clip-key { opacity: 1; background: var(--key); color: var(--ink); }
 .clip-step:focus-visible { outline: 2px solid var(--accent-text); }
 
-.clip-inputs-off :is(.clip-keys, .clip-history, .clip-route) { display: none; }
+.clip-inputs-off:not(.clip-editing) :is(.clip-keys, .clip-history, .clip-route) { display: none; }
+
+/* --- Edit inputs, under the player --- */
+
+/* The Keys stay, whatever the reader's button says: they are what is being made. */
+.clip-editing :is(.clip-history, .clip-route, [data-clip-part].wiki-player-word) { display: none; }
+dialog.video-dialog:has(.clip-editing) { max-height: calc(var(--screen-height) - 2rem); overflow-y: auto; }
+.clip-editing .wiki-video-native { max-height: max(9rem, calc(var(--screen-height) - 30rem)); }
+.clip-recording .wiki-player-stage { cursor: crosshair; touch-action: none; user-select: none; }
+.clip-recording .wiki-player-stage:focus-visible { outline: none; }
+.clip-recording > .wiki-player-controls { pointer-events: none; opacity: 0.4; }
+/* What a take is about to replace steps back. */
+.clip-recording .clip-bar { opacity: 0.4; }
+.clip-recorder { margin-top: 0.75rem; border-top: 1px solid var(--border-color); }
+.clip-recorder .wiki-player-word:disabled { opacity: 0.4; cursor: not-allowed; }
+.clip-record { border-color: var(--red); }
+.clip-record[aria-pressed="true"] { background: var(--red); color: var(--white); }
+.clip-countdown {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.45);
+    color: hsl(0, 0%, 100%);
+    font: bold clamp(4rem, 18vw, 9rem)/1 var(--text-mono);
+    text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+.clip-pad { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; touch-action: none; user-select: none; }
+.clip-pad > .clip-key { cursor: pointer; }
+.clip-pad > .clip-key:disabled { opacity: 0.5; cursor: default; }
+.clip-hint { min-height: 2.8em; margin: 0.6rem 0 0; color: var(--text-white); font: 0.8rem/1.4 var(--text-mono); }
+
+/* One line a key, a bar for as long as it is held, and the line where the clip stands. */
+.clip-lanes { position: relative; border: 1px solid var(--border-color); touch-action: none; user-select: none; }
+.clip-lanes:empty { display: none; }
+.clip-lane { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; cursor: pointer; }
+.clip-lane:not(:first-child) { border-top: 1px solid var(--border-color); }
+.clip-lane > b { color: var(--text-white); font: bold 0.75rem var(--text-mono); text-align: center; }
+.clip-lane-row { position: relative; height: 1.6rem; background: hsl(0, 0%, 8%); }
+.clip-bar {
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    min-width: 4px;
+    padding: 0;
+    background: var(--key, hsl(0, 0%, 90%));
+    border: 0;
+    cursor: grab;
+}
+/* A finger is wider than a tap's bar. */
+.clip-bar::before { content: ''; position: absolute; inset: -0.25rem -3px; }
+.clip-bar[aria-pressed="true"] { z-index: 1; outline: 2px solid hsl(0, 0%, 100%); }
+.clip-bar:focus-visible { outline: 2px solid hsl(0, 0%, 100%); outline-offset: 2px; }
+.clip-bar > [data-grip] {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    width: 0.7rem;
+    background: linear-gradient(hsl(0, 0%, 100%) 0 0) center / 3px 60% no-repeat;
+    cursor: ew-resize;
+}
+.clip-bar > [data-grip="start"] { right: 100%; }
+.clip-bar > [data-grip="end"] { left: 100%; }
+.clip-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(3.5rem + (100% - 3.5rem) * var(--at, 0));
+    width: 2px;
+    background: hsl(0, 0%, 100%);
+    pointer-events: none;
+}
 }

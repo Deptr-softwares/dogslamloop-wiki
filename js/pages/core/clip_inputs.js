@@ -25,12 +25,14 @@
     const TOGETHER = 6;
     const HELD = 20;
 
-    const make = (tag, attrs = {}, ...children) => {
+    /** An element with its attributes and children, for this file and the editor's recorder. */
+    window.makeClipPart = (tag, attrs = {}, ...children) => {
         const el = document.createElement(tag);
         Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
         el.append(...children);
         return el;
     };
+    const make = window.makeClipPart;
 
     /** A clip's stored inputs as they can be drawn: known keys, whole frames, by their start. */
     window.readClipInputs = (list) => (Array.isArray(list) ? list : [])

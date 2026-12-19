@@ -122,15 +122,26 @@ window.clipInputsOf = function (url) {
     return Array.isArray(list) && list.length ? list : null;
 };
 
-// What a button that opens a clip says and carries. The inputs go with the button, so
-// the two sides of a comparison each open with their own, and differ when those do.
-function clipButtonAttrs(url, name, tip = false) {
+/**
+ * What a button that opens a clip says and carries, null for an attribute it goes
+ * without. The inputs go with the button, so the two sides of a comparison each open
+ * with their own, and differ when those do.
+ * @since v1.4
+ * @param {string|null} word the button's own word, or null for the corner button, which
+ *   has none and so always has a tooltip
+ */
+window.clipButtonAttributes = function (url, word) {
     const inputs = window.clipInputsOf(url);
-    const said = window.escapeHtml(inputs ? `${name}, with inputs` : name);
-    return ` data-wiki-video="${window.escapeHtml(safeBlockUrl(url))}" aria-label="${said}"`
-        + (tip || inputs ? ` data-tip="${said}"` : '')
-        + (inputs ? ` data-clip-inputs="${window.escapeHtml(JSON.stringify(inputs))}"` : '');
-}
+    const said = (word || 'Open in player') + (inputs ? ', with inputs' : '');
+    return {
+        'aria-label': said,
+        'data-tip': inputs || !word ? said : null,
+        'data-clip-inputs': inputs && JSON.stringify(inputs),
+    };
+};
+const clipButtonAttrs = (url, word) => Object.entries({ 'data-wiki-video': safeBlockUrl(url), ...window.clipButtonAttributes(url, word) })
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => ` ${name}="${window.escapeHtml(value)}"`).join('');
 
 // A video in a table cell or a card: a button that opens the video modal.
 window.wikiVideoButtonHTML = function (url, label) {
@@ -157,7 +168,7 @@ window.wikiClipHTML = function (url, opts) {
     return `<div class="wiki-clip">`
         + `<video data-lazy-src="${safe}" class="${window.escapeHtml(o.className || 'wiki-video-native')}"${label}`
         + ` ${o.onDemand ? 'data-on-demand' : 'autoplay'} loop muted playsinline preload="none"></video>`
-        + `<button type="button" class="wiki-clip-open"${clipButtonAttrs(url, 'Open in player', true)}>`
+        + `<button type="button" class="wiki-clip-open"${clipButtonAttrs(url, null)}>`
         + `<span class="wiki-clip-open-glyph" aria-hidden="true"></span></button>`
         + `</div>`;
 };
@@ -2824,11 +2835,11 @@ function paintPlayerProgress(player) {
     fill.style.width = pct + '%';
     const frame = window.clipFrame(video);
     const count = player.querySelector('[data-player-count]');
-    if (count) count.firstChild.data = `frame ${frame} / ${clipLength(video)}`;
+    if (count) count.firstChild.data = `frame ${frame} / ${window.clipLength(video)}`;
     if (player.paintInputs) player.paintInputs(frame);
     if (track) {
         track.setAttribute('aria-valuenow', String(Math.round(pct)));
-        track.setAttribute('aria-valuetext', `frame ${frame} of ${clipLength(video)}`);
+        track.setAttribute('aria-valuetext', `frame ${frame} of ${window.clipLength(video)}`);
     }
 }
 
@@ -2847,18 +2858,20 @@ function followPlayer(player) {
     next();
 }
 
-/** The frame a clip is on, and how many it has, in the game's 60 a second. */
+/** The frame a clip is on, and how many it has (0 until it is known), in the game's 60 a second. */
 window.clipFrame = (video) => Math.floor(video.currentTime * CLIP_FPS + 0.01);
-const clipLength = (video) => (isFinite(video.duration) ? Math.floor(video.duration * CLIP_FPS) : 0);
+window.clipLength = (video) => (isFinite(video.duration) ? Math.floor(video.duration * CLIP_FPS) : 0);
 
 /**
  * Puts a clip on one of its frames: in the middle of it, so rounding never shows the
- * one before.
+ * one before. The bar, the counter and the inputs go there at once, ahead of the picture.
  * @since v1.4
  */
 window.showClipFrame = function (video, frame) {
-    const last = Math.max(0, clipLength(video) - 1);
+    const last = Math.max(0, window.clipLength(video) - 1);
     video.currentTime = (Math.max(0, Math.min(last, frame)) + 0.5) / CLIP_FPS;
+    const player = playerOf(video);
+    if (player) paintPlayerProgress(player);
 };
 
 // preload="none" fetches nothing until the reader plays, so on its own the length
@@ -2874,10 +2887,9 @@ function stepPlayer(player, frames) {
     const video = playerVideo(player);
     if (!video) return;
     ensurePlayerSource(video);
-    if (!clipLength(video)) { askForLength(video); return; }
+    if (!window.clipLength(video)) { askForLength(video); return; }
     video.pause();
     window.showClipFrame(video, window.clipFrame(video) + frames);
-    paintPlayerProgress(player);
 }
 
 function seekPlayer(player, clientX) {
@@ -2919,7 +2931,9 @@ document.addEventListener('click', (e) => {
     const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
     if (openBtn) {
         const { wikiVideo, clipInputs } = openBtn.dataset;
-        window.openWikiVideoModal(wikiVideo, clipInputs ? JSON.parse(clipInputs) : null);
+        const modal = window.openWikiVideoModal(wikiVideo, clipInputs ? JSON.parse(clipInputs) : null);
+        // The editor's own, where a clip gets its inputs.
+        if (modal && window.offerInputEditing) window.offerInputEditing(modal, openBtn);
         return;
     }
 
@@ -3039,11 +3053,11 @@ function wikiVideoModal() {
 }
 
 // The input indicator's files, the first time a clip that has inputs opens.
-const loadClipInputs = () => Promise.all(['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'].map(window.loadSiteFile));
+window.loadClipInputs = () => Promise.all(['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'].map(window.loadSiteFile));
 
 async function drawClipInputs(player, inputs) {
     try {
-        await loadClipInputs();
+        await window.loadClipInputs();
         if (player.isConnected) window.showClipInputs(player, inputs);
     } catch (err) {
         console.error('[Media] The inputs could not be drawn:', err);
