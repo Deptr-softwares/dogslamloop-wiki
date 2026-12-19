@@ -2407,12 +2407,17 @@ del.diff-del {
 .swatch-popup .cp-surface, .swatch-popup .cp-hue { align-self: stretch; }
 .config-house-style { width: 100%; box-sizing: border-box; resize: vertical; margin: 0; }
 
-/* The guide's fields in both Profile forms (editor-guide-players.js). */
+/* The guide's and the players' fields in both Profile forms (editor-guide-players.js). */
 .guide-players { display: flex; flex-direction: column; gap: 1rem; font-size: 0.85rem; }
 .guide-players-group { display: flex; flex-direction: column; gap: 0.5rem; }
 .guide-players-row { display: flex; flex-direction: column; gap: 0.2rem; }
 .guide-players :is(.editor-input, .editor-textarea, p) { margin: 0; }
 .guide-players .config-option-hint:empty { display: none; }
+.guide-players-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.guide-players-list:empty { display: none; }
+.guide-players-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--grey-33); }
+.guide-players-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.guide-players-add { align-self: flex-start; }
 
 /* Config > Page: a banner as readers see it, over its fields (editor-page-marks.js). */
 .page-mark-list { display: flex; flex-direction: column; gap: 0.75rem; }

@@ -1924,8 +1924,8 @@ window.profileBannerPreview = function (src) {
 };
 
 /**
- * The featured guide's fields, for both editors' Profile forms: a box that fills in once
- * their file has loaded.
+ * The featured guide's and the players' fields, for both editors' Profile forms: a box
+ * that fills in once their file has loaded.
  * @since v1.4
  * @param {Object} profile edited in place
  * @param {Function} changed called after each edit
@@ -1944,7 +1944,7 @@ window.guideAndPlayersForm = function (profile, changed) {
 };
 
 /**
- * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia, the guide), editing
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia, the guide, the players), editing
  * profileData in place. The new editor has a form of its own, on the card
  * (notebook-profile.js), which writes the same data.
  * @since v0.4
@@ -2051,7 +2051,7 @@ function initProfileEditor(containerId, profileData) {
                 </div>
 
                 <div class="block-card" data-guide-players-card>
-                    <div class="block-header"><span class="block-type-badge">FEATURED GUIDE</span></div>
+                    <div class="block-header"><span class="block-type-badge">GUIDE AND PLAYERS</span></div>
                 </div>
             </div>
         `;

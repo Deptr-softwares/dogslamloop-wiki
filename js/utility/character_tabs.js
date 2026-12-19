@@ -597,7 +597,7 @@
         // A colour: renaming "Red" would make the bar's value invalid, and no bar.
         'sideBar',
         // Links and media.
-        'src', 'videoId', 'video', 'image', 'media', 'url', 'href', 'thumbnail',
+        'src', 'videoId', 'video', 'image', 'media', 'url', 'urls', 'href', 'thumbnail',
         // Credit and identity.
         'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
         // Editor-only organisation: renaming a folder would regroup the Block list.

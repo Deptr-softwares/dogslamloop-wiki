@@ -59,6 +59,22 @@
 .profile-guide:hover .profile-guide-picture { border-color: var(--accent-blue); }
 .profile-guide:hover .profile-guide-title { text-decoration: underline; text-underline-offset: 3px; }
 .profile-guide:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+/* Players to watch: a face beside a name and its links. */
+.profile-players { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.profile-player { display: flex; align-items: center; gap: 0.6rem; }
+.profile-player-face {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 36px; height: 36px;
+    border: 2px solid var(--border-color); background: var(--bg-main); object-fit: cover;
+    color: var(--accent-text); font-family: var(--font-title), sans-serif; line-height: 1;
+}
+.profile-player-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.profile-player-name { max-width: 100%; color: var(--text-white); font-size: 0.9rem; font-weight: bold; overflow-wrap: anywhere; }
+.profile-player-links { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.profile-player-links a {
+    display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; padding: 0.2rem 0.45rem; border: 1px solid var(--border-color); background: var(--bg-main);
+    color: var(--accent-text); font-family: var(--text-mono); font-size: 0.7rem; line-height: 1.1; text-decoration: none; overflow-wrap: anywhere;
+}
+.profile-player-links a:hover { border-color: var(--accent-blue); text-decoration: underline; }
 /* Two tiles: Previous in the left column and Next in the right, also when it
    is the only one. --pager-color is the character's, set inline. */
 .profile-pager-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }

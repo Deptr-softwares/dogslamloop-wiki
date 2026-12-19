@@ -1905,6 +1905,55 @@ function triviaItemHTML(line) {
         + `<span class="profile-trivia-tip" data-tip-body hidden>${window.escapeHtmlKeepBreaks(tip)}</span></span></li>`;
 }
 
+// The sites a player's links are named by. Any other shows its own address.
+const LINK_SITES = {
+    'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'tiktok.com': 'TikTok', 'twitch.tv': 'Twitch', 'discord.gg': 'Discord', 'discord.com': 'Discord',
+    'x.com': 'X', 'twitter.com': 'X', 'instagram.com': 'Instagram', 'roblox.com': 'Roblox', 'bsky.app': 'Bluesky', 'medal.tv': 'Medal',
+};
+
+/**
+ * What a link is called: the site it goes to, read from its address, so a link never says
+ * one site and opens another. '' for what is not an http or https address.
+ * @since v1.4
+ */
+window.linkSiteName = function (address) {
+    if (!window.isCollaboratorLink(address)) return '';
+    let host;
+    try { host = new URL(String(address).trim()).hostname; } catch (e) { return ''; }
+    const site = Object.keys(LINK_SITES).find(name => host === name || host.endsWith(`.${name}`));
+    return site ? LINK_SITES[site] : host.replace(/^www\./, '');
+};
+
+/** The most players a Profile card shows, and the most links each. */
+window.PLAYER_LIMITS = Object.freeze({ players: 5, links: 4 });
+
+// Players to watch: each a picture or the name's first letter, the name, with the note in
+// its tooltip as a Trivia label has it, and their links.
+function profilePlayersHTML(players) {
+    const shown = (Array.isArray(players) ? players : [])
+        .map(p => ({ ...p, name: String((p && p.name) || '').trim(), note: String((p && p.note) || '').trim() }))
+        .filter(p => p.name).slice(0, window.PLAYER_LIMITS.players);
+    if (!shown.length) return '';
+    return `<div class="profile-trivia-title">Players to watch</div>`
+        + `<ul class="profile-players">${shown.map((p) => {
+            const picture = safeBlockUrl(p.avatar);
+            const name = window.escapeHtml(p.name);
+            const links = (Array.isArray(p.urls) ? p.urls : []).filter(url => window.linkSiteName(url)).slice(0, window.PLAYER_LIMITS.links);
+            // Marked styled: the format-tag pass would write the item's links again from
+            // its HTML. The note is the text it is for, so it carries a class of its own.
+            return `<li class="profile-player is-styled">`
+                + (picture ? `<img class="profile-player-face" src="${window.escapeHtml(picture)}" alt="" loading="lazy">`
+                    : `<span class="profile-player-face" aria-hidden="true">${window.escapeHtml(Array.from(p.name)[0].toUpperCase())}</span>`)
+                + `<div class="profile-player-words">`
+                + (p.note ? `<span class="profile-player-name profile-trivia-term" tabindex="0" data-tip data-tip-now>${name}`
+                    + `<span class="profile-trivia-tip" data-tip-body hidden><span class="wiki-text">${window.escapeHtmlKeepBreaks(p.note)}</span></span></span>`
+                    : `<span class="profile-player-name">${name}</span>`)
+                + (links.length ? `<span class="profile-player-links">${links.map(url => `<a href="${window.escapeHtml(String(url).trim())}" target="_blank" rel="noopener noreferrer"`
+                    + ` aria-label="${name} on ${window.escapeHtml(window.linkSiteName(url))}">${window.escapeHtml(window.linkSiteName(url))}</a>`).join('')}</span>` : '')
+                + `</div></li>`;
+        }).join('')}</ul>`;
+}
+
 // The featured guide: the video's picture, title and channel, one button that opens it in
 // the pop-up. Only the picture comes from YouTube until then.
 function profileGuideHTML(guide) {
@@ -1953,8 +2002,8 @@ window.profileCard = function (profile) {
 };
 
 /**
- * Quote, Trivia, the featured guide and Character Navigation in the profile card under a
- * character's stats. The reader page and the editor's preview both draw it here, so the two
+ * Quote, Trivia, the featured guide, Players to watch and Character Navigation in the
+ * profile card under a character's stats. The reader page and the editor's preview both draw it here, so the two
  * cannot drift.
  * @since v1.1
  * @touches desc_data.profile, fillProfilePager
@@ -1976,7 +2025,7 @@ window.profileDescriptionHTML = function (profile) {
         body += `<div class="profile-trivia-title">Trivia</div>`
             + `<ul class="wiki-block-list profile-trivia">${trivia.map(t => triviaItemHTML(t)).join('')}</ul>`;
     }
-    body += profileGuideHTML(p.guide);
+    body += profileGuideHTML(p.guide) + profilePlayersHTML(p.players);
     // With nothing written, this is only Character Navigation, and stays
     // hidden until fillProfilePager has something to put in it.
     return `<div class="profile-desc"${body ? '' : ' hidden'}>${body}`

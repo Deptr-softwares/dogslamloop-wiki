@@ -2,8 +2,8 @@
  * The notebook editor's profile card, open: the reader's own card, at its width and
  * place, with a field in place of each piece of its text, in that text's type. The
  * portrait opens a panel over the page (its address, the Media Library and the crop),
- * the featured guide has fields under Trivia, and a row at the card's foot holds the
- * banner. Previous and Next are drawn, filled
+ * the featured guide and the players have fields under Trivia, and a row at the card's
+ * foot holds the banner. Previous and Next are drawn, filled
  * in for you, and cannot be edited. A part of the notebook (notebook.js), which loads
  * first; the forms part (notebook-forms.js) opens it in the card's place.
  * @since v1.3

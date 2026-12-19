@@ -194,15 +194,16 @@ window.resolveModeFrame = function(frameData, modeId) {
  * The description data a mode draws from: its own, with what is the character's on
  * every mode (the Gallery, the Changelog: characterWideFields). `profile` alone falls
  * back to the base: it is the character's identity card, not an analysis of the kit. A
- * state with a card of its own still has the character's guide until it names another.
+ * state with a card of its own still has the character's guide and players until it names
+ * others.
  */
 window.resolveModeDesc = function(descData, modeId) {
     const base = descData || {};
     if (window.isBaseMode(modeId)) return base;
 
     const scoped = (base.modeData && base.modeData[modeId]) || {};
-    const { guide } = base.profile || {};
-    const own = { profile: scoped.profile ? { ...(guide ? { guide } : {}), ...scoped.profile } : base.profile };
+    const { guide, players } = base.profile || {};
+    const own = { profile: scoped.profile ? { ...(guide && { guide }), ...(players && { players }), ...scoped.profile } : base.profile };
     window.characterWideFields().forEach(field => { own[field] = base[field]; });
     return Object.assign({}, scoped, own);
 };

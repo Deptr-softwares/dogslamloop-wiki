@@ -89,22 +89,23 @@ window.renderStructuredDiff = function(oldObj, newObj) {
             const bothPlainObjects = oldVal && newVal && typeof oldVal === 'object' && typeof newVal === 'object'
                 && !Array.isArray(oldVal) && !Array.isArray(newVal);
             // Lists of objects compare position by position, so one changed field shows as
-            // that field.
-            const bothObjectArrays = Array.isArray(oldVal) && Array.isArray(newVal) && (depth || 0) < 3
-                && [...oldVal, ...newVal].some(v => v && typeof v === 'object')
-                && [...oldVal, ...newVal].every(v => v === null || typeof v === 'object');
+            // that field, and a list that is new or gone shows all each thing holds.
+            const [oldList, newList] = [oldVal, newVal].map(v => (v === undefined ? [] : v));
+            const bothObjectArrays = Array.isArray(oldList) && Array.isArray(newList) && (depth || 0) < 3
+                && [...oldList, ...newList].some(v => v && typeof v === 'object')
+                && [...oldList, ...newList].every(v => v === null || typeof v === 'object');
 
             let valueHtml;
             if (bothPlainObjects) {
                 valueHtml = `<div class="diff-field-nested">${renderFields(oldVal, newVal, (depth || 0) + 1)}</div>`;
             } else if (bothObjectArrays) {
                 let inner = '';
-                for (let i = 0; i < Math.max(oldVal.length, newVal.length); i++) {
-                    if (JSON.stringify(oldVal[i]) === JSON.stringify(newVal[i])) continue;
+                for (let i = 0; i < Math.max(oldList.length, newList.length); i++) {
+                    if (JSON.stringify(oldList[i]) === JSON.stringify(newList[i])) continue;
                     const label = i + 1;
-                    if (oldVal[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Added #${label}</span> <ins class="diff-add">${show(newVal[i])}</ins></div>`;
-                    else if (newVal[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Removed #${label}</span> <del class="diff-del">${show(oldVal[i])}</del></div>`;
-                    else inner += `<div class="diff-field-row"><span class="diff-field-key">#${label}</span><div class="diff-field-nested">${renderFields(oldVal[i], newVal[i], (depth || 0) + 1)}</div></div>`;
+                    if (oldList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Added #${label}</span> <ins class="diff-add">${show(newList[i])}</ins></div>`;
+                    else if (newList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Removed #${label}</span> <del class="diff-del">${show(oldList[i])}</del></div>`;
+                    else inner += `<div class="diff-field-row"><span class="diff-field-key">#${label}</span><div class="diff-field-nested">${renderFields(oldList[i], newList[i], (depth || 0) + 1)}</div></div>`;
                 }
                 valueHtml = `<div class="diff-field-nested">${inner}</div>`;
             } else if (oldVal === undefined) {
