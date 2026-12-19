@@ -925,7 +925,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .portrait-focus-preview img { width: 100%; height: 100%; object-fit: cover; }
 /* The Banner field's preview, in the roster popup's shape (.roster-banner-image). */
 .profile-banner-preview { margin-top: 0.5rem; max-width: 360px; }
-.profile-banner-preview img {
+.profile-banner-preview :is(img, video) {
     display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
     border: 1px solid var(--border-color);
 }

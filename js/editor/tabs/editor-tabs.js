@@ -1882,7 +1882,30 @@ function bindStructuredFormToolbar(container, history) {
  * (notebook-profile.js).
  * @since v1.3
  */
-window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.';
+window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the Archetype and Difficulty stats and the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9, or a GIF or WebM: its first 4 seconds play on a loop.';
+
+/**
+ * The banner as both Profile forms show it: the picture, or the clip playing as the
+ * popup will, or a line saying there is none.
+ * @since v1.4
+ * @touches WIKI_MEDIA_VIDEO_RE (page_render.js)
+ */
+window.profileBannerPreview = function (src) {
+    const el = document.createElement(!src ? 'span' : (WIKI_MEDIA_VIDEO_RE.test(src) ? 'video' : 'img'));
+    if (!src) {
+        el.className = 'portrait-focus-empty';
+        el.textContent = 'No banner yet';
+        return el;
+    }
+    if (el.tagName === 'VIDEO') {
+        Object.assign(el, { muted: true, loop: true, playsInline: true, autoplay: !document.documentElement.classList.contains('reduce-motion') });
+        el.setAttribute('aria-label', 'Banner');
+    } else {
+        el.alt = 'Banner';
+    }
+    el.src = src;
+    return el;
+};
 
 /**
  * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
@@ -1966,13 +1989,9 @@ function initProfileEditor(containerId, profileData) {
                      each night for the roster popup and the Discord preview. -->
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">BANNER</span></div>
-                    <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image URL from the Media Library">
+                    <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image, GIF or WebM URL from the Media Library">
                     <p class="config-option-hint">${window.escapeHtml(window.PROFILE_BANNER_HINT)}</p>
-                    <div class="profile-banner-preview" id="profile-banner-preview">
-                        ${profileData.banner
-                            ? `<img src="${window.escapeHtml(profileData.banner)}" alt="Banner preview" id="profile-banner-img">`
-                            : `<span class="portrait-focus-empty">No banner yet</span>`}
-                    </div>
+                    <div class="profile-banner-preview" id="profile-banner-preview"></div>
                 </div>
 
                 <div class="block-card">
@@ -2005,26 +2024,15 @@ function initProfileEditor(containerId, profileData) {
             if (preview) preview.src = e.target.value;
         });
 
+        const drawBanner = () => container.querySelector('#profile-banner-preview').replaceChildren(window.profileBannerPreview(profileData.banner));
+        drawBanner();
         // Removed when emptied, so it is the same data as never touched.
         container.querySelector('#profile-banner-input').addEventListener('input', (e) => {
             const value = e.target.value.trim();
             if (value) profileData.banner = value;
             else delete profileData.banner;
             triggerSync();
-            const box = container.querySelector('#profile-banner-preview');
-            box.replaceChildren();
-            if (value) {
-                const img = document.createElement('img');
-                img.src = value;
-                img.alt = 'Banner preview';
-                img.id = 'profile-banner-img';
-                box.appendChild(img);
-            } else {
-                const empty = document.createElement('span');
-                empty.className = 'portrait-focus-empty';
-                empty.textContent = 'No banner yet';
-                box.appendChild(empty);
-            }
+            drawBanner();
         });
 
         // From an allowlist, never the attribute: it lands in a style attribute on the page.

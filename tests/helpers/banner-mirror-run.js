@@ -7,6 +7,8 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
+// Where this run finds Playwright: the copied job has no node_modules of its own.
+const MODULES = path.join(path.dirname(require.resolve('playwright/package.json')), '..');
 
 /**
  * rows: what page_data answers. previous: last night's banners.json. files: names already
@@ -48,9 +50,8 @@ function mirrorFolder({ rows, previous, files, served = {}, rushed = false }) {
   return {
     at,
     serve,
-    // The job's browser is the repo's own Playwright, which the folder has no copy of.
     run: (flag = '--write') => spawnSync(process.execPath, ['--require', at('fake-network.js'), at('scripts', 'fetch-banners.js'), flag],
-      { cwd: tmp, encoding: 'utf8', env: { ...process.env, NODE_PATH: path.join(ROOT, 'node_modules') } }),
+      { cwd: tmp, encoding: 'utf8', env: { ...process.env, NODE_PATH: MODULES } }),
     // What the store was asked for since the last time this was read, as "GET a.webp".
     asked: () => {
       const log = at('asked.txt');
