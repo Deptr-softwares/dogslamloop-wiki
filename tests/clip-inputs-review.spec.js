@@ -29,8 +29,8 @@ const rev = (over) => ({
     supporters: [], opposers: [], ticket_chat: [], page_id: 'test_fighter', page_type: 'character',
     target_scope: 'clipInputs', target_key: CLIP, delta_payload: NEW, ...over,
 });
-const openTicket = async (page, over = {}, live = FIGHTER, type = 'character') => {
-    await openOverseer(page, [rev({ page_type: type, ...over })], { test_fighter: live }, { test_fighter: type });
+const openTicket = async (page, over = {}, live = FIGHTER, type = 'character', frame = undefined) => {
+    await openOverseer(page, [rev({ page_type: type, ...over })], { test_fighter: live }, { test_fighter: type }, { test_fighter: frame });
     // After the helper's own, which refuses every clip: a refused one is drawn as missing.
     await serveClips(page);
     await review(page);
@@ -81,15 +81,14 @@ test('a system page marks the tab that shows the clip', async ({ page }) => {
 
 test('a clip only an awakening shows opens on that awakening', async ({ page }) => {
     const frame = { modes: [{ id: 'base', label: 'Base Kit' }, { id: 'shrine', label: 'Shrine' }], m1s: [], skills: [], specials: [], modeData: { shrine: {} } };
-    await openTicket(page);
-    const out = await page.evaluate(([clip, frame, live]) => {
-        window.currentLiveFrameData = window.currentPendingFrameData = frame;
-        window.currentLiveDescData = window.currentPendingDescData = live;
-        const ticket = { is_delta: true, target_scope: 'clipInputs', target_key: clip, delta_payload: [] };
-        window.initPreviewStates(ticket);
-        return { changed: window.changedModes, open: window.activePreviewMode };
-    }, [CLIP, frame, { ...FIGHTER, counterplay: [], modeData: { shrine: { overview: [video(CLIP)] } } }]);
-    expect(out).toEqual({ changed: ['shrine'], open: 'shrine' });
+    const live = { ...FIGHTER, counterplay: [], modeData: { shrine: { overview: [video(CLIP)] } } };
+    await openTicket(page, {}, live, 'character', frame);
+    const chip = (name) => page.locator('#preview-mode-bar .character-mode-chip', { hasText: name });
+    await expect(chip('Shrine')).toHaveClass(/active/, { timeout: 15000 });
+    await expect(chip('Shrine')).toHaveClass(/tab-changed/);
+    await expect(chip('Base Kit')).not.toHaveClass(/tab-changed/);
+    await expect(page.locator('#nav-overview')).toHaveClass(/tab-changed/);
+    await expect(page.locator('.sbs-col-right .wiki-clip-open')).toHaveAttribute('data-clip-inputs', JSON.stringify(NEW), { timeout: 15000 });
 });
 
 test('the Merge Compiler keeps two people\'s clips apart and sends what was picked', async ({ page }) => {
