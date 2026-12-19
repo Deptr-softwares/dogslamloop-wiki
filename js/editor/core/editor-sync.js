@@ -515,10 +515,11 @@ async function loadPastVersions() {
     return pastVersions;
 }
 
-// The left side: the live page as loaded, or a past version.
-async function comparedVersion(id) {
+// The left side: the live page as loaded, or a past version. The open state's data, or
+// the character's whole data for a tab that is the same on every state.
+async function comparedVersion(id, tabId) {
     if (id === 'live') {
-        return { desc: window.originalCloudDescData || {}, frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {} };
+        return { desc: window.editorTabCloudDesc(tabId), frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {} };
     }
     if (!pastVersionPages.has(id)) {
         const { data, error } = await window.supabaseClient.rpc('get_page_after_revision', { target_revision_id: id });
@@ -526,7 +527,8 @@ async function comparedVersion(id) {
         pastVersionPages.set(id, data);
     }
     const page = pastVersionPages.get(id);
-    const desc = window.currentEditorPageType === 'system' ? (page.desc_data || {}) : editorModeSlice(page.desc_data || {});
+    const whole = window.currentEditorPageType === 'system' || window.isCharacterWideTab(tabId);
+    const desc = whole ? (page.desc_data || {}) : editorModeSlice(page.desc_data || {});
     return { desc, frame: page.frame_data || {} };
 }
 
@@ -688,7 +690,8 @@ async function drawEditorSideBySide(run) {
     // Saved first, so both sides are drawn from what was typed.
     if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
     await loadPastVersions();
-    const base = await comparedVersion(compareWith);
+    const tabId = editorDiffTabId();
+    const base = await comparedVersion(compareWith, tabId);
     if (run !== editorSideBySideRun) return;
     if (base.error) {
         foldWorkspace(false);
@@ -700,7 +703,6 @@ async function drawEditorSideBySide(run) {
         return;
     }
 
-    const tabId = editorDiffTabId();
     // Nothing typed while both are drawn can land in the wrong one.
     const workspace = document.querySelector('.editor-workspace');
     if (workspace) workspace.inert = true;
@@ -758,10 +760,7 @@ window.renderDiffView = function() {
     let diffRenderQueue = []; 
 
     const compareAndRender = (sectionName, oldData, newData, type = 'blocks') => {
-        const oldStr = JSON.stringify(oldData || null);
-        const newStr = JSON.stringify(newData || null);
-
-        if (oldStr !== newStr) {
+        if (window.editorDataDiffers(oldData, newData)) {
             changesFound = true;
             const safeId = sectionName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() + '-' + Math.floor(Math.random() * 10000);
 
@@ -819,11 +818,24 @@ window.renderDiffView = function() {
     compareAndRender('Character Overview', window.originalCloudDescData.overview, window.currentEditorDescData.overview, 'blocks');
     compareAndRender('General Strategy', window.originalCloudDescData.strategy, window.currentEditorDescData.strategy, 'blocks');
     compareArrayOfObjects('Custom Tab', window.originalCloudDescData.extras, window.currentEditorDescData.extras, 'title', 'blocks');
-    // Every keyed section, so a new one shows in the summary read before Submit:
-    // one missing here would submit unseen.
+    // Every keyed section and every part of its entries, and every fixed Block section
+    // (Read First), so what Submit sends shows in the summary read before it: one
+    // missing here would submit unseen.
     (window.getKeyedSections ? window.getKeyedSections() : []).forEach(s => {
-        compareArrayOfObjects(s.entryLabel, window.originalCloudDescData[s.field],
-            window.currentEditorDescData[s.field], s.keyField, 'blocks');
+        const byKey = (desc) => new Map((desc[s.field] || []).map(e => [e[s.keyField] || 'Unknown', e]));
+        const before = byKey(window.editorTabCloudDesc(s.tab));
+        const now = byKey(window.editorTabDesc(s.tab));
+        new Set([...before.keys(), ...now.keys()]).forEach(key => {
+            const old = window.keyedEntryParts(s, before.get(key));
+            window.keyedEntryParts(s, now.get(key)).forEach((part, i) => {
+                const name = [s.entryLabel, part.kind === 'blocks' && part.label === 'Notes' ? '' : part.label].filter(Boolean).join(' ');
+                compareAndRender(`${name}: ${key}`, old[i].data, part.data, part.kind === 'blocks' ? 'blocks' : 'json');
+            });
+        });
+    });
+    (window.FIXED_BLOCK_SECTIONS || []).forEach(f => {
+        const label = `${window.getCharacterTabLabels()[f.tab]}: ${f.label}`;
+        compareAndRender(label, window.editorTabCloudDesc(f.tab)[f.field], window.editorTabDesc(f.tab)[f.field], 'blocks');
     });
 
     // Order: the submit scan (editor-core.js) and this summary both decide whether a
@@ -840,8 +852,8 @@ window.renderDiffView = function() {
 
     compareOrder('Custom Tab', window.originalCloudDescData.extras, window.currentEditorDescData.extras, 'title');
     (window.getKeyedSections ? window.getKeyedSections() : []).forEach(sec => {
-        compareOrder(sec.entryLabel, window.originalCloudDescData[sec.field],
-            window.currentEditorDescData[sec.field], sec.keyField);
+        compareOrder(sec.entryLabel, window.editorTabCloudDesc(sec.tab)[sec.field],
+            window.editorTabDesc(sec.tab)[sec.field], sec.keyField);
     });
     (window.FRAME_MOVE_CATEGORIES || []).forEach(cat => {
         const labels = window.getCharacterTabLabels ? window.getCharacterTabLabels() : {};

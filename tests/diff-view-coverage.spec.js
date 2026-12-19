@@ -31,6 +31,7 @@ const LIVE_DESC = {
   techList: [{ theory: 'Momentum', rows: [{ combo: 'Dash Cancel', damage: '5', worksOn: 'All' }] }],
   counterplay: [{ topic: 'Spacing', content: [] }, { topic: 'Reversals', content: [] }],
   starterGuide: [{ topic: 'Basics', content: [] }],
+  changelog: [{ title: 'V1.83', changes: { buffs: [], adjustments: [], nerfs: ['live nerf'] }, content: [] }],
   matchups: [{ opponent: 'Vessel', tier: 'even', content: [] }],
   extras: [{ title: 'Tech', content: [] }],
   items: [{ name: 'Emote A', media: 'x' }],
@@ -75,6 +76,9 @@ const PAYLOADS = {
   starterGuide: { topic: 'Basics', content: [{ type: 'paragraph', content: 'CHANGED' }] },
   comboGroup: { title: 'True Combos', content: [{ type: 'paragraph', content: 'CHANGED' }] },
   comboTable: { starter: 'M1 Starters', rows: [{ combo: 'M1 M1 Explosion', damage: '99', worksOn: 'All' }] },
+  // Its change list alone, which is not in `content`.
+  changelog: { title: 'V1.83', changes: { buffs: [], adjustments: [], nerfs: ['CHANGED nerf'] }, content: [] },
+  changelogIntro: [{ type: 'paragraph', content: 'CHANGED history' }],
   comboIntro: [{ type: 'paragraph', content: 'CHANGED intro' }],
   techGroup: { title: 'Wall Techs', content: [{ type: 'paragraph', content: 'CHANGED tech' }] },
   techTable: { theory: 'Momentum', rows: [{ combo: 'Dash Cancel', damage: '99', worksOn: 'All' }] },
@@ -109,7 +113,7 @@ const PAYLOADS = {
 const KEYS = {
   extra: 'Tech', matchup: 'Vessel', counterplay: 'Spacing', starterGuide: 'Basics',
   comboGroup: 'True Combos', comboTable: 'M1 Starters', gallery_item: 'Emote A',
-  charGalleryItem: 'Wall Combo',
+  charGalleryItem: 'Wall Combo', changelog: 'V1.83',
   techGroup: 'Wall Techs', techTable: 'Momentum',
   order: 'desc.counterplay',
   system_section: 'basics::intro', system_tab: 'basics',

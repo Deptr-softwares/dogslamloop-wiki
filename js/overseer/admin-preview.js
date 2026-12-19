@@ -322,6 +322,16 @@ async function switchVersionView(mode) {
             }
         };
 
+        // An entry part by part (keyedEntryParts). `at` tells one entry from the next
+        // where the whole page is compared.
+        const renderEntryParts = (section, oldEntry, newEntry, at = '') => {
+            const before = window.keyedEntryParts(section, oldEntry);
+            window.keyedEntryParts(section, newEntry).forEach((part, i) => {
+                if (part.kind === 'rows') renderComboRowsDiff(section, before[i].data, part.data);
+                else renderDiffBlock(`${section.entryLabel} ${part.label}`.trim() + at, before[i].data, part.data);
+            });
+        };
+
         if (rev.is_delta) {
             const renderDeltaDiff = (rawScope, rawKey, payload) => {
                 // A character state's edit compares against that state's live data in modeData,
@@ -396,31 +406,7 @@ async function switchVersionView(mode) {
                     if (payload === null) {
                         renderDiffBlock(`${section.entryLabel} Deleted`, oldEntry, null, 'json');
                     }
-                    // An entry that is one flat object (a gallery item) diffs whole, declared in the
-                    // registry, never tested by name.
-                    else if (section.wholeEntryDiff) {
-                        renderDiffBlock(section.entryLabel, oldEntry, payload, 'json');
-                    }
-                    else {
-                        const meta = (e) => {
-                            const m = { [section.keyField]: e[section.keyField] };
-                            if (section.metaField) m[section.metaField] = e[section.metaField];
-                            return m;
-                        };
-                        renderDiffBlock(`${section.entryLabel} Metadata`, meta(oldEntry), meta(payload));
-
-                        // A section whose entries hold rows (the Combo List): diffing `.content` would
-                        // compare two empty arrays.
-                        if (section.rowsField) {
-                            renderComboRowsDiff(
-                                section,
-                                oldEntry[section.rowsField] || [],
-                                payload[section.rowsField] || []
-                            );
-                        } else {
-                            renderDiffBlock(`${section.entryLabel} Notes`, oldEntry.content || [], payload.content || []);
-                        }
-                    }
+                    else renderEntryParts(section, oldEntry, payload);
                 }
                 // An order change moves entries without changing one, so it shows the two
                 // sequences and which entries moved.
@@ -702,17 +688,8 @@ async function switchVersionView(mode) {
                     const newList = Array.isArray(newTab) ? newTab : [];
                     const max = Math.max(oldList.length, newList.length);
                     for (let i = 0; i < max; i++) {
-                        const oK = oldList[i]?.[section.keyField];
-                        const nK = newList[i]?.[section.keyField];
-                        const oMeta = section.metaField ? oldList[i]?.[section.metaField] : undefined;
-                        const nMeta = section.metaField ? newList[i]?.[section.metaField] : undefined;
-                        if (oK !== nK || oMeta !== nMeta) {
-                            renderDiffBlock(`${section.entryLabel} Metadata (${i + 1})`,
-                                { [section.keyField]: oK, ...(section.metaField ? { [section.metaField]: oMeta } : {}) },
-                                { [section.keyField]: nK, ...(section.metaField ? { [section.metaField]: nMeta } : {}) });
-                        }
-                        renderDiffBlock(`${section.entryLabel} Strategy: ${nK || oK || 'Unknown'}`,
-                            oldList[i]?.content || [], newList[i]?.content || []);
+                        const named = newList[i] || oldList[i];
+                        renderEntryParts(section, oldList[i], newList[i], `: ${(named && named[section.keyField]) || 'Unknown'}`);
                     }
                 }
                 else if (window.FRAME_MOVE_CATEGORIES.includes(tab)) {
