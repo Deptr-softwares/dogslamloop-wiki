@@ -1111,9 +1111,6 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 /* Compound: .block-type-badge sets colour at the same specificity. */
 .block-type-badge.block-type-badge-positive { color: var(--green-text); }
 .block-type-badge.block-type-badge-negative { color: var(--red-text); }
-.block-type-badge.block-type-badge-neutral { color: var(--grey-text); }
-/* A change list is three lists across, where Playstyle is two. Since v1.4. */
-:is(#change-list-editor, .nb-head-field) .block-card-split { min-width: 12rem; }
 .strategy-toolbar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .strategy-toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* The Block editor's row has nothing on its left, so space-between would drag
