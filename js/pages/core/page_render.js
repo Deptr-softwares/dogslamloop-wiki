@@ -63,15 +63,23 @@ window.wikiMediaKind = function (value) {
     return null;
 };
 
+// A clip is counted in the game's frames, 60 a second, as the frame data is, whatever
+// rate the clip itself was recorded at.
+const CLIP_FPS = 60;
+const PLAYER_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+
 // The native player, for a video Block with controls on and for the video modal.
 // It paints with var(--accent-blue), which site_lookups.js sets per character, so it
-// takes the character's colour by itself.
+// takes the character's colour by itself. The speed list is the site's dropdown, which
+// initLazyMedia and the modal dress.
 window.wikiVideoPlayerHTML = function (url, extraClass) {
     const safe = window.escapeHtml(safeBlockUrl(url));
     if (!safe) return '';
     return `
         <div class="wiki-player${extraClass ? ' ' + window.escapeHtml(extraClass) : ''}" data-wiki-player>
-            <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
+            <div class="wiki-player-stage">
+                <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" loop playsinline></video>
+            </div>
             <div class="wiki-player-controls">
                 <button type="button" class="wiki-player-btn wiki-player-toggle" data-player-toggle
                         aria-label="Play">
@@ -85,6 +93,17 @@ window.wikiVideoPlayerHTML = function (url, extraClass) {
                      aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="wiki-player-fill" data-player-fill></div>
                 </div>
+                <span class="wiki-player-count" data-player-count>frame 0</span>
+                <button type="button" class="wiki-player-btn" data-player-step="-1" aria-label="Back one frame">
+                    <span class="wiki-player-step-glyph" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="wiki-player-btn" data-player-step="1" aria-label="Forward one frame">
+                    <span class="wiki-player-step-glyph" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="wiki-player-btn wiki-player-word" data-player-repeat aria-pressed="true">Repeat</button>
+                <select class="editor-select wiki-player-speed" data-player-speed aria-label="Speed">
+                    ${PLAYER_SPEEDS.map(s => `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}x</option>`).join('')}
+                </select>
             </div>
         </div>
     `;
@@ -2641,6 +2660,7 @@ window.initLazyMedia = function(rootElement = document) {
             });
         }, { rootMargin: STILL_AHEAD_MARGIN });
     }
+    if (rootElement.querySelector('[data-player-speed]')) window.initializeMangaSelects();
     if (hasWikiVideo(rootElement)) askForVideoStills();
     applyStills(rootElement);
 
@@ -2781,7 +2801,61 @@ function paintPlayerProgress(player) {
         ? Math.max(0, Math.min(100, (video.currentTime / total) * 100))
         : 0;
     fill.style.width = pct + '%';
-    if (track) track.setAttribute('aria-valuenow', String(Math.round(pct)));
+    const frame = window.clipFrame(video);
+    const count = player.querySelector('[data-player-count]');
+    if (count) count.firstChild.data = `frame ${frame} / ${clipLength(video)}`;
+    if (track) {
+        track.setAttribute('aria-valuenow', String(Math.round(pct)));
+        track.setAttribute('aria-valuetext', `frame ${frame} of ${clipLength(video)}`);
+    }
+}
+
+// While it plays, every frame: timeupdate comes about four times a second. One loop a
+// player, however often it is paused and played.
+function followPlayer(player) {
+    if (player.following) return;
+    player.following = true;
+    const next = () => {
+        const video = playerVideo(player);
+        player.following = !!video && !video.paused && player.isConnected;
+        if (!player.following) return;
+        paintPlayerProgress(player);
+        requestAnimationFrame(next);
+    };
+    next();
+}
+
+/** The frame a clip is on, and how many it has, in the game's 60 a second. */
+window.clipFrame = (video) => Math.floor(video.currentTime * CLIP_FPS + 0.01);
+const clipLength = (video) => (isFinite(video.duration) ? Math.floor(video.duration * CLIP_FPS) : 0);
+
+/**
+ * Puts a clip on one of its frames: in the middle of it, so rounding never shows the
+ * one before.
+ * @since v1.4
+ */
+window.showClipFrame = function (video, frame) {
+    const last = Math.max(0, clipLength(video) - 1);
+    video.currentTime = (Math.max(0, Math.min(last, frame)) + 0.5) / CLIP_FPS;
+};
+
+// preload="none" fetches nothing until the reader plays, so on its own the length
+// would never arrive. This is the smallest request that brings it.
+function askForLength(video) {
+    if (video.preload === 'metadata' || video.preload === 'auto') return;
+    video.preload = 'metadata';
+    video.load();
+}
+
+// A step stops the clip: one frame forward in a playing one shows nothing.
+function stepPlayer(player, frames) {
+    const video = playerVideo(player);
+    if (!video) return;
+    ensurePlayerSource(video);
+    if (!clipLength(video)) { askForLength(video); return; }
+    video.pause();
+    window.showClipFrame(video, window.clipFrame(video) + frames);
+    paintPlayerProgress(player);
 }
 
 function seekPlayer(player, clientX) {
@@ -2801,14 +2875,7 @@ function seekPlayer(player, clientX) {
     const total = video.duration;
     if (!isFinite(total) || total <= 0) {
         player.dataset.pendingSeek = String(ratio);
-        // preload="none" means the browser fetches NOTHING until playback is
-        // asked for, so on its own the metadata would never arrive and the
-        // pending seek would never fire. Asking for metadata is the smallest
-        // request that makes the bar work before the first play.
-        if (video.preload !== 'metadata' && video.preload !== 'auto') {
-            video.preload = 'metadata';
-            video.load();
-        }
+        askForLength(video);
         return;
     }
 
@@ -2864,8 +2931,37 @@ document.addEventListener('click', (e) => {
         return;
     }
 
+    const step = e.target.closest ? e.target.closest('[data-player-step]') : null;
+    if (step) { stepPlayer(playerOf(step), Number(step.dataset.playerStep)); return; }
+
+    const repeat = e.target.closest ? e.target.closest('[data-player-repeat]') : null;
+    if (repeat) {
+        const video = playerVideo(playerOf(repeat));
+        if (!video) return;
+        video.loop = !video.loop;
+        repeat.setAttribute('aria-pressed', String(video.loop));
+        return;
+    }
+
     const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
     if (track) seekPlayer(playerOf(track), e.clientX);
+});
+
+// The bar's keys: an arrow is one frame, Home and End the first and the last.
+const PLAYER_KEYS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -Infinity, End: Infinity };
+document.addEventListener('keydown', (e) => {
+    const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
+    if (!track || !Object.prototype.hasOwnProperty.call(PLAYER_KEYS, e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    stepPlayer(playerOf(track), PLAYER_KEYS[e.key]);
+});
+
+// defaultPlaybackRate too: loading a source puts playbackRate back to it.
+document.addEventListener('change', (e) => {
+    const speed = e.target.closest ? e.target.closest('[data-player-speed]') : null;
+    const video = speed && playerVideo(playerOf(speed));
+    if (!video) return;
+    video.defaultPlaybackRate = video.playbackRate = Number(speed.value);
 });
 
 document.addEventListener('volumechange', (e) => {
@@ -2878,7 +2974,9 @@ document.addEventListener('volumechange', (e) => {
 ['play', 'pause', 'ended'].forEach((type) => {
     document.addEventListener(type, (e) => {
         const player = playerOf(e.target);
-        if (player) paintPlayerState(player);
+        if (!player) return;
+        paintPlayerState(player);
+        if (type === 'play') followPlayer(player);
     }, true);
 });
 
@@ -2924,6 +3022,7 @@ window.openWikiVideoModal = function (url) {
     const modal = wikiVideoModal();
     const body = modal.querySelector('.wiki-video-modal-body');
     body.innerHTML = window.wikiVideoPlayerHTML(src, 'wiki-player-modal');
+    window.initializeMangaSelects();
     window.openDialog(modal, { light: true });
 
     const video = body.querySelector('video');
