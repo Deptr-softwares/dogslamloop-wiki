@@ -266,6 +266,33 @@ test('legacy: opening Combos with no Read First, on a state with no General Stra
     expect((await saved(page)).deltas).toEqual([]);
 });
 
+// Each entry is sent under its name, so approval would keep one of two with the same.
+test('Submit warns about cards that share a name or have none, and only where this edit made them', async ({ page }) => {
+    // Two matchups with one name are on the live page already: not this edit's.
+    const twice = [{ opponent: 'Vessel', tier: 'Equal', content: [], author: '' }, { opponent: 'Vessel', tier: 'Advantage', content: [], author: '' }];
+    await open(page, page62({ matchups: twice }), { notebook: false, state: 'Shrine' });
+    const list = page.locator('.writing-checks-modal .writing-checks-list li');
+    const ask = () => page.evaluate(() => { window.__sent = undefined; window.confirmWritingChecks().then(ok => { window.__sent = ok; }); });
+    await ask();
+    await expect.poll(() => page.evaluate(() => window.__sent), 'nothing to say about the page as it is').toBe(true);
+
+    await EDITORS.legacy.addCard(page);
+    await EDITORS.legacy.addCard(page);
+    await ask();
+    await expect(list).toHaveText(['Changelog: 2 entries have no name, and only one would be kept. Give each its own.']);
+    await page.locator('[data-writing-back]').click();
+    expect(await page.evaluate(() => window.__sent)).toBe(false);
+
+    await EDITORS.legacy.titleField(page).fill('V1.62');
+    await ask();
+    await expect(list).toHaveText(['Changelog: 2 entries are named "V1.62", and only one would be kept. Give each its own.']);
+    await page.locator('[data-writing-back]').click();
+
+    await EDITORS.legacy.titleField(page).fill('V1.83');
+    await ask();
+    await expect.poll(() => page.evaluate(() => window.__sent)).toBe(true);
+});
+
 test('notebook: the tab draws as the reader draws it, and a click on a change list opens its card', async ({ page }) => {
     const errors = await open(page, page62({ changelogIntro: words('A short history.') }), { notebook: true });
     const heads = await page.locator('#tab-changelog .nb-head').evaluateAll(hs => hs.map(h => `${h.dataset.nbEntries}#${h.dataset.nbEntry}`));
