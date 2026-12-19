@@ -5,7 +5,7 @@
  * desc_data is { intro: [blocks], items: [{ name, src, alt, tags: [], note }] }.
  * @since v0.12, changed v1.4
  * @touches page_data.desc_data.items and intro (or window.currentEditorDescData in
- *   the editor), wikiClipHTML, galleryCardCaption and initLazyMedia (page_render.js)
+ *   the editor), characterGalleryCard and initLazyMedia (page_render.js)
  * @watch built for hundreds of clips: media is lazy, the filter reads a prebuilt
  *   index rather than the DOM, and the grid is rebuilt from a fragment
  * @see docs/page-shell.md
@@ -66,37 +66,6 @@ function indexItems(items) {
     }));
 }
 
-function buildGalleryCard(item) {
-    const card = document.createElement('figure');
-    card.className = 'gallery-card';
-
-    const media = document.createElement('div');
-    media.className = 'gallery-card-media';
-
-    if (item.src) {
-        if (isVideoSrc(item.src)) {
-            // The shared clip (wikiClipHTML): lazy, since a gallery is where loading every clip
-            // at once matters most. An aria-label, because <video> has no alt.
-            media.innerHTML = window.wikiClipHTML(item.src, {
-                className: 'gallery-media', label: item.alt || item.name || '',
-            });
-        } else {
-            const img = document.createElement('img');
-            img.src = item.src;
-            img.className = 'gallery-media';
-            img.loading = 'lazy';
-            img.alt = item.alt || item.name || '';
-            media.appendChild(img);
-        }
-    } else {
-        media.innerHTML = `<div class="gallery-media-missing">[ No media ]</div>`;
-    }
-
-    card.appendChild(media);
-    card.appendChild(window.galleryCardCaption(item));
-    return card;
-}
-
 function renderGrid(items) {
     const grid = document.getElementById('gallery-grid');
     const count = document.getElementById('gallery-count');
@@ -112,7 +81,7 @@ function renderGrid(items) {
 
     // One fragment, one reflow: the difference shows at a few hundred cards.
     const fragment = document.createDocumentFragment();
-    items.forEach(item => fragment.appendChild(buildGalleryCard(item)));
+    items.forEach(item => fragment.appendChild(window.characterGalleryCard(item)));
     grid.appendChild(fragment);
 
     if (count) {
@@ -264,7 +233,7 @@ window.renderGalleryPage = async function(pageId, host = null) {
 
 // Exported for tests and for the editor's preview, which renders the same grid
 // from unsaved data rather than from the database.
-window.galleryInternals = { indexItems, applyGalleryFilter, renderGrid, isVideoSrc, buildGalleryCard };
+window.galleryInternals = { indexItems, applyGalleryFilter, renderGrid, isVideoSrc };
 Object.defineProperty(window, 'galleryItemsForTest', {
     get: () => galleryItems,
     set: (v) => { galleryItems = v; },

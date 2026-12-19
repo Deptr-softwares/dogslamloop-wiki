@@ -59,7 +59,8 @@ function serve(route) {
 // A name in `hold` gets no answer until the test releases it: a download kept
 // in progress for exactly as long as the test needs.
 async function boot(page, { hold = [] } = {}) {
-  const net = { requested: [], held: new Map(), holding: new Set(hold) };
+  // `played` is what a <video> asked for; a card's first frame is fetched apart.
+  const net = { requested: [], played: [], held: new Map(), holding: new Set(hold) };
   net.release = async (name) => {
     net.holding.delete(name);
     const route = net.held.get(name);
@@ -71,6 +72,7 @@ async function boot(page, { hold = [] } = {}) {
   await page.route(`**${BASE}**`, (route) => {
     const name = route.request().url().split('/').pop().replace(/\.webm$/, '');
     if (!net.requested.includes(name)) net.requested.push(name);
+    if (route.request().resourceType() === 'media' && !net.played.includes(name)) net.played.push(name);
     if (net.holding.has(name)) { net.held.set(name, route); return; }
     return serve(route);
   });
@@ -120,9 +122,6 @@ test('every place a clip renders gives it one corner button, and each opens its 
   await boot(page);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  // Gallery pages have their own script, which a character page does not load.
-  await page.addScriptTag({ url: '/js/pages/types/gallery.js' });
-
   await page.evaluate(async (base) => {
     const host = document.createElement('div');
     host.id = 'cq-renderers';
@@ -153,8 +152,8 @@ test('every place a clip renders gives it one corner button, and each opens its 
     window.renderCharacterGalleryTab({ gallery: [{ name: 'Idle', src: `${base}char-gallery.webm` }] });
     slot('char-gallery').appendChild(document.querySelector('#tab-gallery .gallery-card'));
 
-    // A gallery page's card.
-    slot('gallery').appendChild(window.galleryInternals.buildGalleryCard({ name: 'Wave', src: `${base}gallery.webm` }));
+    // A gallery page's card, and the home page's emote box's.
+    slot('gallery').appendChild(window.characterGalleryCard({ name: 'Wave', src: `${base}gallery.webm` }));
   }, BASE);
 
   const modal = page.locator('#wiki-video-modal');
@@ -267,4 +266,142 @@ test('the button plays a clip the queue has not reached yet', async ({ page }) =
   const player = page.locator('#wiki-video-modal video');
   await expect.poll(() => isPlaying(player), { timeout: 15000 }).toBe(true);
   expect(net.requested).toContain('waiting');
+});
+
+// --- A GALLERY'S CLIPS PLAY WHEN ASKED (v1.4) ---
+//
+// The owner, 2026-12-18: the Emotes page, with 20 emotes, was "insanely laggy and
+// slow". Measured then: 171 MB in 30 seconds and 10 full-HD clips playing at once on a
+// 1600px screen, each drawn 183px wide. Their pick: "Play on hover or tap".
+
+const CARDS = ['a', 'b', 'c'];
+async function placeCards(page, srcs) {
+  await page.evaluate((srcs) => {
+    const host = document.createElement('div');
+    host.id = 'cq-cards';
+    Object.assign(host.style, { position: 'fixed', top: '80px', left: '10px', zIndex: '10000', display: 'flex', gap: '10px' });
+    srcs.forEach(({ name, src }) => {
+      const card = window.characterGalleryCard({ name, src });
+      card.dataset.name = name;
+      card.style.width = '110px';
+      host.appendChild(card);
+    });
+    document.body.appendChild(host);
+    window.initLazyMedia(host);
+  }, srcs);
+}
+const card = (page, name) => page.locator(`#cq-cards [data-name="${name}"]`);
+const cardVideo = (page, name) => card(page, name).locator('video');
+const playingCards = (page) => page.locator('#cq-cards video').evaluateAll(vs => vs
+  .filter(v => !v.paused).map(v => v.closest('[data-name]').dataset.name));
+// A poster can be set and still be an empty picture, so its pixels are read.
+const firstFrames = (page, names) => Promise.all(names.map(async (n) => {
+  await expect(cardVideo(page, n), `${n} shows its first frame`).toHaveAttribute('poster', /^data:image\/webp/);
+  const solid = await cardVideo(page, n).evaluate(async (v) => {
+    const img = new Image();
+    img.src = v.poster;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 18;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 32, 18);
+    return x.getImageData(0, 0, 32, 18).data.filter((_, i) => i % 4 === 3).every(a => a === 255);
+  });
+  expect(solid, `${n}'s first frame is a picture`).toBe(true);
+}));
+const ownClips = CARDS.map(name => ({ name, src: `${BASE}${name}.webm` }));
+
+test('a gallery clip downloads and plays only while the pointer is over it', async ({ page }) => {
+  const net = await boot(page);
+  await placeCards(page, ownClips);
+  await firstFrames(page, CARDS);
+  expect(net.played, 'nothing is downloaded to play').toEqual([]);
+  expect(await playingCards(page)).toEqual([]);
+
+  await cardVideo(page, 'b').hover();
+  await expect.poll(() => isPlaying(cardVideo(page, 'b')), { timeout: 15000 }).toBe(true);
+  expect(net.played).toEqual(['b']);
+
+  // Onto the corner button, still inside the clip: it plays on.
+  await card(page, 'b').locator('.wiki-clip-open').hover();
+  expect(await playingCards(page)).toEqual(['b']);
+
+  await cardVideo(page, 'a').hover();
+  await expect.poll(() => isPlaying(cardVideo(page, 'a')), { timeout: 15000 }).toBe(true);
+  expect(await playingCards(page)).toEqual(['a']);
+
+  await page.mouse.move(600, 600);
+  await expect.poll(() => playingCards(page)).toEqual([]);
+  expect(net.played).not.toContain('c');
+});
+
+test('a pointer that only crosses a gallery clip starts nothing', async ({ page }) => {
+  const net = await boot(page);
+  await placeCards(page, ownClips);
+  await firstFrames(page, CARDS);
+  // In one go, so a slow machine cannot turn the crossing into a stay.
+  await page.evaluate(() => document.querySelectorAll('#cq-cards video').forEach((v) => {
+    const go = (type) => v.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', relatedTarget: document.body }));
+    go('pointerover');
+    go('pointerout');
+  }));
+  await page.waitForTimeout(500);
+  expect(net.played).toEqual([]);
+});
+
+test('a first frame is the still where there is one, a piece of the file where there is none, and a dead link says so', async ({ page }) => {
+  const net = await boot(page);
+  const bucket = 'https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/';
+  const asked = [];
+  await page.route(`${bucket}**`, (route) => {
+    asked.push({ file: route.request().url().split('/').pop(), range: route.request().headers()['range'] });
+    if (route.request().url().endsWith('dead.webm')) return route.fulfill({ status: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
+    return serve(route);
+  });
+  // Late, so a card that does not wait for the list fetches the clip it names.
+  await page.route('**/data/video-stills.json*', async (route) => {
+    await new Promise(done => setTimeout(done, 700));
+    await route.fulfill({ json: { 'listed.webm': { still: 'medias/stills/0123456789abcdef.webp', w: 1920, h: 1080 } } });
+  });
+  await placeCards(page, [
+    { name: 'listed', src: `${bucket}listed.webm` },
+    { name: 'dead', src: `${bucket}dead.webm` },
+    ownClips[0],
+  ]);
+
+  await expect(cardVideo(page, 'listed')).toHaveAttribute('poster', /medias\/stills\/0123456789abcdef\.webp$/);
+  await expect(card(page, 'dead').locator('.media-missing-notice')).toBeVisible();
+  await firstFrames(page, ['a']);
+  expect(asked, 'the listed clip is never asked for').toEqual([{ file: 'dead.webm', range: 'bytes=0-262143' }]);
+  expect(net.played).toEqual([]);
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('a tap plays a gallery clip, a tap on another moves on, and a second tap stops it', async ({ page }) => {
+    const net = await boot(page);
+    await placeCards(page, ownClips);
+    await firstFrames(page, CARDS);
+
+    await cardVideo(page, 'a').tap({ position: { x: 20, y: 20 } });
+    await expect.poll(() => isPlaying(cardVideo(page, 'a')), { timeout: 15000 }).toBe(true);
+    expect(net.played).toEqual(['a']);
+
+    await cardVideo(page, 'b').tap({ position: { x: 20, y: 20 } });
+    await expect.poll(() => isPlaying(cardVideo(page, 'b')), { timeout: 15000 }).toBe(true);
+    expect(await playingCards(page)).toEqual(['b']);
+
+    await cardVideo(page, 'b').tap({ position: { x: 20, y: 20 } });
+    expect(await playingCards(page)).toEqual([]);
+
+    // Nobody stops a clip they scrolled past.
+    await cardVideo(page, 'a').tap({ position: { x: 20, y: 20 } });
+    await expect.poll(() => playingCards(page)).toEqual(['a']);
+    await page.evaluate(() => { document.getElementById('cq-cards').style.top = '300vh'; });
+    await expect.poll(() => playingCards(page)).toEqual([]);
+    await page.evaluate(() => { document.getElementById('cq-cards').style.top = '80px'; });
+    await page.waitForTimeout(300);
+    expect(await playingCards(page), 'and it stays stopped on the way back').toEqual([]);
+  });
 });

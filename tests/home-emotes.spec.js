@@ -94,11 +94,13 @@ test('the box asks for a clip from the wiki\'s Storage, and the page\'s policy l
         document.addEventListener('securitypolicyviolation', e => window.__refused.push(`${e.effectiveDirective} ${e.blockedURI}`));
     });
     const asked = [];
-    await page.route(clip, (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'video/webm', body: '' }); });
+    await page.route(clip, (route) => { asked.push(route.request().resourceType()); return route.fulfill({ status: 200, contentType: 'video/webm', body: '' }); });
 
-    await names(page).first().click();
+    // From the keyboard: a mouse would be left over the clip, and hovering plays one too.
+    await names(page).first().press('Enter');
     await expect(page.locator('#home-emote-dialog')).toBeVisible();
-    await expect.poll(() => asked.length, { message: 'the clip is requested' }).toBeGreaterThan(0);
+    // By the video itself: opening the box plays its clip, with no hover or tap.
+    await expect.poll(() => asked, { message: 'the clip is requested' }).toContain('media');
     expect(await page.evaluate(() => window.__refused)).toEqual([]);
 });
 
