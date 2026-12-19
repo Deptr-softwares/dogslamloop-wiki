@@ -4,7 +4,9 @@
  * queues they see. overseer.html loads it first of its own scripts.
  * @since v0.4, as part of admin.js
  * @touches user_roles (role, can_moderate, can_delete_media), get_user_expert_pages(),
- *   site_settings (reviewer_self_vote, reviewer_self_merge),
+ *   site_settings (reviewer_self_vote, reviewer_self_merge), badge_votes (how many are
+ *   open), admin-users.js, admin-badge-votes.js, user_badges.js and overseer-users.css
+ *   (loaded by loadSiteFile),
  *   the window.current* state, rolesMeet and showAccessDenied (site_utils.js),
  *   getCharacterTabIds (character_tabs.js), loadQueue (admin-queue.js)
  * @watch the gate only decides what to show: RLS on every table is the boundary.
@@ -180,12 +182,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Restoring a live page is the review team's power (page_data and page_history
     // RLS).
     const seesHistory   = isReviewStaff;
+    // find_users() and badge_votes answer review staff only.
+    const seesUsers     = isReviewStaff;
     window.currentUserSeesRevisions = seesRevisions;
     window.currentUsername = window.getDisplayName ? window.getDisplayName(session) : "Staff";
 
     // Before anything loads, so no queue flashes into view and disappears.
-    if (!seesRevisions || !seesMedia || !seesReports || !seesHistory) {
-        applyScope({ seesRevisions, seesMedia, seesReports, seesHistory });
+    if (!seesRevisions || !seesMedia || !seesReports || !seesHistory || !seesUsers) {
+        applyScope({ seesRevisions, seesMedia, seesReports, seesHistory, seesUsers });
     }
 
     if (window.rolesMeet(roles, 'owner')) {
@@ -204,6 +208,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             .from('site_settings').select('*').maybeSingle();
         window.currentUserVotesOnOwn = perks?.reviewer_self_vote === true;
         window.currentUserMergesOwn = perks?.reviewer_self_merge === true;
+    }
+
+    // Asked at once, unlike the other queues' counts: nobody is told of an open vote, so
+    // its tab says there is one. Not awaited, and a failed count shows nothing.
+    if (seesUsers) {
+        window.supabaseClient.from('badge_votes').select('id', { count: 'exact', head: true }).eq('status', 'open')
+            .then(({ count }) => window.setQueueCount('users', count));
     }
 
     // At boot, before any revision has said which optional tabs it has, so every
@@ -268,7 +279,14 @@ const QUEUE_LOADERS = {
     media: () => (typeof loadMediaQueue === 'function' ? loadMediaQueue() : null),
     reports: () => (typeof window.loadReportQueue === 'function' ? window.loadReportQueue() : null),
     history: () => (typeof loadHistoryPagePicker === 'function' ? loadHistoryPagePicker() : null),
+    users: () => Promise.all(USERS_TAB_FILES.map(window.loadSiteFile)).then(() => window.openUsersTab(), error => {
+        console.error('[Users] Could not load the tab:', error);
+        // Another press tries again.
+        queuePanelsOpened.delete('users');
+        window.adminAlert('Could not open Users. Try again.');
+    }),
 };
+const USERS_TAB_FILES = ['style/overseer-users.css', 'js/utility/user_badges.js', 'js/overseer/admin-users.js', 'js/overseer/admin-badge-votes.js'];
 const queuePanelsOpened = new Set();
 
 window.showQueuePanel = function(name) {
@@ -288,6 +306,18 @@ window.showQueuePanel = function(name) {
 };
 
 /**
+ * Puts away what the review pane shows besides a submission: a clip, or somebody's card.
+ * Whatever opens in the pane calls this first.
+ * @since v1.4
+ */
+window.clearReviewPane = function() {
+    if (typeof window.closeMediaPreview === 'function') window.closeMediaPreview();
+    document.body.classList.remove('user-pane-open');
+    const pane = document.getElementById('user-pane');
+    if (pane) { pane.classList.add('hidden'); pane.replaceChildren(); }
+};
+
+/**
  * Shows how many are waiting on a queue's tab, once that queue has loaded.
  * @since v1.2
  */
@@ -303,11 +333,11 @@ document.addEventListener('click', (event) => {
 
 // Narrows the Overseer to the queues this person is here for. It hides rather
 // than deletes, so code that writes into a hidden panel still finds it.
-function applyScope({ seesRevisions, seesMedia, seesReports, seesHistory }) {
+function applyScope({ seesRevisions, seesMedia, seesReports, seesHistory, seesUsers }) {
     // admin.css styles the page for anyone who does not review revisions by this.
     if (!seesRevisions) document.body.classList.add('admin-moderator-only');
 
-    const seen = { revisions: seesRevisions, media: seesMedia, reports: seesReports, history: seesHistory };
+    const seen = { revisions: seesRevisions, media: seesMedia, reports: seesReports, history: seesHistory, users: seesUsers };
     Object.entries(seen).forEach(([name, shown]) => {
         if (shown) return;
         const tab = document.querySelector(`[data-queue-tab="${name}"]`);
