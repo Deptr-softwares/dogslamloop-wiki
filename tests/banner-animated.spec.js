@@ -24,6 +24,16 @@ function withoutLength(webm) {
   return out;
 }
 
+// The GIF with green see-through, and each frame cleared before the next: its second frame
+// is nothing at all.
+function withoutGreen(gif) {
+  const frame = Buffer.from('21f9040028000000', 'hex');
+  const out = Buffer.from(gif);
+  for (let at = out.indexOf(frame); at >= 0; at = out.indexOf(frame, at)) out.set([0x21, 0xF9, 4, 9, 0x28, 0, 2, 0], at);
+  if (out.equals(gif)) throw new Error('no frame of the GIF was changed');
+  return out;
+}
+
 // What a WebP shows, read by the browser: its size, how long it runs, how many frames it
 // has, and the color in the top corner and the middle at a moment.
 async function read(page, bytes, moments = []) {
@@ -34,7 +44,7 @@ async function read(page, bytes, moments = []) {
     await decoder.completed;
     const { frameCount, repetitionCount } = decoder.tracks.selectedTrack;
     const out = { frames: frameCount, loops: repetitionCount === Infinity, seconds: 0, colors: [] };
-    const nameOf = ([r, g, b]) => ['red', 'green', 'blue'].find((_, i) => [r, g, b].every((v, j) => (i === j ? v > 180 : v < 80))) || `${r},${g},${b}`;
+    const nameOf = ([r, g, b, a]) => (a === 0 ? 'clear' : '') || ['red', 'green', 'blue'].find((_, i) => [r, g, b].every((v, j) => (i === j ? v > 180 : v < 80))) || `${r},${g},${b}`;
     for (let i = 0; i < frameCount; i++) {
       const { image } = await decoder.decode({ frameIndex: i });
       const until = out.seconds + (image.duration || 0) / 1e6;
@@ -57,6 +67,7 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
   const m = mirrorFolder({
     rows: [
       row('a_gif', 'moving.gif'),
+      row('a_clear_gif', 'clear.gif'),
       row('a_webm', 'moving.webm'),
       row('a_recording', 'recording.webm'),
       // H.264 under a .webm name, which the Media Library takes.
@@ -64,7 +75,7 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
       { ...row('a_webp', 'moving.webp', { modeData: { ultimate: { profile: { banner: `${STORE}/moving.gif` } } } }), ...state },
     ],
     served: {
-      'moving.gif': clip('banner-moving.gif'), 'moving.webm': clip('banner-moving.webm'),
+      'moving.gif': clip('banner-moving.gif'), 'clear.gif': withoutGreen(clip('banner-moving.gif')), 'moving.webm': clip('banner-moving.webm'),
       'recording.webm': withoutLength(clip('banner-moving.webm')), 'moving-h264.webm': clip('banner-moving-h264.webm'), 'moving.webp': clip('banner-moving.webp'),
     },
   });
@@ -76,12 +87,12 @@ test('a GIF, a WebM, a video under the wrong name and an animated WebP each beco
     const manifest = JSON.parse(m.manifest());
     const both = (name) => ({ image: `medias/banners/${name}.webp`, still: `medias/banners/${name}.still.webp`, etag: expect.stringMatching(/^"[0-9a-f]{32}"$/) });
     expect(manifest).toEqual({
-      a_gif: both('a_gif'), a_webm: both('a_webm'), a_recording: both('a_recording'), a_wrong_name: both('a_wrong_name'),
+      a_gif: both('a_gif'), a_clear_gif: both('a_clear_gif'), a_webm: both('a_webm'), a_recording: both('a_recording'), a_wrong_name: both('a_wrong_name'),
       a_webp: { ...both('a_webp'), modes: { ultimate: both('a_webp--ultimate') } },
     });
-    for (const name of ['a_gif', 'a_webm', 'a_recording', 'a_wrong_name', 'a_webp', 'a_webp--ultimate']) {
+    for (const name of ['a_gif', 'a_clear_gif', 'a_webm', 'a_recording', 'a_wrong_name', 'a_webp', 'a_webp--ultimate']) {
       const moving = await read(page, m.bytes(`${name}.webp`), [0.2, 0.6, 1]);
-      expect(moving, name).toMatchObject({ loops: true, size: '160x90', colors: ['red', 'green', 'blue'] });
+      expect(moving, name).toMatchObject({ loops: true, size: '160x90', colors: ['red', name === 'a_clear_gif' ? 'clear' : 'green', 'blue'] });
       expect(Math.abs(moving.seconds - 1.2), `${name} runs ${moving.seconds} s`).toBeLessThan(0.2);
       const still = await read(page, m.bytes(`${name}.still.webp`), [0]);
       expect(still, `${name}'s still`).toMatchObject({ frames: 1, size: '160x90', colors: ['red'] });
