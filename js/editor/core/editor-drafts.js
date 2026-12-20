@@ -151,6 +151,7 @@ window.saveWorkspace = async function () {
         window.editorAlert('Could not save: this browser\'s storage is full. Discard old drafts in Drafts first.');
         return false;
     }
+    window.editorSound?.('saved');
     const btn = document.getElementById('btn-save');
     if (btn) {
         btn.textContent = 'Saved!';

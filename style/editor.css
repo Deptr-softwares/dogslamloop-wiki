@@ -201,7 +201,7 @@ body.notebook-starting .editor-opening { display: flex; position: fixed; inset: 
     flex-shrink: 0;
 }
 
-.editor-hub-link { padding: 0.2rem 0.4rem; font-size: 0.6rem; }
+.editor-hub-link, .editor-header-top > #btn-notes { padding: 0.2rem 0.4rem; font-size: 0.6rem; }
 
 /* SHOW PREVIEW, shown only by the phone layout below. Scoped to its parent: as a
    bare class it ties the button's own display and loses on file order. */
@@ -2352,9 +2352,7 @@ del.diff-del {
 .config-group { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
 .config-group legend { padding: 0 0.3rem; }
 .config-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.config-action-note:empty { display: none; }
 .config-footnote { margin: 0; font-size: 0.7rem; color: var(--theme-text-muted, #6b7280); }
-.config-conflict-result:empty { display: none; }
 .config-conflict-result p { margin: 0 0 0.3rem; }
 .config-conflict-list { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; line-height: 1.5; color: var(--grey-e5); }
 .config-section + .config-section { margin-top: 0.4rem; }
@@ -2364,9 +2362,8 @@ del.diff-del {
     text-transform: uppercase; color: var(--accent-text);
 }
 
-/* Config > Page. The word list does not scroll on its own: the colour popup opens
-   inside a row, and a scrolling list trapped its picker below the fold. */
-.config-words:empty { display: none; }
+/* The word list never scrolls on its own: that trapped a row's colour popup below the
+   fold. */
 .config-word-row { display: flex; flex-direction: column; gap: 0.2rem; }
 .config-word-main { display: flex; gap: 0.4rem; align-items: center; }
 .config-word-main .config-word-text { flex: 1; min-width: 0; margin: 0; }
@@ -2377,7 +2374,7 @@ del.diff-del {
 .config-word-swatch:hover, .config-word-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
 .config-word-swatch:focus-visible { outline-color: var(--accent-text); }
 .config-word-remove { flex-shrink: 0; }
-.config-word-note:empty { display: none; }
+:is(.config-action-note, .config-conflict-result, .config-words, .config-word-note, .page-mark-list):empty { display: none; }
 .config-word-popup {
     display: flex; flex-direction: column; gap: 0.4rem;
     padding: 0.6rem; background: var(--grey-11); border: 1px solid var(--grey-33);
@@ -2418,9 +2415,8 @@ del.diff-del {
 .guide-players-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .guide-players-add { align-self: flex-start; }
 
-/* Config > Page: a banner as readers see it, over its fields (editor-page-marks.js). */
+/* Config > Page's badges and banners (editor-page-marks.js). */
 .page-mark-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.page-mark-list:empty { display: none; }
 .page-mark-card { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--grey-33); }
 .page-mark-fields { display: flex; flex-direction: column; gap: 0.3rem; }
 .page-mark-fields :is(.editor-input, .editor-textarea) { margin: 0; }

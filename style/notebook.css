@@ -60,10 +60,11 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     /* A state's name is short: Media fits after Tools, and the third row still holds a
        submission's UPDATE SUBMISSION. */
     #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
-    /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
-       third still holds a submission's UPDATE SUBMISSION. */
+    /* Notes and Feedback go up beside the tab's dropdown, which takes the room they leave,
+       so the third row still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }
-    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #nb-feedback) { order: 0; }
+    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #btn-notes, #nb-feedback) { order: 0; }
+    #nb-tab + .manga-select-wrapper { flex: 1 1 8rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
@@ -363,6 +364,9 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
+/* A card that lifts under the pointer (.wiki-section:hover) is a layer of its own, so the
+   rows after it would draw over what hangs out of it. */
+.wiki-section:has(:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel, .nb-card-video-panel):not([hidden])) { position: relative; z-index: 25; }
 .nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
 .nb-add-menu[hidden], .nb-add-menu .add-block-btn[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }

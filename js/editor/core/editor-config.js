@@ -16,6 +16,7 @@
  */
 (function () {
     const STORE_KEY = 'dsl_editor_config';
+    const MARKS_FILE = 'js/editor/tools/editor-page-marks.js';
 
     // The defaults. Sticky header and section nav on is how the editor always
     // behaved. confirmDeletes keeps its stored name under the label "Skip delete
@@ -37,6 +38,11 @@
         previewOnSync: false,
         previewJump: true,
         confirmDeletes: true,
+        sounds: false,
+        soundVolume: 50,
+        soundSet: 'keyboard',
+        // Each action's own set, or 'off': { type: 'off', drop: 'arcade' }.
+        soundPicks: Object.freeze({}),
     });
 
     // The settings CSS carries on its own, by the class each one sets.
@@ -564,41 +570,13 @@
     }
     window.refreshHouseStyleButton = refreshHouseStyleButton;
 
-    window.openHouseStyle = function () {
-        if (document.getElementById('editor-house-style-modal')) return false;
-        if (typeof window.generateHTMLForBlocks !== 'function') return false;
-        const blocks = window.houseStyleBlocks(readPageConfig().houseStyle);
-        const body = blocks.length
-            ? `<div class="house-style-text">${window.generateHTMLForBlocks(blocks, '')}</div>
-               <p class="mos-footnote">Written by this page's editors for the ones who come after them. Change it in Config &gt; Page.</p>`
-            : `<p class="house-style-empty">This page's house style hasn't been written yet.</p>
-               <p class="mos-footnote">Anyone can write it in Config &gt; Page.</p>`;
-
-        const box = document.createElement('dialog');
-        box.className = 'site-dialog dialog-lg';
-        box.id = 'editor-house-style-modal';
-        box.setAttribute('aria-labelledby', 'editor-house-style-title');
-
-        // The renderer escapes the text, then the styling pass turns its tags into
-        // formatting, as on a page.
-        box.innerHTML = `
-                <div class="dialog-header"><h3 id="editor-house-style-title">HOUSE STYLE</h3></div>
-                <div class="dialog-body mos-body">${body}</div>
-                <div class="dialog-footer">
-                    <button type="button" class="btn-sys btn-sys-green" data-dialog-close data-house-style-ok>OK</button>
-                </div>`;
-
-        document.body.appendChild(box);
-        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-
-        box.addEventListener('close', () => box.remove());
-        // Only reading in it: a click outside closes it.
-        window.openDialog(box, { light: true });
-
-        const ok = box.querySelector('[data-house-style-ok]');
-        if (ok) ok.focus();
-        return true;
-    };
+    // What a button opens from files of its own, loaded the first time.
+    const opens = (files, run, what) => () => Promise.all(files.map(window.loadSiteFile)).then(() => run()).catch((error) => {
+        console.error('[Editor]', error);
+        window.showSystemAlert(`Could not open ${what}. Try refreshing.`);
+    });
+    window.openEditorNotes = opens(['style/editor-notes.css', 'js/editor/tools/editor-notes.js'], () => window.toggleEditorNotes(), 'your notes');
+    window.openHouseStyle = opens([MARKS_FILE], () => window.showHouseStyle(readPageConfig().houseStyle), 'the house style');
 
     function pagePanelHTML() {
         return `
@@ -646,13 +624,12 @@
         return el;
     }
 
-    function wirePageMarks(host) {
-        window.loadSiteFile('js/editor/tools/editor-page-marks.js')
-            .then(() => { if (host.isConnected) window.initPageMarks(host); })
-            .catch((error) => {
-                console.error('[Config] The badges and banners form did not load:', error);
-                host.firstElementChild.textContent = 'The badges and banners could not be loaded. Close Config and open it again.';
-            });
+    // A part of Config in files of its own: loaded, then run, or `what` is said to be missing.
+    function withFiles(files, host, what, run) {
+        return Promise.all(files.map(window.loadSiteFile)).then(() => host.isConnected && run()).catch((error) => {
+            console.error('[Config]', error);
+            host.textContent = `${what} could not be loaded. Close Config and open it again.`;
+        });
     }
 
     function wirePagePanel(panel) {
@@ -840,6 +817,18 @@
         { key: 'previewJump', label: 'Click a Block to edit it', hint: 'Clicking a Block in the Preview Panel opens it in the Workspace.' },
     ];
 
+    const SOUND_OPTION = { key: 'sounds', label: 'Editor sounds', hint: 'A sound as you type, drop a Block, save and so on. Off until you tick this.' };
+
+    // The sounds, loaded on a device that has them on.
+    const SOUND_FILES = ['style/editor-sounds.css', 'js/editor/tools/editor-sounds.js'];
+    if (get('sounds')) SOUND_FILES.forEach(file => window.loadSiteFile(file).catch(error => console.error('[Sounds]', error)));
+
+    // Their volume and picks, under the tick while it is on.
+    function drawSounds(host) {
+        if (!get('sounds')) { host.replaceChildren(); return undefined; }
+        return withFiles(SOUND_FILES, host, 'The sounds', () => window.drawEditorSounds(host));
+    }
+
     const STICKY_OPTIONS = [
         { key: 'stickHeader', label: 'Workspace Header' },
         { key: 'stickPageNav', label: 'Page navigation buttons' },
@@ -916,6 +905,11 @@
                             <h4 class="config-section-title">Preview Panel</h4>
                             ${PREVIEW_OPTIONS.map(checkbox).join('')}
                         </section>`}
+                        <section class="config-section" data-config-section="sounds">
+                            <h4 class="config-section-title">Sounds</h4>
+                            ${checkbox(SOUND_OPTION)}
+                            <div class="config-words" data-sounds-host></div>
+                        </section>
                         <p class="config-footnote">Saved on this device only.</p>
                     </div>
 
@@ -946,7 +940,9 @@
                 </div>`;
 
         document.body.appendChild(box);
-        if (withPage) wirePageMarks(box.querySelector('[data-page-marks-host]'));
+        drawSounds(box.querySelector('[data-sounds-host]'));
+        const marks = box.querySelector('[data-page-marks-host]');
+        if (marks) withFiles([MARKS_FILE], marks, 'The badges and banners', () => window.initPageMarks(marks));
         if (pageSettingsHere()) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
 
         // Built per open, so every way of closing it takes it away. In the notebook a
@@ -971,6 +967,11 @@
             if (!input) return;
             const key = input.getAttribute('data-config-key');
             set(key, input.hasAttribute('data-config-invert') ? !input.checked : input.checked);
+            if (key === 'sounds') {
+                await drawSounds(box.querySelector('[data-sounds-host]'));
+                // The first one, so it is heard that they are on.
+                window.editorSound?.('add');
+            }
             // The preview on screen was drawn before the marks, or held for a Sync this now
             // stands in for. Gallery and tier list pages have no such preview.
             if ((key === 'previewFollows' || key === 'previewOnSync' || key === 'previewJump') && window.currentEditorDescData
@@ -997,9 +998,7 @@
             const check = e.target.closest('[data-conflict-run]');
             if (check) {
                 const out = box.querySelector('[data-conflict-result]');
-                Promise.all([window.loadSiteFile('js/editor/tools/editor-conflict-check.js'), window.loadSiteFile('js/utility/change_words.js')])
-                    .then(() => window.runConflictCheck(out, check))
-                    .catch((error) => { out.textContent = `Could not check: ${error.message}.`; });
+                withFiles(['js/editor/tools/editor-conflict-check.js', 'js/utility/change_words.js'], out, 'The check', () => window.runConflictCheck(out, check));
                 return;
             }
 

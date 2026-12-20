@@ -1,13 +1,14 @@
 /**
  * The Badges, Banners and Custom icons parts of Config > Page: the page's two badges, the
  * banners its editors added, the ready-made ones and a custom one to add, and the pictures
- * its text can use as icons. Each is shown in the form as readers see it.
+ * its text can use as icons. Each is shown in the form as readers see it. And the box that
+ * shows the page's house style.
  * @since v1.4
  * @touches desc_data.pageBadges, .pageBanners and .pageIcons on
  *   window.editorMasterDescData, PAGE_BADGES, pageBadgesEl, PAGE_BANNER_OPTIONS,
  *   pageBannersOf and pageBannerEl (page_banners.js), pageIconsOf (format_tags.js),
  *   openMediaLibraryPicker, saveLocalDraft, confirmDelete, drawLivePreviewNow
- * @watch loaded when Config opens (editor-config.js). The page's data holds only what
+ * @watch loaded when Config opens, or the House Style button is pressed (editor-config.js). The page's data holds only what
  *   would be drawn: a custom banner with no words yet, or an icon with no picture, is on
  *   screen here and nowhere else.
  * @see docs/editor.md
@@ -249,6 +250,38 @@
         draw();
         return group;
     }
+
+    /**
+     * Shows a page's house style, its format tags drawn as on a page.
+     * @since v1.1, as part of editor-config.js
+     */
+    window.showHouseStyle = function (text) {
+        if (document.getElementById('editor-house-style-modal')) return;
+        const blocks = window.houseStyleBlocks(text);
+        const box = make('dialog', { class: 'site-dialog dialog-lg', id: 'editor-house-style-modal', 'aria-labelledby': 'editor-house-style-title' });
+        const head = make('div', { class: 'dialog-header' });
+        head.append(make('h3', { id: 'editor-house-style-title' }, 'HOUSE STYLE'));
+        const body = make('div', { class: 'dialog-body mos-body' });
+        if (blocks.length) {
+            const words = make('div', { class: 'house-style-text' });
+            window.drawBlockListInto(words, blocks);
+            body.append(words, make('p', { class: 'mos-footnote' }, 'Written by this page\'s editors for the ones who come after them. Change it in Config > Page.'));
+        } else {
+            body.append(
+                make('p', { class: 'house-style-empty' }, 'This page\'s house style hasn\'t been written yet.'),
+                make('p', { class: 'mos-footnote' }, 'Anyone can write it in Config > Page.'));
+        }
+        const foot = make('div', { class: 'dialog-footer' });
+        const ok = make('button', { type: 'button', class: 'btn-sys btn-sys-green', 'data-dialog-close': '', 'data-house-style-ok': '' }, 'OK');
+        foot.append(ok);
+        box.append(head, body, foot);
+        document.body.append(box);
+        window.applyInternalStyling();
+        box.addEventListener('close', () => box.remove());
+        // Only reading in it: a click outside closes it.
+        window.openDialog(box, { light: true });
+        ok.focus();
+    };
 
     /**
      * Draws the form into host, over the page in the editor.

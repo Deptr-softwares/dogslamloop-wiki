@@ -199,7 +199,7 @@ test('the Playground switches in Config too, and its banner has no switch of its
     // Its header's own buttons, as edit.html's: Drafts and Save stay hidden here.
     await expect(page.locator('.nb-bar-title')).toHaveText('PlaygroundA blank character page.');
     expect(await page.locator('.nb-bar > button:visible, .nb-bar > a:visible').allTextContents())
-        .toEqual(['Tab…', '⮌', '⮎', 'Media', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
+        .toEqual(['Tab…', '⮌', '⮎', 'Media', 'Notes', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
     expect(errors).toEqual([]);
 });
 
@@ -282,7 +282,7 @@ for (const [width, rows] of [[1400, 1], [390, 3]]) {
         const bar = page.locator('.nb-bar');
         await expect(bar.locator('.nb-bar-title')).toHaveText('EditingTestchar');
         expect(await bar.locator(':scope > button:visible, :scope > a:visible').allTextContents())
-            .toEqual(['⮌', '⮎', 'Media', 'Config', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
+            .toEqual(['⮌', '⮎', 'Media', 'Notes', 'Config', 'Cancel', 'Drafts', 'Save', 'Submit', 'Feedback']);
         // The header's buttons take the bar's size, Undo's.
         const heights = await bar.locator(':scope > button:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
         expect(new Set(heights).size).toBe(1);

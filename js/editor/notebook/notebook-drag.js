@@ -118,6 +118,7 @@
             if (!moving) {
                 if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < START) return;
                 moving = true;
+                window.editorSound?.('lift');
                 // The handle's hint, shown or still waiting, would be drawn where the
                 // hidden handle was.
                 window.hideTooltip();
@@ -137,6 +138,7 @@
             const from = Number(cell.dataset.nbIndex);
             const to = slot > from ? slot - 1 : slot;
             const lands = dropped && slot !== null && to !== from && stillOpen();
+            if (moving && dropped) window.editorSound?.('drop');
             if (unfoldRows) unfoldRows(!lands);
             if (lands) land(from, to);
         };

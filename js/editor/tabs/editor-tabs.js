@@ -135,6 +135,7 @@ window.reopenEditorTab = function () {
  */
 window.switchEditorTab = async function(tabId) {
     if (tabId === window.currentEditorTabId) return;
+    window.editorSound?.('tab');
 
     // The buffer reaches desc_data only on sync, so switching without it drops what
     // is being edited.
@@ -990,6 +991,7 @@ window.renderDocumentCardsPanel = function (tabId, groupIdx) {
                 ? window.spawnBlockWithAuthor('theorybox')
                 : { type: 'theorybox', title: `New ${noun}`, sequence: [], content: [] };
             cards.push(card);
+            window.editorSound?.('add');
             window.currentDocCardIndex = cards.length - 1;
             window.renderDocumentCardsPanel(tabId, groupIdx);
             window.renderDocumentPreview(tabId);
