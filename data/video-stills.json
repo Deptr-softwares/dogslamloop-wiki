@@ -2633,17 +2633,17 @@
     "h": 1080,
     "etag": "\"ae668ab514a27c67b636ec5779f412c1\""
   },
-  "cursoryframednaoya.webm": {
-    "still": "medias/stills/a078ef723a611e5c.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"f2d677c2efdd54c70910c796189f48a9\""
-  },
   "cursorynaoya.webm": {
     "still": "medias/stills/a2760b4722a5da3b.webp",
     "w": 1920,
     "h": 1080,
     "etag": "\"be667ff3fa6ea95799e51069a60085cf\""
+  },
+  "decisivestrikeenrage.webm": {
+    "still": "medias/stills/ebd3f1e895ccd3ec.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"ea943df287428d04e5d01398e34d883d\""
   },
   "decisivestrikesnaoya.webm": {
     "still": "medias/stills/609946bdf814b56a.webp",
@@ -3124,6 +3124,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"00204ad98a5d0676239df25a41593062\""
+  },
+  "projectionscoop.webm": {
+    "still": "medias/stills/f373b5be4eb24037.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"9cb66a5d2f0f8fdee4bdac7d7e97f011\""
   },
   "quick-nova-blood-manipulator.webm": {
     "still": "medias/stills/6562f11f4cdc8583.webp",
