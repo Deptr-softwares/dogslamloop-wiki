@@ -1000,10 +1000,24 @@ window.diffComboNotations = function (oldList, newList) {
     return out;
 };
 
+// One step, as its chip holds it. A \ goes, and the key or move name right after it keeps
+// no colour, as everything in [noauto] does: applyInputSlotColours (format_tags.js) reads
+// both spans. \\ is a \ to show. In a compared step both stay as typed, since what they
+// change is what the reviewer is looking for.
+function comboStepHTML(step) {
+    const typed = window.escapeHtml(step);
+    if (stripDiffMarks(typed) !== typed) return typed;
+    const html = typed.replace(new RegExp(`${window.noautoRegionPattern().source}|\\\\(\\S)`, 'gi'), (whole, all, inner, next) => {
+        if (next === '\\') return next;
+        return next ? `<span class="combo-plain"></span>${next}` : `<span class="sc-noauto">${inner.replace(/\\(\S)/g, '$1')}</span>`;
+    });
+    return html === typed ? typed : `<span class="combo-node-text">${html}</span>`;
+}
+
 // The chips for every route. '>' as the community writes it by hand, aria-hidden so
 // a screen reader does not say "greater than" between every step.
 function comboStepsHTML(steps) {
-    return steps.map((step, i) => `<span class="combo-node">${window.escapeHtml(step)}</span>`
+    return steps.map((step, i) => `<span class="combo-node">${comboStepHTML(step)}</span>`
         + (i < steps.length - 1 ? '<span class="combo-sep" aria-hidden="true">&gt;</span>' : '')).join('');
 }
 

@@ -620,12 +620,18 @@
      */
     function blockText(block) {
         const out = [];
-        const take = (v) => {
-            if (typeof v === 'string') { const s = window.stripStyleShortcodes(v).trim(); if (s) out.push(s); return; }
-            if (Array.isArray(v)) { v.forEach(x => { if (!isBlock(x)) take(x); }); return; }
-            if (v && typeof v === 'object' && !isBlock(v)) Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k)) take(v[k]); });
+        const take = (v, key) => {
+            if (typeof v === 'string') {
+                let s = window.stripStyleShortcodes(v).trim();
+                // A route step's \, which only keeps a key plain (comboStepHTML, page_render.js).
+                if (key === 'sequence') s = s.replace(/\\(\S)/g, '$1');
+                if (s) out.push(s);
+                return;
+            }
+            if (Array.isArray(v)) { v.forEach(x => { if (!isBlock(x)) take(x, key); }); return; }
+            if (v && typeof v === 'object' && !isBlock(v)) Object.keys(v).forEach(k => { if (!NOT_TEXT.has(k)) take(v[k], k); });
         };
-        Object.keys(block).forEach(key => { if (!NOT_TEXT.has(key)) take(block[key]); });
+        Object.keys(block).forEach(key => { if (!NOT_TEXT.has(key)) take(block[key], key); });
         return out;
     }
 

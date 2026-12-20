@@ -480,6 +480,8 @@ function inputKeyPattern() {
 // Move names and bare keys, for matching inside one compound step. Names first and
 // longest first, so "Air Updraft" is claimed before "Updraft" or a "1" in a name.
 // The keys are bounded by non-alphanumerics, so "(X3)" and "M1 x3" keep their digits.
+// Before them, what comboStepHTML (page_render.js) left for this pass: a [noauto] region
+// and any other tag match whole, and a term after a \ comes with its mark, the one group.
 function compoundPattern(terms) {
     const names = Array.from(terms.lookup.keys()).sort((a, b) => b.length - a.length);
     const keys = (window.INPUT_SLOT_IDS || []).slice().sort((a, b) => b.length - a.length);
@@ -489,7 +491,8 @@ function compoundPattern(terms) {
     const namePart = names.length ? `(?<![\\w-])(?:${names.map(moveNamePattern).join('|')})(?![\\w-])` : null;
     const keyPart = keys.length ? `(?<![A-Za-z0-9])(?:${keys.map(termPattern).join('|')})(?![A-Za-z0-9])` : null;
 
-    return new RegExp([namePart, keyPart].filter(Boolean).join('|'), 'gi');
+    const parts = [namePart, keyPart].filter(Boolean).join('|');
+    return new RegExp(`<span class="sc-noauto">.*?</span>|(<span class="combo-plain"></span>)?(?:${parts})|<[^>]*>`, 'gi');
 }
 
 // Colours combo chips by input slot, and move names in Combos and Techs prose.
@@ -504,8 +507,10 @@ window.applyInputSlotColours = function (root) {
     scope.querySelectorAll('.combo-node:not(.is-slotted)').forEach(chip => {
         if (terms) chip.classList.add('is-slotted');
         const text = chip.textContent || '';
+        // A step that keeps part of itself plain never takes one colour as a whole.
+        const partPlain = chip.querySelector('.sc-noauto, .combo-plain');
 
-        if (keyPattern) {
+        if (keyPattern && !partPlain) {
             const whole = keyPattern.exec(text.trim());
             if (whole) {
                 const slot = window.getInputSlot(whole[1]);
@@ -514,7 +519,7 @@ window.applyInputSlotColours = function (root) {
         }
 
         if (!terms) return;
-        const direct = terms.lookup.get(window.normaliseMoveName(text));
+        const direct = !partPlain && terms.lookup.get(window.normaliseMoveName(text));
         if (direct) {
             const slot = window.getInputSlot(direct);
             if (slot) chip.classList.add(slot.cls);
@@ -528,7 +533,9 @@ window.applyInputSlotColours = function (root) {
         compound.lastIndex = 0;
 
         let matched = false;
-        const replaced = window.escapeHtml(text).replace(compound, (match) => {
+        const typed = partPlain ? chip.firstElementChild.innerHTML : window.escapeHtml(text);
+        const replaced = typed.replace(compound, (match, plain) => {
+            if (plain || match.startsWith('<')) return match;
             const id = terms.lookup.get(window.normaliseMoveName(match));
             const slot = window.getInputSlot(id || match);
             if (!slot) return match;

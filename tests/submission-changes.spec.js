@@ -143,7 +143,7 @@ test('a closed submission names its parts and compares nothing; only an approved
   const edits = [{ scope: 'move', key: 'skills::ratio', payload: { frame_data: { ...MOVE, input: '9' }, desc_data: [] } }, { scope: 'strategy', key: 'full', payload: [] }];
   await open(page, [
     multi(edits, { id: 'a', status: 'approved' }), multi(edits, { id: 'b', status: 'rejected' }),
-    multi(edits, { id: 'c', status: 'withdrawn' }), { ...multi([], { id: 'd', status: 'approved' }), is_delta: false },
+    multi(edits, { id: 'c', status: 'withdrawn' }), multi([], { id: 'd', status: 'approved', is_delta: false, target_scope: null, target_key: null, delta_payload: null }),
   ]);
   for (const card of [0, 1, 2]) {
     await openChanges(page, card);
@@ -182,7 +182,10 @@ test('on a phone each part stands above its words, inside the card', async ({ pa
   await page.setViewportSize({ width: 360, height: 780 });
   await open(page, [multi([{ scope: 'strategy', key: 'full', payload: [para('Keep away.')] }])]);
   await openChanges(page);
-  const [name, words] = await Promise.all(['dt', 'dd'].map(tag => page.locator(`.submission-changes-list ${tag}`).boundingBox()));
-  expect(words.y).toBeGreaterThanOrEqual(name.y + name.height);
+  // Both in one look: the page can still be settling between two.
+  const { name, words } = await page.locator('.submission-changes-list').evaluate(list => ({
+    name: list.querySelector('dt').getBoundingClientRect().bottom, words: list.querySelector('dd').getBoundingClientRect().top,
+  }));
+  expect(words).toBeGreaterThanOrEqual(name);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
