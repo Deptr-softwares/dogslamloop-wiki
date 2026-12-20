@@ -4,7 +4,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 
 ## Files
 
-- `submissions.html`, `js/pages/community/submissions.js` and `style/Submissions.css`: My Submissions.
+- `submissions.html`, `js/pages/community/submissions.js` and `style/Submissions.css`: My Submissions. `js/utility/change_words.js` says what a submission changes in words, and loads with the first WHAT CHANGED.
 - `recent-changes.html`, `js/pages/records/recent-changes.js` and `style/RecentChanges.css`: Recent Changes.
 - `search.html`, `js/pages/records/search-page.js` and `style/search-page.css`: the Search page. The sidebar's search box is `js/utility/search.js`, whose matcher this page shares, styled in `style/Layout.css`.
 
@@ -21,10 +21,14 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 - A link from Recent Changes is the page's real path from the page list, so a page under others/ or tools/ resolves.
 - The Search page and the search box share one ranker (`window.__siteSearch`), so a query means the same in both. Every snippet is contributor prose, escaped.
 
+- WHAT CHANGED compares a waiting submission with the live page. What the page held before an old submission is in `page_history`, which only staff can read, so a closed one only names its parts (`partOfPage`, which the Edit Conflict Check uses too).
+- `change_words.js` tells a field it has no name for by its stored name, so a new field is never left out. Its output is contributor text: `textContent` only. Test: `tests/submission-changes.spec.js`.
+
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-21, v1.4, #362.** WHAT CHANGED on every card of My Submissions: each part a submission changes under its tab, in words ("Startup 8 to 10 frames. On Block -4 to -2. Notes changed."), in the card itself. A batched submission said "MULTI: BATCH" and nothing more, and 414 of the 625 submissions since October 1 were batched, 10 parts on average and 71 at most. The owner's pick, "A: In the card", over a pop-up. It is words and not the colored diff the review screens draw, which needs the page renderer. An approved or declined submission only names its parts, as the page it was compared with is kept for staff alone.
 - **2026-12-19, v1.4, #360.** EDIT on My Submissions opens the editor on the tab the submission changes, whatever it is. Only a matchup, a Counterplay topic and a move had theirs; a Starter Guide, Combos, Techs, Gallery or Changelog edit, and a clip's inputs, opened on the Overview. `scopeTab` answers for the Overseer's tab marks, Recent Changes' and History's words and this link, in place of a copy each. Found by Claude while building batch 7.
 - **2026-12-05, v1.3, #330.** The Search page finds what the editor's Find and Replace finds in a page's Blocks: Practicality, damage, a Combo Card tab's label, the people on Collaborators, the Blocks inside Section Boxes, and each character state's text. It found 95% of those words, and finds 99.6% (the rest is text the page never draws, a tool page's intro and one Color Codes paragraph). A result for a state's text opens the page as it opens, not the state (owner's pick, "Fields + boxes + states"). How it reads them is in `docs/character-page.md`.
 - **2026-12-04, v1.3, #329.** A Recent Changes card says where the edit was, as History's card does and from the same function: "Changed: Skills", "Changed: Skills and Innate", "Changed: 5 places", "Changed: the whole page". It printed the stored scope: "BATCHED MULTI-EDIT (3 targets)", "MATCHUP: Vessel", "FULL PAGE REWRITE". The owner's pick, "Yes, in D-1a". How the words are made is in `docs/page-data.md`.

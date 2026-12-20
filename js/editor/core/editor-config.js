@@ -6,7 +6,8 @@
  * with it through review (desc_data.pageConfig).
  * @since v1.1
  * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
- *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
+ *   get_open_submission_scopes, partOfPage (change_words.js, loaded on use),
+ *   collectEditorDeltas (editor-core.js), the colour
  *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
  *   in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
@@ -472,41 +473,6 @@
     // same scope and key, a character state's wrapping included. A whole-page upload
     // clashes with everything.
 
-    // A part of the page in words, from the vocabularies the tabs are named by.
-    function describePart(scope, key) {
-        if (!scope) return 'the whole page';
-        const k = String(key == null ? '' : key);
-        if (scope === 'mode') {
-            const [mode, inner, ...rest] = k.split('::');
-            const modes = window.getCharacterModes(window.editorMasterFrameData || {});
-            const state = (modes.find(m => m.id === mode) || {}).label || mode;
-            return `${describePart(inner, rest.join('::'))} (${state} state)`;
-        }
-        const tabLabels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
-        const named = {
-            profile: 'Profile Card', playstyle: 'Playstyle', overview: 'Character Overview', strategy: 'General Strategy',
-            modes: 'the list of states', tool_config: 'Tool setup', ...window.PAGE_FIELDS,
-            system_tab_order: 'the order of the tabs', intro: 'Introduction', notes: 'Notes',
-        };
-        if (named[scope]) return named[scope];
-        if (scope === 'extra') return `Custom tab "${k}"`;
-        if (scope === 'move') {
-            const [cat, id] = k.split('::');
-            const move = ((window.editorMasterFrameData || {})[cat] || []).find(m => m && m.id === id);
-            return `${tabLabels[cat] || cat}: ${(move && move.name) || id}`;
-        }
-        if (scope === 'order') return `the order of ${k}`;
-        if (scope === 'system_section') return `Section "${k.split('::').slice(1).join('::') || k}" in tab "${k.split('::')[0]}"`;
-        if (scope === 'system_tab') return `Tab "${k}"`;
-        if (scope === 'gallery_item') return `Gallery item "${k}"`;
-        if (scope === 'clipInputs') return `the inputs of ${window.clipFileName(k)}`;
-        const keyed = (typeof window.getKeyedSections === 'function' ? window.getKeyedSections() : []).find(s => s.scope === scope);
-        if (keyed) return `${keyed.entryLabel} "${k}"`;
-        const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(s => s.scope === scope);
-        if (fixed) return fixed.label;
-        return k && k !== 'full' ? `${scope} "${k}"` : scope;
-    }
-
     async function runConflictCheck(out, btn) {
         const say = (text) => { out.innerHTML = `<p class="config-option-hint">${window.escapeHtml(text)}</p>`; };
         const pageId = window.currentEditorCharId;
@@ -530,19 +496,23 @@
                 return;
             }
 
-            const { data, error } = await window.supabaseClient.rpc('get_open_submission_scopes', { p_page_id: pageId });
+            const [{ data, error }] = await Promise.all([
+                window.supabaseClient.rpc('get_open_submission_scopes', { p_page_id: pageId }),
+                window.loadSiteFile('js/utility/change_words.js'),
+            ]);
             if (error) {
                 say(`Could not check: ${error.message || 'the request failed'}.`);
                 return;
             }
 
+            const page = { desc: window.editorMasterDescData, frame: window.editorMasterFrameData };
             // Never the submission being edited, against itself.
             const rows = (Array.isArray(data) ? data : []).filter(r => r && r.revision_id !== window.activeEditTicketId);
             const subs = new Map();
             rows.forEach(r => {
                 if (!subs.has(r.revision_id)) subs.set(r.revision_id, { who: r.author_name || 'Anonymous', when: r.created_at, mine: !!r.is_mine, parts: [] });
                 const clashes = r.scope == null || mine.some(d => d.scope === r.scope && d.key === r.key);
-                const part = describePart(r.scope, r.key);
+                const part = window.partOfPage(r.scope, r.key, page).words;
                 if (clashes && !subs.get(r.revision_id).parts.includes(part)) subs.get(r.revision_id).parts.push(part);
             });
 

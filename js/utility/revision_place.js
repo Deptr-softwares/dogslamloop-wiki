@@ -2,7 +2,8 @@
  * Where a submission's change is: the keys both sides of a change derive (a state's
  * delta, a system page's tabs and sections) and the words a reader sees for the
  * place (revisionPlace). The pages that apply a change load it before
- * submission_delta.js; Recent Changes loads it alone, for the words.
+ * submission_delta.js; Recent Changes and My Submissions load it alone. What each part
+ * of a change is called, and what it says, is change_words.js, loaded on use.
  * @since v0.4, as part of site_utils.js
  * @touches pending_revisions and approved_revisions (target_scope, target_key,
  *   delta_payload); getCharacterTabLabels, the keyed sections and
@@ -76,6 +77,18 @@ window.findSystemTab = function(descData, tabKey) {
     return hit ? hit.tab : null;
 };
 
+/** A system page key as a name: made from one, it still reads as one without its page. */
+window.systemKeyInWords = function (key) {
+    const words = String(key || '').replace(/-+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** A system tab's name, from the page's data when that has it, else from its key. */
+window.systemTabName = function (desc, tabKey) {
+    const tab = window.findSystemTab(desc, tabKey);
+    return (tab && (tab.tabLabel || tab.tabId)) || window.systemKeyInWords(tabKey);
+};
+
 // Scopes with no tab of their own, in a reader's words.
 const PAGE_PLACES = {
     system_data: 'the whole page', system_tab_order: 'the tab order', modes: 'the states',
@@ -98,6 +111,21 @@ window.scopeTab = function (scope, key) {
     const section = scope === 'order' ? window.getKeyedSectionByField(second)
         : window.getKeyedSectionByScope(scope) || (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
     return section ? section.tab : null;
+};
+
+/** A clip's file name, for saying which one: contributor text, so escape it. */
+window.clipFileName = function (url) {
+    const name = String(url || '').trim().replace(/[?#].*$/, '').split('/').pop();
+    try { return decodeURIComponent(name); } catch (e) { return name; }
+};
+
+/** The list an 'order' change names by its path, as the page calls it: "frame.skills" is "Skills". */
+window.orderListName = function (key) {
+    const [root, field] = String(key || '').split('.');
+    if (root === 'frame') return window.getCharacterTabLabels()[field] || field;
+    if (field === 'extras') return 'Custom Tabs';
+    const section = window.getKeyedSectionByField(field);
+    return section ? section.label : String(field || key || '');
 };
 
 /**
@@ -133,12 +161,7 @@ window.revisionPlace = function(rev, desc) {
     if (tab && labels[tab]) return labels[tab];
     if (scope === 'system_section' || scope === 'system_tab') {
         const tabKey = scope === 'system_section' ? window.splitSystemKey(key).tabKey : key;
-        const tab = window.findSystemTab(desc || window.currentEditorDescData || {}, tabKey);
-        if (tab && (tab.tabLabel || tab.tabId)) return tab.tabLabel || tab.tabId;
-        // Gone since, or a page whose data is not here (Recent Changes): its key,
-        // which is made from the tab's name.
-        const words = String(tabKey || '').replace(/-+/g, ' ').trim();
-        return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'a tab';
+        return window.systemTabName(desc || window.currentEditorDescData || {}, tabKey) || 'a tab';
     }
     if (scope === 'gallery_item' && key) return String(key);
     return PAGE_PLACES[scope] || String(scope);

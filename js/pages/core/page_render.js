@@ -89,12 +89,6 @@ window.clipAddress = function (url) {
     try { return new URL(bare).href; } catch (e) { return bare; }
 };
 
-/** A clip's file name, for saying which one: contributor text, so escape it. */
-window.clipFileName = function (url) {
-    const name = window.clipAddress(url).split('/').pop();
-    try { return decodeURIComponent(name); } catch (e) { return name; }
-};
-
 /**
  * The inputs an editor gave a clip on the page on screen, or null.
  * @since v1.4
