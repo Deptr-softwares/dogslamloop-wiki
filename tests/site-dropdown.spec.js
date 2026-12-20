@@ -333,6 +333,7 @@ test('rows are drawn in the dropdown\'s own colours; only an option coloured by 
   });
 
   await page.evaluate(() => window.openSiteSettings());
+  await page.getByRole('tab', { name: 'Text' }).click();
   const font = page.locator('#site-setting-font-title + .manga-select-wrapper');
   await font.locator('.manga-select-trigger').click();
   await expect(font.locator('.manga-option').first()).toBeVisible();

@@ -179,6 +179,7 @@ test('unticking "Count my visits" in the box stops the counting from the next pa
     await expect.poll(() => sent.length).toBe(1);
 
     await page.locator('#dock-btn-settings').click();
+    await page.getByRole('tab', { name: 'Other' }).click();
     const box = page.locator('#site-setting-count-visits');
     await expect(box).toBeChecked();
     await box.uncheck();
@@ -191,6 +192,7 @@ test('unticking "Count my visits" in the box stops the counting from the next pa
     expect(sent).toHaveLength(1);
 
     await page.locator('#dock-btn-settings').click();
+    await page.getByRole('tab', { name: 'Other' }).click();
     await expect(box).not.toBeChecked();
     await box.check();
     await page.keyboard.press('Escape');

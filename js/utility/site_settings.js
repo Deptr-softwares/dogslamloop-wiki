@@ -4,22 +4,69 @@
  * site_utils.js, which stays on every page with the store.
  * @since v1.1, as part of site_utils.js
  * @touches window.siteSettings, window.openDialog, the site dropdown
- *   (initializeMangaSelects)
+ *   (initializeMangaSelects), site_styles.js (own colors)
  * @watch every control names its setting in data-setting: a new setting is one
  *   more control, and the box reads and saves it with the rest
  * @see docs/shared-code.md
  */
+
+(function () {
+// Every control at its saved value, each row of swatches with its picked one named.
+function showSaved(box) {
+    const { get } = window.siteSettings;
+    box.querySelectorAll('[data-setting]').forEach(control => {
+        const value = get(control.dataset.setting);
+        if (control.type === 'checkbox') control.checked = value;
+        else if (control.type === 'radio') control.checked = control.value === value;
+        else control.value = value;
+    });
+    box.querySelectorAll('.site-setting-swatches').forEach(row => {
+        const picked = row.querySelector('input:checked');
+        row.parentElement.querySelector('.site-setting-swatch-name').textContent = picked ? picked.getAttribute('aria-label') : '';
+    });
+    const own = get('theme') === 'custom';
+    box.querySelector('#site-setting-own-colors').checked = own;
+    box.querySelector('#site-setting-own-note').hidden = !own;
+}
+
+// The Custom tab's own colors: four pickers, on from the first color picked. They stand
+// in for the theme and the swatches, so those go back to their defaults, and a swatch
+// picked afterwards draws over them.
+function buildOwnColors(box) {
+    const { get, set } = window.siteSettings;
+    const tick = box.querySelector('#site-setting-own-colors');
+    const note = document.createElement('p');
+    note.className = 'site-setting-hint site-setting-note';
+    note.setAttribute('role', 'status');
+    let themeBefore = '';
+
+    const draw = value => {
+        const { kept, notes } = window.keepOwnColors('custom', value);
+        if (get('theme') !== 'custom') themeBefore = get('theme');
+        set('colors', value);
+        ['accent', 'background', 'textColor'].forEach(key => set(key, ''));
+        set('theme', 'custom');
+        note.textContent = notes.join(' ');
+        const error = box.querySelector('.site-settings-error');
+        error.hidden = kept;
+        if (!kept) error.textContent = 'This browser blocked saving, so your own colors cannot be used here.';
+        showSaved(box);
+    };
+    const pickers = window.ownColorPickers(draw);
+    tick.addEventListener('change', () => {
+        if (tick.checked) return draw(pickers.value());
+        set('theme', themeBefore);
+        note.textContent = '';
+        showSaved(box);
+    });
+    box.querySelector('#site-setting-own').append(pickers, note);
+}
 
 /**
  * Builds the box on first open, shows each setting's saved value and opens it.
  * Every value in it is the site's own, so nothing is escaped.
  */
 window.showSiteSettings = function () {
-    // Each row of swatches names its picked one underneath.
-    const nameSwatches = box => box.querySelectorAll('.site-setting-swatches').forEach(row => {
-        const picked = row.querySelector('input:checked');
-        row.parentElement.querySelector('.site-setting-swatch-name').textContent = picked ? picked.getAttribute('aria-label') : '';
-    });
     let overlay = document.getElementById('site-settings-overlay');
     if (!overlay) {
         overlay = document.createElement('dialog');
@@ -29,6 +76,13 @@ window.showSiteSettings = function () {
         overlay.innerHTML = `
                 <div class="dialog-header"><h3 id="site-settings-title">Site settings</h3></div>
                 <div class="dialog-body site-settings-body">
+                    <div class="sub-tabs" role="tablist" aria-label="Site settings">
+                        <button type="button" class="sub-tab is-active" data-settings-tab="colors">Colors</button>
+                        <button type="button" class="sub-tab" data-settings-tab="text">Text</button>
+                        <button type="button" class="sub-tab" data-settings-tab="custom">Custom</button>
+                        <button type="button" class="sub-tab" data-settings-tab="other">Other</button>
+                    </div>
+                    <div class="site-setting-pane" role="tabpanel" aria-label="Colors" data-settings-pane="colors">
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Look</legend>
                         <label class="site-setting" for="site-setting-look-default">
@@ -49,6 +103,7 @@ window.showSiteSettings = function () {
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Theme</legend>
                         <span class="site-setting-hint">The colors, over either look. Dark is each look's own.</span>
+                        <span class="site-setting-hint" id="site-setting-own-note" hidden>Your own colors are on (the Custom tab). Pick a theme to leave them.</span>
                         <div class="site-setting-trays">
                             <fieldset class="site-setting-tray" id="site-setting-themes-dark"><legend class="site-setting-hint">Dark themes</legend></fieldset>
                             <fieldset class="site-setting-tray" id="site-setting-themes-light"><legend class="site-setting-hint">Light themes</legend></fieldset>
@@ -73,6 +128,8 @@ window.showSiteSettings = function () {
                         <div class="site-setting-swatches" id="site-setting-swatches-background"></div>
                         <span class="site-setting-swatch-name" aria-hidden="true"></span>
                     </fieldset>
+                    </div>
+                    <div class="site-setting-pane" role="tabpanel" aria-label="Text" data-settings-pane="text" hidden>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Text color</legend>
                         <span class="site-setting-hint">Reading text only: paragraphs, lists, tables and posts.</span>
@@ -103,6 +160,20 @@ window.showSiteSettings = function () {
                             <select class="editor-select" id="site-setting-font-body" data-setting="fontBody"></select>
                         </div>
                     </fieldset>
+                    </div>
+                    <div class="site-setting-pane" role="tabpanel" aria-label="Custom" data-settings-pane="custom" hidden>
+                    <fieldset class="site-setting-group" id="site-setting-own">
+                        <legend class="site-setting-name">Your own colors</legend>
+                        <label class="site-setting" for="site-setting-own-colors">
+                            <input type="checkbox" id="site-setting-own-colors">
+                            <span class="site-setting-text">
+                                <span class="site-setting-name">Use my own colors</span>
+                                <span class="site-setting-hint">In place of a theme, over either look. Lines, muted text and the rest follow from these four.</span>
+                            </span>
+                        </label>
+                    </fieldset>
+                    </div>
+                    <div class="site-setting-pane" role="tabpanel" aria-label="Other" data-settings-pane="other" hidden>
                     <label class="site-setting" for="site-setting-motion-off">
                         <input type="checkbox" id="site-setting-motion-off" data-setting="motionOff">
                         <span class="site-setting-text">
@@ -117,6 +188,7 @@ window.showSiteSettings = function () {
                             <span class="site-setting-hint">Your visits are counted anonymously with Umami Cloud, as the Privacy Policy says. Untick it and the site stops loading Umami on this device.</span>
                         </span>
                     </label>
+                    </div>
                     <p class="site-settings-note">Saved on this device only.</p>
                     <p class="site-settings-error" role="alert" hidden></p>
                 </div>
@@ -146,7 +218,8 @@ window.showSiteSettings = function () {
         // page's own rule for that swatch (style/Common.css), so the two cannot differ.
         Object.entries(window.siteSettings.SWATCHES).forEach(([setting, swatches]) => {
             const attr = `data-${setting.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
-            Object.entries({ '': 'Site Current Default', ...swatches }).forEach(([key, name]) => {
+            ['', ...swatches].forEach(key => {
+                const name = key ? window.swatchName(key) : 'Site Current Default';
                 const label = document.createElement('label');
                 label.className = 'site-setting-swatch';
                 label.title = name;
@@ -161,6 +234,14 @@ window.showSiteSettings = function () {
                 overlay.querySelector(`#site-setting-swatches-${setting}`).appendChild(label);
             });
         });
+        overlay.querySelector('[role="tablist"]').addEventListener('click', e => {
+            const tab = e.target.closest('[data-settings-tab]');
+            if (!tab) return;
+            overlay.querySelectorAll('[data-settings-tab]').forEach(b => b.classList.toggle('is-active', b === tab));
+            overlay.querySelectorAll('[data-settings-pane]').forEach(p => { p.hidden = p.dataset.settingsPane !== tab.dataset.settingsTab; });
+            overlay.querySelector('.site-settings-body').scrollTop = 0;
+        });
+        buildOwnColors(overlay);
         overlay.addEventListener('change', e => {
             const key = e.target.dataset.setting;
             if (!key) return;
@@ -171,18 +252,15 @@ window.showSiteSettings = function () {
             const error = overlay.querySelector('.site-settings-error');
             error.hidden = saved && !missing;
             if (!error.hidden) error.textContent = missing ? 'This theme could not load. Check your connection and pick it again.' : 'This browser blocked saving, so the setting only lasts until you leave this page.';
-            nameSwatches(overlay);
+            showSaved(overlay);
         });
         document.body.appendChild(overlay);
     }
-    overlay.querySelectorAll('[data-setting]').forEach(control => {
-        const value = window.siteSettings.get(control.dataset.setting);
-        if (control.type === 'checkbox') control.checked = value;
-        else if (control.type === 'radio') control.checked = control.value === value;
-        else control.value = value;
-    });
-    nameSwatches(overlay);
+    showSaved(overlay);
+    overlay.querySelector('.site-setting-colors').show(window.siteSettings.get('colors'));
     // Nothing typed in it: a click outside closes it.
     window.openDialog(overlay, { light: true });
-    overlay.querySelector('[data-setting="look"]:checked').focus();
+    const look = overlay.querySelector('[data-setting="look"]:checked');
+    (look.closest('[hidden]') ? overlay.querySelector('.sub-tab.is-active') : look).focus();
 };
+})();

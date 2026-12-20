@@ -18,6 +18,7 @@ async function open(page) {
 
 async function setAnimationsOff(page, off) {
   await page.locator('#dock-btn-settings').click();
+  await page.getByRole('tab', { name: 'Other' }).click();
   const box = page.locator('#site-setting-motion-off');
   await expect(box).toBeVisible();
   if (off) await box.check(); else await box.uncheck();
@@ -168,6 +169,7 @@ test('when the browser blocks saving, the panel says so and the setting still ho
   });
   await open(page);
   await page.locator('#dock-btn-settings').click();
+  await page.getByRole('tab', { name: 'Other' }).click();
   await page.locator('#site-setting-motion-off').check();
   await expect(page.locator('.site-settings-error')).toBeVisible();
   await expect(page.locator('.site-settings-error')).toContainText('blocked saving');
@@ -260,6 +262,7 @@ test('the box\'s script and sheet load on the first open, once, with the page\'s
   expect(await page.locator('#site-settings-overlay').count()).toBe(1);
 
   // Styled by its own sheet: each font's dropdown sits beside its name, on one row.
+  await page.getByRole('tab', { name: 'Text' }).click();
   const [name, dropdown] = await page.evaluate(() => ['#site-settings-overlay label[for="site-setting-font-title"]', '#site-setting-font-title + .manga-select-wrapper']
     .map(sel => document.querySelector(sel).getBoundingClientRect().toJSON()));
   expect(dropdown.left).toBeGreaterThanOrEqual(name.right);
@@ -311,6 +314,7 @@ test('each font takes the face picked over either look, stays after a reload, an
   expect(usual).toEqual({ title: 'Finger-Paint', label: 'CC-Wild-Words', body: '-apple-system' });
 
   await page.locator('#dock-btn-settings').click();
+  await page.getByRole('tab', { name: 'Text' }).click();
   await expect(page.locator('#site-setting-font-title')).toHaveValue('');
   for (const [name, family] of Object.entries(FIRST_FAMILY)) {
     await pickFont(page, 'title', name);
@@ -322,6 +326,7 @@ test('each font takes the face picked over either look, stays after a reload, an
   expect(await fontsNow(page)).toEqual(picked);
 
   // Over Classic too, whose own faces differ.
+  await page.getByRole('tab', { name: 'Colors' }).click();
   await page.locator('#site-setting-look-classic').check();
   expect(await fontsNow(page)).toEqual(picked);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar-master-title')).fontFamily)).toMatch(/^ui-monospace/);
@@ -331,6 +336,7 @@ test('each font takes the face picked over either look, stays after a reload, an
   expect(await fontsNow(page)).toEqual(picked);
   expect(await page.evaluate(() => window.__styleAtBody)).toContain('--font-title: var(--face-mono)');
   await page.locator('#dock-btn-settings').click();
+  await page.getByRole('tab', { name: 'Text' }).click();
   await expect(page.locator('#site-setting-font-body')).toHaveValue('serif');
 
   for (const role of Object.keys(FONT_ROLES)) await pickFont(page, role, 'Site Current Default');
@@ -348,6 +354,7 @@ test('Site Current Default fits its button in either look, on a phone too', asyn
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/privacy-policy.html', { waitUntil: 'networkidle' });
       await page.evaluate(() => window.openSiteSettings());
+      await page.getByRole('tab', { name: 'Text' }).click();
       const triggers = page.locator('.site-setting-font .manga-select-trigger');
       await expect(triggers).toHaveText(Array(3).fill(/^Site Current Default$/i));
       const cut = await triggers.evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth).length);

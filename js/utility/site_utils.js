@@ -25,10 +25,11 @@
     // sheet's Dogslamloop part, on every page (docs/looks.md).
     // fontTitle, fontLabel, fontBody: '' (the look's own) or a key of FACES.
     // countVisits: whether js/others/analytics.js loads Umami on this device.
-    // theme: '' (Dark, each look's own colours) or a key of THEMES.
+    // theme: '' (Dark, each look's own colours), a key of THEMES, or 'custom', the
+    // device's own four colors (colors: page, panels, text and accent, site_styles.js).
     // characterColors: a character page in its character's colour (applyCharacterTheme).
     // accent: '' (the theme's own) or a key of SWATCHES.accent, and so on for each.
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true, accent: '', background: '', textColor: '' });
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
@@ -44,14 +45,14 @@
     // The swatches each colour setting offers, by key, in the box's order: the page draws
     // each from its [data-<setting>] rules (style/Common.css), which name the same keys.
     const SWATCHES = Object.freeze({
-        accent: Object.freeze({ red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', purple: 'Purple', pink: 'Pink' }),
-        background: Object.freeze({ crimson: 'Crimson', amber: 'Amber', moss: 'Moss', teal: 'Teal', navy: 'Navy', violet: 'Violet', rose: 'Rose' }),
-        textColor: Object.freeze({ warm: 'Warm', cool: 'Cool', mint: 'Mint', lavender: 'Lavender', rose: 'Rose', sand: 'Sand', 'soft-grey': 'Soft grey' }),
+        accent: ['red', 'orange', 'yellow', 'green', 'teal', 'purple', 'pink'],
+        background: ['crimson', 'amber', 'moss', 'teal', 'navy', 'violet', 'rose'],
+        textColor: ['warm', 'cool', 'mint', 'lavender', 'rose', 'sand', 'soft-grey'],
     });
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];
-    const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...Object.keys(keys)]]));
-    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: Object.keys(THEMES), ...swatchKeys });
+    const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...keys]]));
+    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: [...Object.keys(THEMES), 'custom'], ...swatchKeys });
 
     function readStore() {
         try {
@@ -141,11 +142,11 @@ document.addEventListener('click', e => {
 
 /**
  * Opens the Site Settings box (the button beside the account button). The box is
- * js/utility/site_settings.js and style/site-settings.css, loaded together the first
- * time it opens. A failure says so rather than doing nothing.
+ * js/utility/site_settings.js, site_styles.js and style/site-settings.css, loaded
+ * together the first time it opens. A failure says so rather than doing nothing.
  */
 window.openSiteSettings = function () {
-    const files = ['style/site-settings.css', 'js/utility/site_settings.js'];
+    const files = ['style/site-settings.css', 'js/utility/site_styles.js', 'js/utility/site_settings.js'];
     return Promise.all(files.map(window.loadSiteFile)).then(() => window.showSiteSettings(), error => {
         console.error('[Settings] Could not load Site Settings:', error);
         window.showSystemAlert('Could not open Site settings. Try refreshing.');

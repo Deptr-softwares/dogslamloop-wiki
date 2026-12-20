@@ -10,14 +10,15 @@ What every page loads before its own scripts: the reader's settings, paths and p
 - `js/utility/site_account.js`: signing in, the alert box, public profile lookups, role badges, and the openers for the account boxes.
 - `js/utility/account_boxes.js`: the reader's own profile, another reader's public profile and the inbox, loaded the first time one opens (`window.loadSiteFile`, in `site_utils.js`).
 - `js/utility/user_badges.js`: the user badges: what each id means, which go beside a name, and how one is drawn. Loaded on use: with a thread, with the account boxes and with the Overseer's Users tab.
-- `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, loaded together the first time it opens.
+- `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, in four tabs (Colors, Text, Custom, Other).
+- `js/utility/site_styles.js`: a device's own colors, made into a theme's sheet that reads, and their pickers. The three load together the first time the box opens.
 - `js/utility/site_lookups.js`: character colours (generated), aliases, accolades, the site's icons, character icon paths, frame colours, the version line and the character theme.
 
 They load in that order on every page, right after the Supabase library (`tests/site-utils-parts.spec.js`).
 
 ## Data
 
-- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `characterColors`, `accent`, `background`, `textColor`), `dsl_supabase_override` (the local-only override).
+- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom`), `dsl_supabase_override` (the local-only override).
 - `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
 - `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.
 - `data/navigation.json`, `data/archived-pages.json`, `data/site_meta.json`.
