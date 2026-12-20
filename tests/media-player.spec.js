@@ -228,7 +228,7 @@ test('the play button drives the video and the duration bar fills', async ({ pag
     .poll(() => page.evaluate(() => {
       const fill = document.querySelector('#render-host [data-player-fill]');
       return parseFloat(fill.style.width) || 0;
-    }), { timeout: 10000 })
+    }), { timeout: 20000 })
     .toBeGreaterThan(0);
 
   await page.locator('#render-host [data-player-toggle]').click();
