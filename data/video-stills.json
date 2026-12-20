@@ -2717,6 +2717,12 @@
     "h": 720,
     "etag": "\"b4a37d2baa314006345e82dd1afffd57\""
   },
+  "emote-Bang-devonly.webm": {
+    "still": "medias/stills/e76e236d69ee5f3d.webp",
+    "w": 704,
+    "h": 630,
+    "etag": "\"09314004610e9263d6c5f5b7b0aa6da6\""
+  },
   "emote-airdrone.webm": {
     "still": "medias/stills/2fec9b587040f0d6.webp",
     "w": 1280,
@@ -2777,6 +2783,24 @@
     "h": 1080,
     "etag": "\"da89edc009882e1e34222b495e64c4f3\""
   },
+  "emote-entertainment.webm": {
+    "still": "medias/stills/cb05b14c5963c194.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"2fbd5c1cb3276cf43f460c0f341b7fc8\""
+  },
+  "emote-extinguish.webm": {
+    "still": "medias/stills/753919abfe63f2ca.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"70e9379faa47978163d60016df11f11d\""
+  },
+  "emote-frightfunk.webm": {
+    "still": "medias/stills/19384c0344e2314a.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"6bef55d5552db17e49da6642c199ca3b\""
+  },
   "emote-fumo.webm": {
     "still": "medias/stills/df52fbc95d62b6a7.webp",
     "w": 1920,
@@ -2795,6 +2819,18 @@
     "h": 1080,
     "etag": "\"2e0c9ceda53018e2c3e30c9a0a637225\""
   },
+  "emote-hollowbench.webm": {
+    "still": "medias/stills/b17696d2d0e8f55e.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"fb6a85d7a1fc61ab65302bd4380e699d\""
+  },
+  "emote-hype.webm": {
+    "still": "medias/stills/25a249f31c93a4d7.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"bf560626196c1d02a93f8e535324e9a5\""
+  },
   "emote-irishimatalks.webm": {
     "still": "medias/stills/c564356e0f79cfde.webp",
     "w": 1280,
@@ -2806,6 +2842,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"b911fcfcd6218465ff5efa1fcad5fadd\""
+  },
+  "emote-kazotsykick.webm": {
+    "still": "medias/stills/6ac7511cd3dcfe81.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"7545077979540e2caec4cc20bec57820\""
   },
   "emote-killbind.webm": {
     "still": "medias/stills/a5486b5a63c38a1f.webp",
@@ -2831,11 +2873,23 @@
     "h": 720,
     "etag": "\"0d81d139b07d11afdbc7d7a735255121\""
   },
+  "emote-mirrorworld.webm": {
+    "still": "medias/stills/4c83ad71218de311.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"f3016548ffd7e64e9248242769ccbf1c\""
+  },
   "emote-moneyfan-compressed.webm": {
     "still": "medias/stills/0be019c56dde8638.webp",
     "w": 1280,
     "h": 720,
     "etag": "\"b46a448e98e23294d5a1b91259192708\""
+  },
+  "emote-mystery.webm": {
+    "still": "medias/stills/d264eab49eed30da.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"93dbaec1a165d0d1c017aacd75408e8d\""
   },
   "emote-nanabooboo.webm": {
     "still": "medias/stills/e21d47b11b9b72f8.webp",
@@ -2867,6 +2921,12 @@
     "h": 1080,
     "etag": "\"cbb4ee8a215626b8e018214fd0850b6d\""
   },
+  "emote-psycho.webm": {
+    "still": "medias/stills/676947004ec0afd0.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"dc54b8aef6ba66280785edd831027d08\""
+  },
   "emote-puppetmaster-compressed.webm": {
     "still": "medias/stills/d4a1913bcdfa7882.webp",
     "w": 1280,
@@ -2896,6 +2956,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"db0125198fa4c7fc48910bc3b161faf2\""
+  },
+  "emote-skeletonhands.webm": {
+    "still": "medias/stills/5a522a0e9acffde2.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"359b14d6077a32f8b0c706f0f6cede83\""
   },
   "emote-speedfeat.webm": {
     "still": "medias/stills/57c596e634d60d5f.webp",
@@ -2938,6 +3004,18 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"1dd950a52d21b02ff33d2faa0d63673e\""
+  },
+  "emote-underneaththetree.webm": {
+    "still": "medias/stills/3f3d84487510c819.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"1afaeb9a216426d9e66d7bf90cc8c9c5\""
+  },
+  "emote-warfstache.webm": {
+    "still": "medias/stills/bbbc227767835f73.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"5a825de8b79f11eac643b333a98a466d\""
   },
   "emote-weseethefit.webm": {
     "still": "medias/stills/75bb4f2376420e8b.webp",
