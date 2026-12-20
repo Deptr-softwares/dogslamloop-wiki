@@ -84,8 +84,9 @@ test('a color set once reaches everything that uses it, boxes and lists too, in 
         const before = [await look(page, box, 'background-color'), await look(page, box, 'border-left-color')];
         await save(page, ':root { --bg-main: rgb(10, 60, 40); --border-color: rgb(90, 160, 130); }');
         expect([await look(page, box, 'background-color'), await look(page, box, 'border-left-color')], look_).toEqual(['rgb(10, 60, 40)', 'rgb(90, 160, 130)']);
-        await page.getByLabel('Use my own stylesheet').uncheck();
-        expect([await look(page, box, 'background-color'), await look(page, box, 'border-left-color')], `${look_}: a sheet with no color of the page leaves the greys alone`).toEqual(before);
+        // The starter file names them all, and only in its comments.
+        await save(page, fs.readFileSync(path.join(ROOT, 'style', 'own', 'starter.css'), 'utf8'));
+        expect([await look(page, box, 'background-color'), await look(page, box, 'border-left-color')], `${look_}: a sheet that sets none of them leaves the greys alone`).toEqual(before);
     }
 });
 

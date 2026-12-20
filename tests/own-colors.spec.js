@@ -121,18 +121,22 @@ test('every text reads at 4.5:1 on both grounds, whatever four colors are picked
         for (let i = 0; i < 150; i++) sets.push([any(), any(), any(), any()]);
 
         const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-        const light = css => {
+        const channels = css => {
             pen.fillStyle = css;
             pen.fillRect(0, 0, 1, 1);
-            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const light = css => {
+            return channels(css).map(v => v / 255)
                 .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
                 .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
         };
         const ratio = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
         const TEXTS = ['--text-primary', '--text-white', '--text-muted', '--grey-88', '--grey-d1', '--grey-text', '--accent-text', '--accent-hover-text', '--accent-yellow-text', '--red-text', '--green-text', '--yellow-text', '--purple-text'];
-        // One element a role, read together: each set restyles the page once.
+        // One element a role, read together: each set restyles the page once. With no
+        // transition: animations off still gives every element one of a frame.
         const ROLES = [...TEXTS, '--bg-main', '--bg-secondary', '--character-ink', '--accent-blue'];
-        document.body.replaceChildren(...ROLES.map(name => { const i = document.createElement('i'); i.style.color = `var(${name})`; return i; }));
+        document.body.replaceChildren(...ROLES.map(name => { const i = document.createElement('i'); i.style.cssText = `color: var(${name}); transition: none`; return i; }));
         const read = () => Object.fromEntries(ROLES.map((name, i) => [name, getComputedStyle(document.body.children[i]).color]));
         const found = [];
         for (const set of sets) {
@@ -141,6 +145,8 @@ test('every text reads at 4.5:1 on both grounds, whatever four colors are picked
                 window.siteSettings.set('accent', accent);
                 window.siteSettings.set('theme', 'custom');
                 const drawn = read();
+                const red = channels(drawn['--red-text']);
+                if (Math.max(...red) - Math.min(...red) < 25) found.push(`${set} ${accent}: red text is a grey`);
                 const inkOn = ratio(drawn['--character-ink'], drawn['--accent-blue']);
                 if (inkOn < 4.5) found.push(`${set} ${accent}: ink on the accent ${inkOn.toFixed(2)}`);
                 for (const text of TEXTS) for (const on of ['--bg-main', '--bg-secondary']) {
@@ -163,6 +169,7 @@ test('where the browser blocks saving, the Custom tab says own colors cannot be 
     await openCustom(page);
     const before = await ground(page);
     await pick(page, 'Page', '#884422');
+    await expect(page.locator('.site-settings-error')).toBeVisible();
     await expect(page.locator('.site-settings-error')).toContainText('cannot be used here');
     expect(await ground(page)).toBe(before);
 });

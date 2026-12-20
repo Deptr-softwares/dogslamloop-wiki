@@ -18,18 +18,18 @@
     <meta property="og:image" content="https://dogslamloop.com/medias/banners/switcher.webp">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="stylesheet" href="../../style/Common.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/ColorCoding.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Buttons.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Modals.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Forms.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Badges.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Alerts.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Cards.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/FrameData.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/discussions.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Layout.css?v=fa7e26b6">
-    <link rel="stylesheet" href="../../style/Blocks.css?v=fa7e26b6">
+    <link rel="stylesheet" href="../../style/Common.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/ColorCoding.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Buttons.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Modals.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Forms.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Badges.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Alerts.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Cards.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/FrameData.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/discussions.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Layout.css?v=7285bd34">
+    <link rel="stylesheet" href="../../style/Blocks.css?v=7285bd34">
     <script>window.applySiteSettings = function (s) {
         var html = document.documentElement, put = function (id, css, first) {
             var style = document.getElementById(id);
@@ -63,7 +63,7 @@
         } catch (e) { /* storage blocked: there is none */ }
         put('site-own-css-first', own && '@layer own {' + own + '\n}', true);
         put('site-own-css', own);
-        html.toggleAttribute('data-own-colors', !!own && /--(bg|border|text)-[a-z]+\s*:/.test(own));
+        html.toggleAttribute('data-own-colors', !!own && /--(bg-(main|secondary)|border-color|text-(primary|white|muted))\s*:/.test(own.replace(/\/\*[^]*?\*\//g, '')));
     };
     window.themeSheet = function (key) {
         var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
@@ -85,24 +85,24 @@
 </head>
 <body class="site-body p-0">
 
-    <script src="../../js/utility/character_tabs.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/input_slots.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/page_router.js?v=fa7e26b6"></script>
+    <script src="../../js/utility/character_tabs.js?v=7285bd34"></script>
+    <script src="../../js/utility/input_slots.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/page_router.js?v=7285bd34"></script>
     <script src="../../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../../js/utility/site_utils.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/site_data.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/site_media.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/site_account.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/site_lookups.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/page_shell.js?v=fa7e26b6"></script>
-    <script src="../../js/utility/search.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/page_banners.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/skill_card.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/page_render.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/profile_card.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/character_modes.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/format_tags.js?v=fa7e26b6"></script>
-    <script src="../../js/pages/core/page_boot.js?v=fa7e26b6"></script>
-    <script defer src="../../js/others/analytics.js?v=fa7e26b6"></script>
+    <script src="../../js/utility/site_utils.js?v=7285bd34"></script>
+    <script src="../../js/utility/site_data.js?v=7285bd34"></script>
+    <script src="../../js/utility/site_media.js?v=7285bd34"></script>
+    <script src="../../js/utility/site_account.js?v=7285bd34"></script>
+    <script src="../../js/utility/site_lookups.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/page_shell.js?v=7285bd34"></script>
+    <script src="../../js/utility/search.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/page_banners.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/skill_card.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/page_render.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/profile_card.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/character_modes.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/format_tags.js?v=7285bd34"></script>
+    <script src="../../js/pages/core/page_boot.js?v=7285bd34"></script>
+    <script defer src="../../js/others/analytics.js?v=7285bd34"></script>
 </body>
 </html>
