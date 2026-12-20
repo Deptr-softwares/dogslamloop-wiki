@@ -5,11 +5,13 @@
 // and "Darker shade for text" (on a light theme, text in a status or character colour
 // takes a darker shade of its hue; borders and fills keep the colour).
 //
-// A theme is html[data-theme], set before the page paints by window.applySiteSettings
-// (scripts/page-scripts.js), drawn by the theme layer in style/Common.css. Every check
-// reads what the browser computed. Supabase's REST API is refused on the staff pages:
+// A theme is html[data-theme] and a sheet of its own, style/themes/<key>.css, put in the
+// page before it paints by window.applySiteSettings (scripts/page-scripts.js) over the
+// theme layer in style/Common.css. Every check reads what the browser computed. Supabase's REST API is refused on the staff pages:
 // what is checked is the site's own chrome.
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 
 const PAGE = '/privacy-policy.html';
 const LIGHT = ['light', 'brown-paper', 'light-blue'];
@@ -163,6 +165,111 @@ test('a stored theme is on <html> before <body> arrives, on reader and staff pag
     }
 });
 
+// The owner, 2026-12-17: "add new Themes to the site without making the user load slower
+// ... Adding new themes should be CSS-only along with some simple code to add that theme."
+const THEME_FILE = /\/style\/themes\/([\w-]+)\.css/;
+
+test('a theme\'s sheet is asked for once, by the reader who picks it: nobody on Dark loads one, and a kept one is drawn with no request', async ({ page }) => {
+    const asked = [];
+    page.on('request', r => { const m = r.url().match(THEME_FILE); if (m) asked.push(m[1]); });
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    expect(asked, 'Dark, with the box open').toEqual([]);
+
+    await page.locator('#site-setting-theme-light').check();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(asked, 'picked').toEqual(['light']);
+
+    await page.goto('/terms.html', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => window.__themeAtBody), 'on before the page is').toBe('light');
+    expect(await page.evaluate(() => window.__classAtBody)).toContain('theme-light');
+    expect(asked, 'kept on the device').toEqual(['light']);
+});
+
+test('a copy kept from an older release is replaced before the page is drawn, and with no connection it is drawn as it is', async ({ page }) => {
+    const old = '/*?v=00000000*/@layer theme.sheet { html { color-scheme: light; --bg-main: rgb(1, 2, 3); } }';
+    const keep = () => page.evaluate(css => localStorage.setItem('dsl_theme_css_light', css), old);
+    await boot(page, { theme: 'light' });
+    const now = (await read(page)).ground;
+
+    await keep();
+    await page.reload({ waitUntil: 'networkidle' });
+    expect((await read(page)).ground, 'the new sheet').toBe(now);
+
+    await page.route(THEME_FILE, r => r.abort());
+    await keep();
+    await page.reload({ waitUntil: 'networkidle' });
+    expect((await read(page)).ground, 'the old sheet, rather than Dark').toBe('rgb(1, 2, 3)');
+});
+
+test('a theme that cannot load says so and leaves the page as it was; picked again, it loads', async ({ page }) => {
+    await boot(page, {});
+    const dark = await read(page);
+    await page.locator('#dock-btn-settings').click();
+    await page.route(THEME_FILE, r => r.abort());
+    await page.locator('#site-setting-theme-brown-paper').check();
+    await expect(page.locator('.site-settings-error')).toContainText('could not load');
+    expect(await read(page)).toEqual(dark);
+
+    await page.unroute(THEME_FILE);
+    await page.locator('#site-setting-theme-dark').check();
+    await expect(page.locator('.site-settings-error')).toBeHidden();
+    await page.locator('#site-setting-theme-brown-paper').check();
+    await expect(page.locator('.site-settings-error')).toBeHidden();
+    expect((await read(page)).theme).toBe('brown-paper');
+});
+
+test('a device with no room to keep a sheet still draws the theme, on every page', async ({ page }) => {
+    await page.addInitScript(() => {
+        const real = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+            if (key.startsWith('dsl_theme_css_')) throw new Error('QuotaExceededError');
+            return real.call(this, key, value);
+        };
+    });
+    await boot(page, { theme: 'shadow' });
+    expect(await page.evaluate(() => window.__themeAtBody)).toBe('shadow');
+    expect((await read(page)).ground).toBe('rgb(0, 0, 0)');
+});
+
+test('a new theme is one sheet and one line: it is in its tray, changes more than colors, and a swatch still wins over it', async ({ page }) => {
+    // The sheet is plain CSS a page author would write; the line joins the store's list.
+    await page.route('**/style/themes/made-up.css*', r => r.fulfill({
+        contentType: 'text/css',
+        body: '@layer theme.sheet { html { color-scheme: light; --bg-main: rgb(250, 240, 230); --bg-secondary: #fff; --border-color: #ccc; --text-primary: #222; --text-white: #111; --text-muted: #555; --accent-blue: rgb(1, 90, 60); }\n.site-dialog { border-radius: 21px; } }',
+    }));
+    await page.route('**/js/utility/site_utils.js*', async r => {
+        const text = fs.readFileSync(path.join(__dirname, '..', 'js', 'utility', 'site_utils.js'), 'utf8');
+        const line = "shadow: { name: 'Shadow' },";
+        expect(text.split(line).length, 'the store\'s list of themes').toBe(2);
+        await r.fulfill({ contentType: 'text/javascript', body: text.replace(line, `${line} 'made-up': { name: 'Made Up', light: true },`) });
+    });
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    await page.locator('#site-setting-themes-light').getByText('Made Up').click();
+    const made = await read(page);
+    expect(made.ground).toBe('rgb(250, 240, 230)');
+    expect(await page.locator('#site-settings-overlay').evaluate(el => getComputedStyle(el).borderRadius), 'a rule, not only a color').toBe('21px');
+    const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim());
+    expect(await accent()).toBe('rgb(1, 90, 60)');
+    // Text in a status color takes the light themes' darker shade with no word about it in the sheet.
+    expect(await page.evaluate(() => document.documentElement.classList.contains('theme-light'))).toBe(true);
+    await page.locator('#site-setting-swatches-accent input[value="red"]').check();
+    expect(await accent(), 'the picked Color tone').toBe('hsl(0, 85%, 68%)');
+});
+
+test('every theme in the list has its sheet, every sheet its line, and "light" is said alike in both', async ({ page }) => {
+    await boot(page, {});
+    const list = await page.evaluate(() => window.siteSettings.THEMES);
+    const dir = path.join(__dirname, '..', 'style', 'themes');
+    const sheets = fs.readdirSync(dir).filter(f => f.endsWith('.css')).map(f => f.slice(0, -4));
+    expect(Object.keys(list).filter(Boolean).sort()).toEqual(sheets.sort());
+    for (const key of sheets) {
+        const light = /color-scheme:\s*light/.test(fs.readFileSync(path.join(dir, `${key}.css`), 'utf8'));
+        expect(!!list[key].light, `${key}: its tray and its sheet`).toBe(light);
+    }
+});
+
 test('a stored theme the site does not have reads as Dark', async ({ page }) => {
     await boot(page, {});
     const dark = await read(page);
@@ -265,7 +372,7 @@ test('Character colors: ticked, a character page takes its dark tone on dark the
     await boot(page, {}, TEMPLATE);
     await page.locator('#dock-btn-settings').click();
     const keys = await page.locator('#site-settings-overlay [data-setting="theme"]').evaluateAll(els => els.map(e => e.value));
-    const lightKeys = await page.evaluate(() => window.siteSettings.LIGHT_THEMES);
+    const lightKeys = await page.evaluate(() => Object.entries(window.siteSettings.THEMES).filter(([, t]) => t.light).map(([key]) => key));
     const radio = key => page.locator(`#site-setting-theme-${key || 'dark'}`);
 
     // Each theme on a page with no character colour: what every other page draws.
@@ -808,6 +915,38 @@ test('status words on their buttons, muted text and the footer note read at 4.5:
         }
     }
     expect(failures).toEqual([]);
+});
+
+test('a box\'s title reads at 4.5:1 in every tone and Color tone, under every theme', async ({ page }) => {
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    await expect(page.locator('#site-settings-overlay')).toBeVisible();
+    const low = await page.evaluate(() => {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const light = css => {
+            pen.fillStyle = css;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
+                .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        };
+        const box = document.getElementById('site-settings-overlay');
+        const { THEMES, SWATCHES, set } = window.siteSettings;
+        const found = [];
+        for (const look of ['default', 'classic']) for (const theme of Object.keys(THEMES)) for (const accent of ['', ...SWATCHES.accent]) {
+            set('look', look); set('theme', theme); set('accent', accent);
+            for (const tone of ['', 'tone-red', 'tone-yellow', 'tone-green', 'tone-purple']) {
+                box.className = `site-dialog ${tone}`;
+                // A change of color still takes a frame with animations off.
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const [x, y] = [getComputedStyle(box.querySelector('h3')).color, getComputedStyle(box.querySelector('.dialog-header')).backgroundColor].map(light).sort((p, q) => q - p);
+                const ratio = (x + 0.05) / (y + 0.05);
+                if (ratio < 4.5) found.push(`${look}, ${theme || 'Dark'}, ${accent || 'own accent'}, ${tone || 'blue'}: ${ratio.toFixed(2)}`);
+            }
+        }
+        return found;
+    });
+    expect(low).toEqual([]);
 });
 
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {

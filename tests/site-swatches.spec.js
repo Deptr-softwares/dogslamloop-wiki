@@ -227,6 +227,9 @@ test('Text color: each swatch colours reading text under every theme, light on d
     await page.route('**/rest/v1/**', r => r.abort());
     await boot(page, {}, '/characters/Template/index.html');
     await page.locator('#dock-btn-settings').click();
+    await page.getByRole('tab', { name: 'Text' }).click();
+    // The look and the theme are on another tab: the dots are what this drives.
+    const set = (key, value) => page.evaluate(([k, v]) => window.siteSettings.set(k, v), [key, value]);
     const dots = page.locator('#site-setting-swatches-textColor input');
     const names = await dots.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
     expect(names).toEqual(['Site Current Default', 'Warm', 'Cool', 'Mint', 'Lavender', 'Rose', 'Sand', 'Soft grey']);
@@ -235,10 +238,10 @@ test('Text color: each swatch colours reading text under every theme, light on d
     const grey = rgb => { const [r, g, b] = rgb.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) <= 2; };
 
     for (const look of ['default', 'classic']) {
-        await page.locator(`#site-setting-look-${look}`).check();
+        await set('look', look);
         for (const theme of THEMES) {
             const where = `${look}, ${theme || 'Dark'}`;
-            await page.locator(`#site-setting-theme-${theme || 'dark'}`).check();
+            await set('theme', theme);
             await dots.nth(0).check();
             const own = await textColours(page);
             expect(own.regular, `${where}: no reading colour of its own until one is picked`).toBe('rgba(0, 0, 0, 0)');
@@ -300,7 +303,7 @@ for (const theme of THEMES) {
             const found = [];
             for (const look of ['default', 'classic']) {
                 set('look', look);
-                for (const bg of ['', ...Object.keys(sw.background)]) {
+                for (const bg of ['', ...sw.background]) {
                     set('background', bg);
                     const grounds = { page: role('--bg-main'), panel: role('--bg-secondary') };
                     const check = (what, c) => Object.entries(grounds).forEach(([where, g]) => {
@@ -308,14 +311,14 @@ for (const theme of THEMES) {
                         if (r < 4.5) found.push(`${look}, ${bg || 'own background'}: ${what} ${c} on the ${where} ${g} is ${r.toFixed(2)}:1`);
                     });
                     if (bg) ['--text-primary', '--text-white', '--text-muted'].forEach(v => check(v, role(v)));
-                    for (const accent of ['', ...Object.keys(sw.accent)]) {
+                    for (const accent of ['', ...sw.accent]) {
                         set('accent', accent);
                         check(`the ${accent || 'own'} accent's text`, role('--accent-text'));
                         const ink = ratio(role('--character-ink'), role('--accent-blue'));
                         if (ink < 4.5) found.push(`${look}, ${bg || 'own background'}: the ink on the ${accent || 'own'} accent is ${ink.toFixed(2)}:1`);
                     }
                     set('accent', '');
-                    for (const text of Object.keys(sw.textColor)) {
+                    for (const text of sw.textColor) {
                         set('textColor', text);
                         check(`${text} text`, role('--text-regular'));
                     }

@@ -218,9 +218,9 @@ test('an open Archetype list shows every name whole, on one line', async ({ page
     });
     expect(m.names).toEqual(expect.arrayContaining(['M1 Merchant', 'Oppressor', 'In n Out']));
     expect(m.cut, 'no name is cut').toEqual([]);
-    // The last option has no bottom border, so 1px apart is still one line;
-    // a second line adds a whole line height.
-    expect(Math.max(...m.heights) - Math.min(...m.heights), 'every option is one line').toBeLessThanOrEqual(1);
+    // The last option has no bottom border, so they differ by about 1px, rounded either
+    // way; a second line adds a whole line height.
+    expect(Math.max(...m.heights) - Math.min(...m.heights), 'every option is one line').toBeLessThan(m.line / 2);
     expect(m.asWide, 'never narrower than its button').toBe(true);
 });
 

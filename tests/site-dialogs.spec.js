@@ -102,6 +102,10 @@ for (const q of QUESTIONS) {
             probe.style.color = 'var(--accent-blue)';
             document.body.appendChild(probe);
             const blue = getComputedStyle(probe).color;
+            // The tone's text shade, as the box itself resolves it.
+            d.appendChild(probe);
+            probe.style.cssText = 'color: var(--dialog-tone-text); transition: none';
+            const shade = getComputedStyle(probe).color;
             probe.remove();
             return {
                 modal: d.matches(':modal'),
@@ -112,7 +116,7 @@ for (const q of QUESTIONS) {
                 titleFont: getComputedStyle(title).fontFamily,
                 bodyAlign: getComputedStyle(d.querySelector('.dialog-body')).textAlign,
                 focusInside: d.contains(document.activeElement),
-                blue,
+                blue, shade,
             };
         });
         const tone = q.tone === BLUE ? look.blue : q.tone;
@@ -120,7 +124,7 @@ for (const q of QUESTIONS) {
         expect(look.width, 'a question or message is 400 wide').toBe(400);
         expect(look.topWidth).toBe('3px');
         expect(look.topColour, 'the top bar in its tone').toBe(tone);
-        expect(look.titleColour, 'the title in its tone').toBe(tone);
+        expect(look.titleColour, 'the title in its tone\'s text shade').toBe(look.shade);
         expect(look.titleFont, 'the staff look: a monospace title').toMatch(/monospace/);
         expect(look.bodyAlign, 'its text centred').toBe('center');
         expect(look.focusInside, 'focus moved into it').toBe(true);
@@ -500,13 +504,18 @@ for (const t of TOOLS) {
         await t.open(page);
         await expect(page.locator(`#${t.id}`)).toBeVisible();
         expect(await page.locator(`#${t.id}`).evaluate(d => d.contains(document.activeElement)), 'focus moved into it').toBe(true);
-        // The title in the box's tone, as on every question box: no page rule for
-        // the old box's title may win over the dialog's.
+        // The title in its tone's text shade, as on every question box: no page rule
+        // for the old box's title may win over the dialog's.
         const colours = await page.locator(`#${t.id}`).evaluate(d => ({
-            top: getComputedStyle(d).borderTopColor,
+            tone: (() => {
+                const i = d.appendChild(Object.assign(document.createElement('i'), { style: 'color: var(--dialog-tone-text); transition: none' }));
+                const c = getComputedStyle(i).color;
+                i.remove();
+                return c;
+            })(),
             title: getComputedStyle(d.querySelector('.dialog-header h3')).color,
         }));
-        expect(colours.title, 'the title in the box\'s tone').toBe(colours.top);
+        expect(colours.title, 'the title in the box\'s tone').toBe(colours.tone);
         await checkBox(page, t.id, { width: t.width, tone: t.tone, light: t.light });
         if (!t.light) {
             await page.keyboard.press('Escape');

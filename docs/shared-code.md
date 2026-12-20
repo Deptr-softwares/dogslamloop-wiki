@@ -10,14 +10,23 @@ What every page loads before its own scripts: the reader's settings, paths and p
 - `js/utility/site_account.js`: signing in, the alert box, public profile lookups, role badges, and the openers for the account boxes.
 - `js/utility/account_boxes.js`: the reader's own profile, another reader's public profile and the inbox, loaded the first time one opens (`window.loadSiteFile`, in `site_utils.js`).
 - `js/utility/user_badges.js`: the user badges: what each id means, which go beside a name, and how one is drawn. Loaded on use: with a thread, with the account boxes and with the Overseer's Users tab.
-- `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, loaded together the first time it opens.
+- `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, in four tabs (Colors, Text, Custom, Other).
+- `js/utility/site_styles.js`: a device's own colors, made into a theme's sheet that reads, and their pickers. The three load together the first time the box opens.
+- `js/utility/own_css.js`: a reader's own stylesheet, its part of the Custom tab and what one may hold, loaded the first time that tab opens.
 - `js/utility/site_lookups.js`: character colours (generated), aliases, accolades, the site's icons, character icon paths, frame colours, the version line and the character theme.
 
 They load in that order on every page, right after the Supabase library (`tests/site-utils-parts.spec.js`).
 
 ## Data
 
-- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `characterColors`, `accent`, `background`, `textColor`), `dsl_supabase_override` (the local-only override).
+- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`, `ownCss`, `ownCssName`, `editorTheme`, `editorAccent`, `editorBackground`, `editorColors`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom` and `custom-editor`), `dsl_own_css` (a reader's own stylesheet), `dsl_supabase_override` (the local-only override).
+  - `look`: `default` or `classic`; `html.look-classic` switches off every sheet's Dogslamloop part. `motionOff`: ticked, or asked for by the device, it is `html.reduce-motion`, the one switch every "less motion" rule reads.
+  - `fontTitle`, `fontLabel`, `fontBody`: `''` (the look's own) or a key of `FACES`.
+  - `theme`: `''` (Dark, each look's own colours), a key of `THEMES`, or `custom`, the four `colors` (page, panels, text and accent). `characterColors`: a character page in its character's colour.
+  - `accent`, `background`, `textColor`: `''` (the theme's own) or a key of that setting's `SWATCHES`.
+  - `ownCss`: the reader's own stylesheet is on; `ownCssName`: the file it came from.
+  - `editorTheme`, `editorAccent`, `editorBackground`: the editor's own (Config), `site` until picked, else as `theme`, `accent` and `background`, with `custom-editor` for the four `editorColors`.
+  - `countVisits`: whether `js/others/analytics.js` loads Umami on this device.
 - `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
 - `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.
 - `data/navigation.json`, `data/archived-pages.json`, `data/site_meta.json`.
@@ -47,6 +56,7 @@ They load in that order on every page, right after the Supabase library (`tests/
 
 Newest first. One entry per decision.
 
+- **2026-12-20, v1.4, #364.** The Site Settings box is in four tabs, "Tabs (Colors, Text, Custom, Other)" (the owner's pick and names, from mockups; turned down: one longer list). It was one list of 1,298px in a box that shows 717. Claude's calls: the box opens on the tab it was left on, and keeps its height from tab to tab; the stylesheet part loads when the Custom tab first opens; the swatches' names moved out of the store every page loads.
 - **2026-12-20, v1.4, #361.** Fourteen user badges. Seven are edit ranks, by approved edits: 1, 10, 50, 100, 250, 500 and 1,000 (the owner's list had 500, 1,000 and 10,000 for the last three; they took lower numbers, since the most anyone had was 231). Only the highest is held. Specialist (40 on one character), Jack of all Trades (12 characters) and First Responder are given by the database too; Boomcat, Star and Certified Editor and GOAT by a vote (`docs/overseer.md`). Self-merged edits count like any other (Claude's call). The seven ranks are the owner's one pencil in seven colors and a picture of its own for Virtuoso ("One pencil + a special Virtuoso"); the pictures still to come have stand-ins.
 - **2026-12-20, v1.4, #361.** Three badges at most go beside a name, and each person picks which (the owner's pick, "C: Three, they pick", over every badge, or the highest rank and every other). Until they pick, the site shows voted ones first, then the rank, then the rest; a save that did not touch NAME stores no pick, so a better badge later still shows. Hiding a badge altogether stays, as six people do.
 - **2026-12-20, v1.4, #361.** Everyone's past edits counted at the release, with one inbox message each naming what they got ("One inbox message each").
