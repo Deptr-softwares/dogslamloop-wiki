@@ -14,7 +14,7 @@
     const MAX_TITLE = 100;
     const PICTURE = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.(webp|jpg)$/;
     // Every style here is somebody's post but this one, so the shop is never empty.
-    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, file: '/style/own/dusty.css', words: 'Dressed up as a certain other fighting game wiki. Nothing moves.' };
+    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Dressed up as a certain other fighting game wiki. Nothing moves.' };
 
     const client = () => window.supabaseClient;
     const el = (tag, className, text) => {
@@ -41,20 +41,29 @@
         else if (has('theme') && THEMES[settings.theme]) list.push(`${THEMES[settings.theme].name} theme`);
         if (['accent', 'background', 'textColor'].some(has)) list.push('Color swatches');
         if (['fontTitle', 'fontLabel', 'fontBody'].some(key => FACES[settings[key]])) list.push('Fonts');
-        if (cssSize) list.push(`Stylesheet, ${(cssSize / 1024).toFixed(1)} KB`);
+        if (cssSize) list.push(cssSize === true ? 'Stylesheet' : `Stylesheet, ${Math.max(0.1, cssSize / 1024).toFixed(1)} KB`);
         if (['editorTheme', 'editorAccent', 'editorBackground'].some(has)) list.push('Editor colors');
         if (settings.motionOff === true) list.push('No animations');
         return list;
     }
 
-    // Four stripes of a style's own colors, where its post has no picture.
-    function stripes(settings) {
-        const box = el('div', 'style-card-stripes');
-        box.setAttribute('aria-hidden', 'true');
-        const own = settings.theme === 'custom' && window.isOwnColors(settings.colors) ? settings.colors.split(' ') : [];
-        ['--bg-main', '--bg-secondary', '--text-primary', '--accent-blue'].forEach((role, i) => {
+    // A card without a picture: the page, panel, text and accent colors the style brings,
+    // or words where only wearing it would tell.
+    function colorsOf({ settings, colors }) {
+        if (colors) return colors;
+        if (settings.theme === 'custom') return window.isOwnColors(settings.colors) ? settings.colors.split(' ') : [];
+        const sheet = settings.theme && window.siteSettings.THEMES[settings.theme] ? window.themeSheet(settings.theme) || '' : '';
+        return ['bg-main', 'bg-secondary', 'text-primary', 'accent-blue'].map(role => (new RegExp(`--${role}:\\s*([^;]+);`).exec(sheet) || [])[1]).filter(Boolean)
+            // The theme on this page may have its own black and white.
+            .map(color => color.replace('var(--black)', '#000').replace('var(--white)', '#fff'));
+    }
+    function stripes(style) {
+        const colors = colorsOf(style);
+        const box = el('div', 'style-card-stripes', colors.length ? undefined : 'No picture yet');
+        if (colors.length) box.setAttribute('aria-hidden', 'true');
+        colors.forEach(color => {
             const stripe = el('span');
-            stripe.style.background = own[i] || `var(${role})`;
+            stripe.style.background = color;
             box.appendChild(stripe);
         });
         return box;
@@ -113,7 +122,7 @@
             picture.loading = 'lazy';
             picture.alt = `A picture of ${style.title}`;
             box.appendChild(picture);
-        } else box.appendChild(stripes(style.settings));
+        } else box.appendChild(stripes(style));
 
         const name = el('h2', 'style-card-name');
         if (style.thread_id) {
@@ -144,9 +153,12 @@
         const { preset, problems, websites } = window.readPreset(window.presetFromHere());
         const size = new Blob([preset.css]).size;
         host.replaceChildren();
+        if (!preset.css && !Object.keys(preset.settings).length) {
+            host.append(el('p', 'style-share-title', 'There is nothing to share yet'), el('p', 'style-share-hint', 'Set up your look in Site settings first, then share it here.'));
+            return null;
+        }
         if (problems.length) {
-            host.append(el('p', 'style-share-title', 'There is nothing to share yet'), ...problems.map(p => el('p', 'style-share-hint', p)));
-            host.append(el('p', 'style-share-hint', 'Set up your look in Site settings first, then share it here.'));
+            host.append(el('p', 'style-share-title', 'Your stylesheet cannot be shared as it is'), ...problems.map(p => el('p', 'style-share-hint', p)));
             return null;
         }
         host.append(el('p', 'style-share-title', 'You are sharing the look you have on now'), el('p', 'style-share-holds', contents(preset.settings, size).join(' · ')));
@@ -175,7 +187,7 @@
                 const name = title.value.trim();
                 if (!name) return { error: { message: 'Give your style a name.' } };
                 const preset = lookToShare(what);
-                if (!preset) return { error: { message: 'There is nothing to share yet.' } };
+                if (!preset) return { error: { message: what.firstElementChild.textContent } };
                 const { data, error } = await client().rpc('share_style', { p_title: name, p_body: body, p_images: images, p_settings: preset.settings, p_css: preset.css });
                 if (error) return { error };
                 window.location.href = postUrl(data);

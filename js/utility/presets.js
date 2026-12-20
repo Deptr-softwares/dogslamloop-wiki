@@ -131,9 +131,7 @@
     window.putLookBack = function () {
         const before = lookBefore();
         if (!before) return;
-        // Set straight, stillness included: this is the person's own look.
         put(before, String(before.cssName || ''));
-        store().set('motionOff', before.settings.motionOff === true);
         try { localStorage.removeItem(BEFORE); } catch (e) { /* storage went away: nothing to clear */ }
         window.showStyleBar();
     };

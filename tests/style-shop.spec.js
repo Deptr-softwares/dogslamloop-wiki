@@ -188,6 +188,22 @@ test('words on a card are text, its picture is only ever the wiki\'s, and one\'s
     expect(errors).toEqual([]);
 });
 
+test('a card without a picture shows the colors its style brings, never the reader\'s own', async ({ page }) => {
+    await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Paper', settings: { theme: 'brown-paper' } }), style({ title: 'Letters', settings: { fontBody: 'serif' } }), style({ title: 'Shade', settings: { theme: 'shadow' } })] });
+    const stripes = name => cardOf(page, name).locator('.style-card-stripes > span').evaluateAll(all => all.map(s => getComputedStyle(s).backgroundColor));
+    expect(await stripes('Night Shift')).toEqual(['rgb(16, 24, 32)', 'rgb(28, 39, 51)', 'rgb(242, 242, 242)', 'rgb(255, 122, 89)']);
+    // In words a light theme gives another meaning: black is black on its card still.
+    await page.evaluate(() => window.siteSettings.set('theme', 'light'));
+    expect((await stripes('Shade'))[0]).toBe('rgb(0, 0, 0)');
+    // Worn, the page takes the color its card showed first.
+    const [paper] = await stripes('Paper');
+    await cardOf(page, 'Paper').getByRole('button', { name: 'Try Paper' }).click();
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(paper);
+    expect(await stripes('Night Shift')).toHaveLength(4);
+    await expect(cardOf(page, 'Letters').locator('.style-card-stripes')).toHaveText('No picture yet');
+    await expect(cardOf(page, 'Dusty').locator('.style-card-holds')).toHaveText('Classic look · Stylesheet · No animations');
+});
+
 test('SHARE MY STYLE sends the look that is on, and nothing that is not a look', async ({ page }) => {
     await open(page, '/style-shop.html', { session: SESSION, answers: { share_style: { data: null, error: { message: 'Stopped here.' } } } });
     await page.getByRole('button', { name: 'SHARE MY STYLE' }).click();
@@ -203,7 +219,7 @@ test('SHARE MY STYLE sends the look that is on, and nothing that is not a look',
     await settings.getByRole('button', { name: 'SAVE', exact: true }).click();
     await settings.getByRole('button', { name: 'CLOSE' }).click();
     await page.locator('.forum-title-input').fill('Teal Deal');
-    await expect(look).toContainText('Light theme · Stylesheet, 0.0 KB');
+    await expect(look).toContainText('Light theme · Stylesheet, 0.1 KB');
     await expect(look).toContainText('waits for a reviewer');
     await page.locator('#style-shop-root textarea').fill('Hello');
     await page.getByRole('button', { name: 'SHARE IT' }).click();
@@ -216,7 +232,7 @@ test('Dusty comes with the site: it draws its own page and asks nothing of anoth
     const outside = [];
     page.on('request', r => { const { host, protocol } = new URL(r.url()); if (/^http/.test(protocol) && !/^localhost|supabase\.co$|jsdelivr\.net$|umami\.is$/.test(host)) outside.push(r.url()); });
     await open(page, '/style-shop.html');
-    await page.route('**/style/own/dusty.css', r => r.abort());
+    await page.route('**/style/own/dusty.css', r => r.fulfill({ status: 503, contentType: 'text/css', body: 'p { color: red; }' }));
     await cardOf(page, 'Dusty').getByRole('button', { name: 'Try Dusty' }).click();
     await expect(cardOf(page, 'Dusty').locator('.style-card-note')).toContainText('Could not load');
     await expect(bar(page)).toHaveCount(0);

@@ -41,8 +41,8 @@
     object-fit: cover;
     border: 1px solid var(--border-color);
 }
-.style-card-stripes { display: flex; }
-.style-card-stripes > span { flex: 1; }
+.style-card-stripes { display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 0.85rem; }
+.style-card-stripes > span { flex: 1; align-self: stretch; }
 
 .style-card-name { margin: 0; font-family: var(--font-title); font-size: 1.1rem; overflow-wrap: anywhere; }
 .style-card-author,
@@ -53,6 +53,9 @@
 .style-card-note:empty { display: none; }
 
 .style-share-fields { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.6rem; }
+/* The Forum's title box grows along its row; here it stands in a column. */
+.style-share-fields > .forum-title-input { flex: none; }
+#style-shop-root > .forum-new-panel { margin-bottom: 1.25rem; }
 .style-share-look { border-left: 3px solid var(--accent-blue); padding-left: 0.75rem; }
 .style-share-look > p { margin: 0; overflow-wrap: anywhere; }
 .style-share-title { color: var(--text-white); }
