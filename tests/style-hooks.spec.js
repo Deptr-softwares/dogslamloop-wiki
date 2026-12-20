@@ -140,6 +140,7 @@ test('the contents mark every section on screen as the page is scrolled, and nam
     expect(await name(), 'a quote in it ends no string').toBe('"Say \\"hello\\""');
     await expect(page.locator('#dynamic-toc a[aria-current="location"]')).toHaveCount(1);
     expect(await marked(page)).not.toContain(names[0]);
+    expect(await marked(page), 'nor one still below the screen').not.toContain('Fourth part');
     const [lit, plain] = await page.evaluate(() => ['.is-in-view', ':not(.is-in-view)'].map(s => {
         document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
         const c = getComputedStyle(document.querySelector(`#dynamic-toc a${s}`));
