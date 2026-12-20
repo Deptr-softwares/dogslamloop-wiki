@@ -188,6 +188,20 @@ test('words on a card are text, its picture is only ever the wiki\'s, and one\'s
     expect(errors).toEqual([]);
 });
 
+test('on a phone the bar leaves the bottom row in reach, also when the style makes that row tall', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const css = '#mobile-bottom-bar { height: 3000px !important; }';
+    await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Tall', css, css_size: css.length })] });
+    await cardOf(page, 'Night Shift').getByRole('button', { name: 'Try Night Shift' }).click();
+    await expect(bar(page)).toBeVisible();
+    await page.locator('#mobile-bottom-bar [data-bottom="settings"]').click({ timeout: 5000 });
+    await page.locator('#site-settings-overlay').getByRole('button', { name: 'CLOSE' }).click();
+    await cardOf(page, 'Tall').getByRole('button', { name: 'Try Tall' }).click();
+    await expect(bar(page)).toContainText('Tall');
+    await press(page, 'PUT MINE BACK');
+    await expect(bar(page)).toHaveCount(0);
+});
+
 test('a card without a picture shows the colors its style brings, never the reader\'s own', async ({ page }) => {
     await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Paper', settings: { theme: 'brown-paper' } }), style({ title: 'Letters', settings: { fontBody: 'serif' } }), style({ title: 'Shade', settings: { theme: 'shadow' } })] });
     const stripes = name => cardOf(page, name).locator('.style-card-stripes > span').evaluateAll(all => all.map(s => getComputedStyle(s).backgroundColor));

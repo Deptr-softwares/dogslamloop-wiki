@@ -148,6 +148,13 @@
         button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         button:first-of-type { background: #14532d; border-color: #4ade80; }`;
 
+    // Over a phone's own bottom bar, which stays in reach; a style that makes that bar tall
+    // cannot lift this one off the screen.
+    function settle(bar) {
+        const below = document.getElementById('mobile-bottom-bar');
+        bar.style.setProperty('bottom', `${Math.min(90, below ? below.offsetHeight : 0)}px`, 'important');
+    }
+
     /** The bar at the foot of every page while a style is tried: keep it, or go back. */
     window.showStyleBar = function () {
         const trial = window.styleOnTrial();
@@ -179,7 +186,9 @@
             bar.attachShadow({ mode: 'open' }).append(look, inside);
             // Beside the body, so nothing done to the body moves or fades it.
             document.documentElement.append(bar);
+            window.addEventListener('resize', () => settle(bar));
         }
+        settle(bar);
         bar.shadowRoot.querySelector('span').textContent = `You are trying ${trial.name || 'a style'}.`;
     };
 })();
