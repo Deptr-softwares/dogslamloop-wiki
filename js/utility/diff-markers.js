@@ -2,8 +2,8 @@
  * The inline text diff and each Block type's diff, shared by the review queue and
  * the editor's diff mode, so the two screens cannot disagree about what a change is.
  * @since v0.20
- * @touches escapeHtml (site_utils.js), the block renderer and diffComboNotations
- *   (page_render.js), CHANGE_LIST and changeLines (character_tabs.js)
+ * @touches escapeHtml (site_utils.js), the block renderer (page_render.js), CHANGE_LIST
+ *   and changeLines (character_tabs.js)
  * @watch the text stays raw and the change boundaries are control-character
  *   markers: the renderer escapes the text once, as it does all content, the
  *   markers pass through escapeHtml untouched, and resolveDiffMarkers then swaps
@@ -115,6 +115,30 @@
         flushEdits();
 
         return finalHtml;
+    };
+
+    /**
+     * Every notation style's label and steps, diffed by position like the route
+     * beside them. The review queue (admin-preview.js) and the editor's diff
+     * (editor-sync.js) both call it, so the two cannot disagree.
+     * @since v0.20
+     */
+    window.diffComboNotations = function (oldList, newList) {
+        const before = Array.isArray(oldList) ? oldList : [];
+        const after = Array.isArray(newList) ? newList : [];
+        const out = [];
+        for (let i = 0; i < Math.max(before.length, after.length); i++) {
+            const o = before[i] || {};
+            const n = after[i] || {};
+            const oSteps = Array.isArray(o.sequence) ? o.sequence : [];
+            const nSteps = Array.isArray(n.sequence) ? n.sequence : [];
+            const steps = [];
+            for (let k = 0; k < Math.max(oSteps.length, nSteps.length); k++) {
+                steps[k] = window.diffTextLCS(oSteps[k] || '', nSteps[k] || '');
+            }
+            out.push({ label: window.diffTextLCS(o.label || '', n.label || ''), sequence: steps });
+        }
+        return out;
     };
 
     const text = (oldStr, newStr) => window.diffTextLCS(oldStr || '', newStr || '');

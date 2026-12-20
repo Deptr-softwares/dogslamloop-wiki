@@ -180,13 +180,9 @@ test('another page\'s words never colour this page', async ({ page }) => {
   expect(before.words, 'Vessel\'s words stay on Vessel').toEqual([]);
 
   // The control: the same words recorded for THIS page do paint.
-  await page.evaluate((s) => {
-    window.rememberPageConfig(window.PAGE_ROUTE.pageId, s);
-    window.refreshPageWords();
-  }, settings);
-  const after = await page.evaluate(() =>
-    [...document.querySelectorAll('main .sc-page-word')].map(s => s.textContent));
-  expect(after).toEqual(['Domain']);
+  await page.evaluate((s) => window.rememberPageConfig(window.PAGE_ROUTE.pageId, s), settings);
+  const after = await paint(page, 'A Domain.');
+  expect(after.words.map(w => w.text)).toEqual(['Domain']);
 });
 
 test('a word never lands inside an escaped character', async ({ page }) => {

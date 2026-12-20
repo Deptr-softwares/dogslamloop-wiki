@@ -372,44 +372,6 @@ function paintPageWords(block, words) {
     });
 }
 
-/**
- * Paints page words again after Config > Page changes the list. A Block is styled
- * once, so this repaints in place; a solid word's children are kept, since a move's
- * colour may sit inside it.
- * @since v1.1
- */
-window.refreshPageWords = function () {
-    document.querySelectorAll('.sc-page-word').forEach(span => {
-        const parent = span.parentNode;
-        if (span.classList.contains('sc-page-gradient')) span.replaceWith(document.createTextNode(span.textContent));
-        else span.replaceWith(...span.childNodes);
-        if (parent) parent.normalize();
-    });
-    const words = buildPageWords();
-    if (!words) return;
-    document.querySelectorAll('.is-styled').forEach(block => paintPageWords(block, words));
-};
-
-/**
- * The built-in colour or move name a page word runs into, or null, so Config > Page
- * can say the word will not colour there.
- * @since v1.1
- */
-window.pageWordBuiltIn = function (word) {
-    const text = String(word || '').trim();
-    if (!text) return null;
-    const first = (terms) => {
-        if (!terms) return null;
-        terms.pattern.lastIndex = 0;
-        const hit = terms.pattern.exec(text);
-        return hit ? hit[0] : null;
-    };
-    const builtIn = first(buildCharacterTerms()) || first(buildHighlightTerms());
-    if (builtIn) return { kind: 'builtin', term: builtIn };
-    const move = first(currentPageMoveSlots());
-    return move ? { kind: 'move', term: move } : null;
-};
-
 // Move names coloured by input slot. JJS combos are written name-first ("MURMURATE
 // > R^ > AIR UPDRAFT"), so colouring needs each name's slot. The map comes from
 // frame_data's `input` (input_slots.js), and follows the active mode.

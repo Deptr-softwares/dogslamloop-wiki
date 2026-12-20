@@ -976,30 +976,6 @@ function comboNotationTitle(label, index, count) {
 // stripped; the visible name keeps them.
 const stripDiffMarks = (s) => String(s === null || s === undefined ? '' : s).replace(/[\u0011-\u0014]/g, '');
 
-/**
- * Every notation style's label and steps, diffed by position like the route
- * beside them. The review queue (admin-preview.js) and the editor's diff
- * (editor-sync.js) both call it, so the two cannot disagree.
- * @since v0.20
- */
-window.diffComboNotations = function (oldList, newList) {
-    const before = Array.isArray(oldList) ? oldList : [];
-    const after = Array.isArray(newList) ? newList : [];
-    const out = [];
-    for (let i = 0; i < Math.max(before.length, after.length); i++) {
-        const o = before[i] || {};
-        const n = after[i] || {};
-        const oSteps = Array.isArray(o.sequence) ? o.sequence : [];
-        const nSteps = Array.isArray(n.sequence) ? n.sequence : [];
-        const steps = [];
-        for (let k = 0; k < Math.max(oSteps.length, nSteps.length); k++) {
-            steps[k] = window.diffTextLCS(oSteps[k] || '', nSteps[k] || '');
-        }
-        out.push({ label: window.diffTextLCS(o.label || '', n.label || ''), sequence: steps });
-    }
-    return out;
-};
-
 // One step, as its chip holds it. A \ goes, and the key or move name right after it keeps
 // no colour, as everything in [noauto] does: applyInputSlotColours (format_tags.js) reads
 // both spans. \\ is a \ to show. In a compared step both stay as typed, since what they

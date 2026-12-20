@@ -8,8 +8,8 @@
  * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
  *   get_open_submission_scopes, partOfPage (change_words.js, loaded on use),
  *   collectEditorDeltas (editor-core.js), the colour
- *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
- *   in the notebook editor
+ *   popup (editor-blocks.js), the passes of format_tags.js that color page words,
+ *   window.editorConfig, and window.notebookEditor.dataChanged in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
  *   the switch through window.editorConfig where it exists. In the notebook editor
  *   only what acts on its Blocks is offered (`workspaceOnly` marks one that does not)
@@ -575,6 +575,44 @@
         };
     }
 
+    /**
+     * Paints page words again after Config > Page changes the list. A Block is styled
+     * once, so this repaints in place; a solid word's children are kept, since a move's
+     * colour may sit inside it.
+     * @since v1.1
+     */
+    function refreshPageWords() {
+        document.querySelectorAll('.sc-page-word').forEach(span => {
+            const parent = span.parentNode;
+            if (span.classList.contains('sc-page-gradient')) span.replaceWith(document.createTextNode(span.textContent));
+            else span.replaceWith(...span.childNodes);
+            if (parent) parent.normalize();
+        });
+        const words = buildPageWords();
+        if (!words) return;
+        document.querySelectorAll('.is-styled').forEach(block => paintPageWords(block, words));
+    }
+
+    /**
+     * The built-in colour or move name a page word runs into, or null, so Config > Page
+     * can say the word will not colour there.
+     * @since v1.1
+     */
+    function pageWordBuiltIn(word) {
+        const text = String(word || '').trim();
+        if (!text) return null;
+        const first = (terms) => {
+            if (!terms) return null;
+            terms.pattern.lastIndex = 0;
+            const hit = terms.pattern.exec(text);
+            return hit ? hit[0] : null;
+        };
+        const builtIn = first(buildCharacterTerms()) || first(buildHighlightTerms());
+        if (builtIn) return { kind: 'builtin', term: builtIn };
+        const move = first(currentPageMoveSlots());
+        return move ? { kind: 'move', term: move } : null;
+    }
+
     // An empty config is removed, so clearing everything leaves the data as it was.
     function writePageConfig(state) {
         const desc = pageDesc();
@@ -588,7 +626,7 @@
         if (!words.length && !houseStyle) delete desc.pageConfig;
         else desc.pageConfig = { words, houseStyle };
 
-        if (typeof window.refreshPageWords === 'function') window.refreshPageWords();
+        refreshPageWords();
         refreshHouseStyleButton();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
     }
@@ -723,7 +761,7 @@
             const word = tidy(state.words[i].word);
             if (!word) return '';
             if (state.words.findIndex(w => tidy(w.word) === word) !== i) return 'Listed twice. The first one is used.';
-            const hit = typeof window.pageWordBuiltIn === 'function' ? window.pageWordBuiltIn(word) : null;
+            const hit = pageWordBuiltIn(word);
             if (!hit) return '';
             if (hit.kind === 'move') return `"${hit.term}" is a move, so it keeps its move color in the Combos and Techs tabs.`;
             return `"${hit.term}" already has a built-in color, and built-in colors win.`;
