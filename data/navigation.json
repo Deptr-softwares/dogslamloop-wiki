@@ -556,6 +556,17 @@
       }
     },
     {
+      "id": "General-Techs",
+      "name": "General Techs",
+      "url": "systems/general-techs/index.html",
+      "isWip": true,
+      "cms_config": {
+        "pageType": "system",
+        "pageId": "general_techs",
+        "editRole": "open"
+      }
+    },
+    {
       "id": "color-codes",
       "name": "Color Codes",
       "url": "systems/color-codes/index.html",
@@ -699,6 +710,17 @@
       "cms_config": {
         "pageType": "system",
         "pageId": "items",
+        "editRole": "open"
+      }
+    },
+    {
+      "id": "Kogane",
+      "name": "Kogane",
+      "url": "others/kogane/index.html",
+      "isWip": true,
+      "cms_config": {
+        "pageType": "system",
+        "pageId": "kogane",
         "editRole": "open"
       }
     },
