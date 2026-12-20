@@ -68,7 +68,7 @@ test('the helper arriving before the page has wired its button still folds the n
     await open(page, DUSTY);
     await expect(menu(page)).toBeHidden();
     await expect(fold(page)).toHaveAttribute('aria-label', 'Expand sidebar');
-    await page.waitForTimeout(100);
+    await expect.poll(() => page.evaluate(() => window.__seen.length), 'frames with the navigation in them').toBeGreaterThan(5);
     expect([...new Set(await page.evaluate(() => window.__seen))], 'every frame it was drawn in').toEqual(['none']);
 });
 
@@ -105,8 +105,10 @@ for (const look of ['classic', 'default']) {
         await expect(strip.getByRole('button', { name: 'Settings', exact: false }), 'and a name').toBeVisible();
 
         // A script of the page's own adding a stylesheet must not shut it.
-        await page.evaluate(() => document.head.appendChild(document.createElement('style')));
-        await page.waitForTimeout(100);
+        await page.evaluate(() => {
+            document.head.appendChild(document.createElement('style'));
+            return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        });
         await expect(menu(page), 'it stays open').toBeVisible();
 
         await page.mouse.click(1200, 820);
