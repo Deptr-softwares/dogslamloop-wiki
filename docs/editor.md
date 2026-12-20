@@ -22,6 +22,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
 - `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button. Loaded when Config opens.
+- `js/editor/tools/editor-notes.js` and `style/editor-notes.css`: the notepad, loaded the first time its button opens it.
 - `js/editor/tools/editor-conflict-check.js`: the Edit Conflict Check, loaded when its button is pressed, with `js/utility/change_words.js`, which names each part of a page in words.
 - `js/editor/tabs/editor-guide-players.js`: the featured guide's and the players' fields, in both editors' Profile forms. Loaded when one opens (`guideAndPlayersForm`, `editor-tabs.js`).
 - `js/editor/tools/editor-clip-inputs.js`: the recorder under it, in both editors. Loaded when it is pressed; its look is in `style/clip-inputs.css`.
@@ -34,6 +35,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `pending_revisions`: what Submit sends, one delta per section (several become a `multi` ticket). `page_permissions` and `site_settings` decide who may send and who skips the cooldown.
 - `desc_data.pageConfig` (a page's own words to colour and its house style document), `pageBanners` and `pageBadges` (`docs/page-shell.md`), `pageIcons` (`docs/format-tags.md`): the whole-page fields, each sent whole as a scope of its own.
 - `desc_data.clipInputs`: the inputs of the page's clips (`docs/character-page.md`), sent one clip at a time under the scope `clipInputs`, keyed by the clip's address.
+- `editor_notes`: an editor's notes, 30 at most, each a title and plain text. Its policies let nobody but the writer read one. `version` goes up with every change.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
 - `localStorage`: `wiki_draft_*` (auto-saves), `wiki_save_*` (Save), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_legacy_editor` (set where Use Legacy Editor is ticked).
@@ -56,10 +58,15 @@ edit.html: where editors write a page and send it for review. The header and its
 - What the Playground cannot do is switched off where it happens (Submit, uploads, the Conflict Check, page drafts), not hidden from one place.
 - With the notebook editor on, `updateLivePreview` and the Block buffer's sync hand over to it (`window.notebookEditor`, `docs/notebook-editor.md`).
 
+- The notepad is the one window that is not a `dialog.site-dialog`: it floats beside what is being edited, and a site dialog covers the page and takes the keys. It stops its own `keydown` events, so the editor's Ctrl+Z and Delete never act on a press made in it.
+- A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
+- A note is saved by `id` and `version`. When no row answers, another tab changed or deleted it, and what was typed becomes a note of its own. What has not been saved waits in `localStorage` (`dsl_notes_unsaved`), under the account that wrote it.
+
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-21, v1.4, #363.** The notepad: "a notepad segment that save in the editor across all pages and does not clear on submit or anything", with titles, and checkboxes made "by typing `[]`" (owner). The picks: "B: Floating window", over a side panel and a pop-up, and "With the account", over this device only, so notes follow an editor to another computer. 30 notes of 20,000 characters, own rows only, and both texts kept when two tabs change one note (Claude's calls). Turned down: an editable area with real checkboxes in it, whose undo, paste and phone keyboards differ in every browser.
 - **2026-12-19, v1.4, #359.** Edit inputs, in the video pop-up of both editors, records a clip's inputs by pressing them along with it. The owner: "Press along with a countdown at the begining (So editors can have time to prepare their \"game mode\")", picked over placing them by hand and tapping along a combo's route, and "Both editors", the second exception to no new features for the legacy one (it is the same pop-up). It counts 3, 2, 1 and plays at half speed, which the speed button changes. Each press is a bar to drag, stretch or delete. With no placing by hand, a missed key is recorded again from the line, which replaces only what comes after it (Claude's call).
 - **2026-12-19, v1.4, #359.** Every change in Edit inputs is in the page at once, so closing the pop-up loses nothing, and the clip's button is marked where it stands: drawing the page again would start every clip over. The box has its own Undo, since the page's is under it; in the new editor a whole visit is one step of the page's.
 - **2026-12-19, v1.4, #358.** The Changelog tab is edited here too, an exception to "no new features" for the legacy editor (the owner: "Both editors"). Its change list is Playstyle's form with three lists (`lineListsForm`), which edits a copy: a blank line is never saved, and a card whose lines are all blank has no change list, so opening one is no change. A new card starts with no title, so the field shows its placeholder, V1.01. A new line takes the cursor, in Playstyle too.

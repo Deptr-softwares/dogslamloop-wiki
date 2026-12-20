@@ -564,6 +564,14 @@
     }
     window.refreshHouseStyleButton = refreshHouseStyleButton;
 
+    /** Opens or closes the notepad, loaded the first time. */
+    window.openEditorNotes = function () {
+        return Promise.all(['style/editor-notes.css', 'js/editor/tools/editor-notes.js'].map(window.loadSiteFile)).then(() => window.toggleEditorNotes(), (error) => {
+            console.error('[Notes] Could not load:', error);
+            window.showSystemAlert('Could not open your notes. Try refreshing.');
+        });
+    };
+
     window.openHouseStyle = function () {
         if (document.getElementById('editor-house-style-modal')) return false;
         if (typeof window.generateHTMLForBlocks !== 'function') return false;

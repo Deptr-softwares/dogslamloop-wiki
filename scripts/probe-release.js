@@ -216,6 +216,8 @@ const TABLES = [
       why: 'a member reads [], filtered by is_staff(); see above' },
     { table: 'game_updates', anon: 'denied', user: 'ok', admin: 'ok',
       why: 'a member reads [], filtered by is_staff(); see above' },
+    { table: 'editor_notes', anon: 'denied', user: 'ok', admin: 'ok',
+      why: 'everyone reads their own notes and nobody else\'s, the owner included' },
 ];
 
 // --------------------------------------------------------------------------
