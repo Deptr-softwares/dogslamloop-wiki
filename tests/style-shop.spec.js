@@ -42,10 +42,12 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                     };
                     const rowsOf = { shared_styles: styles, forum_threads: thread ? [thread] : [], user_roles: role ? [{ user_id: session && session.user.id, role, can_moderate: false }] : [] };
                     client.from = name => {
-                        const rows = rowsOf[name] || [];
+                        let rows = rowsOf[name] || [];
                         const q = new Proxy({}, { get(_t, prop) {
                             if (prop === 'then') return resolve => resolve({ data: rows, error: null });
                             if (prop === 'single' || prop === 'maybeSingle') return async () => ({ data: rows[0] || null, error: null });
+                            // A row asked for by its post is that post's.
+                            if (prop === 'eq') return (column, value) => { if (column === 'thread_id') rows = rows.filter(r => r.thread_id === value); return q; };
                             return () => q;
                         } });
                         return q;
@@ -191,13 +193,14 @@ test('words on a card are text, its picture is only ever the wiki\'s, and one\'s
 test('on a phone the bar leaves the bottom row in reach, also when the style makes that row tall', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const css = '#mobile-bottom-bar { height: 3000px !important; }';
-    await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Tall', css, css_size: css.length })] });
+    await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Tall', thread_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', css, css_size: css.length })] });
     await cardOf(page, 'Night Shift').getByRole('button', { name: 'Try Night Shift' }).click();
     await expect(bar(page)).toBeVisible();
     await page.locator('#mobile-bottom-bar [data-bottom="settings"]').click({ timeout: 5000 });
     await page.locator('#site-settings-overlay').getByRole('button', { name: 'CLOSE' }).click();
     await cardOf(page, 'Tall').getByRole('button', { name: 'Try Tall' }).click();
     await expect(bar(page)).toContainText('Tall');
+    expect(await page.locator('#mobile-bottom-bar').evaluate(row => row.offsetHeight)).toBeGreaterThan(2000);
     await press(page, 'PUT MINE BACK');
     await expect(bar(page)).toHaveCount(0);
 });
@@ -206,7 +209,7 @@ test('a card without a picture shows the colors its style brings, never the read
     await open(page, '/style-shop.html', { styles: [style(), style({ title: 'Paper', settings: { theme: 'brown-paper' } }), style({ title: 'Letters', settings: { fontBody: 'serif' } }), style({ title: 'Shade', settings: { theme: 'shadow' } })] });
     const stripes = name => cardOf(page, name).locator('.style-card-stripes > span').evaluateAll(all => all.map(s => getComputedStyle(s).backgroundColor));
     expect(await stripes('Night Shift')).toEqual(['rgb(16, 24, 32)', 'rgb(28, 39, 51)', 'rgb(242, 242, 242)', 'rgb(255, 122, 89)']);
-    // In words a light theme gives another meaning: black is black on its card still.
+    // Also while another theme is on.
     await page.evaluate(() => window.siteSettings.set('theme', 'light'));
     expect((await stripes('Shade'))[0]).toBe('rgb(0, 0, 0)');
     // Worn, the page takes the color its card showed first.

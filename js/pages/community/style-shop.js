@@ -53,9 +53,7 @@
         if (colors) return colors;
         if (settings.theme === 'custom') return window.isOwnColors(settings.colors) ? settings.colors.split(' ') : [];
         const sheet = settings.theme && window.siteSettings.THEMES[settings.theme] ? window.themeSheet(settings.theme) || '' : '';
-        return ['bg-main', 'bg-secondary', 'text-primary', 'accent-blue'].map(role => (new RegExp(`--${role}:\\s*([^;]+);`).exec(sheet) || [])[1]).filter(Boolean)
-            // The theme on this page may have its own black and white.
-            .map(color => color.replace('var(--black)', '#000').replace('var(--white)', '#fff'));
+        return ['bg-main', 'bg-secondary', 'text-primary', 'accent-blue'].map(role => (new RegExp(`--${role}:\\s*([^;]+);`).exec(sheet) || [])[1]).filter(Boolean);
     }
     function stripes(style) {
         const colors = colorsOf(style);
