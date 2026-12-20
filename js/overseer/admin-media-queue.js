@@ -230,8 +230,8 @@ function showMediaInPane(path) {
     const stage = document.getElementById('media-preview-stage');
     if (!panel || !stage) return false;
 
+    window.clearReviewPane();
     document.getElementById('media-preview-name').textContent = path;
-    stage.innerHTML = '';
     stage.appendChild(buildMediaElement(path, 'media-preview-media'));
 
     panel.classList.remove('hidden');

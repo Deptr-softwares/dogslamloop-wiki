@@ -3,10 +3,11 @@
  * signing out), another reader's public profile, and the inbox. Loaded the first time
  * one opens, by openAuthModal, openPublicProfile and openNotificationModal in
  * site_account.js, which stay on every page.
- * @since v0.4, as part of site_utils.js
+ * @since v0.4, as part of site_utils.js, changed v1.4
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
- *   flair, badges), user_roles, user_notifications, get_public_profiles,
- *   get_user_expert_pages, the badges and role badges (site_account.js)
+ *   flair, badges), user_roles, user_notifications, pending_revisions (how many of
+ *   theirs are approved), get_public_profiles, get_user_expert_pages, the badges
+ *   (user_badges.js) and role badges (site_account.js)
  * @watch a public profile shows another person's words: every field goes in as text
  * @see docs/shared-code.md
  */
@@ -44,6 +45,8 @@ window.injectAccountBoxes = function () {
 
                 <div class="profile-field hidden" id="profile-badges-field" role="group" aria-labelledby="profile-badges-title">
                     <span class="profile-field-title" id="profile-badges-title">BADGES</span>
+                    <div id="profile-badges-next" class="profile-hint profile-badges-next"></div>
+                    <p class="profile-hint" id="profile-badges-hint">SHOW puts a badge on your profile. NAME puts it beside your name, 3 at most.</p>
                     <div id="profile-badges-list" class="profile-badges"></div>
                 </div>
 
@@ -162,21 +165,14 @@ window.injectAccountBoxes = function () {
                     flair: flair || null,
                     is_private: isPrivate
                 };
-                // Hidden badges are sent only once the loaded row is known to have the column, or
-                // the whole save fails on a database without it.
-                const badgesField = document.getElementById('profile-badges-field');
-                const withBadges = !!badgesField && badgesField.dataset.ready === 'true';
-                if (withBadges) {
-                    let keep = [];
-                    try { keep = JSON.parse(badgesField.dataset.keepHidden || '[]'); } catch (e) { keep = []; }
-                    profileRow.hidden_badges = keep.concat(
-                        [...badgesField.querySelectorAll('input[data-badge-id]')]
-                            .filter(box => !box.checked).map(box => box.dataset.badgeId));
-                }
+                // Null unless the loaded row holds the columns, or the whole save fails on a
+                // database without them.
+                const badges = badgeTicks && badgeTicks.toSave();
+                Object.assign(profileRow, badges);
 
                 // upsert: the row is made on first save, since there is no trigger on auth.users. A
                 // row with badges is UPDATEd, because an upsert cannot carry hidden_badges.
-                const { error } = withBadges
+                const { error } = badges
                     ? await window.supabaseClient
                         .from('user_profiles')
                         .update(profileRow)
@@ -252,6 +248,107 @@ window.setProfileFeedback = function (message, ok) {
     el.classList.toggle('profile-feedback-ok', !!message && !!ok);
 };
 
+// The badges in the open profile box: what its ticks say, for the save. Null until a row
+// that holds them has loaded.
+let badgeTicks = null;
+
+/**
+ * The badges somebody holds, each with SHOW (on their profile) and NAME (beside their
+ * name). Until they touch a NAME tick the site picks the three, and the ticks say which.
+ * @since v1.1, changed v1.4
+ * @param row  their user_profiles row
+ */
+function fillBadgeTicks(row) {
+    const list = document.getElementById('profile-badges-list');
+    const held = window.knownBadges(row.badges);
+    const hidden = new Set(Array.isArray(row.hidden_badges) ? row.hidden_badges : []);
+    const canPick = 'shown_badges' in row;
+    let picked = Array.isArray(row.shown_badges) ? row.shown_badges : null;
+    let touched = false;
+
+    const shown = () => held.filter(id => !hidden.has(id));
+    const tick = (id, word, label) => {
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.dataset.badgeId = id;
+        box.dataset.tick = word.toLowerCase();
+        const wrap = document.createElement('span');
+        wrap.className = 'profile-badge-show';
+        wrap.append(box, word);
+        if (label) box.setAttribute('aria-label', label);
+        return { box, wrap };
+    };
+    const rows = held.map(id => {
+        const name = window.SITE_BADGES[id.split(':')[0]].name;
+        const row = document.createElement('div');
+        row.className = 'profile-badge-row';
+        const main = document.createElement('label');
+        main.className = 'profile-badge-main';
+        const show = tick(id, 'SHOW');
+        main.append(window.badgeSlot(id, { size: 'medium' }), window.badgeWords(id), show.wrap);
+        row.appendChild(main);
+        const beside = tick(id, 'NAME', `Show ${name} beside your name`);
+        if (canPick) {
+            const label = document.createElement('label');
+            label.appendChild(beside.wrap);
+            row.appendChild(label);
+        }
+
+        show.box.addEventListener('change', () => {
+            if (show.box.checked) hidden.delete(id); else hidden.add(id);
+            paint();
+        });
+        beside.box.addEventListener('change', () => {
+            const names = window.badgesByName(shown(), picked);
+            picked = beside.box.checked ? [...names, id] : names.filter(other => other !== id);
+            touched = true;
+            paint();
+        });
+        list.appendChild(row);
+        return { id, show: show.box, beside: beside.box };
+    });
+    function paint() {
+        const names = window.badgesByName(shown(), picked);
+        rows.forEach(({ id, show, beside }) => {
+            show.checked = !hidden.has(id);
+            beside.checked = names.includes(id);
+            beside.disabled = hidden.has(id) || (!beside.checked && names.length >= window.BADGES_BY_NAME);
+        });
+    }
+    paint();
+
+    badgeTicks = {
+        // A hidden badge this page cannot draw (a newer one) stays hidden.
+        toSave: () => ({ hidden_badges: [...hidden], ...(touched && { shown_badges: window.badgesByName(shown(), picked) }) }),
+    };
+    return held.length;
+}
+
+/**
+ * How far they are from the next edit rank: "Next: Senior Editor, 87 of 100".
+ * @since v1.4
+ * @returns whether there is one to show
+ */
+async function showNextRank(userId) {
+    const { count } = await window.supabaseClient.from('pending_revisions')
+        .select('id', { count: 'exact', head: true }).eq('author_id', userId).eq('status', 'approved');
+    const next = typeof count === 'number' ? window.nextEditRank(count) : null;
+    if (!next) return false;
+
+    const words = document.createElement('span');
+    words.textContent = `Next: ${next.name}`;
+    const number = document.createElement('span');
+    number.textContent = `${count.toLocaleString('en-US')} of ${next.edits.toLocaleString('en-US')} edits approved`;
+    const bar = document.createElement('span');
+    bar.className = 'profile-badges-bar';
+    const done = document.createElement('span');
+    done.style.width = `${100 * count / next.edits}%`;
+    done.style.background = next.color;
+    bar.appendChild(done);
+    document.getElementById('profile-badges-next').replaceChildren(words, number, bar);
+    return true;
+}
+
 /**
  * Fills the profile modal with what is stored, every time it opens: the role can
  * change under the reader (the owner assigns them from another tab).
@@ -297,35 +394,16 @@ window.hydrateProfileModal = async function (session) {
     // Repaint the counters against what was just loaded.
     [bioEl, flairEl].forEach(el => el && el.dispatchEvent(new Event('input')));
 
-    // Every badge they hold, each with SHOW, so a person picks which to show.
     const badgesField = document.getElementById('profile-badges-field');
-    const badgesList = document.getElementById('profile-badges-list');
-    if (badgesField && badgesList) {
-        badgesList.textContent = '';
-        // Before the release the columns do not exist: the field stays hidden,
-        // and the save sends nothing about badges.
-        const ready = !!row && Array.isArray(row.badges);
-        const held = ready ? window.knownBadges(row.badges) : [];
-        const hidden = ready && Array.isArray(row.hidden_badges) ? row.hidden_badges : [];
-        badgesField.dataset.ready = String(ready);
-        // A hidden badge this page cannot draw (a newer one) stays hidden.
-        badgesField.dataset.keepHidden = JSON.stringify(hidden.filter(id => !held.includes(id)));
-        badgesField.classList.toggle('hidden', !held.length);
-        held.forEach(id => {
-            const rowEl = document.createElement('label');
-            rowEl.className = 'profile-badge-row';
-            rowEl.appendChild(window.badgeSlot(id, { size: 'medium' }));
-            rowEl.appendChild(window.badgeWords(id));
-            const show = document.createElement('span');
-            show.className = 'profile-badge-show';
-            const box = document.createElement('input');
-            box.type = 'checkbox';
-            box.dataset.badgeId = id;
-            box.checked = !hidden.includes(id);
-            show.append(box, 'SHOW');
-            rowEl.appendChild(show);
-            badgesList.appendChild(rowEl);
-        });
+    document.getElementById('profile-badges-list').textContent = '';
+    document.getElementById('profile-badges-next').textContent = '';
+    badgeTicks = null;
+    const held = row && Array.isArray(row.badges) ? fillBadgeTicks(row) : 0;
+    document.getElementById('profile-badges-hint').classList.toggle('hidden', !held);
+    badgesField.classList.toggle('hidden', !held);
+    // Not awaited: the rest of the box does not wait on a count. A banned account earns none.
+    if (role !== 'viewer') {
+        showNextRank(session.user.id).then(any => { if (any) badgesField.classList.remove('hidden'); });
     }
 
     // A password only for accounts that have one: Discord and Google accounts have

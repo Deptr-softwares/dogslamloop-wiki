@@ -378,7 +378,7 @@ function placeKofiOnTheRight() {
 /**
  * The left sidebar's account dock: the sign-in state and role badge, OVERSEER,
  * the inbox, My Submissions, Site Settings and Ko-fi.
- * @touches user_roles, page_experts, user_notifications, claimPendingBadges
+ * @touches user_roles, page_experts, user_notifications
  */
 window.initAuthDock = async function() {
     // First, before any request: the button never shows on the left and then
@@ -404,10 +404,6 @@ window.initAuthDock = async function() {
         try {
             const { data: { session } } = await window.supabaseClient.auth.getSession();
             if (session && session.user) {
-                // A badge won signed out is kept the moment its winner is
-                // signed in. Not awaited: the dock does not wait on it.
-                if (typeof window.claimPendingBadges === 'function') window.claimPendingBadges();
-
                 username = typeof window.getDisplayName === 'function' ? window.getDisplayName(session) : session.user.email.split('@')[0];
                 
                 // select('*'): the OVERSEER button below is gated on a

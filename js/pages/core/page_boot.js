@@ -100,7 +100,7 @@ window.showDiscussionCount = async function (pageId) {
     label.textContent = typeof count === 'number' && count > 0 ? String(count) : '';
 };
 
-const DISCUSSION_FILES = ['js/utility/emoji.js', 'js/pages/community/discussions.js'];
+const DISCUSSION_FILES = ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js'];
 const POST_LINK = /^#post-[A-Za-z0-9-]{1,64}$/;
 
 // The thread's scripts load when the reader is about a screen from it, or at once

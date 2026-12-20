@@ -82,12 +82,12 @@ test('only the pages that name where an edit was, or apply one, load its keys an
 });
 
 test('only the Forum loads the discussion with its page; a character page loads it from page_boot.js', () => {
-    const thread = /^js\/(utility\/emoji|pages\/community\/discussions)\.js$/;
+    const thread = /^js\/(utility\/(emoji|user_badges)|pages\/community\/discussions)\.js$/;
     const eager = pages().filter(page => page.files.some(file => thread.test(file))).map(page => page.name);
     expect(eager).toEqual(['forum.html']);
 
     const boot = read('js/pages/core/page_boot.js');
-    for (const file of ['js/utility/emoji.js', 'js/pages/community/discussions.js']) {
+    for (const file of ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js']) {
         expect(boot, `page_boot.js loads ${file}`).toContain(`'${file}'`);
         expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
     }
@@ -96,8 +96,23 @@ test('only the Forum loads the discussion with its page; a character page loads 
 test('no page loads the account boxes with its tags; site_account.js loads them on first open', () => {
     const file = 'js/utility/account_boxes.js';
     expect(pages().filter(page => page.files.includes(file)).map(page => page.name)).toEqual([]);
-    expect(read('js/utility/site_account.js')).toContain(`'${file}'`);
-    expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+    const opener = read('js/utility/site_account.js');
+    // The badges too: a profile draws them.
+    for (const needed of [file, 'js/utility/user_badges.js']) {
+        expect(opener).toContain(`'${needed}'`);
+        expect(fs.existsSync(path.join(ROOT, needed)), needed).toBe(true);
+    }
+});
+
+test('the Overseer loads its Users tab on first open, not with its tags', () => {
+    const files = ['style/overseer-users.css', 'js/utility/user_badges.js', 'js/overseer/admin-users.js', 'js/overseer/admin-badge-votes.js'];
+    const tagged = read('overseer.html');
+    const gate = read('js/overseer/admin-core.js');
+    for (const file of files) {
+        expect(tagged).not.toContain(`"${file}`);
+        expect(gate).toContain(`'${file}'`);
+        expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+    }
 });
 
 test('no page loads the Site Settings box with its tags; site_utils.js loads it on first open', () => {

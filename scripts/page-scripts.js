@@ -109,7 +109,7 @@ const deferred = list => list.map(entry => (typeof entry === 'string' ? { src: e
 
 const PAGE_SCRIPTS = {
     // The four kinds scripts/generate-pages.js writes (GENERATED_PAGE_TYPES).
-    // A character page's discussion (emoji.js, discussions.js) is loaded by
+    // A character page's discussion (emoji.js, user_badges.js, discussions.js) is loaded by
     // page_boot.js as the thread nears the screen.
     character: [
         ...ROUTED, BANNERS,
@@ -175,6 +175,7 @@ const PAGE_SCRIPTS = {
         ...SITE, ...SHELL,
         'pages/core/page_render.js',
         'utility/emoji.js',
+        'utility/user_badges.js',
         'pages/community/discussions.js',
         'pages/core/format_tags.js',
         'pages/community/forum.js',

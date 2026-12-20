@@ -7,8 +7,9 @@ What every page loads before its own scripts: the reader's settings, paths and p
 - `js/utility/site_utils.js`: Site Settings (the store and the opener of its box), paths and page addresses, the Supabase client and its local-only override, the escapers, the role ladder, the system alert, the dropdowns, the dialog engine (`openDialog`, `runDialog`), the confirm and prompt any page can use (`siteConfirm`, `sitePrompt`), the toasts (`showToast`), the banner (`siteBanner`), the tab strips' roles and keys, and the mobile preview switch.
 - `js/utility/site_data.js`: page data (`docs/page-data.md`). The delta engine is `js/utility/submission_delta.js`, which only the editor, the Overseer and History load, after `js/utility/revision_place.js` (where a change is, which Recent Changes loads too).
 - `js/utility/site_media.js`: media framing, the blocked-media guard, the shared tooltip and math.
-- `js/utility/site_account.js`: signing in, the alert box, public profile lookups, badges and role badges, and the openers for the account boxes.
+- `js/utility/site_account.js`: signing in, the alert box, public profile lookups, role badges, and the openers for the account boxes.
 - `js/utility/account_boxes.js`: the reader's own profile, another reader's public profile and the inbox, loaded the first time one opens (`window.loadSiteFile`, in `site_utils.js`).
+- `js/utility/user_badges.js`: the user badges: what each id means, which go beside a name, and how one is drawn. Loaded on use: with a thread, with the account boxes and with the Overseer's Users tab.
 - `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, loaded together the first time it opens.
 - `js/utility/site_lookups.js`: character colours (generated), aliases, accolades, the site's icons, character icon paths, frame colours, the version line and the character theme.
 
@@ -16,8 +17,9 @@ They load in that order on every page, right after the Supabase library (`tests/
 
 ## Data
 
-- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `characterColors`, `accent`, `background`, `textColor`), `dsl_supabase_override` (the local-only override), `dsl_badges_pending` (a badge won signed out).
-- `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `claim_badge`, `get_public_profiles` and `get_user_expert_pages`.
+- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `characterColors`, `accent`, `background`, `textColor`), `dsl_supabase_override` (the local-only override).
+- `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
+- `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.
 - `data/navigation.json`, `data/archived-pages.json`, `data/site_meta.json`.
 - `site_pages.color`, copied into `site_lookups.js` between its generated-region markers by `scripts/fetch-content.js`.
 
@@ -26,7 +28,8 @@ They load in that order on every page, right after the Supabase library (`tests/
 - Site Settings become the page's state in one place, `window.applySiteSettings`, which every page defines and runs in `<head>` before it paints (`scripts/page-scripts.js`). The store in `site_utils.js` checks each value against its choices and calls it again after a change. A new setting is a key in the store's `DEFAULTS` (and `CHOICES`, if it is a choice), a control with `data-setting` in the box, and, if it changes the page, a line in `applySiteSettings` (`tests/site-settings.spec.js`).
 - One escaper, `window.escapeHtml`; `page_router.js` keeps its own copy because it runs first. Test: `tests/one-escape-helper.spec.js`.
 - `ROLE_RANK` mirrors `role_rank()` in SQL, and the SQL one is the boundary. Never test a role by name (CLAUDE.md, Roles). The role badges are the one place matched by name: an icon is an identity, not a bar.
-- `SITE_BADGES` and `claim_badge()` in SQL list the same badges.
+- The badges are written twice, and the two must agree: `SITE_BADGES` in `user_badges.js` draws them, and `badge_name()`, `edit_rank()` and `propose_badge()` in SQL name them, count for them and say which page badge one goes with (`tests/user-badges.spec.js`).
+- `award_edit_badges()` gives the ones earned by editing, from a trigger on an approval. A problem in it is a warning in the database log, never an error: the page is already live when the submission is marked approved. It counts from the edits each time, so the next approval catches up.
 - Only `CHARACTER_COLORS` in `site_lookups.js` is generated, between two markers that must stay exactly as they are: `scripts/fetch-content.js` refuses to write without them, and the content gate reads that region.
 - The local-only override works on localhost alone, with a key set by hand, and shows a banner on every page while it is on.
 - The blocked-media guard is a rendering guard, not a security control: a flagged file stays at its public address until it is deleted.
@@ -43,6 +46,11 @@ They load in that order on every page, right after the Supabase library (`tests/
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-20, v1.4, #361.** Fourteen user badges. Seven are edit ranks, by approved edits: 1, 10, 50, 100, 250, 500 and 1,000 (the owner's list had 500, 1,000 and 10,000 for the last three; they took lower numbers, since the most anyone had was 231). Only the highest is held. Specialist (40 on one character), Jack of all Trades (12 characters) and First Responder are given by the database too; Boomcat, Star and Certified Editor and GOAT by a vote (`docs/overseer.md`). Self-merged edits count like any other (Claude's call). The seven ranks are the owner's one pencil in seven colors and a picture of its own for Virtuoso ("One pencil + a special Virtuoso"); the pictures still to come have stand-ins.
+- **2026-12-20, v1.4, #361.** Three badges at most go beside a name, and each person picks which (the owner's pick, "C: Three, they pick", over every badge, or the highest rank and every other). Until they pick, the site shows voted ones first, then the rank, then the rest; a save that did not touch NAME stores no pick, so a better badge later still shows. Hiding a badge altogether stays, as six people do.
+- **2026-12-20, v1.4, #361.** Everyone's past edits counted at the release, with one inbox message each naming what they got ("One inbox message each").
+- **2026-12-20, v1.4, #361.** The code that claimed a Halloween badge is gone, and `claim_badge()` with it: claims closed on 2026-11-08. It had been kept when the minigame went (#272), so an event that gives a badge from the browser needs its own way in again. The toast lost the options only it used.
 
 - **2026-12-18, v1.4, #349.** A hint goes with what it explains. A button that took itself off the page when pressed (a Block's delete) left its hint at the top left corner, or where the button had been, until the next press.
 - **2026-12-17, v1.4, #348.** Each opening of a box ends once, on its own close event or at the next opening, whichever comes first (`openDialog`'s `onClose`). The browser sends `close` a moment after a box shuts, so a question asked the moment the one before was answered used to take that late event as its own answer: it answered itself "no", and its box stayed up with a CONFIRM that did nothing. On the editor, START A NEW ONE followed by RESTORE DRAFT did exactly that, since v1.3. Turned down: waiting for the close event before answering, since code acts on an answer at the press (#314).

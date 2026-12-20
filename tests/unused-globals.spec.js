@@ -11,13 +11,6 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SKIP_DIRS = new Set(['node_modules', '.git', '.claude', 'katana-move', 'medias', 'test-results', 'playwright-report', 'vendor']);
 
-// Only with a reason the owner gave.
-const KEPT_ON_PURPOSE = {
-    // How a badge is awarded. The owner kept the badges when the Halloween
-    // event that awarded them was removed (2026-11-14).
-    earnBadge: 'js/utility/site_account.js',
-};
-
 function walk(dir, keep, out = []) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         if (SKIP_DIRS.has(entry.name)) continue;
@@ -66,22 +59,14 @@ function definitions() {
 test('the scan finds the globals it is meant to check', () => {
     const defs = definitions();
     expect(defs.get('escapeHtml')).toEqual([expect.stringMatching(/^js\/utility\/site_utils\.js:\d+$/)]);
-    expect(defs.has('earnBadge')).toBe(true);
+    expect(defs.has('loadQueue')).toBe(true);
 });
 
 test('no global is created that nothing reads', () => {
     const unread = [];
     for (const [name, sites] of definitions()) {
-        if (KEPT_ON_PURPOSE[name]) continue;
         const reads = (WORDS.get(name) || 0) - sites.length - (ALIASES.get(name) || 0);
         if (reads <= 0) unread.push(`${name} (${sites.join(', ')})`);
     }
     expect(unread).toEqual([]);
-});
-
-test('what is kept on purpose still exists', () => {
-    const defs = definitions();
-    for (const [name, file] of Object.entries(KEPT_ON_PURPOSE)) {
-        expect(defs.get(name) || [], name).toEqual(expect.arrayContaining([expect.stringContaining(file)]));
-    }
 });

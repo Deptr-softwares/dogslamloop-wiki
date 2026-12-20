@@ -31,6 +31,7 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 
 Newest first. One entry per decision.
 
+- **2026-12-20, v1.4, #361.** Three badges at most beside a name, the ones its holder picked (`docs/shared-code.md`).
 - **2026-12-17, v1.4, #348.** On the Update Log each hotfix note sits among the versions by its day, newest first (the owner's report: "Hotfix post always sit on top of the Site Update page and it not ordered chronologically with the rest of the update log"). On a version's own day the note is above it, since it fixes what that version shipped; a note with no date is last. Claude's calls.
 - **2026-11-23, silent release, #310.** A character page loads its discussion (about 29 KB gzipped of scripts) as the reader nears the thread rather than with the page (the owner's pick of three, over a button and over no change). Its stylesheet stays with the page, since it also styles the jump button at the top, and the count on that button still shows at load.
 - **2026-10-23, v1.1, #249.** Each Forum category has its own colour, on its filter button and on every post's tag (owner).

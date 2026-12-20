@@ -69,8 +69,8 @@ async function previewRevision(revId) {
     const toggleBar = document.getElementById('version-toggle-bar');
     if (toggleBar) toggleBar.classList.remove('hidden');
 
-    // A clip and a revision share this pane, so opening one puts the other away.
-    if (typeof window.closeMediaPreview === 'function') window.closeMediaPreview();
+    // One thing in the pane at a time.
+    window.clearReviewPane();
 
     calculateTabDiffs(rev);
 

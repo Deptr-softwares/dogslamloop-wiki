@@ -7,13 +7,14 @@ const { expect } = require('@playwright/test');
 async function openOverseer(page, rows, livePages, pages, frames = {}) {
     await page.route('**/*', route => route.request().resourceType() === 'media' ? route.abort() : route.fallback());
     await page.route('**/data/navigation.json*', async (route) => {
-        const response = await route.fetch();
-        const nav = await response.json();
+        // Null when the test is over before the list has arrived: there is nothing to answer.
+        const nav = await route.fetch().then(response => response.json()).catch(() => null);
+        if (!nav) return;
         const list = Object.values(nav).find(Array.isArray);
         for (const [pageId, pageType] of Object.entries(pages)) {
             list.push({ name: pageId, url: `others/${pageId}/index.html`, cms_config: { pageId, pageType } });
         }
-        await route.fulfill({ response, json: nav });
+        await route.fulfill({ json: nav });
     });
     await page.addInitScript(({ rows, livePages, frames }) => {
         Object.defineProperty(window, 'supabase', {

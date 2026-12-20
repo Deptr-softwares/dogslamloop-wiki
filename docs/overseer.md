@@ -1,6 +1,6 @@
 # The Overseer
 
-overseer.html, the staff page: the revision queue, the media queue, the report queue and Page History, each a tab, beside a preview pane where a submission is read, compared with the live page, discussed and approved. Review staff (reviewer and above) see every queue, a page expert sees their own pages' revisions, and a moderator sees the reports.
+overseer.html, the staff page: the revision queue, the media queue, the report queue, Page History and Users, each a tab, beside a preview pane where a submission is read, compared with the live page, discussed and approved. Review staff (reviewer and above) see every queue, a page expert sees their own pages' revisions, and a moderator sees the reports.
 
 ## Files
 
@@ -17,6 +17,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `js/overseer/admin-history.js`: Page History.
 - `js/overseer/admin-media-queue.js`: the media queue and deleting a file.
 - `js/overseer/admin-reports.js`: the report queue.
+- `js/overseer/admin-users.js`, `js/overseer/admin-badge-votes.js` and `style/overseer-users.css`: the Users tab, loaded the first time it opens: finding somebody, their card, badge votes and game updates.
 - `style/admin.css`: the Overseer's look, and the owner tools' (`owner.html`).
 - Shared with the editor: `js/utility/side-by-side.js` and `js/utility/diff-markers.js` (`docs/editor.md`), and the delta engine `applyDeltaToData` in `js/utility/submission_delta.js` (`docs/page-data.md`).
 
@@ -28,11 +29,15 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `media_moderation` over the `wiki-media` bucket (no row is unchecked), and `media_usage()`, which finds where a file is used.
 - `list_content_reports()`, with `report_count` and `post_images`; `moderate_discussion_post()` and `resolve_content_report()` act on one; `page_discussion_edits` holds a post's earlier versions.
 - `post_ticket_message()`: a ticket reply, appended and named in SQL.
+- `find_users()`: accounts by display name, with their role, join date and edit counts. `badge_votes`, written only by `propose_badge()`, `vote_on_badge()`, `post_badge_vote_message()` and `close_badge_vote()`; `take_back_badge()`. `game_updates`, written by `add_game_update()` and `remove_game_update()`.
 - `user_notifications`: what the author is told (an approval, a rejection, an opened ticket, the first staff reply).
 
 ## Watch for
 
 - The gate only decides what to show. RLS on every table is the boundary, and the gate's three ways in must agree with `is_staff()`, `can_moderate()` and `can_review_page()`; deleting a file with `can_delete_media()` (`tests/moderator-access.spec.js`, `tests/page-experts.spec.js`).
+- No email reaches this page. `find_users()` returns none and matches none, so a whole address finds nobody; `search_users()`, which does both, is the owner's (`docs/owner-tools.md`). Test: `tests/user-badges.spec.js`.
+- A badge vote's rules are the database's, unlike a submission's: the score, one open vote a badge, nobody on their own. The buttons only follow them.
+- Whatever opens in the review pane calls `clearReviewPane()` first, so one thing is in it at a time.
 - Everything this page shows was written by someone else: escaped at every `innerHTML`, put in with `textContent`, or carried in a `data-` attribute to a delegated listener (`tests/queue-page-id-escaping.spec.js`, `tests/admin-difftextlcs-xss.spec.js`).
 - A page's kind comes from the page list (`registeredPageType`), never the submission's `page_type`, which is the submitter's word.
 - A new submission scope needs three places: a branch in `renderDeltaDiff` (admin-preview.js), its tab in `calculateTabDiffs` (admin-diff.js) and the merge compiler's scan. Missing one, it shows as the raw fallback, marks the wrong tab, or never conflicts and the second ticket overwrites the first (`tests/merged-ticket-diff.spec.js`, `tests/admin-merge-compiler.spec.js`).
@@ -48,6 +53,9 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 
 Newest first. One entry per decision.
 
+- **2026-12-20, v1.4, #361.** The review team votes on the badges no count can give: GOAT, and Boomcat, Star and Certified Editor for somebody who mainly edits a page with that badge. +2 gives it and -2 closes the vote, as for a submission ("+2, like an edit"); whoever opens it supports it, and an admin or the owner can give, decline or take back without waiting. Reviewers start a vote by hand from somebody's card (the owner's pick, over the site suggesting a page's top editors or opening one by itself). Nobody is told of an open vote, so the tab shows how many there are.
+- **2026-12-20, v1.4, #361.** Review staff can find anyone by display name, with no email ("OBFUSCATE their email, or don't show it at all"). It is a tab here rather than in the owner tools, since they are the ones who vote.
+- **2026-12-20, v1.4, #361.** Game updates are added here by an admin or the owner ("You or an Admin"; an admin cannot open the owner tools). An update added late counts the edits already approved, and removing one takes First Responder back from everyone no other update covers.
 - **2026-12-19, v1.4, #359.** A change to a clip's inputs opens on the tab that shows the clip, outlines the clip, and gives each side of DIFF VIEW its own inputs. The change list says which presses came and went, lined up by time rather than by place, so one added at the start does not mark every line after it, and has a Watch button. The queue, My Submissions, the Edit Conflict Check, History and Recent Changes name the edit by the clip's file or as "a video's inputs" instead of by its address.
 - **2026-12-19, v1.4, #358.** The change list names each part of an entry that changed, a Changelog Card's change list among them, through `keyedEntryParts` (`docs/editor.md`). It compared an entry's name, dropdown and write-up only, so a submission changing just the Nerfs would have read as nothing changed. On a whole-page submission an entry's parts are titled by its name ("Counterplay Metadata: Zoning"), in place of its number.
 
