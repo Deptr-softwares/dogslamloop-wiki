@@ -410,8 +410,9 @@ body {
    every theme shares, and a sheet wins over it. */
 @layer theme.base {
 /* The palette's greys as the theme's colours, and the --theme-* names a rare colour
-   falls back from, under a theme or a background swatch. Black and white stay true. */
-html:is([data-theme], [data-background]) {
+   falls back from, under a theme, a background swatch or a reader's own colours. Black
+   and white stay true. */
+html:is([data-theme], [data-background], [data-own-colors]) {
     --grey-05: var(--bg-main); --grey-0a: var(--bg-main); --grey-11: var(--bg-secondary);
     --grey-22: var(--border-color); --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
     --grey-66: var(--text-muted); --grey-88: var(--text-muted);

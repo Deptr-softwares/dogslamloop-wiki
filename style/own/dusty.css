@@ -1,0 +1,154 @@
+/* Dusty: dogslamloop wiki dressed up as a certain other fighting game wiki.
+   Soft cards, plain type, flat tabs in a grid and a torn banner on top. Since v1.4.
+
+   Use it in Site settings > Custom. It sits best on the Classic look and works on Default,
+   where the banner takes the color of the character. Dark as it is, light on a light theme.
+
+   Everything in it is drawn here: no picture or font of anybody else's.
+
+   See: docs/looks.md */
+
+/* --- Colors and type --- */
+:root {
+    --dusty-card: #11161d; --dusty-raised: #1a202a; --dusty-shade: rgb(0 0 0 / 0.45); --dusty-rip: #0b0d12;
+    --bg-main: #0b0d12; --bg-secondary: var(--dusty-card); --border-color: #2a303b;
+    --text-primary: #e6e6e6; --text-white: #ffffff; --text-muted: #a9b2c3;
+    --accent-blue: #6391fb; --accent-blue-hover: #93b3ff; --accent-text: #7ba2ff; --character-ink: #000000;
+    --manga-shadow: transparent;
+    --font-title: Roboto, system-ui, 'Segoe UI', Helvetica, Arial;
+    --font-label: Roboto, system-ui, 'Segoe UI', Helvetica, Arial;
+    --font-body: Roboto, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --text-mono: Roboto, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --sidebar-right-width: 250px;
+}
+:root.theme-light {
+    --dusty-card: #e4eaf6; --dusty-raised: #d9e2f2; --dusty-shade: rgb(20 35 74 / 0.2); --dusty-rip: #eef2fa;
+    --bg-main: #eef2fa; --border-color: #bdc8de;
+    --text-primary: #14234a; --text-white: #060d26; --text-muted: #44557f;
+    --accent-blue: #2f5fc4; --accent-blue-hover: #1f4aa6; --accent-text: #2b57b5; --character-ink: #ffffff;
+}
+body { line-height: 1.6; }
+a:any-link:not([class]) { text-decoration: none; }
+a:any-link:not([class]):hover { text-decoration: underline; }
+
+/* --- The torn banner ---
+   In the character's hue where the page has one, and red everywhere else. */
+.main-content-area { position: relative; max-width: 1180px; padding-top: 2.5rem; }
+.site-layout::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 190px; pointer-events: none;
+    background:
+        radial-gradient(38rem 9rem at 22% 10%, rgb(0 0 0 / 0.55), transparent 75%),
+        radial-gradient(16rem 5rem at 62% 12%, rgb(255 255 255 / 0.08), transparent 70%),
+        repeating-linear-gradient(118deg, rgb(0 0 0 / 0.09) 0 14px, transparent 14px 46px),
+        linear-gradient(100deg, hsl(var(--tone-h, 355) 62% 20%), hsl(var(--tone-h, 355) 78% 36%) 45%, hsl(var(--tone-h, 355) 80% 31%));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 190' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1400V34L1352 41L1318 52L1270 58L1216 75L1180 78L1122 94L1084 96L1030 104L972 101L918 109L860 108L806 119L754 118L700 131L642 135L590 150L534 154L482 165L420 168L372 177L304 176L246 184L180 181L122 187L58 183L0 188Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 190' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1400V34L1352 41L1318 52L1270 58L1216 75L1180 78L1122 94L1084 96L1030 104L972 101L918 109L860 108L806 119L754 118L700 131L642 135L590 150L534 154L482 165L420 168L372 177L304 176L246 184L180 181L122 187L58 183L0 188Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.global-sidebar-left, .main-content-area, .local-sidebar-right { z-index: 1; }
+
+/* --- The page's head --- */
+.back-home-wrapper, .system-back-row { margin-bottom: 0.25rem; }
+:is(.back-home-wrapper, .system-back-row) > .btn-ghost { color: #ffffff; text-shadow: 0 1px 3px #000000; }
+:is(.character-header, .home-main-header) { border: 0; margin-bottom: 1.5rem; }
+:is(.character-title, .home-main-title), .character-title[data-themed] {
+    font-size: 2rem; font-weight: 700; letter-spacing: 0; line-height: 1.25; text-transform: none;
+    color: #ffffff; text-shadow: 0 0 3px #000000, 0 2px 6px #000000;
+    -webkit-text-stroke: 0;
+}
+.character-header h1.character-title::before { display: none; }
+/* The name first, on the banner, then what is said about the page. */
+.character-header { display: flex; flex-direction: column; }
+.character-header > * { order: 2; }
+.character-header > .character-title { order: 0; margin-bottom: 3.25rem; }
+.character-header > .character-alerts-container { order: 1; }
+
+/* --- Cards: soft, with no hard line --- */
+:is(.wiki-section, .wiki-card, .skill-entry-card, .profile-card, .update-log-item, .faq-details, .theorybox, .gallery-card, .site-banner, .playstyle-col) {
+    background: var(--dusty-card); border: 0; border-radius: 8px; box-shadow: 0 2px 6px var(--dusty-shade); clip-path: none;
+}
+.wiki-section { padding: 1rem 1.25rem 1.25rem; }
+:is(.wiki-section, .skill-entry-card) :is(.wiki-section, .wiki-card, .theorybox) { background: var(--dusty-raised); box-shadow: none; }
+.theorybox { padding: 0.9rem 1.1rem; }
+.playstyle-container { gap: 0.75rem; border: 0; }
+.combo-container { background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; }
+.combo-container.theorybox-route { background: none; border: 0; }
+.skill-entry-card { overflow: hidden; }
+:is(.skill-entry-header, .skill-left-col, .skill-right-col, .skill-entry-body) { border-color: var(--border-color); background: none; }
+
+/* --- Headings: white and centered over a thin line --- */
+:is(.section-title, .strategy-title, .card-header-title, .skill-title) {
+    color: var(--text-white); text-shadow: none; text-transform: none; letter-spacing: 0; font-style: normal; transform: none;
+}
+.section-title:not(.section-title-clean, .section-title-flex) { text-align: center; font-size: 1.5rem; font-weight: 600; padding-bottom: 0.4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+.section-title:not(.section-title-clean):not(.section-title-flex)::after { display: none; }
+.strategy-title { font-size: 1.25rem; font-weight: 600; }
+.skill-title { font-size: 1.5rem; font-weight: 600; color: var(--accent-text); }
+
+/* --- The page's tabs: flat, rounded, all one width --- */
+.character-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 6px; border: 0; padding: 0; overflow: visible; }
+.character-nav .btn-manga { margin: 0; }
+:is(.btn-manga, .btn-manga-slanted, .filter-toggle, .character-mode-chip) {
+    justify-content: center; transform: none; clip-path: none;
+    background: var(--dusty-raised); color: var(--text-white);
+    border: 1px solid var(--border-color); border-radius: 8px; box-shadow: none;
+    font-family: var(--font-label), sans-serif; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none;
+}
+:is(.btn-manga, .btn-manga-slanted) .btn-manga-content { justify-content: center; transform: none; }
+:is(.btn-manga, .btn-manga-slanted, .filter-toggle, .character-mode-chip):hover { transform: none; box-shadow: none; border-color: var(--accent-blue); color: var(--text-white); }
+:is(.btn-manga, .btn-manga-slanted, .filter-toggle, .character-mode-chip):is(.active, .is-active) { transform: none; box-shadow: inset 0 -2px 0 var(--accent-blue); background: var(--dusty-raised); color: var(--text-white); font-weight: 700; }
+
+/* A move's own tabs: words over a line, the open one underlined. */
+:is(.skill-tab-bar, .sub-tabs) { border-bottom: 1px solid var(--border-color); gap: 0; }
+:is(.skill-tab-bar .btn-manga, .sub-tab) { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--text-primary); font-size: 0.9rem; font-weight: 500; text-transform: none; letter-spacing: 0; box-shadow: none; }
+:is(.skill-tab-bar .btn-manga.active, .sub-tab.is-active) { background: none; border-color: var(--accent-blue); color: var(--accent-text); box-shadow: none; }
+
+/* --- Buttons: pills --- */
+.btn-sys {
+    clip-path: none; border-radius: 999px; box-shadow: none; text-shadow: none; text-transform: none; letter-spacing: 0;
+    font-family: var(--font-label), sans-serif; font-size: 0.8rem; font-weight: 600;
+}
+.btn-sys:hover { transform: none; box-shadow: none; }
+.dock-action-btn { justify-content: center; }
+.btn-sys-regular { background: var(--dusty-raised); border: 1px solid var(--border-color); color: var(--text-white); }
+
+/* --- The two sides --- */
+.global-sidebar-left { background: var(--bg-main); border-right: 1px solid var(--border-color); }
+.local-sidebar-right { background: none; border: 0; }
+.sidebar-site-logo, .mobile-logo-img { border: 0; border-radius: 8px; box-shadow: none; }
+:is(.site-title, .mobile-site-title) { font-weight: 700; letter-spacing: 0; text-shadow: none; text-transform: none; color: var(--text-white); }
+:is(.sidebar-master-title, .column-subgroup-title) { border: 0; color: var(--text-muted); font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none; }
+:is(.sidebar-nav-title, .btn-nav) { background: none; border: 0; box-shadow: none; color: var(--text-primary); font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none; transform: none; }
+:is(.sidebar-nav-title, .btn-nav):hover { background: var(--dusty-raised); border-radius: 6px; color: var(--accent-text); transform: none; }
+#dynamic-toc { border-left: 1px solid var(--border-color); padding-left: 0.5rem; }
+#dynamic-toc .btn-nav.active { color: var(--accent-text); box-shadow: -9px 0 0 -7px var(--accent-blue); background: none; }
+.site-search-input { border: 1px solid var(--border-color); border-radius: 8px; background: var(--dusty-raised); }
+.site-footer { border-top: 1px solid var(--border-color); }
+
+/* --- Tables and frame data --- */
+.update-table { background: var(--dusty-card); border: 0; border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.update-table :is(th, td) { border: 0; border-bottom: 1px solid var(--border-color); padding: 0.6rem 0.9rem; }
+.update-table th { background: none; color: var(--text-muted); font-size: 0.85rem; font-weight: 500; letter-spacing: 0.04em; text-transform: none; text-shadow: none; }
+.update-table tbody tr { background: none; border: 0; }
+.update-table tbody tr:nth-child(even) { background: var(--bg-main); }
+.profile-stat-row { border: 0; border-bottom: 1px solid var(--border-color); justify-content: space-between; padding: 0.35rem 0; }
+.profile-stat-label { color: var(--text-muted); font-weight: 500; text-transform: none; }
+:is(.profile-portrait, .wiki-media, .wiki-media img, .skill-media-img, .roster-card, .profile-pager a) { border-radius: 8px; }
+.roster-card { border-width: 2px; box-shadow: none; }
+.manga-select-options { border-radius: 8px; overflow: hidden auto; }
+.inline-callout-btn { border-bottom: 1px dashed currentColor; text-decoration: none; }
+
+/* --- Boxes --- */
+dialog.site-dialog { border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.6); }
+.dialog-header { background: none; }
+.dialog-header h3 { text-transform: none; font-weight: 600; color: var(--text-white); }
+.editor-input, .manga-select-trigger { border-radius: 8px; }
+
+/* --- On a phone --- */
+@media (max-width: 768px) {
+    .site-layout::before { height: 150px; }
+    .main-content-area { padding-top: 1rem; }
+    :is(.character-title, .home-main-title), .character-title[data-themed] { font-size: 1.5rem; }
+    .character-header > .character-title { margin-bottom: 2.75rem; }
+    .character-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wiki-section { padding: 0.75rem; }
+}

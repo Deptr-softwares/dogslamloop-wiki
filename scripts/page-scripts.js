@@ -105,7 +105,8 @@ const EDITOR_COLORS = `
 
 // A reader's own stylesheet (js/utility/own_css.js), in the page twice: last and in no
 // layer, where its rules win over every sheet's, and first in a layer of its own, where
-// its !important ones win over the site's. ?safe=1 in an address keeps it off until the
+// its !important ones win over the site's. One that sets a role's color has the palette's
+// greys follow it (data-own-colors), as a theme does. ?safe=1 in an address keeps it off until the
 // tab closes, for a sheet that hides what would turn it off. A staff page never has this
 // part: a sheet from a stranger could swap what APPROVE and REJECT seem to say.
 const NO_OWN_CSS = new Set(['overseer', 'owner', 'post-editor']);
@@ -117,7 +118,8 @@ const OWN_CSS = `
             if (s.ownCss === true && !sessionStorage.getItem('dsl_own_css_off')) own = localStorage.getItem('dsl_own_css');
         } catch (e) { /* storage blocked: there is none */ }
         put('site-own-css-first', own && '@layer own {' + own + '\\n}', true);
-        put('site-own-css', own);`;
+        put('site-own-css', own);
+        html.toggleAttribute('data-own-colors', !!own && /--(bg|border|text)-[a-z]+\\s*:/.test(own));`;
 
 // Paths are under js/. A plain string is a plain tag.
 const SUPABASE = 'vendor/supabase-js-2.118.0.js';

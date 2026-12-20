@@ -74,6 +74,21 @@ test('a saved stylesheet is drawn at once, over the look, the theme and the site
     expect(await look(page, '.site-title', 'letter-spacing')).toBe('7px');
 });
 
+test('a color set once reaches everything that uses it, boxes and lists too, in either look', async ({ page }) => {
+    await open(page);
+    await openCustom(page);
+    const box = '#site-settings-overlay';
+    for (const look_ of ['default', 'classic']) {
+        await page.evaluate(l => window.siteSettings.set('look', l), look_);
+        await save(page, '.site-title { letter-spacing: 3px; }');
+        const before = [await look(page, box, 'background-color'), await look(page, box, 'border-left-color')];
+        await save(page, ':root { --bg-main: rgb(10, 60, 40); --border-color: rgb(90, 160, 130); }');
+        expect([await look(page, box, 'background-color'), await look(page, box, 'border-left-color')], look_).toEqual(['rgb(10, 60, 40)', 'rgb(90, 160, 130)']);
+        await page.getByLabel('Use my own stylesheet').uncheck();
+        expect([await look(page, box, 'background-color'), await look(page, box, 'border-left-color')], `${look_}: a sheet with no color of the page leaves the greys alone`).toEqual(before);
+    }
+});
+
 test('the Overseer, the owner tools and the post editor never draw it, whatever is stored or set', async ({ page }) => {
     await open(page);
     await page.evaluate(() => {
@@ -318,7 +333,12 @@ test('a device with no room says it could not keep it, and a part that cannot lo
     expect(await look(page, '.site-title', 'letter-spacing')).not.toBe('6px');
 });
 
-// --- THE STARTER FILE ---
+// --- THE STARTER FILE AND DUSTY ---
+
+// The site's own stylesheets as one text, and the classes of a list none of them styles.
+const sheetsIn = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'own' ? [] : sheetsIn(path.join(dir, e.name))) : [fs.readFileSync(path.join(dir, e.name), 'utf8')]));
+const siteSheets = () => sheetsIn(path.join(ROOT, 'style')).join('\n');
+const unknownClasses = (classes, site) => [...new Set(classes)].filter(c => !new RegExp(`\\${c}(?![\\w-])`).test(site));
 
 test('every line of the starter file works once its marks are taken away, and names parts the site has', async ({ page }) => {
     const starter = fs.readFileSync(path.join(ROOT, 'style', 'own', 'starter.css'), 'utf8');
@@ -340,9 +360,78 @@ test('every line of the starter file works once its marks are taken away, and na
     }, on);
     expect(parsed.empty, 'a line the browser dropped').toEqual([]);
 
-    const sheets = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'own' ? [] : sheets(path.join(dir, e.name))) : [fs.readFileSync(path.join(dir, e.name), 'utf8')]));
-    const site = sheets(path.join(ROOT, 'style')).join('\n');
+    const site = siteSheets();
     expect(parsed.variables.length).toBeGreaterThan(10);
     expect(parsed.variables.filter(v => !site.includes(`${v}:`)), 'a variable no sheet defines').toEqual([]);
-    expect(parsed.classes.filter(c => !new RegExp(`\\${c}(?![\\w-])`).test(site)), 'a class no sheet styles').toEqual([]);
+    expect(unknownClasses(parsed.classes, site), 'a class no sheet styles').toEqual([]);
+});
+
+// The owner, 2026-12-20: "create a fully Dustloop larp style as the \"first preset\", call it
+// Dusty". An ordinary stylesheet, so it also shows what one can do.
+test('TRY DUSTY puts it in use, asks before it replaces a stylesheet, and says so when it cannot load', async ({ page }) => {
+    const outside = [];
+    page.on('request', r => { const { host, protocol } = new URL(r.url()); if (/^http/.test(protocol) && !/^localhost|supabase\.co$|jsdelivr\.net$|umami\.is$/.test(host)) outside.push(r.url()); });
+    await open(page);
+    await openCustom(page);
+    await page.route('**/style/own/dusty.css', r => r.abort());
+    await press(page, 'TRY DUSTY');
+    await expect(wrong(page)).toContainText('Dusty could not load');
+    await page.unroute('**/style/own/dusty.css');
+
+    await save(page, '.site-title { letter-spacing: 5px; }');
+    await press(page, 'TRY DUSTY');
+    await page.locator('#site-confirm-cancel').click();
+    await expect(page.getByLabel('Your CSS')).toHaveValue('.site-title { letter-spacing: 5px; }');
+    await press(page, 'TRY DUSTY');
+    await page.locator('#site-confirm-ok').click();
+    await expect(note(page)).toContainText('Saved and in use: dusty.css');
+    await expect(wrong(page)).toBeEmpty();
+    expect((await check(page, await page.getByLabel('Your CSS').inputValue())).websites, 'no picture or font of anybody else\'s').toEqual([]);
+
+    await page.goto('/characters/Template/index.html', { waitUntil: 'networkidle' });
+    expect(await look(page, '.btn-manga-slanted', 'transform'), 'flat tabs').toBe('none');
+    expect(await look(page, '.character-nav', 'display')).toBe('grid');
+    const banner = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.site-layout'), '::before'); return { tall: parseFloat(s.height), torn: s.maskImage }; });
+    expect(banner.tall).toBeGreaterThan(100);
+    expect(banner.torn).toContain('data:image/svg+xml');
+    expect(outside).toEqual([]);
+});
+
+test('Dusty names parts the site has, and its text reads at 4.5:1 on its cards, dark and on a light theme', async ({ page }) => {
+    const dusty = fs.readFileSync(path.join(ROOT, 'style', 'own', 'dusty.css'), 'utf8');
+    await open(page);
+    await page.evaluate(css => {
+        localStorage.setItem('dsl_own_css', css);
+        window.siteSettings.set('ownCss', true);
+    }, dusty);
+    const classes = dusty.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, ' ').match(/\.[a-z][\w-]*/g);
+    expect(classes.length).toBeGreaterThan(50);
+    expect(unknownClasses(classes, siteSheets()), 'a class no sheet styles').toEqual([]);
+
+    const low = await page.evaluate(() => {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const light = css => {
+            pen.fillStyle = css;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
+                .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        };
+        const TEXTS = ['--text-primary', '--text-white', '--text-muted', '--accent-text', '--red-text', '--green-text', '--yellow-text', '--purple-text'];
+        const GROUNDS = ['--bg-main', '--dusty-card', '--dusty-raised'];
+        const marks = [...TEXTS, ...GROUNDS].map(name => { const i = document.body.appendChild(document.createElement('i')); i.style.cssText = `color: var(${name}); transition: none`; return [name, i]; });
+        const found = [];
+        for (const look_ of ['classic', 'default']) for (const theme of Object.keys(window.siteSettings.THEMES)) {
+            window.siteSettings.set('look', look_);
+            window.siteSettings.set('theme', theme);
+            const drawn = Object.fromEntries(marks.map(([name, i]) => [name, light(getComputedStyle(i).color)]));
+            for (const text of TEXTS) for (const on of GROUNDS) {
+                const [x, y] = [drawn[text], drawn[on]].sort((p, q) => q - p);
+                const ratio = (x + 0.05) / (y + 0.05);
+                if (ratio < 4.5) found.push(`${look_}, ${theme || 'Dark'}: ${text} on ${on} ${ratio.toFixed(2)}`);
+            }
+        }
+        return found;
+    });
+    expect(low).toEqual([]);
 });
