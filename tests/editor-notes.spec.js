@@ -65,6 +65,22 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
     });
 }
 
+test('the legacy editor\'s header keeps to two rows of buttons, with Notes beside HUB', async ({ page }) => {
+    await open(page, [], { notebook: false });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Every button an editor of a real page has.
+    const rows = await page.evaluate(() => {
+        document.querySelectorAll('.header-actions > *').forEach(el => { el.hidden = false; el.classList.remove('hidden'); el.style.removeProperty('display'); });
+        document.querySelectorAll('#btn-playground-new, #btn-playground-pull').forEach(el => el.remove());
+        return new Set([...document.querySelectorAll('.header-actions > *')].filter(el => el.checkVisibility()).map(el => Math.round(el.getBoundingClientRect().top))).size;
+    });
+    expect(rows).toBeLessThanOrEqual(2);
+    const [notes, hub] = await page.evaluate(() => ['#btn-notes', '.editor-hub-link'].map(s => document.querySelector(s).getBoundingClientRect().toJSON()));
+    expect(Math.abs(notes.top - hub.top)).toBeLessThanOrEqual(1);
+    expect(notes.height).toBeCloseTo(hub.height, 0);
+    expect(hub.left).toBeGreaterThan(notes.right);
+});
+
 test('a box is ticked by a click on it or by Ctrl+Enter, crosses its line out, and Ctrl+Z takes it back', async ({ page }) => {
     const { db } = await open(page, [note('a', 'List', '☐ One\n☑ Two ☐ Three\nPlain')]);
     await openNotes(page);
