@@ -118,7 +118,7 @@ window.showSiteSettings = function () {
                         </span>
                     </label>
                     <p class="site-settings-note">Saved on this device only.</p>
-                    <p class="site-settings-error" hidden>This browser blocked saving, so the setting only lasts until you leave this page.</p>
+                    <p class="site-settings-error" role="alert" hidden></p>
                 </div>
                 <div class="dialog-footer"><button type="button" class="btn-sys btn-sys-regular" data-dialog-close>CLOSE</button></div>`;
         // Each font takes the look's own or a face the store knows, filled before the
@@ -128,8 +128,7 @@ window.showSiteSettings = function () {
             Object.entries(window.siteSettings.FACES).forEach(([key, name]) => select.add(new Option(name, key)));
         });
         // One radio a theme, in the store's order, each in its tray, Dark first.
-        Object.entries(window.siteSettings.THEMES).forEach(([key, name]) => {
-            const tray = window.siteSettings.LIGHT_THEMES.includes(key) ? 'light' : 'dark';
+        Object.entries(window.siteSettings.THEMES).forEach(([key, { name, light }]) => {
             const id = `site-setting-theme-${key || 'dark'}`;
             const label = document.createElement('label');
             label.className = 'site-setting';
@@ -141,7 +140,7 @@ window.showSiteSettings = function () {
             text.className = 'site-setting-name';
             text.textContent = name;
             label.append(input, text);
-            overlay.querySelector(`#site-setting-themes-${tray}`).appendChild(label);
+            overlay.querySelector(`#site-setting-themes-${light ? 'light' : 'dark'}`).appendChild(label);
         });
         // One dot a swatch, Site Current Default first. A dot takes its colour from the
         // page's own rule for that swatch (style/Common.css), so the two cannot differ.
@@ -165,8 +164,13 @@ window.showSiteSettings = function () {
         overlay.addEventListener('change', e => {
             const key = e.target.dataset.setting;
             if (!key) return;
-            const saved = window.siteSettings.set(key, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
-            overlay.querySelector('.site-settings-error').hidden = saved;
+            const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+            const saved = window.siteSettings.set(key, value);
+            // A theme is a file of its own, asked for the first time it is picked.
+            const missing = key === 'theme' && value !== (document.documentElement.getAttribute('data-theme') || '');
+            const error = overlay.querySelector('.site-settings-error');
+            error.hidden = saved && !missing;
+            if (!error.hidden) error.textContent = missing ? 'This theme could not load. Check your connection and pick it again.' : 'This browser blocked saving, so the setting only lasts until you leave this page.';
             nameSwatches(overlay);
         });
         document.body.appendChild(overlay);

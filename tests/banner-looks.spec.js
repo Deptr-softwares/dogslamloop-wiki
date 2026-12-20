@@ -209,7 +209,7 @@ test('the words on the tone read at 4.5:1 or more in every theme, whatever the c
   for (const theme of [null, 'light', 'shadow', 'brown-paper', 'light-blue']) {
     for (const color of ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff']) {
       await page.evaluate(({ theme, color }) => {
-        if (theme) document.documentElement.setAttribute('data-theme', theme);
+        window.applySiteSettings({ theme: theme || '' });
         document.getElementById('roster-banner').style.setProperty('--banner-color', color);
       }, { theme, color });
       const { ground, stripe, words, striped } = await behindWords(page);

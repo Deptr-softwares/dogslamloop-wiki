@@ -7,17 +7,17 @@
     <link rel="icon" type="image/jpg" href="../../medias/images/DogslamloopIcon.webp">
     
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="../../style/Common.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Layout.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Blocks.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/posts.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Cards.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Buttons.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Badges.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/ColorCoding.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Alerts.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Modals.css?v=ccd4f746">
-    <link rel="stylesheet" href="../../style/Forms.css?v=ccd4f746">
+    <link rel="stylesheet" href="../../style/Common.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Layout.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Blocks.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/posts.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Cards.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Buttons.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Badges.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/ColorCoding.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Alerts.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Modals.css?v=1bcefc3b">
+    <link rel="stylesheet" href="../../style/Forms.css?v=1bcefc3b">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -30,11 +30,33 @@
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+        [['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
             var key = s[p[0]];
             if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
             else html.removeAttribute(p[1]);
         });
+        var theme = typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme) ? s.theme : '';
+        var css = theme && window.themeSheet(theme), style = document.getElementById('site-theme');
+        if (!css) { if (style) style.remove(); html.removeAttribute('data-theme'); }
+        else {
+            if (!style) { style = document.createElement('style'); style.id = 'site-theme'; document.head.appendChild(style); }
+            if (style.textContent !== css) style.textContent = css;
+            html.setAttribute('data-theme', theme);
+        }
+        html.classList.toggle('theme-light', !!css && /color-scheme:\s*light/.test(css));
+    };
+    window.themeSheet = function (key) {
+        var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
+        var query = link ? link.href.slice(link.href.indexOf('?v=')) : '', mark = '/*' + query + '*/';
+        try { kept = localStorage.getItem(name); } catch (e) { /* blocked: the file, every time */ }
+        if (kept && kept.indexOf(mark) === 0) return kept;
+        try {
+            var file = new XMLHttpRequest();
+            file.open('GET', '/style/themes/' + key + '.css' + query, false);
+            file.send();
+            if (file.status === 200) { kept = mark + file.responseText; localStorage.setItem(name, kept); }
+        } catch (e) { /* no connection, or no room to keep it: the copy there is */ }
+        return kept;
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
     <!-- END GENERATED: settings -->
@@ -117,21 +139,21 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="../../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../../js/utility/character_tabs.js?v=ccd4f746"></script>
-    <script src="../../js/utility/input_slots.js?v=ccd4f746"></script>
-    <script src="../../js/utility/site_utils.js?v=ccd4f746"></script>
-    <script src="../../js/utility/site_data.js?v=ccd4f746"></script>
-    <script src="../../js/utility/site_media.js?v=ccd4f746"></script>
-    <script src="../../js/utility/site_account.js?v=ccd4f746"></script>
-    <script src="../../js/utility/site_lookups.js?v=ccd4f746"></script>
-    <script src="../../js/pages/core/page_shell.js?v=ccd4f746"></script>
-    <script src="../../js/utility/search.js?v=ccd4f746"></script>
-    <script src="../../js/pages/core/page_banners.js?v=ccd4f746"></script>
-    <script src="../../js/dashboards/home_widgets.js?v=ccd4f746"></script>
-    <script src="../../js/pages/core/page_render.js?v=ccd4f746"></script>
-    <script src="../../js/pages/core/format_tags.js?v=ccd4f746"></script>
-    <script src="../../js/pages/community/posts.js?v=ccd4f746"></script>
-    <script defer src="../../js/others/analytics.js?v=ccd4f746"></script>
+    <script src="../../js/utility/character_tabs.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/input_slots.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/site_utils.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/site_data.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/site_media.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/site_account.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/site_lookups.js?v=1bcefc3b"></script>
+    <script src="../../js/pages/core/page_shell.js?v=1bcefc3b"></script>
+    <script src="../../js/utility/search.js?v=1bcefc3b"></script>
+    <script src="../../js/pages/core/page_banners.js?v=1bcefc3b"></script>
+    <script src="../../js/dashboards/home_widgets.js?v=1bcefc3b"></script>
+    <script src="../../js/pages/core/page_render.js?v=1bcefc3b"></script>
+    <script src="../../js/pages/core/format_tags.js?v=1bcefc3b"></script>
+    <script src="../../js/pages/community/posts.js?v=1bcefc3b"></script>
+    <script defer src="../../js/others/analytics.js?v=1bcefc3b"></script>
     <!-- END GENERATED: scripts -->
 
     <!-- DYNAMIC FETCH & RENDER SCRIPT -->
