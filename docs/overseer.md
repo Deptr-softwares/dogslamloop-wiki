@@ -17,6 +17,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `js/overseer/admin-history.js`: Page History.
 - `js/overseer/admin-media-queue.js`: the media queue and deleting a file.
 - `js/overseer/admin-reports.js`: the report queue.
+- `js/overseer/admin-styles.js`: the Styles queue, loaded the first time its tab opens.
 - `js/overseer/admin-users.js`, `js/overseer/admin-badge-votes.js` and `style/overseer-users.css`: the Users tab, loaded the first time it opens: finding somebody, their card, badge votes and game updates.
 - `style/admin.css`: the Overseer's look, and the owner tools' (`owner.html`).
 - Shared with the editor: `js/utility/side-by-side.js` and `js/utility/diff-markers.js` (`docs/editor.md`), and the delta engine `applyDeltaToData` in `js/utility/submission_delta.js` (`docs/page-data.md`).
@@ -53,6 +54,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 
 Newest first. One entry per decision.
 
+- **2026-12-21, v1.4, batch 12.** A Styles tab, for whoever reviews edits: each waiting style's stylesheet as text, what the check says about it, APPROVE and REFUSE with a reason its author reads. One answer is enough, a reviewer cannot answer their own (an admin can), and the answer names the version that was read, so a stylesheet changed in between is refused. Staff pages never load a stylesheet, so it is tried on from its post.
 - **2026-12-24, v1.4, #365.** MERGE TICKETS carries tabs: a tab a ticket adds, removes or renames is a pick of its own ("Tab: <name>"), read through `systemTabSettings` as Submit reads it. A merged ticket on a new page had carried its sections and no tab, so it could never land (the Items page, recovered by hand the same day). A tab's settings leave out the section order it stores from when it was made, which 34 of 78 live tabs held: carried, a merged rename would put that tab's sections back in that order. Claude's calls.
 - **2026-12-24, v1.4, #365.** A Skill Card pick sends only the halves its ticket changed (`moveDeltaPayload`), and never null for a card it keeps, since null deletes the move: a ticket sent before this, with an empty strategy list for a move that has none, is a pick that changes nothing. The review screen shows only the halves a delta carries, so a strategy edit no longer reads as the card being emptied.
 - **2026-12-20, v1.4, #361.** The review team votes on the badges no count can give: GOAT, and Boomcat, Star and Certified Editor for somebody who mainly edits a page with that badge. +2 gives it and -2 closes the vote, as for a submission ("+2, like an edit"); whoever opens it supports it, and an admin or the owner can give, decline or take back without waiting. Reviewers start a vote by hand from somebody's card (the owner's pick, over the site suggesting a page's top editors or opening one by itself). Nobody is told of an open vote, so the tab shows how many there are.

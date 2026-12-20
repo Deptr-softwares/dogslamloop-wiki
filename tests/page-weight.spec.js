@@ -44,6 +44,7 @@ const BUDGET = {
     'privacy-policy.html': { js: 131, css: 35 },
     'recent-changes.html': { js: 136, css: 31 },
     'search.html': { js: 134, css: 31 },
+    'style-shop.html': { js: 142, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 200, css: 50 },
     'systems/tierlist/index.html': { js: 197, css: 51 },
