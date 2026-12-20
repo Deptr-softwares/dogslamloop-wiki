@@ -363,6 +363,9 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
+/* A card that lifts under the pointer (.wiki-section:hover) is a layer of its own, so the
+   rows after it would draw over what hangs out of it. */
+.wiki-section:has(:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel, .nb-card-video-panel):not([hidden])) { position: relative; z-index: 25; }
 .nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
 .nb-add-menu[hidden], .nb-add-menu .add-block-btn[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }

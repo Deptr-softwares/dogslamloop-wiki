@@ -596,3 +596,18 @@ test('on a computer the profile card stays beside the Overview, with no row', as
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
     await expect(page.locator('.nb-profile-toggle')).toBeHidden();
 });
+
+test('nothing on the page draws over the open Add Block menu', async ({ page }) => {
+    const { openEditor } = require('./helpers/frozen-page');
+    const words = text => ({ type: 'paragraph', content: [text], align: 'left' });
+    await openEditor(page, { notebook: true, desc: { profile: { stats: [], image: '' }, overview: [words('One.'), words('Two.')], strategy: [], extras: [], matchups: [], counterplay: [] } });
+    await page.locator('#tab-overview .is-styled', { hasText: 'One.' }).first().click();
+    await page.locator('.nb-cell.nb-open [data-nb-add]').click();
+    // The menu hangs past the section, over the rows that add the next ones.
+    const under = await page.evaluate(() => [...document.querySelectorAll('.nb-cell.nb-open .nb-add-menu .add-block-btn:not([hidden])')].filter((button) => {
+        button.scrollIntoView({ block: 'center' });
+        const r = button.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== button;
+    }).map(button => button.textContent));
+    expect(under).toEqual([]);
+});
