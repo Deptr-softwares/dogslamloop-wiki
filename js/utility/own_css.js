@@ -96,12 +96,13 @@
 
     // The website an address loads from, when it is neither this one nor the wiki's
     // storage; '' for everything else, a word in quotes included. Two backslashes are a
-    // network folder to a browser on Windows, and two slashes everywhere else.
+    // network folder to a browser on Windows, and two slashes everywhere else; a file:
+    // address is read without its scheme, since Firefox leaves the computer's name out.
     function otherWebsite(address) {
         try {
-            const url = new URL(address.replace(/[\t\n\r]/g, '').replace(/\\/g, '/'), document.baseURI);
+            const url = new URL(address.replace(/[\t\n\r]/g, '').replace(/\\/g, '/').replace(/^\s*file:/i, ''), document.baseURI);
             const ours = [window.location.host, new URL(SUPABASE_URL).host];
-            return /^(https?|ftp|wss?|file):$/.test(url.protocol) && !ours.includes(url.host) ? url.host : '';
+            return /^(https?|ftp|wss?):$/.test(url.protocol) && !ours.includes(url.host) ? url.host : '';
         } catch (e) {
             return '';
         }
