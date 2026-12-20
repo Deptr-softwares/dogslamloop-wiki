@@ -108,8 +108,10 @@ const EDITOR_COLORS = `
 // its !important ones win over the site's. One that sets a role's color, not only in a
 // comment, has the palette's greys follow it (data-own-colors), as a theme does. ?safe=1
 // in an address keeps it off until the tab closes, for a sheet that hides what would turn
-// it off. A staff page never has this part: a sheet from a stranger could swap what
-// APPROVE and REJECT seem to say.
+// it off. --site-motion: off in one turns animations off, as the setting does, and
+// js/utility/style_hooks.js, loaded with it, tells it what CSS cannot know. A staff page
+// never has this part: a sheet from a stranger could swap what APPROVE and REJECT seem
+// to say.
 const NO_OWN_CSS = new Set(['overseer', 'owner', 'post-editor']);
 const OWN_CSS = `
         var own = null;
@@ -120,7 +122,15 @@ const OWN_CSS = `
         } catch (e) { /* storage blocked: there is none */ }
         put('site-own-css-first', own && '@layer own {' + own + '\\n}', true);
         put('site-own-css', own);
-        html.toggleAttribute('data-own-colors', !!own && /--(bg-(main|secondary)|border-color|text-(primary|white|muted))\\s*:/.test(own.replace(/\\/\\*[^]*?\\*\\//g, '')));`;
+        var said = (own || '').replace(/\\/\\*[^]*?\\*\\//g, '');
+        html.toggleAttribute('data-own-colors', /--(bg-(main|secondary)|border-color|text-(primary|white|muted))\\s*:/.test(said));
+        if (/--site-motion\\s*:\\s*off/.test(said)) html.classList.add('reduce-motion');
+        if (own && !document.getElementById('site-style-hooks')) {
+            var hooks = document.createElement('script'), sheet = document.querySelector('link[href*="?v="]');
+            hooks.id = 'site-style-hooks';
+            hooks.src = '/js/utility/style_hooks.js' + (sheet ? sheet.href.slice(sheet.href.indexOf('?v=')) : '');
+            document.head.appendChild(hooks);
+        }`;
 
 // Paths are under js/. A plain string is a plain tag.
 const SUPABASE = 'vendor/supabase-js-2.118.0.js';

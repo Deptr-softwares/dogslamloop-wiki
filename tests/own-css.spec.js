@@ -343,8 +343,8 @@ const unknownClasses = (classes, site) => [...new Set(classes)].filter(c => !new
 
 test('every line of the starter file works once its marks are taken away, and names parts the site has', async ({ page }) => {
     const starter = fs.readFileSync(path.join(ROOT, 'style', 'own', 'starter.css'), 'utf8');
-    const on = starter.replace(/\/\* ((?:--[\w-]+:|[.\w][^{}*]*\{)[^*]*) \*\//g, '$1');
-    const offered = [...starter.matchAll(/\/\* (?:--[\w-]+:|[.\w][^{}*]*\{)/g)].length;
+    const on = starter.replace(/\/\* ((?:--[\w-]+:|[.#\w][^{}*]*\{)[^*]*) \*\//g, '$1');
+    const offered = [...starter.matchAll(/\/\* (?:--[\w-]+:|[.#\w][^{}*]*\{)/g)].length;
     expect(offered).toBeGreaterThan(20);
 
     await open(page);
@@ -361,10 +361,16 @@ test('every line of the starter file works once its marks are taken away, and na
     }, on);
     expect(parsed.empty, 'a line the browser dropped').toEqual([]);
 
+    // What the site does for a stylesheet is named in its scripts, not in a sheet.
     const site = siteSheets();
+    const scripts = ['js/utility/style_hooks.js', 'scripts/page-scripts.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
     expect(parsed.variables.length).toBeGreaterThan(10);
-    expect(parsed.variables.filter(v => !site.includes(`${v}:`)), 'a variable no sheet defines').toEqual([]);
-    expect(unknownClasses(parsed.classes, site), 'a class no sheet styles').toEqual([]);
+    const asked = parsed.variables.filter(v => v.startsWith('--site-'));
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked.filter(v => !scripts.includes(v)), 'something to ask for that nothing answers').toEqual([]);
+    for (const name of ['is-in-view', 'data-scroll', '--section-now']) expect([starter.includes(name), scripts.includes(name) || scripts.includes(name.replace('data-', 'dataset.'))], name).toEqual([true, true]);
+    expect(parsed.variables.filter(v => !asked.includes(v) && !site.includes(`${v}:`)), 'a variable no sheet defines').toEqual([]);
+    expect(unknownClasses(parsed.classes.filter(c => c !== '.is-in-view'), site), 'a class no sheet styles').toEqual([]);
 });
 
 // The owner, 2026-12-20: "create a fully Dustloop larp style as the \"first preset\", call it
@@ -391,7 +397,7 @@ test('TRY DUSTY puts it in use, asks before it replaces a stylesheet, and says s
 
     await page.goto('/characters/Template/index.html', { waitUntil: 'networkidle' });
     expect(await look(page, '.btn-manga-slanted', 'transform'), 'flat tabs').toBe('none');
-    expect(await look(page, '.character-nav', 'display')).toBe('grid');
+    expect(await look(page, '.character-nav', 'flex-wrap'), 'in even rows').toBe('wrap');
     const banner = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.site-layout'), '::before'); return { tall: parseFloat(s.height), torn: s.maskImage }; });
     expect(banner.tall).toBeGreaterThan(100);
     expect(banner.torn).toContain('data:image/svg+xml');
@@ -407,7 +413,7 @@ test('Dusty names parts the site has, and its text reads at 4.5:1 on its cards, 
     }, dusty);
     const classes = dusty.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, ' ').match(/\.[a-z][\w-]*/g);
     expect(classes.length).toBeGreaterThan(50);
-    expect(unknownClasses(classes, siteSheets()), 'a class no sheet styles').toEqual([]);
+    expect(unknownClasses(classes.filter(c => c !== '.is-in-view'), siteSheets()), 'a class no sheet styles').toEqual([]);
 
     const low = await page.evaluate(() => {
         const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

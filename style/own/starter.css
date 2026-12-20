@@ -34,6 +34,21 @@
     /* --font-body: Verdana, sans-serif; */   /* everything else you read */
 }
 
+/* --- WHAT YOU CAN ASK THE SITE FOR ---
+   Two things CSS cannot do alone. The site does them while your stylesheet says so. */
+:root {
+    /* --site-motion: off; */           /* nothing moves, like the setting */
+    /* --site-navigation: popup; */     /* the left sidebar starts folded and closes on a click outside it */
+}
+
+/* --- WHERE THE READER IS ---
+   The site marks these for you: the contents' links whose section is on screen, the
+   way the page was last scrolled (top, down or up), and the name of the section being
+   read, as --section-now. */
+/* #dynamic-toc a.is-in-view { color: var(--accent-text); } */
+/* html[data-scroll="down"] .mobile-bottom-bar { transform: translateY(100%); } */
+/* .mobile-menu-btn::before { content: var(--section-now, 'Contents'); } */
+
 /* --- THE PAGE --- */
 /* body { background-image: linear-gradient(#101418, #1b2430); } */
 /* .main-content-area { max-width: 70rem; } */

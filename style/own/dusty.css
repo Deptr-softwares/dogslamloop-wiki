@@ -20,6 +20,9 @@
     --font-body: Roboto, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
     --text-mono: Roboto, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
     --sidebar-right-width: 250px;
+    /* Asked of the site (the starter file says what can be): nothing moves, and the
+       navigation is folded until it opens over the page. */
+    --site-motion: off; --site-navigation: popup;
 }
 :root.theme-light {
     --dusty-card: #e4eaf6; --dusty-raised: #d9e2f2; --dusty-shade: rgb(20 35 74 / 0.2); --dusty-rip: #eef2fa;
@@ -27,7 +30,7 @@
     --text-primary: #14234a; --text-white: #060d26; --text-muted: #44557f;
     --accent-blue: #2f5fc4; --accent-blue-hover: #1f4aa6; --accent-text: #2b57b5; --character-ink: #ffffff;
 }
-body { line-height: 1.6; }
+body { line-height: 1.6; background-image: none; }
 a:any-link:not([class]) { text-decoration: none; }
 a:any-link:not([class]):hover { text-decoration: underline; }
 
@@ -59,8 +62,13 @@ a:any-link:not([class]):hover { text-decoration: underline; }
 /* The name first, on the banner, then what is said about the page. */
 .character-header { display: flex; flex-direction: column; }
 .character-header > * { order: 2; }
-.character-header > .character-title { order: 0; margin-bottom: 3.25rem; }
-.character-header > .character-alerts-container { order: 1; }
+.character-header { position: relative; }
+.character-header > .character-title { order: 0; margin-bottom: 4.5rem; padding-right: 5rem; }
+.character-header > .character-alerts-container { order: 1; margin-bottom: 0; }
+.character-header > .character-alerts-container:not(:empty) { margin-bottom: 1rem; }
+.character-toolbar { margin: 0 0 0.75rem; padding: 0; min-height: 0; }
+.character-toolbar:not(:has(.character-mode-bar:not(.hidden))) { margin: 0; }
+.btn-jump-discussion { position: absolute; top: 0.35rem; right: 0; }
 
 /* --- Cards: soft, with no hard line --- */
 :is(.wiki-section, .wiki-card, .skill-entry-card, .profile-card, .update-log-item, .faq-details, .theorybox, .gallery-card, .site-banner, .playstyle-col) {
@@ -85,8 +93,9 @@ a:any-link:not([class]):hover { text-decoration: underline; }
 .skill-title { font-size: 1.5rem; font-weight: 600; color: var(--accent-text); }
 
 /* --- The page's tabs: flat, rounded, all one width --- */
-.character-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 6px; border: 0; padding: 0; overflow: visible; }
-.character-nav .btn-manga { margin: 0; }
+.character-nav { display: flex; flex-wrap: wrap; gap: 6px; border: 0 !important; padding: 0; overflow: visible; }
+.character-nav .btn-manga { margin: 0; flex: 1 1 10.5rem; }
+.character-nav .btn-manga:only-child { flex-grow: 0; }
 :is(.btn-manga, .btn-manga-slanted, .filter-toggle, .character-mode-chip) {
     justify-content: center; transform: none; clip-path: none;
     background: var(--dusty-raised); color: var(--text-white);
@@ -114,13 +123,17 @@ a:any-link:not([class]):hover { text-decoration: underline; }
 /* --- The two sides --- */
 .global-sidebar-left { background: var(--bg-main); border-right: 1px solid var(--border-color); }
 .local-sidebar-right { background: none; border: 0; }
+.dock-badge { border-radius: 999px; box-shadow: none; transform: none; clip-path: none; }
 .sidebar-site-logo, .mobile-logo-img { border: 0; border-radius: 8px; box-shadow: none; }
 :is(.site-title, .mobile-site-title) { font-weight: 700; letter-spacing: 0; text-shadow: none; text-transform: none; color: var(--text-white); }
 :is(.sidebar-master-title, .column-subgroup-title) { border: 0; color: var(--text-muted); font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none; }
 :is(.sidebar-nav-title, .btn-nav) { background: none; border: 0; box-shadow: none; color: var(--text-primary); font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none; transform: none; }
 :is(.sidebar-nav-title, .btn-nav):hover { background: var(--dusty-raised); border-radius: 6px; color: var(--accent-text); transform: none; }
-#dynamic-toc { border-left: 1px solid var(--border-color); padding-left: 0.5rem; }
-#dynamic-toc .btn-nav.active { color: var(--accent-text); box-shadow: -9px 0 0 -7px var(--accent-blue); background: none; }
+/* The contents: a line beside them, blue where the page is (.is-in-view, from the site). */
+#dynamic-toc { border-left: 2px solid var(--border-color); gap: 0; }
+#dynamic-toc a.btn-nav { margin: 0 0 0 -2px; padding: 0.35rem 1.75rem 0.35rem 1rem; border: 0; border-left: 2px solid transparent; border-radius: 0; }
+#dynamic-toc a.btn-nav.toc-link-minor { padding-left: 1.75rem; }
+#dynamic-toc a.btn-nav.is-in-view { color: var(--accent-text); border-left-color: var(--accent-blue); }
 .site-search-input { border: 1px solid var(--border-color); border-radius: 8px; background: var(--dusty-raised); }
 .site-footer { border-top: 1px solid var(--border-color); }
 
@@ -143,12 +156,88 @@ dialog.site-dialog { border: 1px solid var(--border-color); border-radius: 12px;
 .dialog-header h3 { text-transform: none; font-weight: 600; color: var(--text-white); }
 .editor-input, .manga-select-trigger { border-radius: 8px; }
 
+/* --- The navigation, on a wide screen ---
+   A slim strip with the logo, the menu and the account. The menu opens over the page, all
+   of it at once. Open is the site's own state, upside down while the helper that folds it
+   has not arrived. */
+@media (min-width: 1024px) {
+    :root { --sidebar-left-width: 60px; }
+    .global-sidebar-left, .global-sidebar-left.collapsed { width: 60px; padding: 0.75rem 0.5rem; align-items: center; overflow: visible; z-index: 30; }
+    .sidebar-header-top { justify-content: center; margin-bottom: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); }
+    .sidebar-toggle-btn { width: 42px; height: 42px; margin: 0; padding: 0; border-radius: 8px; color: var(--text-white); font-size: 1.35rem; line-height: 1; text-align: center; }
+    .sidebar-toggle-btn:hover { background: var(--dusty-raised); transform: none; }
+    .global-sidebar-left :is(.sidebar-title-container, .sidebar-master-title, .site-search), #global-sidebar-nav { display: none; }
+    .sidebar-dynamic-dock { align-items: center; gap: 0.35rem; }
+    .sidebar-dynamic-dock::before { content: none; }
+    .sidebar-dynamic-dock .dock-auth-row { flex-direction: column; gap: 0.35rem; }
+    .sidebar-dynamic-dock .btn-sys { width: 42px; height: 42px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; justify-content: center; }
+    .sidebar-dynamic-dock .btn-sys:hover { background: var(--dusty-raised); }
+    /* The words are out of sight and still there for a screen reader. */
+    .sidebar-dynamic-dock .btn-manga-text { display: block !important; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .sidebar-dynamic-dock .btn-manga-icon { display: flex; }
+    :is(html[data-hooks] .global-sidebar-left:not(.collapsed), html:not([data-hooks]) .global-sidebar-left.collapsed) {
+        & #global-sidebar-nav {
+            display: block !important; position: fixed; left: 70px; top: 8px; box-sizing: border-box;
+            width: min(68rem, calc(100vw - 86px)); max-height: calc(var(--screen-height) - 16px); overflow-y: auto;
+            padding: 6rem 1.5rem 1.25rem; columns: 4 11rem; column-gap: 1.5rem;
+            background: color-mix(in srgb, var(--dusty-card) 96%, transparent); backdrop-filter: blur(14px);
+            border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+        }
+        & .sidebar-title-container { display: flex !important; position: fixed; left: 94px; top: 26px; z-index: 1; margin: 0; width: 20rem; }
+        & .sidebar-title-container .site-title { font-size: 1.75rem; }
+        & .site-search { display: block; position: fixed; z-index: 2; top: 32px; left: calc(70px + min(68rem, 100vw - 86px) - 20rem - 1.5rem); width: 20rem; margin: 0; }
+        & .sidebar-toggle-btn { background: var(--dusty-raised); font-size: 0; }
+        & .sidebar-toggle-btn::before { content: '\2715'; font-size: 1.1rem; }
+    }
+}
+#global-sidebar-nav .sidebar-group-wrapper { break-inside: avoid; margin-bottom: 1.1rem; }
+#global-sidebar-nav .sidebar-group-wrapper:first-child { break-inside: auto; }
+#global-sidebar-nav .sidebar-group-header { color: var(--text-muted); }
+#global-sidebar-nav :is(.sidebar-group-header, .btn-nav) { padding-left: 0; }
+#global-sidebar-nav .char-text { color: inherit !important; font-weight: 500 !important; }
+#global-sidebar-nav .update-badge { background: none; border: 0; box-shadow: none; padding: 0; font-size: 0.6rem; font-weight: 500; transform: none; color: var(--yellow-text); }
+
+/* --- On a phone and a tablet ---
+   Everything to press sits at the bottom, and gets out of the way while the page is
+   scrolled down (html[data-scroll], from the site). */
+@media (max-width: 1023px) {
+    .site-layout::before { height: 170px; }
+    .mobile-top-bar { display: contents; }
+    .mobile-logo-link {
+        position: fixed; z-index: 41; left: 0; bottom: env(safe-area-inset-bottom, 0px); height: 3rem; padding: 0 0.9rem; gap: 0.7rem;
+        color: var(--text-white); font-size: 1.3rem;
+    }
+    .mobile-logo-link::after { content: '\2630'; }
+    .mobile-site-title { display: none; }
+    .mobile-bottom-bar { padding-left: 6rem; border-top: 1px solid var(--border-color); }
+    .mobile-bottom-btn { border: 0; font-size: 0; color: var(--text-white); }
+    .mobile-bottom-kofi { color: var(--accent-yellow-text); }
+    /* The contents: a button with the section being read, and a card over it. */
+    .mobile-menu-btn:not([hidden]) {
+        position: fixed; z-index: 51; left: 0.75rem; bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px));
+        display: flex; align-items: center; gap: 0.6rem; max-width: 70vw; height: 2.6rem; padding: 0 0.95rem;
+        background: var(--dusty-raised); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.5); font-size: 0;
+    }
+    .mobile-menu-btn::before { content: var(--section-now, 'On this page'); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 0.85rem var(--font-body); color: var(--text-white); }
+    .mobile-menu-btn::after { content: ''; flex: none; width: 0.45rem; height: 0.45rem; margin-top: 0.2rem; border: solid var(--text-white); border-width: 2px 0 0 2px; transform: rotate(45deg); }
+    .local-sidebar-right {
+        top: auto; left: 0.75rem; right: 0.75rem; bottom: calc(6.8rem + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; height: auto;
+        max-height: calc(var(--screen-height) * 0.65); padding: 1rem; transform: none; display: none;
+        background: var(--dusty-card); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+    }
+    .local-sidebar-right.mobile-open { display: block; }
+    body:has(.global-sidebar-left.mobile-open) .mobile-menu-btn { z-index: 41; }
+    .global-sidebar-left { box-shadow: 0 0 40px rgb(0 0 0 / 0.6); }
+    .global-sidebar-left, .local-sidebar-right { z-index: 50; }
+    html[data-scroll="down"] body:not(:has(.mobile-open)) :is(.mobile-bottom-bar, .mobile-logo-link, .mobile-menu-btn):not(:focus-visible, :has(:focus-visible)) { transform: translateY(9rem); }
+}
+
 /* --- On a phone --- */
 @media (max-width: 768px) {
     .site-layout::before { height: 150px; }
     .main-content-area { padding-top: 1rem; }
     :is(.character-title, .home-main-title), .character-title[data-themed] { font-size: 1.5rem; }
-    .character-header > .character-title { margin-bottom: 2.75rem; }
-    .character-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .character-header > .character-title { margin-bottom: 3.5rem; }
+    .character-nav .btn-manga { flex-basis: 30%; padding-inline: 0.4rem; }
     .wiki-section { padding: 0.75rem; }
 }
