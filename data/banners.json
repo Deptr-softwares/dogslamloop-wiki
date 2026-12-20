@@ -31,15 +31,15 @@
   },
   "head_hei": {
     "image": "medias/banners/head_hei.webp",
-    "overview": "Head of the Hei is a high-risk, high-reward character. His double dashes help him maintain pressure, but he relies heavily on M1 trading. Using his moves in..."
+    "overview": "Head of the Hei is a high-risk, high-reward character. Their double dashes help them maintain pressure, but they rely heavily on M1 trading. Using their moves..."
   },
   "hired_killer": {
     "image": "medias/banners/hired_killer.webp",
-    "overview": "The primary focus of Hired Hunter's kit is the insane diversity of his skills in their many, many variants with many different applications - his main gimmick..."
+    "overview": "The primary focus of Hired Hunter's kit is the insane diversity of their skills in their many, many variants with many different applications - their main..."
   },
   "honored_one": {
     "image": "medias/banners/honored_one.webp",
-    "overview": "Generic \"C tier\" M1 merchant with all the standard tools needed to win at JJS. Safe poke options, fast block breakers, rushdown tools, strong evasive baits, and..."
+    "overview": "Generic M1 merchant with all the standard tools needed to win at JJS. Safe poke options, fast block breakers, rushdown tools, strong evasive baits, and big..."
   },
   "locust_guy": {
     "image": "medias/banners/locust_guy.webp",
@@ -57,12 +57,14 @@
     "overview": "Perfection can adapt to situations with his R special by changing his M1s, dashes, moves and ult moves. While not being weak, Perfection still lacks some better..."
   },
   "puppet_master": {
+    "image": "medias/banners/puppet_master.webp",
     "overview": "Puppet Master can be simplified as a pressure cooker, in which his kit revolves around swarming the opponent with his puppets. His unique Offload special allows..."
   },
   "register": {
     "overview": "Register is a pocket Mahoraga, with his kit offering him options for any encounter. His gimmick Contractual Re-Creation allows him to freestyle eight moves to..."
   },
   "restless_gambler": {
+    "image": "medias/banners/restless_gambler.webp",
     "overview": "Restless Gambler is a scrappy brawler with tools intended to be able to used in almost any situation, which is meant to make him very well-rounded. However, as..."
   },
   "salaryman": {

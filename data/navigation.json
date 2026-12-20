@@ -692,6 +692,17 @@
       }
     },
     {
+      "id": "Items",
+      "name": "Items",
+      "url": "others/items/index.html",
+      "isWip": true,
+      "cms_config": {
+        "pageType": "system",
+        "pageId": "items",
+        "editRole": "open"
+      }
+    },
+    {
       "id": "Lost-Medias",
       "name": "Lost Medias",
       "url": "others/lost-medias/index.html",
