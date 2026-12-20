@@ -917,6 +917,38 @@ test('status words on their buttons, muted text and the footer note read at 4.5:
     expect(failures).toEqual([]);
 });
 
+test('a box\'s title reads at 4.5:1 in every tone and Color tone, under every theme', async ({ page }) => {
+    await boot(page, {});
+    await page.locator('#dock-btn-settings').click();
+    await expect(page.locator('#site-settings-overlay')).toBeVisible();
+    const low = await page.evaluate(() => {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const light = css => {
+            pen.fillStyle = css;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
+                .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        };
+        const box = document.getElementById('site-settings-overlay');
+        const { THEMES, SWATCHES, set } = window.siteSettings;
+        const found = [];
+        for (const look of ['default', 'classic']) for (const theme of Object.keys(THEMES)) for (const accent of ['', ...SWATCHES.accent]) {
+            set('look', look); set('theme', theme); set('accent', accent);
+            for (const tone of ['', 'tone-red', 'tone-yellow', 'tone-green', 'tone-purple']) {
+                box.className = `site-dialog ${tone}`;
+                // A change of color still takes a frame with animations off.
+                document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+                const [x, y] = [getComputedStyle(box.querySelector('h3')).color, getComputedStyle(box.querySelector('.dialog-header')).backgroundColor].map(light).sort((p, q) => q - p);
+                const ratio = (x + 0.05) / (y + 0.05);
+                if (ratio < 4.5) found.push(`${look}, ${theme || 'Dark'}, ${accent || 'own accent'}, ${tone || 'blue'}: ${ratio.toFixed(2)}`);
+            }
+        }
+        return found;
+    });
+    expect(low).toEqual([]);
+});
+
 test('on a light theme, text in a status colour takes a darker shade of its hue, and its border keeps the colour', async ({ page }) => {
     const kofi = () => page.evaluate(() => {
         document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });

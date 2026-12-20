@@ -12,7 +12,7 @@
    [open] only; a popup opened from inside it must be inside it, since it sits in
    the top layer. */
 dialog.site-dialog {
-    --dialog-tone: var(--accent-blue);
+    --dialog-tone: var(--accent-blue); --dialog-tone-text: var(--accent-text);
     box-sizing: border-box;
     width: 400px;
     max-width: calc(100vw - 2rem);
@@ -41,10 +41,10 @@ dialog.site-dialog.dialog-md { width: 500px; }
 dialog.site-dialog.dialog-lg { width: 650px; }
 dialog.site-dialog.dialog-xl { width: 860px; }
 
-dialog.site-dialog.tone-red { --dialog-tone: var(--red); }
-dialog.site-dialog.tone-yellow { --dialog-tone: var(--yellow); }
-dialog.site-dialog.tone-green { --dialog-tone: var(--green); }
-dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
+dialog.site-dialog.tone-red { --dialog-tone: var(--red); --dialog-tone-text: var(--red-text); }
+dialog.site-dialog.tone-yellow { --dialog-tone: var(--yellow); --dialog-tone-text: var(--yellow-text); }
+dialog.site-dialog.tone-green { --dialog-tone: var(--green); --dialog-tone-text: var(--green-text); }
+dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-text: var(--purple-text); }
 
 .dialog-header {
     display: flex;
@@ -62,7 +62,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); }
     font-size: 1rem;
     font-weight: normal;
     text-transform: uppercase;
-    color: var(--dialog-tone);
+    color: var(--dialog-tone-text);
 }
 
 .dialog-body {
