@@ -183,13 +183,12 @@ test('when the browser blocks saving, the panel says so and the setting still ho
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-const { settingsTag } = require('../scripts/page-scripts.js');
+const { settingsTag, HAND_WRITTEN } = require('../scripts/page-scripts.js');
 
 const ROOT = path.join(__dirname, '..');
 const STAFF = ['edit.html', 'overseer.html', 'owner.html', 'tier-editor.html', 'post-editor.html'];
 
 test('every page a reader can stay on carries the settings block in <head>, after its stylesheets', () => {
-  const block = settingsTag().trim();
   const pages = execSync('git ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
     .map(rel => ({ rel, html: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
     // A moved page's stub forwards before anything paints.
@@ -197,6 +196,7 @@ test('every page a reader can stay on carries the settings block in <head>, afte
   expect(pages.map(p => p.rel)).toEqual(expect.arrayContaining([...STAFF, 'index.html', 'characters/Boomcat/index.html']));
   const wrong = [];
   for (const { rel, html } of pages) {
+    const block = settingsTag(HAND_WRITTEN[rel]).trim();
     const at = html.indexOf(block);
     const lastSheet = [...html.matchAll(/<link\b[^>]*rel="stylesheet"/g)].pop().index;
     if (at < 0 || html.indexOf(block, at + 1) >= 0) wrong.push(`${rel}: not exactly once`);

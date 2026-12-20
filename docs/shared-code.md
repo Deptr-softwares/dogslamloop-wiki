@@ -12,13 +12,20 @@ What every page loads before its own scripts: the reader's settings, paths and p
 - `js/utility/user_badges.js`: the user badges: what each id means, which go beside a name, and how one is drawn. Loaded on use: with a thread, with the account boxes and with the Overseer's Users tab.
 - `js/utility/site_settings.js` and `style/site-settings.css`: the Site Settings box, in four tabs (Colors, Text, Custom, Other).
 - `js/utility/site_styles.js`: a device's own colors, made into a theme's sheet that reads, and their pickers. The three load together the first time the box opens.
+- `js/utility/own_css.js`: a reader's own stylesheet, its part of the Custom tab and what one may hold, loaded the first time that tab opens.
 - `js/utility/site_lookups.js`: character colours (generated), aliases, accolades, the site's icons, character icon paths, frame colours, the version line and the character theme.
 
 They load in that order on every page, right after the Supabase library (`tests/site-utils-parts.spec.js`).
 
 ## Data
 
-- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom`), `dsl_supabase_override` (the local-only override).
+- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`, `ownCss`, `ownCssName`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom`), `dsl_own_css` (a reader's own stylesheet), `dsl_supabase_override` (the local-only override).
+  - `look`: `default` or `classic`; `html.look-classic` switches off every sheet's Dogslamloop part. `motionOff`: ticked, or asked for by the device, it is `html.reduce-motion`, the one switch every "less motion" rule reads.
+  - `fontTitle`, `fontLabel`, `fontBody`: `''` (the look's own) or a key of `FACES`.
+  - `theme`: `''` (Dark, each look's own colours), a key of `THEMES`, or `custom`, the four `colors` (page, panels, text and accent). `characterColors`: a character page in its character's colour.
+  - `accent`, `background`, `textColor`: `''` (the theme's own) or a key of that setting's `SWATCHES`.
+  - `ownCss`: the reader's own stylesheet is on; `ownCssName`: the file it came from.
+  - `countVisits`: whether `js/others/analytics.js` loads Umami on this device.
 - `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
 - `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.
 - `data/navigation.json`, `data/archived-pages.json`, `data/site_meta.json`.

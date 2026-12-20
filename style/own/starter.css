@@ -1,0 +1,55 @@
+/* A stylesheet of your own for dogslamloop wiki. Since v1.4.
+
+   Change what you want here, delete the rest, then upload it in Site settings > Custom.
+   Only you see it, and it wins over the site's look and theme.
+
+   Every line here is off: take away the marks around one to turn it on.
+   If your stylesheet hides something you need, add ?safe=1 to the page's address:
+   it stays off until you close the tab.
+
+   Class names can change when the site does. The colors at the top rarely do.
+
+   See: docs/looks.md */
+
+/* --- COLORS ---
+   Where a page takes its colors from. Change one and everything that uses it follows. */
+:root {
+    /* --bg-main: #101418; */             /* the page */
+    /* --bg-secondary: #202122; */        /* panels, cards and the sidebar */
+    /* --border-color: #54595d; */        /* lines */
+    /* --text-primary: #eaecf0; */        /* text */
+    /* --text-white: #ffffff; */          /* strong text */
+    /* --text-muted: #a2a9b1; */          /* quiet text */
+    /* --accent-blue: #88a3e8; */         /* headings, tabs and lines */
+    /* --accent-blue-hover: #a6bbf0; */
+    /* --accent-text: #88a3e8; */         /* links */
+    /* --character-ink: #000000; */       /* text on the accent */
+}
+
+/* --- FONTS ---
+   Any font on your device, or one of the site's own. */
+:root {
+    /* --font-title: Georgia, serif; */       /* titles, the big tabs and buttons */
+    /* --font-label: Arial, sans-serif; */    /* small headings, labels and badges */
+    /* --font-body: Verdana, sans-serif; */   /* everything else you read */
+}
+
+/* --- THE PAGE --- */
+/* body { background-image: linear-gradient(#101418, #1b2430); } */
+/* .main-content-area { max-width: 70rem; } */
+/* .global-sidebar-left { background: #0b0e11; } */
+/* .local-sidebar-right { display: none; } */
+
+/* --- PANELS AND HEADINGS --- */
+/* .wiki-section { border-radius: 12px; box-shadow: none; } */
+/* .section-title { text-transform: none; } */
+/* .character-title { letter-spacing: 0; } */
+
+/* --- BUTTONS AND TABS --- */
+/* .btn-manga-slanted { transform: none; } */
+/* .btn-sys { clip-path: none; border-radius: 6px; } */
+
+/* --- MOVES, COMBOS AND TABLES --- */
+/* .skill-entry-card { border-radius: 8px; } */
+/* .combo-node { border-radius: 4px; } */
+/* .update-table th { text-transform: none; } */

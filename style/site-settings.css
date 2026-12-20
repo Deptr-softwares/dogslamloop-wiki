@@ -7,9 +7,9 @@
 @layer site {
 .site-settings-body { display: flex; flex-direction: column; gap: 0.9rem; }
 /* The four tabs' panes. The box keeps its height from tab to tab, so its tabs stay under
-   the pointer. */
+   the pointer; a pane taller than that keeps its own height, and the box scrolls. */
 .site-settings-body > .sub-tabs { margin-bottom: 0.25rem; }
-.site-setting-pane { display: flex; flex-direction: column; gap: 0.9rem; min-height: min(30rem, calc(var(--screen-height) - 24rem)); }
+.site-setting-pane { display: flex; flex: none; flex-direction: column; gap: 0.9rem; min-height: min(30rem, calc(var(--screen-height) - 24rem)); }
 .site-setting-pane[hidden] { display: none; }
 .site-setting-group { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .site-setting-group > legend { padding: 0; margin-bottom: 0.6rem; }
@@ -47,6 +47,12 @@
 .site-setting-color input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .site-setting-color .site-setting-hint { font-family: var(--text-mono); }
 .site-setting-note { margin: 0; }
+/* The reader's own stylesheet: its text, its buttons, and what is wrong with it. */
+.site-setting-css { width: 100%; box-sizing: border-box; min-height: 9rem; resize: vertical; font-family: var(--face-mono); font-size: 0.75rem; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+.site-setting-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.site-setting-buttons .btn-sys { font-size: 0.7rem; padding: 0.45rem 0.7rem; }
+.site-setting-problems { margin: 0; padding-left: 1.1rem; color: var(--red-text); font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; }
+[role="alert"]:has(> .site-setting-problems:empty) { display: none; }
 .site-setting-note:empty { display: none; }
 .site-settings-note { margin: 0; color: var(--text-muted); font-family: var(--text-mono); font-size: 0.7rem; }
 .site-settings-error { margin: 0; color: var(--red-text); font-size: 0.8rem; }

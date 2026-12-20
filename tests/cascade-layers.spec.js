@@ -13,8 +13,10 @@ const path = require('path');
 const { PAGE_STYLES } = require('../scripts/page-scripts.js');
 
 const STYLE = path.join(__dirname, '..', 'style');
+// style/own/ holds stylesheets a reader takes as their own (Site Settings > Custom): in no
+// layer on purpose, so they win over the site.
 const sheets = (dir, prefix = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory()
-  ? sheets(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+  ? entry.name === 'own' ? [] : sheets(path.join(dir, entry.name), `${prefix}${entry.name}/`)
   : entry.name.endsWith('.css') ? [`${prefix}${entry.name}`] : []));
 
 test('every rule in every stylesheet is inside a layer, and only Common.css orders the layers', async ({ page }) => {

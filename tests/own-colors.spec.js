@@ -34,7 +34,11 @@ const pick = (page, name, color) => picker(page, name).evaluate((el, c) => {
 }, color);
 
 const role = (page, name) => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
-const ground = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const ground = page => page.evaluate(() => {
+    // A change of color still takes a frame with animations off.
+    document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless */ } });
+    return getComputedStyle(document.body).backgroundColor;
+});
 
 test('the pickers start from the theme on the page, and the first color picked turns own colors on, over the theme and the swatches', async ({ page }) => {
     await open(page, { theme: 'brown-paper', accent: 'red' });
@@ -177,12 +181,12 @@ test('the four tabs hold every setting between them, work from the keyboard, and
         await expect(box.getByRole('tabpanel', { name })).toBeVisible();
         shown[name] = await box.locator('.site-setting-group:visible > legend, [data-settings-pane="other"]:visible .site-setting-name').allTextContents();
         tall.push(Math.round((await box.boundingBox()).height));
-        if (name !== 'Colors') expect(await box.locator('.site-settings-body').evaluate(b => b.scrollHeight - b.clientHeight), `${name}: nothing to scroll to`).toBeLessThanOrEqual(0);
+        if (name === 'Text' || name === 'Other') expect(await box.locator('.site-settings-body').evaluate(b => b.scrollHeight - b.clientHeight), `${name}: nothing to scroll to`).toBeLessThanOrEqual(0);
     }
     expect(shown).toEqual({
         Colors: ['Look', 'Theme', 'Color tone', 'Background'],
         Text: ['Text color', 'Fonts'],
-        Custom: ['Your own colors'],
+        Custom: ['Your own colors', 'Your own stylesheet'],
         Other: ['Turn off animations', 'Count my visits'],
     });
     expect(Math.max(...tall) - Math.min(...tall), `heights ${tall}`).toBeLessThanOrEqual(60);

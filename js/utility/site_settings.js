@@ -4,7 +4,7 @@
  * site_utils.js, which stays on every page with the store.
  * @since v1.1, as part of site_utils.js
  * @touches window.siteSettings, window.openDialog, the site dropdown
- *   (initializeMangaSelects), site_styles.js (own colors)
+ *   (initializeMangaSelects), site_styles.js (own colors), own_css.js (own stylesheet)
  * @watch every control names its setting in data-setting: a new setting is one
  *   more control, and the box reads and saves it with the rest
  * @see docs/shared-code.md
@@ -60,6 +60,25 @@ function buildOwnColors(box) {
         showSaved(box);
     });
     box.querySelector('#site-setting-own').append(pickers, note);
+}
+
+// The stylesheet part, its script loaded the first time the tab opens; a failure says so
+// and the next open tries again.
+async function openOwnCss(host) {
+    if (host.childElementCount > 1 && !host.querySelector('.site-settings-error')) return;
+    try {
+        await window.loadSiteFile('js/utility/own_css.js');
+        if (host.querySelector('textarea')) return;
+        while (host.childElementCount > 1) host.lastElementChild.remove();
+        window.buildOwnCss(host);
+    } catch (e) {
+        console.error('[Settings] Could not load the stylesheet part:', e);
+        if (host.childElementCount > 1) return;
+        const failed = document.createElement('p');
+        failed.className = 'site-settings-error';
+        failed.textContent = 'This part could not load. Check your connection and open the tab again.';
+        host.append(failed);
+    }
 }
 
 /**
@@ -172,6 +191,9 @@ window.showSiteSettings = function () {
                             </span>
                         </label>
                     </fieldset>
+                    <fieldset class="site-setting-group" id="site-setting-css">
+                        <legend class="site-setting-name">Your own stylesheet</legend>
+                    </fieldset>
                     </div>
                     <div class="site-setting-pane" role="tabpanel" aria-label="Other" data-settings-pane="other" hidden>
                     <label class="site-setting" for="site-setting-motion-off">
@@ -240,6 +262,7 @@ window.showSiteSettings = function () {
             overlay.querySelectorAll('[data-settings-tab]').forEach(b => b.classList.toggle('is-active', b === tab));
             overlay.querySelectorAll('[data-settings-pane]').forEach(p => { p.hidden = p.dataset.settingsPane !== tab.dataset.settingsTab; });
             overlay.querySelector('.site-settings-body').scrollTop = 0;
+            if (tab.dataset.settingsTab === 'custom') openOwnCss(overlay.querySelector('#site-setting-css'));
         });
         buildOwnColors(overlay);
         overlay.addEventListener('change', e => {

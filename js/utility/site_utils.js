@@ -12,24 +12,14 @@
  * @see docs/shared-code.md
  */
 
-// Site Settings: a reader's own settings, per device, in one JSON object shaped
-// like the editor's Config, so a new setting is one more key. Nothing reaches the
+// Site Settings: a reader's own, per device, in one JSON object; nothing reaches the
 // account or the database. window.applySiteSettings, in every page's <head>
 // (scripts/page-scripts.js), has already applied them before the first paint; this
-// store checks each value and applies again after a change. html.reduce-motion is
-// the one switch every "less motion" rule reads: on when the device asks for it or
-// the reader ticked "Turn off animations".
+// store checks each value and applies again after a change. What each key means is in
+// docs/shared-code.md.
 (function () {
     const STORE_KEY = 'dsl_site_settings';
-    // look: 'default' or 'classic' (v1.2). html.look-classic switches off every
-    // sheet's Dogslamloop part, on every page (docs/looks.md).
-    // fontTitle, fontLabel, fontBody: '' (the look's own) or a key of FACES.
-    // countVisits: whether js/others/analytics.js loads Umami on this device.
-    // theme: '' (Dark, each look's own colours), a key of THEMES, or 'custom', the
-    // device's own four colors (colors: page, panels, text and accent, site_styles.js).
-    // characterColors: a character page in its character's colour (applyCharacterTheme).
-    // accent: '' (the theme's own) or a key of SWATCHES.accent, and so on for each.
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '' });
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '', ownCss: false, ownCssName: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });

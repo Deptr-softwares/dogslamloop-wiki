@@ -18,20 +18,25 @@
     <meta property="og:image" content="https://dogslamloop.com/medias/banners/restless_gambler.webp">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="stylesheet" href="../../style/Common.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/ColorCoding.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Buttons.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Modals.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Forms.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Badges.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Alerts.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Cards.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/FrameData.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/discussions.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Layout.css?v=95e22409">
-    <link rel="stylesheet" href="../../style/Blocks.css?v=95e22409">
+    <link rel="stylesheet" href="../../style/Common.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/ColorCoding.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Buttons.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Modals.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Forms.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Badges.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Alerts.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Cards.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/FrameData.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/discussions.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Layout.css?v=9c0ece6b">
+    <link rel="stylesheet" href="../../style/Blocks.css?v=9c0ece6b">
     <script>window.applySiteSettings = function (s) {
-        var html = document.documentElement;
+        var html = document.documentElement, put = function (id, css, first) {
+            var style = document.getElementById(id);
+            if (!css) { if (style) style.remove(); return; }
+            if (!style) { style = document.createElement('style'); style.id = id; document.head[first ? 'prepend' : 'appendChild'](style); }
+            if (style.textContent !== css) style.textContent = css;
+        };
         html.classList.toggle('look-classic', s.look === 'classic');
         html.classList.toggle('character-colors-off', s.characterColors === false);
         html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -46,14 +51,18 @@
             else html.removeAttribute(p[1]);
         });
         var theme = typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme) ? s.theme : '';
-        var css = theme && window.themeSheet(theme), style = document.getElementById('site-theme');
-        if (!css) { if (style) style.remove(); html.removeAttribute('data-theme'); }
-        else {
-            if (!style) { style = document.createElement('style'); style.id = 'site-theme'; document.head.appendChild(style); }
-            if (style.textContent !== css) style.textContent = css;
-            html.setAttribute('data-theme', theme);
-        }
+        var css = theme && window.themeSheet(theme);
+        put('site-theme', css);
+        if (css) html.setAttribute('data-theme', theme); else html.removeAttribute('data-theme');
         html.classList.toggle('theme-light', !!css && /color-scheme:\s*light/.test(css));
+        var own = null;
+        try {
+            // Once, as the page arrives: ticked again in the box, it comes back.
+            if (!document.body && /[?&]safe=1(&|$)/.test(location.search)) sessionStorage.setItem('dsl_own_css_off', '1');
+            if (s.ownCss === true && !sessionStorage.getItem('dsl_own_css_off')) own = localStorage.getItem('dsl_own_css');
+        } catch (e) { /* storage blocked: there is none */ }
+        put('site-own-css-first', own && '@layer own {' + own + '\n}', true);
+        put('site-own-css', own);
     };
     window.themeSheet = function (key) {
         var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
@@ -75,24 +84,24 @@
 </head>
 <body class="site-body p-0">
 
-    <script src="../../js/utility/character_tabs.js?v=95e22409"></script>
-    <script src="../../js/utility/input_slots.js?v=95e22409"></script>
-    <script src="../../js/pages/core/page_router.js?v=95e22409"></script>
+    <script src="../../js/utility/character_tabs.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/input_slots.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/page_router.js?v=9c0ece6b"></script>
     <script src="../../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../../js/utility/site_utils.js?v=95e22409"></script>
-    <script src="../../js/utility/site_data.js?v=95e22409"></script>
-    <script src="../../js/utility/site_media.js?v=95e22409"></script>
-    <script src="../../js/utility/site_account.js?v=95e22409"></script>
-    <script src="../../js/utility/site_lookups.js?v=95e22409"></script>
-    <script src="../../js/pages/core/page_shell.js?v=95e22409"></script>
-    <script src="../../js/utility/search.js?v=95e22409"></script>
-    <script src="../../js/pages/core/page_banners.js?v=95e22409"></script>
-    <script src="../../js/pages/core/skill_card.js?v=95e22409"></script>
-    <script src="../../js/pages/core/page_render.js?v=95e22409"></script>
-    <script src="../../js/pages/core/profile_card.js?v=95e22409"></script>
-    <script src="../../js/pages/core/character_modes.js?v=95e22409"></script>
-    <script src="../../js/pages/core/format_tags.js?v=95e22409"></script>
-    <script src="../../js/pages/core/page_boot.js?v=95e22409"></script>
-    <script defer src="../../js/others/analytics.js?v=95e22409"></script>
+    <script src="../../js/utility/site_utils.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/site_data.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/site_media.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/site_account.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/site_lookups.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/page_shell.js?v=9c0ece6b"></script>
+    <script src="../../js/utility/search.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/page_banners.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/skill_card.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/page_render.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/profile_card.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/character_modes.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/format_tags.js?v=9c0ece6b"></script>
+    <script src="../../js/pages/core/page_boot.js?v=9c0ece6b"></script>
+    <script defer src="../../js/others/analytics.js?v=9c0ece6b"></script>
 </body>
 </html>
