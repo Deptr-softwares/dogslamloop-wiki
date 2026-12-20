@@ -983,10 +983,8 @@ const stripDiffMarks = (s) => String(s === null || s === undefined ? '' : s).rep
 function comboStepHTML(step) {
     const typed = window.escapeHtml(step);
     if (stripDiffMarks(typed) !== typed) return typed;
-    const html = typed.replace(new RegExp(`${window.noautoRegionPattern().source}|\\\\(\\S)`, 'gi'), (whole, all, inner, next) => {
-        if (next === '\\') return next;
-        return next ? `<span class="combo-plain"></span>${next}` : `<span class="sc-noauto">${inner.replace(/\\(\S)/g, '$1')}</span>`;
-    });
+    const html = typed.replace(new RegExp(`${window.noautoRegionPattern().source}|\\\\(\\S)`, 'gi'), (whole, all, inner, next) =>
+        (next ? `<span class="combo-plain"></span>${next}` : `<span class="sc-noauto">${inner.replace(/\\(\S)/g, '$1')}</span>`));
     return html === typed ? typed : `<span class="combo-node-text">${html}</span>`;
 }
 

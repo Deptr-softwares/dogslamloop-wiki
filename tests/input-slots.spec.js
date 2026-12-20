@@ -686,7 +686,7 @@ test('a \\ or [noauto] leaves part of a step without its color, and neither is p
   await openCrowCharmer(page);
   await page.waitForFunction(() => window.buildMoveSlotMap(window.cachedMasterFrameData?.crow_charmer || {}, {})?.size > 0, null, { timeout: 30000 });
   const chips = await page.evaluate(() => {
-    const steps = ['1 M1', '\\1 M1', '\\1', '\\Air Updraft (hold) R', '[noauto]Murmurate, 2[/noauto] M1', '[NOAUTO]R[/NOAUTO]', '[noauto]\\1[/noauto] R', '\\\\ M1', 'M1 \\ R', '\\<b>1</b>'];
+    const steps = ['1 M1', '\\1 M1', '\\1', '\\Air Updraft (hold) R', '[noauto]Murmurate, 2[/noauto] M1', '[NOAUTO]R[/NOAUTO]', '[noauto]\\1[/noauto] R', '\\\\ M1', 'M1 \\ R', '\\<b>1</b>', '\\Air Updraft', '\\\\M1', '\\R M1'];
     window.renderCombosTab({ comboGroups: [{ title: 'T', content: [{ type: 'theorybox', title: 'Test', sequence: steps, notations: [{ label: 'Keys', sequence: ['\\2 M1'] }] }] }] });
     window.applyInternalStyling();
     // What a reader sees, and the color of each part of it.
@@ -712,6 +712,9 @@ test('a \\ or [noauto] leaves part of a step without its color, and neither is p
     ['\\ M1', ['M1']],
     ['M1 \\ R', ['M1', 'R']],
     ['<b>1</b>', ['1']],
+    ['Air Updraft', []],
+    ['\\M1', ['M1']],
+    ['R M1', ['M1']],
     ['2 M1', ['M1']],
   ]);
 });

@@ -443,7 +443,7 @@ function inputKeyPattern() {
 // longest first, so "Air Updraft" is claimed before "Updraft" or a "1" in a name.
 // The keys are bounded by non-alphanumerics, so "(X3)" and "M1 x3" keep their digits.
 // Before them, what comboStepHTML (page_render.js) left for this pass: a [noauto] region
-// and any other tag match whole, and a term after a \ comes with its mark, the one group.
+// and any other tag match whole, and a term after a \ comes with its mark.
 function compoundPattern(terms) {
     const names = Array.from(terms.lookup.keys()).sort((a, b) => b.length - a.length);
     const keys = (window.INPUT_SLOT_IDS || []).slice().sort((a, b) => b.length - a.length);
@@ -454,7 +454,7 @@ function compoundPattern(terms) {
     const keyPart = keys.length ? `(?<![A-Za-z0-9])(?:${keys.map(termPattern).join('|')})(?![A-Za-z0-9])` : null;
 
     const parts = [namePart, keyPart].filter(Boolean).join('|');
-    return new RegExp(`<span class="sc-noauto">.*?</span>|(<span class="combo-plain"></span>)?(?:${parts})|<[^>]*>`, 'gi');
+    return new RegExp(`<span class="sc-noauto">.*?</span>|(?:<span class="combo-plain"></span>)?(?:${parts})|<[^>]*>`, 'gi');
 }
 
 // Colours combo chips by input slot, and move names in Combos and Techs prose.
@@ -496,8 +496,8 @@ window.applyInputSlotColours = function (root) {
 
         let matched = false;
         const typed = partPlain ? chip.firstElementChild.innerHTML : window.escapeHtml(text);
-        const replaced = typed.replace(compound, (match, plain) => {
-            if (plain || match.startsWith('<')) return match;
+        const replaced = typed.replace(compound, (match) => {
+            if (match.startsWith('<')) return match;
             const id = terms.lookup.get(window.normaliseMoveName(match));
             const slot = window.getInputSlot(id || match);
             if (!slot) return match;

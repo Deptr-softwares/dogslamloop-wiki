@@ -46,7 +46,7 @@ test('only what an icon can be is drawn: the first of two names, fifty at most, 
     await expect(text).toContainText('[icon=script] [icon=quote] [icon=n60] [icon=ui]');
     await expect(text.locator('img.text-icon-custom')).toHaveCount(1);
     await expect(text.locator('img.text-icon-custom')).toHaveAttribute('src', BOOMCAT);
-    expect(await page.evaluate(() => window.pageIconsOf([{ name: 'Bad Name', src: 'a.webp' }, { name: 'ok', src: 'a.webp' }]).size)).toBe(1);
+    expect(await page.evaluate(() => [...window.pageIconsOf([{ name: 'Bad Name', src: 'a.webp' }, { name: 'script', src: ' java\nscript:alert(1)' }, { name: 'ok', src: 'a.webp' }])])).toEqual([['ok', 'a.webp']]);
     expect(await page.evaluate(() => window.pwned)).toBeUndefined();
     expect(errors).toEqual([]);
 });
