@@ -47,7 +47,7 @@
         });
         // The first one's name, as a CSS string: content: var(--section-now, "Contents").
         const name = now ? now.textContent.trim().replace(/\s+/g, ' ') : '';
-        if (name) html.style.setProperty('--section-now', `"${name.replace(/["\\]/g, '\\$&')}"`);
+        if (name) html.style.setProperty('--section-now', `"${name.replace(/["\\]/g, mark => `\\${mark}`)}"`);
         else html.style.removeProperty('--section-now');
     }
 
