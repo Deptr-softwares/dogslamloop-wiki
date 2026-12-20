@@ -112,9 +112,9 @@ export function postUrl(pageUrl, topLevelPostId) {
 
 // --- THE FORUM (batch 2) ---
 
-// The owner's six categories, 2026-10-04, in their order. The same names are
-// the tags on #dogslamloop-forum. A test checks them against the migration.
-export const FORUM_TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion'];
+// The Forum's categories, in the owner's order. The same names are the tags on
+// #dogslamloop-forum. A test checks them against the database's forum_tags().
+export const FORUM_TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style'];
 const FORUM_KEY = /^forum:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 export function forumThreadUrl(threadId) {

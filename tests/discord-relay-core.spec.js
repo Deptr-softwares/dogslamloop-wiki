@@ -348,15 +348,22 @@ test.describe('the forum', () => {
 });
 
 test.describe('agreement with the files the relay sits between', () => {
-    test('the six categories match the migration\'s, in both of its places', () => {
-        const sql = fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', '20261004000002_forum.sql'), 'utf8');
-        const check = /forum_threads_tag_check" CHECK \("tag" = ANY \(ARRAY\[([\s\S]*?)\]\)\)/.exec(sql);
-        expect(check, 'no tag CHECK in the forum migration').not.toBeNull();
-        expect(check[1].match(/'([^']+)'::text/g).map(s => s.slice(1, -7))).toEqual(core.FORUM_TAGS);
-        // The functions that check a category by hand list the same six.
-        const lists = [...sql.matchAll(/ARRAY\['Question', 'Guide'[^\]]*\]/g)].map(m => m[0]);
-        expect(lists.length).toBeGreaterThanOrEqual(3);
-        for (const l of lists) expect(l.match(/'([^']+)'/g).map(s => s.slice(1, -1))).toEqual(core.FORUM_TAGS);
+    test('the categories match the database\'s, which every check there reads', () => {
+        const dir = path.join(ROOT, 'supabase', 'migrations');
+        // The last migration that says what the categories are, so a new one is checked here too.
+        const all = fs.readdirSync(dir).sort().map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+        const latest = all.filter(sql => /FUNCTION "public"\."forum_tags"\(\)/.test(sql)).pop();
+        expect(latest, 'no forum_tags() in the migrations').toBeTruthy();
+        const list = /FUNCTION "public"\."forum_tags"\(\)[\s\S]*?SELECT ARRAY\[([^\]]+)\]/.exec(latest);
+        expect(list[1].match(/'([^']+)'/g).map(s => s.slice(1, -1))).toEqual(core.FORUM_TAGS);
+        // Each function that takes a category, as it is last written, asks that list and has none of its own.
+        for (const name of ['create_forum_post', 'edit_my_forum_post', 'discord_relay_take_forum', 'discord_relay_forum_rename']) {
+            const start = `CREATE OR REPLACE FUNCTION "public"."${name}"(`;
+            const sql = all.filter(text => text.includes(start)).pop();
+            const body = sql.slice(sql.indexOf(start), sql.indexOf('\n$$;', sql.indexOf(start)));
+            expect(body, name).toContain('ANY ("public"."forum_tags"())');
+            expect(body, name).not.toMatch(/ARRAY\['Question'/);
+        }
         // And the Forum page's own list, which draws the filter and the picker.
         const page = fs.readFileSync(path.join(ROOT, 'js', 'pages', 'community', 'forum.js'), 'utf8');
         const forumList = /const FORUM_TAGS = \[([^\]]+)\];/.exec(page);

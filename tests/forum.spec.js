@@ -133,7 +133,7 @@ test('the list shows each post with its category, starter, replies and activity,
 test('a category shows only its posts, and All shows them all again', async ({ page }) => {
     await openForum(page, { threads: [thread(), thread({ id: T2, title: 'My art', tag: 'Art' })] });
     await expect(page.locator('.forum-row')).toHaveCount(2);
-    await expect(page.locator('.forum-filter')).toHaveText(['All', 'Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion']);
+    await expect(page.locator('.forum-filter')).toHaveText(['All', 'Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style']);
 
     await page.locator('.forum-filter', { hasText: 'Art' }).click();
     await expect(page.locator('.forum-row')).toHaveCount(1);
@@ -152,7 +152,7 @@ test('a category shows only its posts, and All shows them all again', async ({ p
 // with it. Compared with each other rather than against hex values, so the
 // palette can change without this file.
 test('each category has its own colour, on its filter button and on its posts\' tags', async ({ page }) => {
-    const TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion'];
+    const TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style'];
     await openForum(page, { threads: TAGS.map((tag, i) => thread({
         id: `${String(i + 1).repeat(8)}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, title: `Zzq ${tag}`, tag,
         last_post_at: `2026-10-0${i + 1}T10:00:00Z`,
@@ -173,7 +173,7 @@ test('each category has its own colour, on its filter button and on its posts\' 
 
     const { buttons, tags } = await read();
     const edges = TAGS.map(t => buttons[t].edge);
-    expect(new Set(edges).size, 'six categories, six colours').toBe(TAGS.length);
+    expect(new Set(edges).size, 'a colour of its own for each category').toBe(TAGS.length);
     expect(edges, 'none of them the plain gray of All').not.toContain(buttons.All.edge);
     for (const t of TAGS) {
         expect(buttons[t].text, `${t}: the button's text is its colour`).toBe(buttons[t].edge);
