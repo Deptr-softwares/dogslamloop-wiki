@@ -21,7 +21,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
-- `js/editor/tools/editor-page-marks.js`: the Badges and Banners parts of Config > Page, on every page with an Edit button. Loaded when Config opens.
+- `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button. Loaded when Config opens.
+- `js/editor/tools/editor-conflict-check.js`: the Edit Conflict Check, loaded when its button is pressed, with `js/utility/change_words.js`, which names each part of a page in words.
 - `js/editor/tabs/editor-guide-players.js`: the featured guide's and the players' fields, in both editors' Profile forms. Loaded when one opens (`guideAndPlayersForm`, `editor-tabs.js`).
 - `js/editor/tools/editor-clip-inputs.js`: the recorder under it, in both editors. Loaded when it is pressed; its look is in `style/clip-inputs.css`.
 - `style/editor.css`: the editor's look, which the Overseer, the owner tools, the Post editor and the tier editor load too.
@@ -31,7 +32,7 @@ edit.html: where editors write a page and send it for review. The header and its
 ## Data
 
 - `pending_revisions`: what Submit sends, one delta per section (several become a `multi` ticket). `page_permissions` and `site_settings` decide who may send and who skips the cooldown.
-- `desc_data.pageConfig` (a page's own words to colour and its house style document), `pageBanners` and `pageBadges` (`docs/page-shell.md`): the whole-page fields, each sent whole as a scope of its own.
+- `desc_data.pageConfig` (a page's own words to colour and its house style document), `pageBanners` and `pageBadges` (`docs/page-shell.md`), `pageIcons` (`docs/format-tags.md`): the whole-page fields, each sent whole as a scope of its own.
 - `desc_data.clipInputs`: the inputs of the page's clips (`docs/character-page.md`), sent one clip at a time under the scope `clipInputs`, keyed by the clip's address.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.

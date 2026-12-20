@@ -49,7 +49,7 @@
   },
   "js/editor/core/editor-config.js": {
     "no-unsanitized/property": {
-      "count": 6
+      "count": 5
     }
   },
   "js/editor/core/editor-core.js": {

@@ -89,12 +89,6 @@ window.clipAddress = function (url) {
     try { return new URL(bare).href; } catch (e) { return bare; }
 };
 
-/** A clip's file name, for saying which one: contributor text, so escape it. */
-window.clipFileName = function (url) {
-    const name = window.clipAddress(url).split('/').pop();
-    try { return decodeURIComponent(name); } catch (e) { return name; }
-};
-
 /**
  * The inputs an editor gave a clip on the page on screen, or null.
  * @since v1.4
@@ -982,34 +976,22 @@ function comboNotationTitle(label, index, count) {
 // stripped; the visible name keeps them.
 const stripDiffMarks = (s) => String(s === null || s === undefined ? '' : s).replace(/[\u0011-\u0014]/g, '');
 
-/**
- * Every notation style's label and steps, diffed by position like the route
- * beside them. The review queue (admin-preview.js) and the editor's diff
- * (editor-sync.js) both call it, so the two cannot disagree.
- * @since v0.20
- */
-window.diffComboNotations = function (oldList, newList) {
-    const before = Array.isArray(oldList) ? oldList : [];
-    const after = Array.isArray(newList) ? newList : [];
-    const out = [];
-    for (let i = 0; i < Math.max(before.length, after.length); i++) {
-        const o = before[i] || {};
-        const n = after[i] || {};
-        const oSteps = Array.isArray(o.sequence) ? o.sequence : [];
-        const nSteps = Array.isArray(n.sequence) ? n.sequence : [];
-        const steps = [];
-        for (let k = 0; k < Math.max(oSteps.length, nSteps.length); k++) {
-            steps[k] = window.diffTextLCS(oSteps[k] || '', nSteps[k] || '');
-        }
-        out.push({ label: window.diffTextLCS(o.label || '', n.label || ''), sequence: steps });
-    }
-    return out;
-};
+// One step, as its chip holds it. A \ goes, and the key or move name right after it keeps
+// no colour, as everything in [noauto] does: applyInputSlotColours (format_tags.js) reads
+// both spans. \\ is a \ to show. In a compared step both stay as typed, since what they
+// change is what the reviewer is looking for.
+function comboStepHTML(step) {
+    const typed = window.escapeHtml(step);
+    if (stripDiffMarks(typed) !== typed) return typed;
+    const html = typed.replace(new RegExp(`${window.noautoRegionPattern().source}|\\\\(\\S)`, 'gi'), (whole, all, inner, next) =>
+        (next ? `<span class="combo-plain"></span>${next}` : `<span class="sc-noauto">${inner.replace(/\\(\S)/g, '$1')}</span>`));
+    return html === typed ? typed : `<span class="combo-node-text">${html}</span>`;
+}
 
 // The chips for every route. '>' as the community writes it by hand, aria-hidden so
 // a screen reader does not say "greater than" between every step.
 function comboStepsHTML(steps) {
-    return steps.map((step, i) => `<span class="combo-node">${window.escapeHtml(step)}</span>`
+    return steps.map((step, i) => `<span class="combo-node">${comboStepHTML(step)}</span>`
         + (i < steps.length - 1 ? '<span class="combo-sep" aria-hidden="true">&gt;</span>' : '')).join('');
 }
 

@@ -1,10 +1,10 @@
 /**
  * My Submissions (submissions.html): a contributor's own submissions, with their
- * status, the ticket's discussion and a reply box, EDIT and WITHDRAW. Open to
- * anyone signed in, whatever their role.
+ * status, what each one changes, the ticket's discussion and a reply box, EDIT and
+ * WITHDRAW. Open to anyone signed in, whatever their role.
  * @since v0.6
- * @touches pending_revisions (the author's own rows), post_ticket_message(),
- *   registeredPageType (site_utils.js)
+ * @touches pending_revisions (the author's own rows), page_data, post_ticket_message(),
+ *   registeredPageType (site_utils.js), change_words.js, loaded on the first WHAT CHANGED
  * @watch a reply goes through the RPC, never a table write: pending_revisions
  *   grants all to authenticated, and RLS cannot limit which columns an update
  *   touches. Chat text is someone else's: escaped.
@@ -79,7 +79,7 @@ function latestChangesRequested(rev) {
 // yet written in.
 function renderTicketThread(rev) {
     const chat = rev.ticket_chat || [];
-    const open = rev.status === 'pending' || rev.status === 'ticket_open';
+    const open = isWaiting(rev);
     if (!chat.length && rev.status !== 'ticket_open') return '';
 
     const messages = chat.length
@@ -117,6 +117,37 @@ function renderTicketThread(rev) {
             <div class="ticket-thread-log">${messages}</div>
             ${replyBox}
         </div>`;
+}
+
+// Still in the queue: it can be edited, withdrawn and answered, and compared with the page.
+const isWaiting = rev => rev.status === 'pending' || rev.status === 'ticket_open';
+
+// A submission's changes, one by one. None for a whole page sent in one piece.
+function editsOf(rev) {
+    if (!rev.is_delta || rev.target_scope === 'system_data') return [];
+    if (rev.target_scope !== 'multi') return [{ scope: rev.target_scope, key: rev.target_key, payload: rev.delta_payload }];
+    return Array.isArray(rev.delta_payload) ? rev.delta_payload : [];
+}
+
+function wireChanges(rev) {
+    const btn = document.getElementById(`submission-changes-${rev.id}`);
+    if (!btn) return;
+    const list = btn.nextElementSibling;
+    const label = btn.textContent;
+    let filled = null;
+    btn.onclick = () => {
+        const open = list.hidden;
+        list.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? 'HIDE CHANGES' : label;
+        if (!open || filled) return;
+        list.textContent = 'Loading...';
+        filled = window.loadSiteFile('js/utility/change_words.js').then(() => window.fillSubmissionChanges(rev, editsOf(rev), isWaiting(rev), list)).catch((e) => {
+            console.error('[Submissions] Could not list the changes:', e);
+            list.textContent = 'Could not list the changes. Close this and open it again to retry.';
+            return false;
+        }).then((ok) => { if (!ok) filled = null; });
+    };
 }
 
 // One narrow RPC, never a table write: an author appending to ticket_chat through
@@ -234,13 +265,14 @@ async function loadSubmissions() {
         if (withdrawBtn) withdrawBtn.onclick = () => withdrawSubmission(rev.id);
         const sendBtn = document.getElementById(`ticket-send-${rev.id}`);
         if (sendBtn) sendBtn.onclick = () => sendTicketReply(rev);
+        wireChanges(rev);
     });
 }
 
 function renderSubmissionCard(rev) {
     // Cloned: it is changed per card below, and STATUS_LABELS is shared.
     const statusInfo = { ...(STATUS_LABELS[rev.status] || { label: (rev.status || 'UNKNOWN').toUpperCase(), className: 'badge-status-pending' }) };
-    const canEdit = (rev.status === 'pending' || rev.status === 'ticket_open');
+    const canEdit = isWaiting(rev);
 
     const dateStr = new Date(rev.created_at).toLocaleString();
 
@@ -251,7 +283,7 @@ function renderSubmissionCard(rev) {
         const scopeLabel = (ofClip ? 'Video inputs' : ofPage ? window.PAGE_FIELDS[rev.target_scope] : rev.target_scope || 'section').toUpperCase();
         // The clip's file, out of the address its inputs are filed under. A whole-page
         // field's key is only ever 'full'.
-        const name = ofClip ? String(rev.target_key).split('/').pop().replace(/%20/g, ' ') : ofPage ? '' : rev.target_key;
+        const name = ofClip ? window.clipFileName(rev.target_key) : ofPage ? '' : rev.target_key;
         targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';
@@ -279,6 +311,14 @@ function renderSubmissionCard(rev) {
         </div>
     ` : '';
 
+    const count = editsOf(rev).length;
+    const changes = count ? `
+        <div class="submission-changes">
+            <button type="button" class="btn-sys btn-sys-regular" id="submission-changes-${rev.id}" aria-expanded="false">WHAT CHANGED (${count})</button>
+            <div class="submission-changes-list" hidden></div>
+        </div>
+    ` : '';
+
     return `
         <section class="wiki-section submission-card">
             <div class="submission-card-header">
@@ -294,6 +334,7 @@ function renderSubmissionCard(rev) {
             ${changelog}
             ${rejectionReason}
             ${changesRequestedNote}
+            ${changes}
             ${renderTicketThread(rev)}
             ${actions}
         </section>

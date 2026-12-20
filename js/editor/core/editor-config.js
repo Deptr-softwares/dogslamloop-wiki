@@ -6,9 +6,9 @@
  * with it through review (desc_data.pageConfig).
  * @since v1.1
  * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
- *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
- *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
- *   in the notebook editor
+ *   editor-conflict-check.js and editor-page-marks.js (each loaded on use), the colour
+ *   popup (editor-blocks.js), the passes of format_tags.js that color page words,
+ *   window.editorConfig, and window.notebookEditor.dataChanged in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
  *   the switch through window.editorConfig where it exists. In the notebook editor
  *   only what acts on its Blocks is offered (`workspaceOnly` marks one that does not)
@@ -466,113 +466,6 @@
 
     window.setAllEditorBlocksOpen = setAllBlocksOpen;
 
-    // The Edit Conflict Check: Submit's own list of edits against the queue's, from
-    // get_open_submission_scopes, since an editor cannot read others' submissions
-    // (it says where, who and when, never what). Two edits clash when they name the
-    // same scope and key, a character state's wrapping included. A whole-page upload
-    // clashes with everything.
-
-    // A part of the page in words, from the vocabularies the tabs are named by.
-    function describePart(scope, key) {
-        if (!scope) return 'the whole page';
-        const k = String(key == null ? '' : key);
-        if (scope === 'mode') {
-            const [mode, inner, ...rest] = k.split('::');
-            const modes = window.getCharacterModes(window.editorMasterFrameData || {});
-            const state = (modes.find(m => m.id === mode) || {}).label || mode;
-            return `${describePart(inner, rest.join('::'))} (${state} state)`;
-        }
-        const tabLabels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
-        const named = {
-            profile: 'Profile Card', playstyle: 'Playstyle', overview: 'Character Overview', strategy: 'General Strategy',
-            modes: 'the list of states', tool_config: 'Tool setup', ...window.PAGE_FIELDS,
-            system_tab_order: 'the order of the tabs', intro: 'Introduction', notes: 'Notes',
-        };
-        if (named[scope]) return named[scope];
-        if (scope === 'extra') return `Custom tab "${k}"`;
-        if (scope === 'move') {
-            const [cat, id] = k.split('::');
-            const move = ((window.editorMasterFrameData || {})[cat] || []).find(m => m && m.id === id);
-            return `${tabLabels[cat] || cat}: ${(move && move.name) || id}`;
-        }
-        if (scope === 'order') return `the order of ${k}`;
-        if (scope === 'system_section') return `Section "${k.split('::').slice(1).join('::') || k}" in tab "${k.split('::')[0]}"`;
-        if (scope === 'system_tab') return `Tab "${k}"`;
-        if (scope === 'gallery_item') return `Gallery item "${k}"`;
-        if (scope === 'clipInputs') return `the inputs of ${window.clipFileName(k)}`;
-        const keyed = (typeof window.getKeyedSections === 'function' ? window.getKeyedSections() : []).find(s => s.scope === scope);
-        if (keyed) return `${keyed.entryLabel} "${k}"`;
-        const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(s => s.scope === scope);
-        if (fixed) return fixed.label;
-        return k && k !== 'full' ? `${scope} "${k}"` : scope;
-    }
-
-    async function runConflictCheck(out, btn) {
-        const say = (text) => { out.innerHTML = `<p class="config-option-hint">${window.escapeHtml(text)}</p>`; };
-        const pageId = window.currentEditorCharId;
-        if (!pageId || !window.supabaseClient || typeof window.collectEditorDeltas !== 'function') {
-            say('The check is not available on this page.');
-            return;
-        }
-        if (!window.currentGlobalUserId) {
-            say('Sign in to check.');
-            return;
-        }
-
-        btn.disabled = true;
-        say('Checking...');
-        try {
-            // What is being typed counts, as Submit flushes first.
-            if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-            const mine = await window.collectEditorDeltas();
-            if (!mine.length) {
-                say('You have no unsent edits on this page, so nothing can clash with them.');
-                return;
-            }
-
-            const { data, error } = await window.supabaseClient.rpc('get_open_submission_scopes', { p_page_id: pageId });
-            if (error) {
-                say(`Could not check: ${error.message || 'the request failed'}.`);
-                return;
-            }
-
-            // Never the submission being edited, against itself.
-            const rows = (Array.isArray(data) ? data : []).filter(r => r && r.revision_id !== window.activeEditTicketId);
-            const subs = new Map();
-            rows.forEach(r => {
-                if (!subs.has(r.revision_id)) subs.set(r.revision_id, { who: r.author_name || 'Anonymous', when: r.created_at, mine: !!r.is_mine, parts: [] });
-                const clashes = r.scope == null || mine.some(d => d.scope === r.scope && d.key === r.key);
-                const part = describePart(r.scope, r.key);
-                if (clashes && !subs.get(r.revision_id).parts.includes(part)) subs.get(r.revision_id).parts.push(part);
-            });
-
-            const clashing = [...subs.values()].filter(s => s.parts.length);
-            if (!subs.size) {
-                say('No submissions are waiting for review on this page.');
-                return;
-            }
-            if (!clashing.length) {
-                say(`${subs.size} submission${subs.size === 1 ? ' is' : 's are'} waiting for review on this page, and none of them changes what you changed.`);
-                return;
-            }
-
-            const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(); };
-            out.innerHTML = `
-                <p class="config-option-hint">${clashing.length === 1 ? 'This submission changes' : `These ${clashing.length} submissions change`} the same part as your edits:</p>
-                <ul class="config-conflict-list">
-                    ${clashing.map(s => `
-                        <li data-conflict-item>
-                            <strong>${window.escapeHtml(s.who)}</strong>${s.mine ? ' (you)' : ''}, sent ${window.escapeHtml(when(s.when))}:
-                            ${window.escapeHtml(s.parts.join(', '))}
-                        </li>`).join('')}
-                </ul>`;
-        } catch (e) {
-            say(`Could not check: ${e.message || e}.`);
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
     // Page settings: words this page colours, and its house style document (a red
     // button beside MoS). They live in desc_data.pageConfig and go in a submission
     // as their own scope, so a reviewer sees the change first. Page-level on a
@@ -605,6 +498,44 @@
         };
     }
 
+    /**
+     * Paints page words again after Config > Page changes the list. A Block is styled
+     * once, so this repaints in place; a solid word's children are kept, since a move's
+     * colour may sit inside it.
+     * @since v1.1
+     */
+    function refreshPageWords() {
+        document.querySelectorAll('.sc-page-word').forEach(span => {
+            const parent = span.parentNode;
+            if (span.classList.contains('sc-page-gradient')) span.replaceWith(document.createTextNode(span.textContent));
+            else span.replaceWith(...span.childNodes);
+            if (parent) parent.normalize();
+        });
+        const words = buildPageWords();
+        if (!words) return;
+        document.querySelectorAll('.is-styled').forEach(block => paintPageWords(block, words));
+    }
+
+    /**
+     * The built-in colour or move name a page word runs into, or null, so Config > Page
+     * can say the word will not colour there.
+     * @since v1.1
+     */
+    function pageWordBuiltIn(word) {
+        const text = String(word || '').trim();
+        if (!text) return null;
+        const first = (terms) => {
+            if (!terms) return null;
+            terms.pattern.lastIndex = 0;
+            const hit = terms.pattern.exec(text);
+            return hit ? hit[0] : null;
+        };
+        const builtIn = first(buildCharacterTerms()) || first(buildHighlightTerms());
+        if (builtIn) return { kind: 'builtin', term: builtIn };
+        const move = first(currentPageMoveSlots());
+        return move ? { kind: 'move', term: move } : null;
+    }
+
     // An empty config is removed, so clearing everything leaves the data as it was.
     function writePageConfig(state) {
         const desc = pageDesc();
@@ -618,7 +549,7 @@
         if (!words.length && !houseStyle) delete desc.pageConfig;
         else desc.pageConfig = { words, houseStyle };
 
-        if (typeof window.refreshPageWords === 'function') window.refreshPageWords();
+        refreshPageWords();
         refreshHouseStyleButton();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
     }
@@ -753,7 +684,7 @@
             const word = tidy(state.words[i].word);
             if (!word) return '';
             if (state.words.findIndex(w => tidy(w.word) === word) !== i) return 'Listed twice. The first one is used.';
-            const hit = typeof window.pageWordBuiltIn === 'function' ? window.pageWordBuiltIn(word) : null;
+            const hit = pageWordBuiltIn(word);
             if (!hit) return '';
             if (hit.kind === 'move') return `"${hit.term}" is a move, so it keeps its move color in the Combos and Techs tabs.`;
             return `"${hit.term}" already has a built-in color, and built-in colors win.`;
@@ -1065,7 +996,10 @@
 
             const check = e.target.closest('[data-conflict-run]');
             if (check) {
-                runConflictCheck(box.querySelector('[data-conflict-result]'), check);
+                const out = box.querySelector('[data-conflict-result]');
+                Promise.all([window.loadSiteFile('js/editor/tools/editor-conflict-check.js'), window.loadSiteFile('js/utility/change_words.js')])
+                    .then(() => window.runConflictCheck(out, check))
+                    .catch((error) => { out.textContent = `Could not check: ${error.message}.`; });
                 return;
             }
 

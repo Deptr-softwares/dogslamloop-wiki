@@ -372,44 +372,6 @@ function paintPageWords(block, words) {
     });
 }
 
-/**
- * Paints page words again after Config > Page changes the list. A Block is styled
- * once, so this repaints in place; a solid word's children are kept, since a move's
- * colour may sit inside it.
- * @since v1.1
- */
-window.refreshPageWords = function () {
-    document.querySelectorAll('.sc-page-word').forEach(span => {
-        const parent = span.parentNode;
-        if (span.classList.contains('sc-page-gradient')) span.replaceWith(document.createTextNode(span.textContent));
-        else span.replaceWith(...span.childNodes);
-        if (parent) parent.normalize();
-    });
-    const words = buildPageWords();
-    if (!words) return;
-    document.querySelectorAll('.is-styled').forEach(block => paintPageWords(block, words));
-};
-
-/**
- * The built-in colour or move name a page word runs into, or null, so Config > Page
- * can say the word will not colour there.
- * @since v1.1
- */
-window.pageWordBuiltIn = function (word) {
-    const text = String(word || '').trim();
-    if (!text) return null;
-    const first = (terms) => {
-        if (!terms) return null;
-        terms.pattern.lastIndex = 0;
-        const hit = terms.pattern.exec(text);
-        return hit ? hit[0] : null;
-    };
-    const builtIn = first(buildCharacterTerms()) || first(buildHighlightTerms());
-    if (builtIn) return { kind: 'builtin', term: builtIn };
-    const move = first(currentPageMoveSlots());
-    return move ? { kind: 'move', term: move } : null;
-};
-
 // Move names coloured by input slot. JJS combos are written name-first ("MURMURATE
 // > R^ > AIR UPDRAFT"), so colouring needs each name's slot. The map comes from
 // frame_data's `input` (input_slots.js), and follows the active mode.
@@ -480,6 +442,8 @@ function inputKeyPattern() {
 // Move names and bare keys, for matching inside one compound step. Names first and
 // longest first, so "Air Updraft" is claimed before "Updraft" or a "1" in a name.
 // The keys are bounded by non-alphanumerics, so "(X3)" and "M1 x3" keep their digits.
+// Before them, what comboStepHTML (page_render.js) left for this pass: a [noauto] region
+// and any other tag match whole, and a term after a \ comes with its mark.
 function compoundPattern(terms) {
     const names = Array.from(terms.lookup.keys()).sort((a, b) => b.length - a.length);
     const keys = (window.INPUT_SLOT_IDS || []).slice().sort((a, b) => b.length - a.length);
@@ -489,7 +453,8 @@ function compoundPattern(terms) {
     const namePart = names.length ? `(?<![\\w-])(?:${names.map(moveNamePattern).join('|')})(?![\\w-])` : null;
     const keyPart = keys.length ? `(?<![A-Za-z0-9])(?:${keys.map(termPattern).join('|')})(?![A-Za-z0-9])` : null;
 
-    return new RegExp([namePart, keyPart].filter(Boolean).join('|'), 'gi');
+    const parts = [namePart, keyPart].filter(Boolean).join('|');
+    return new RegExp(`<span class="sc-noauto">.*?</span>|(?:<span class="combo-plain"></span>)?(?:${parts})|<[^>]*>`, 'gi');
 }
 
 // Colours combo chips by input slot, and move names in Combos and Techs prose.
@@ -504,8 +469,10 @@ window.applyInputSlotColours = function (root) {
     scope.querySelectorAll('.combo-node:not(.is-slotted)').forEach(chip => {
         if (terms) chip.classList.add('is-slotted');
         const text = chip.textContent || '';
+        // A step that keeps part of itself plain never takes one colour as a whole.
+        const partPlain = chip.querySelector('.sc-noauto, .combo-plain');
 
-        if (keyPattern) {
+        if (keyPattern && !partPlain) {
             const whole = keyPattern.exec(text.trim());
             if (whole) {
                 const slot = window.getInputSlot(whole[1]);
@@ -514,7 +481,7 @@ window.applyInputSlotColours = function (root) {
         }
 
         if (!terms) return;
-        const direct = terms.lookup.get(window.normaliseMoveName(text));
+        const direct = !partPlain && terms.lookup.get(window.normaliseMoveName(text));
         if (direct) {
             const slot = window.getInputSlot(direct);
             if (slot) chip.classList.add(slot.cls);
@@ -528,7 +495,9 @@ window.applyInputSlotColours = function (root) {
         compound.lastIndex = 0;
 
         let matched = false;
-        const replaced = window.escapeHtml(text).replace(compound, (match) => {
+        const typed = partPlain ? chip.firstElementChild.innerHTML : window.escapeHtml(text);
+        const replaced = typed.replace(compound, (match) => {
+            if (match.startsWith('<')) return match;
             const id = terms.lookup.get(window.normaliseMoveName(match));
             const slot = window.getInputSlot(id || match);
             if (!slot) return match;
@@ -605,20 +574,39 @@ window.applyInputSlotColours = function (root) {
     });
 };
 
-// Mini icons: [icon=accolade/<id>], [icon=character/<page id>] and [icon=ui/<name>].
-// The name is a closed grammar checked before anything is built, and a name this
-// file does not know stays as the typed tag, so the mistake shows in the preview.
-const TEXT_ICON_SOURCE = String.raw`\[icon=([a-z]+)\/([a-z0-9_-]{1,64})\]`;
+// Mini icons: [icon=accolade/<id>], [icon=character/<page id>], [icon=ui/<name>] and,
+// with no group, [icon=<name>] for one of the page's own. The name is a closed grammar
+// checked before anything is built, and a name this file does not know stays as the
+// typed tag, so the mistake shows in the preview.
+const TEXT_ICON_SOURCE = String.raw`\[icon=(?:([a-z]+)\/)?([a-z0-9_-]{1,64})\]`;
 const TEXT_ICON_TAG = new RegExp(TEXT_ICON_SOURCE, 'gi');
 
+/** The most icons of its own a page can have. */
+window.PAGE_ICON_LIMIT = 50;
+
 /**
- * Whether a whole tag is a mini icon, by the same grammar, so the editor's writing
- * checks keep no copy of it.
- * @since v1.2
+ * A page's own icons (desc_data.pageIcons, [{ name, src }], the editor's Config > Page)
+ * as the text draws them: each name's picture.
+ * @since v1.4
+ * @returns {Map<string, string>} without one that has no picture, a name [icon=] cannot
+ *   write, or a name listed above it
  */
-window.isTextIconTag = (tag) => new RegExp(`^${TEXT_ICON_SOURCE}$`, 'i').test(String(tag));
+window.pageIconsOf = function (list) {
+    const icons = new Map();
+    (Array.isArray(list) ? list : []).slice(0, window.PAGE_ICON_LIMIT).forEach((icon) => {
+        const name = String((icon && icon.name) || '');
+        const src = safeBlockUrl(icon && icon.src);
+        if (/^[a-z0-9_-]{1,64}$/.test(name) && src && !icons.has(name)) icons.set(name, src);
+    });
+    return icons;
+};
 
 function textIconHTML(tag, group, name) {
+    if (!group) {
+        const src = window.pageIconsOf(window.shownPageField('pageIcons')).get(name);
+        return src ? `<img class="text-icon text-icon-custom" src="${window.escapeHtml(src)}" alt="${window.escapeHtml(name)}"`
+            + ` data-tip="${window.escapeHtml(name)}" data-icon-tag="${window.escapeHtml(tag)}" loading="lazy">` : null;
+    }
     if (group === 'accolade') {
         const accolade = (window.ACCOLADES || []).find(a => a.id === name);
         return accolade && typeof window.accoladeIconHTML === 'function'
@@ -642,7 +630,8 @@ function textIconHTML(tag, group, name) {
 
 // A character's icon is found by the roster's file convention, so a page id
 // with no file behind it (a typo, or a character whose icon is not uploaded
-// yet) only shows once its image fails. It then goes back to the tag as typed.
+// yet) only shows once its image fails, as a page's own picture that is gone
+// does. It then goes back to the tag as typed.
 function watchTextIcon(img) {
     const restore = () => img.replaceWith(document.createTextNode(img.dataset.iconTag || ''));
     if (img.complete) {
@@ -738,7 +727,7 @@ const AFTER_GRADIENT = new RegExp('^' + window.formatTagSource(Object.keys(windo
 // after meets them as markup, then the tags, until nothing changes.
 function drawFormatTags(content) {
     content = content.replace(TEXT_ICON_TAG,
-        (tag, group, name) => textIconHTML(tag, group.toLowerCase(), name.toLowerCase()) || tag);
+        (tag, group, name) => textIconHTML(tag, (group || '').toLowerCase(), name.toLowerCase()) || tag);
     let previousContent;
     do {
         previousContent = content;
@@ -860,7 +849,7 @@ function applyInternalStyling() {
         content = restoreNoAuto(content, protectedRegions);
 
         block.innerHTML = content;
-        block.querySelectorAll('img.text-icon-character').forEach(watchTextIcon);
+        block.querySelectorAll('img.text-icon-character, img.text-icon-custom').forEach(watchTextIcon);
         paintPageWords(block, pageWords);
     });
 }

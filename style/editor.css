@@ -2342,13 +2342,14 @@ del.diff-del {
 /* The Config panel. Each setting is a class on <body>, and every rule below is
    keyed on its body.cfg-* class, so untouched the editor is as it was. */
 .config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; overflow-y: auto; min-height: 0; }
-.config-panel { display: flex; flex-direction: column; gap: 0.6rem; }
+.config-panel, .config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-option { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .config-option input { margin: 0.15rem 0 0; flex-shrink: 0; accent-color: var(--accent-blue); }
 .config-option-text { display: flex; flex-direction: column; gap: 0.1rem; }
 .config-option-label { font-family: var(--text-mono); font-size: 0.8rem; font-weight: bold; color: var(--grey-e5); }
 .config-option-hint { font-size: 0.72rem; line-height: 1.4; color: var(--theme-text-muted, #9ca3af); }
-.config-group { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
+.config-group, .config-words { display: flex; flex-direction: column; gap: 0.4rem; }
+.config-group { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
 .config-group legend { padding: 0 0.3rem; }
 .config-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .config-action-note:empty { display: none; }
@@ -2356,7 +2357,6 @@ del.diff-del {
 .config-conflict-result:empty { display: none; }
 .config-conflict-result p { margin: 0 0 0.3rem; }
 .config-conflict-list { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; line-height: 1.5; color: var(--grey-e5); }
-.config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-section + .config-section { margin-top: 0.4rem; }
 .config-section-title {
     margin: 0; padding-bottom: 0.2rem; border-bottom: 1px solid var(--grey-33);
@@ -2366,7 +2366,6 @@ del.diff-del {
 
 /* Config > Page. The word list does not scroll on its own: the colour popup opens
    inside a row, and a scrolling list trapped its picker below the fold. */
-.config-words { display: flex; flex-direction: column; gap: 0.4rem; }
 .config-words:empty { display: none; }
 .config-word-row { display: flex; flex-direction: column; gap: 0.2rem; }
 .config-word-main { display: flex; gap: 0.4rem; align-items: center; }

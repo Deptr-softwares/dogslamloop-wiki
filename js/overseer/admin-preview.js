@@ -268,18 +268,6 @@ async function switchVersionView(mode) {
             return map[scope] || scope;
         };
 
-        // "frame.skills" to "Skills": an order delta's key is a dotted path, named here
-        // as the strip names it.
-        const orderListLabel = (key) => {
-            const [root, field] = String(key || '').split('.');
-            if (root === 'frame') {
-                return (window.getCharacterTabLabels ? window.getCharacterTabLabels()[field] : null) || field;
-            }
-            if (field === 'extras') return 'Custom Tabs';
-            const section = window.getKeyedSectionByField && window.getKeyedSectionByField(field);
-            return section ? section.label : field;
-        };
-
         const fixedSectionByScope = (scope) =>
             (window.FIXED_BLOCK_SECTIONS || []).find(s => s.scope === scope) || null;
 
@@ -434,7 +422,7 @@ async function switchVersionView(mode) {
                         .map((name, i) => ({ name, from: before.indexOf(name), to: i }))
                         .filter(m => m.from !== -1 && m.from !== m.to);
 
-                    renderDiffBlock(`${orderListLabel(listKey)} order`,
+                    renderDiffBlock(`${window.orderListName(listKey)} order`,
                         { order: before }, { order: after });
 
                     if (moved.length) {
