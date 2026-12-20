@@ -19,7 +19,7 @@
 // docs/shared-code.md.
 (function () {
     const STORE_KEY = 'dsl_site_settings';
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '', ownCss: false, ownCssName: '' });
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '', ownCss: false, ownCssName: '', editorTheme: 'site', editorAccent: 'site', editorBackground: 'site', editorColors: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
@@ -42,7 +42,7 @@
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];
     const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...keys]]));
-    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: [...Object.keys(THEMES), 'custom'], ...swatchKeys });
+    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: [...Object.keys(THEMES), 'custom'], ...swatchKeys, editorTheme: ['site', ...Object.keys(THEMES), 'custom-editor'], editorAccent: ['site', ...swatchKeys.accent], editorBackground: ['site', ...swatchKeys.background] });
 
     function readStore() {
         try {

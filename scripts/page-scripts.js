@@ -55,7 +55,7 @@ const settingsScript = kind => `<script>window.applySiteSettings = function (s) 
             if (!css) { if (style) style.remove(); return; }
             if (!style) { style = document.createElement('style'); style.id = id; document.head[first ? 'prepend' : 'appendChild'](style); }
             if (style.textContent !== css) style.textContent = css;
-        };
+        };${kind === 'editor' ? EDITOR_COLORS : ''}
         html.classList.toggle('look-classic', s.look === 'classic');
         html.classList.toggle('character-colors-off', s.characterColors === false);
         html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -89,6 +89,19 @@ const settingsScript = kind => `<script>window.applySiteSettings = function (s) 
         return kept;
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>`;
+
+// The editor's own colors (js/editor/tools/editor-own-colors.js), each the site's until one
+// is picked in Config. A picked one is the editor's on every page it edits, so the color of
+// a character gives way, and with a theme or colors of its own so does the site's Text color.
+const EDITOR_COLORS = `
+        var mine = {};
+        [['theme', 'editorTheme'], ['accent', 'editorAccent'], ['background', 'editorBackground']].forEach(function (p) {
+            if (typeof s[p[1]] !== 'string' || s[p[1]] === 'site') return;
+            mine[p[0]] = s[p[1]];
+            mine.characterColors = false;
+            if (p[0] === 'theme') mine.textColor = '';
+        });
+        s = Object.assign({}, s, mine);`;
 
 // A reader's own stylesheet (js/utility/own_css.js), in the page twice: last and in no
 // layer, where its rules win over every sheet's, and first in a layer of its own, where
@@ -478,7 +491,8 @@ function styleTags(kind, prefix, { own = null } = {}) {
 
 /**
  * The Site Settings script every page carries in <head>, after its stylesheets.
- * @param {string} [kind] the page's kind: a staff page takes no reader's own stylesheet
+ * @param {string} [kind] the page's kind: the editor has colors of its own, and a staff
+ *   page takes no reader's own stylesheet
  * @watch it runs before the first paint: it reads storage and sets classes and
  *   inline variables on <html>, nothing more
  */

@@ -47,6 +47,9 @@
 .site-setting-color input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .site-setting-color .site-setting-hint { font-family: var(--text-mono); }
 .site-setting-note { margin: 0; }
+/* The editor's own colors (Config), whose rows are the word list's (editor.css). */
+[data-colors-host] .editor-select { flex: none; width: 12rem; margin: 0; }
+[data-colors-host] .site-setting-colors { margin: 0.35rem 0; }
 /* The reader's own stylesheet: its text, its buttons, and what is wrong with it. */
 .site-setting-css { width: 100%; box-sizing: border-box; min-height: 9rem; resize: vertical; font-family: var(--face-mono); font-size: 0.75rem; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
 .site-setting-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }

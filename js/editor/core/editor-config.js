@@ -823,6 +823,8 @@
     const SOUND_FILES = ['style/editor-sounds.css', 'js/editor/tools/editor-sounds.js'];
     if (get('sounds')) SOUND_FILES.forEach(file => window.loadSiteFile(file).catch(error => console.error('[Sounds]', error)));
 
+    const COLOR_FILES = ['style/site-settings.css', 'js/utility/site_styles.js', 'js/editor/tools/editor-own-colors.js'];
+
     // Their volume and picks, under the tick while it is on.
     function drawSounds(host) {
         if (!get('sounds')) { host.replaceChildren(); return undefined; }
@@ -883,7 +885,11 @@
                                     <span class="config-option-label">Use Legacy Editor</span>
                                 </span>
                             </label>
-                        </section>` : ''}${notebook ? `
+                        </section>` : ''}
+                        <section class="config-section" data-config-section="colors">
+                            <h4 class="config-section-title">Colors</h4>
+                            <div class="config-words" data-colors-host></div>
+                        </section>${notebook ? `
                         <section class="config-section" data-config-section="block">
                             <h4 class="config-section-title">Block</h4>
                             ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
@@ -941,6 +947,8 @@
 
         document.body.appendChild(box);
         drawSounds(box.querySelector('[data-sounds-host]'));
+        const colors = box.querySelector('[data-colors-host]');
+        withFiles(COLOR_FILES, colors, 'The colors', () => window.drawEditorColors(colors));
         const marks = box.querySelector('[data-page-marks-host]');
         if (marks) withFiles([MARKS_FILE], marks, 'The badges and banners', () => window.initPageMarks(marks));
         if (pageSettingsHere()) wirePagePanel(box.querySelector('[data-config-panel="page"]'));

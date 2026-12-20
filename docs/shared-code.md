@@ -19,12 +19,13 @@ They load in that order on every page, right after the Supabase library (`tests/
 
 ## Data
 
-- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`, `ownCss`, `ownCssName`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom`), `dsl_own_css` (a reader's own stylesheet), `dsl_supabase_override` (the local-only override).
+- `localStorage`: `dsl_site_settings` (Site Settings: `look`, `motionOff`, `fontTitle`, `fontLabel`, `fontBody`, `countVisits`, `theme`, `colors`, `characterColors`, `accent`, `background`, `textColor`, `ownCss`, `ownCssName`, `editorTheme`, `editorAccent`, `editorBackground`, `editorColors`), `dsl_theme_css_<key>` (a theme's sheet, or own colors as `custom` and `custom-editor`), `dsl_own_css` (a reader's own stylesheet), `dsl_supabase_override` (the local-only override).
   - `look`: `default` or `classic`; `html.look-classic` switches off every sheet's Dogslamloop part. `motionOff`: ticked, or asked for by the device, it is `html.reduce-motion`, the one switch every "less motion" rule reads.
   - `fontTitle`, `fontLabel`, `fontBody`: `''` (the look's own) or a key of `FACES`.
   - `theme`: `''` (Dark, each look's own colours), a key of `THEMES`, or `custom`, the four `colors` (page, panels, text and accent). `characterColors`: a character page in its character's colour.
   - `accent`, `background`, `textColor`: `''` (the theme's own) or a key of that setting's `SWATCHES`.
   - `ownCss`: the reader's own stylesheet is on; `ownCssName`: the file it came from.
+  - `editorTheme`, `editorAccent`, `editorBackground`: the editor's own (Config), `site` until picked, else as `theme`, `accent` and `background`, with `custom-editor` for the four `editorColors`.
   - `countVisits`: whether `js/others/analytics.js` loads Umami on this device.
 - `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
 - `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.

@@ -24,6 +24,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button, and the House Style box. Loaded when Config or the box opens.
 - `js/editor/tools/editor-notes.js` and `style/editor-notes.css`: the notepad, loaded the first time its button opens it.
 - `js/editor/tools/editor-sounds.js` and `style/editor-sounds.css`: the sounds, loaded only on a device that has them on.
+- `js/editor/tools/editor-own-colors.js`: the editor's own colors in Config, loaded when Config opens, with the site's pickers (`site_styles.js`).
 - `js/editor/tools/editor-conflict-check.js`: the Edit Conflict Check, loaded when its button is pressed, with `js/utility/change_words.js`, which names each part of a page in words.
 - `js/editor/tabs/editor-guide-players.js`: the featured guide's and the players' fields, in both editors' Profile forms. Loaded when one opens (`guideAndPlayersForm`, `editor-tabs.js`).
 - `js/editor/tools/editor-clip-inputs.js`: the recorder under it, in both editors. Loaded when it is pressed; its look is in `style/clip-inputs.css`.
@@ -61,6 +62,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 - The notepad is the one window that is not a `dialog.site-dialog`: it floats beside what is being edited, and a site dialog covers the page and takes the keys. It stops its own `keydown` events, so the editor's Ctrl+Z and Delete never act on a press made in it.
 - A new action that should make a sound calls `window.editorSound?.('<action>')` where it happens, and `ACTIONS` and each of `SETS` (`editor-sounds.js`) get an entry. The function is not there while the sounds were never on. Test: `tests/editor-sounds.spec.js`.
+- The editor's own colors are Site Settings keys (`editorTheme` and the rest, `docs/shared-code.md`), not Config's: the script in `edit.html`'s `<head>` reads them before the page is drawn (`EDITOR_COLORS`, `scripts/page-scripts.js`). Once one is picked, the color of the character being edited gives way. The tier editor follows the site. Test: `tests/editor-own-colors.spec.js`.
 - A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
 - A note is saved by `id` and `version`. When no row answers, another tab changed or deleted it, and what was typed becomes a note of its own. What has not been saved waits in `localStorage` (`dsl_notes_unsaved`), under the account that wrote it.
 
