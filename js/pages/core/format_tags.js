@@ -574,20 +574,39 @@ window.applyInputSlotColours = function (root) {
     });
 };
 
-// Mini icons: [icon=accolade/<id>], [icon=character/<page id>] and [icon=ui/<name>].
-// The name is a closed grammar checked before anything is built, and a name this
-// file does not know stays as the typed tag, so the mistake shows in the preview.
-const TEXT_ICON_SOURCE = String.raw`\[icon=([a-z]+)\/([a-z0-9_-]{1,64})\]`;
+// Mini icons: [icon=accolade/<id>], [icon=character/<page id>], [icon=ui/<name>] and,
+// with no group, [icon=<name>] for one of the page's own. The name is a closed grammar
+// checked before anything is built, and a name this file does not know stays as the
+// typed tag, so the mistake shows in the preview.
+const TEXT_ICON_SOURCE = String.raw`\[icon=(?:([a-z]+)\/)?([a-z0-9_-]{1,64})\]`;
 const TEXT_ICON_TAG = new RegExp(TEXT_ICON_SOURCE, 'gi');
 
+/** The most icons of its own a page can have. */
+window.PAGE_ICON_LIMIT = 50;
+
 /**
- * Whether a whole tag is a mini icon, by the same grammar, so the editor's writing
- * checks keep no copy of it.
- * @since v1.2
+ * A page's own icons (desc_data.pageIcons, [{ name, src }], the editor's Config > Page)
+ * as the text draws them: each name's picture.
+ * @since v1.4
+ * @returns {Map<string, string>} without one that has no picture, a name [icon=] cannot
+ *   write, or a name listed above it
  */
-window.isTextIconTag = (tag) => new RegExp(`^${TEXT_ICON_SOURCE}$`, 'i').test(String(tag));
+window.pageIconsOf = function (list) {
+    const icons = new Map();
+    (Array.isArray(list) ? list : []).slice(0, window.PAGE_ICON_LIMIT).forEach((icon) => {
+        const name = String((icon && icon.name) || '');
+        const src = safeBlockUrl(icon && icon.src);
+        if (/^[a-z0-9_-]{1,64}$/.test(name) && src && !icons.has(name)) icons.set(name, src);
+    });
+    return icons;
+};
 
 function textIconHTML(tag, group, name) {
+    if (!group) {
+        const src = window.pageIconsOf(window.shownPageField('pageIcons')).get(name);
+        return src ? `<img class="text-icon text-icon-custom" src="${window.escapeHtml(src)}" alt="${window.escapeHtml(name)}"`
+            + ` data-tip="${window.escapeHtml(name)}" data-icon-tag="${window.escapeHtml(tag)}" loading="lazy">` : null;
+    }
     if (group === 'accolade') {
         const accolade = (window.ACCOLADES || []).find(a => a.id === name);
         return accolade && typeof window.accoladeIconHTML === 'function'
@@ -611,7 +630,8 @@ function textIconHTML(tag, group, name) {
 
 // A character's icon is found by the roster's file convention, so a page id
 // with no file behind it (a typo, or a character whose icon is not uploaded
-// yet) only shows once its image fails. It then goes back to the tag as typed.
+// yet) only shows once its image fails, as a page's own picture that is gone
+// does. It then goes back to the tag as typed.
 function watchTextIcon(img) {
     const restore = () => img.replaceWith(document.createTextNode(img.dataset.iconTag || ''));
     if (img.complete) {
@@ -707,7 +727,7 @@ const AFTER_GRADIENT = new RegExp('^' + window.formatTagSource(Object.keys(windo
 // after meets them as markup, then the tags, until nothing changes.
 function drawFormatTags(content) {
     content = content.replace(TEXT_ICON_TAG,
-        (tag, group, name) => textIconHTML(tag, group.toLowerCase(), name.toLowerCase()) || tag);
+        (tag, group, name) => textIconHTML(tag, (group || '').toLowerCase(), name.toLowerCase()) || tag);
     let previousContent;
     do {
         previousContent = content;
@@ -829,7 +849,7 @@ function applyInternalStyling() {
         content = restoreNoAuto(content, protectedRegions);
 
         block.innerHTML = content;
-        block.querySelectorAll('img.text-icon-character').forEach(watchTextIcon);
+        block.querySelectorAll('img.text-icon-character, img.text-icon-custom').forEach(watchTextIcon);
         paintPageWords(block, pageWords);
     });
 }

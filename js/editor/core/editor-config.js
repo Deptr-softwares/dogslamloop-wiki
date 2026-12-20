@@ -6,8 +6,7 @@
  * with it through review (desc_data.pageConfig).
  * @since v1.1
  * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
- *   get_open_submission_scopes, partOfPage (change_words.js, loaded on use),
- *   collectEditorDeltas (editor-core.js), the colour
+ *   editor-conflict-check.js and editor-page-marks.js (each loaded on use), the colour
  *   popup (editor-blocks.js), the passes of format_tags.js that color page words,
  *   window.editorConfig, and window.notebookEditor.dataChanged in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
@@ -466,82 +465,6 @@
     }
 
     window.setAllEditorBlocksOpen = setAllBlocksOpen;
-
-    // The Edit Conflict Check: Submit's own list of edits against the queue's, from
-    // get_open_submission_scopes, since an editor cannot read others' submissions
-    // (it says where, who and when, never what). Two edits clash when they name the
-    // same scope and key, a character state's wrapping included. A whole-page upload
-    // clashes with everything.
-
-    async function runConflictCheck(out, btn) {
-        const say = (text) => { out.innerHTML = `<p class="config-option-hint">${window.escapeHtml(text)}</p>`; };
-        const pageId = window.currentEditorCharId;
-        if (!pageId || !window.supabaseClient || typeof window.collectEditorDeltas !== 'function') {
-            say('The check is not available on this page.');
-            return;
-        }
-        if (!window.currentGlobalUserId) {
-            say('Sign in to check.');
-            return;
-        }
-
-        btn.disabled = true;
-        say('Checking...');
-        try {
-            // What is being typed counts, as Submit flushes first.
-            if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-            const mine = await window.collectEditorDeltas();
-            if (!mine.length) {
-                say('You have no unsent edits on this page, so nothing can clash with them.');
-                return;
-            }
-
-            const [{ data, error }] = await Promise.all([
-                window.supabaseClient.rpc('get_open_submission_scopes', { p_page_id: pageId }),
-                window.loadSiteFile('js/utility/change_words.js'),
-            ]);
-            if (error) {
-                say(`Could not check: ${error.message || 'the request failed'}.`);
-                return;
-            }
-
-            const page = { desc: window.editorMasterDescData, frame: window.editorMasterFrameData };
-            // Never the submission being edited, against itself.
-            const rows = (Array.isArray(data) ? data : []).filter(r => r && r.revision_id !== window.activeEditTicketId);
-            const subs = new Map();
-            rows.forEach(r => {
-                if (!subs.has(r.revision_id)) subs.set(r.revision_id, { who: r.author_name || 'Anonymous', when: r.created_at, mine: !!r.is_mine, parts: [] });
-                const clashes = r.scope == null || mine.some(d => d.scope === r.scope && d.key === r.key);
-                const part = window.partOfPage(r.scope, r.key, page).words;
-                if (clashes && !subs.get(r.revision_id).parts.includes(part)) subs.get(r.revision_id).parts.push(part);
-            });
-
-            const clashing = [...subs.values()].filter(s => s.parts.length);
-            if (!subs.size) {
-                say('No submissions are waiting for review on this page.');
-                return;
-            }
-            if (!clashing.length) {
-                say(`${subs.size} submission${subs.size === 1 ? ' is' : 's are'} waiting for review on this page, and none of them changes what you changed.`);
-                return;
-            }
-
-            const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(); };
-            out.innerHTML = `
-                <p class="config-option-hint">${clashing.length === 1 ? 'This submission changes' : `These ${clashing.length} submissions change`} the same part as your edits:</p>
-                <ul class="config-conflict-list">
-                    ${clashing.map(s => `
-                        <li data-conflict-item>
-                            <strong>${window.escapeHtml(s.who)}</strong>${s.mine ? ' (you)' : ''}, sent ${window.escapeHtml(when(s.when))}:
-                            ${window.escapeHtml(s.parts.join(', '))}
-                        </li>`).join('')}
-                </ul>`;
-        } catch (e) {
-            say(`Could not check: ${e.message || e}.`);
-        } finally {
-            btn.disabled = false;
-        }
-    }
 
     // Page settings: words this page colours, and its house style document (a red
     // button beside MoS). They live in desc_data.pageConfig and go in a submission
@@ -1073,7 +996,10 @@
 
             const check = e.target.closest('[data-conflict-run]');
             if (check) {
-                runConflictCheck(box.querySelector('[data-conflict-result]'), check);
+                const out = box.querySelector('[data-conflict-result]');
+                Promise.all([window.loadSiteFile('js/editor/tools/editor-conflict-check.js'), window.loadSiteFile('js/utility/change_words.js')])
+                    .then(() => window.runConflictCheck(out, check))
+                    .catch((error) => { out.textContent = `Could not check: ${error.message}.`; });
                 return;
             }
 

@@ -100,6 +100,8 @@ const PAYLOADS = {
   tool_config: { url: 'https://changed.example.com' },
   // v1.1: the page's own settings, words and house style together.
   pageConfig: { words: [{ word: 'Domain', colors: ['#123456'] }], houseStyle: 'Bold the move names.' },
+  // v1.4: the page's own icons.
+  pageIcons: [{ name: 'ratio', src: '/medias/images/BoomcatIcon.webp' }],
   // v1.4: one clip's inputs, [key, first frame, last frame] each, filed under its address.
   clipInputs: [['M1', 10, 16], ['Space', 40, 52]],
   system_section: { sectionTitle: 'Intro', layout: 'full', width: 100, alignment: 'left',

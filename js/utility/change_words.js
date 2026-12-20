@@ -96,6 +96,7 @@
         content: 'Text', blocks: 'Text', tabLabel: 'Tab name', sectionTitle: 'Section title', forceBreak: 'Force New Row',
         likes: 'Pick if you like', dislikes: 'Avoid if you dislike', guide: 'Featured guide', players: 'Players to watch',
         words: 'Auto-Color Words', houseStyle: 'House Style', changes: 'Change list',
+        pageIcons: 'Icons', pageBanners: 'Banners',
     };
     // Kept for the editor's own use, or made from another field: nothing a reader sees.
     const UNSEEN = ['id', 'uid', 'tabId', 'folder', 'folderColor'];

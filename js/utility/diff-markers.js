@@ -324,6 +324,10 @@
                 ? `${b.icon} ${b.title} (custom, ${b.tone}): ${b.text}`.trim()
                 : `${b.icon} ${b.title} (ready-made)`)))],
         ],
+        // Each icon as text draws it, then its name and its address: a new picture under an
+        // old name has to show.
+        pageIcons: (list) => [['Custom Icons', listOf((Array.isArray(list) ? list : []).filter(icon => icon && icon.name)
+            .map(icon => `[icon=${icon.name}] ${plainText(`${icon.name}: ${icon.src}`)}`))]],
         pageBadges: (badges) => {
             const { quality, completeness } = window.pageBadgesOf(badges);
             return [['Page Badges', listOf(badges ? [

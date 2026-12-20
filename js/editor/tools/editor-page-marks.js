@@ -1,13 +1,15 @@
 /**
- * The Badges and Banners parts of Config > Page: the page's two badges, and the banners its
- * editors added, the ready-made ones and a custom one to add. Each is shown in the form as
- * readers see it.
+ * The Badges, Banners and Custom icons parts of Config > Page: the page's two badges, the
+ * banners its editors added, the ready-made ones and a custom one to add, and the pictures
+ * its text can use as icons. Each is shown in the form as readers see it.
  * @since v1.4
- * @touches desc_data.pageBadges and .pageBanners on window.editorMasterDescData,
- *   PAGE_BADGES, pageBadgesEl, PAGE_BANNER_OPTIONS, pageBannersOf and pageBannerEl
- *   (page_banners.js), saveLocalDraft, confirmDelete
+ * @touches desc_data.pageBadges, .pageBanners and .pageIcons on
+ *   window.editorMasterDescData, PAGE_BADGES, pageBadgesEl, PAGE_BANNER_OPTIONS,
+ *   pageBannersOf and pageBannerEl (page_banners.js), pageIconsOf (format_tags.js),
+ *   openMediaLibraryPicker, saveLocalDraft, confirmDelete, drawLivePreviewNow
  * @watch loaded when Config opens (editor-config.js). The page's data holds only what
- *   would be drawn: a custom banner with no words yet is on screen here and nowhere else.
+ *   would be drawn: a custom banner with no words yet, or an icon with no picture, is on
+ *   screen here and nowhere else.
  * @see docs/editor.md
  */
 (function () {
@@ -162,11 +164,97 @@
         return group;
     }
 
+    function iconsForm() {
+        const limit = window.PAGE_ICON_LIMIT;
+        const stored = window.editorMasterDescData.pageIcons;
+        const icons = (Array.isArray(stored) ? stored : []).filter(icon => icon && typeof icon === 'object')
+            .map(icon => ({ name: String(icon.name || ''), src: String(icon.src || '') }));
+        const group = make('fieldset', { class: 'config-group', 'data-page-marks': 'icons' });
+        const list = make('div', { class: 'config-words' });
+        const add = button('btn-sys-regular', '+ ADD ICON');
+        const count = make('span', { class: 'config-option-hint', 'data-icon-count': '' });
+        const actions = make('div', { class: 'config-actions' });
+        actions.append(add, count);
+        group.append(
+            make('legend', { class: 'config-option-label' }, 'Custom icons'),
+            make('span', { class: 'config-option-hint' }, 'Give a picture or a GIF a short name, then write [icon=name] anywhere on this page. They come first in the icon button\'s list.'),
+            list, actions);
+
+        const write = () => {
+            notes();
+            const kept = [...window.pageIconsOf(icons.filter(icon => !isVideo(icon.src)))].map(([name, src]) => ({ name, src }));
+            if (JSON.stringify(kept) === JSON.stringify(window.editorMasterDescData.pageIcons || [])) return;
+            save('pageIcons', kept.length ? kept : null);
+            // The text on screen was drawn with the list as it was. The notebook draws its
+            // page again when Config closes.
+            if (!window.notebookEditor) window.drawLivePreviewNow(true);
+        };
+        const isVideo = (src) => /\.(webm|mp4|mov|ogv|m4v)([?#]|$)/i.test(src);
+        const noteFor = (icon, i) => {
+            if (isVideo(icon.src)) return 'That is a video. Only pictures and GIFs can be icons.';
+            if (icon.name && icons.findIndex(other => other.name === icon.name) !== i) return 'Listed twice. The first one is used.';
+            return icon.name ? `[icon=${icon.name}]` : '';
+        };
+        const notes = () => list.querySelectorAll('[data-icon-note]').forEach((note, i) => { note.textContent = noteFor(icons[i], i); });
+
+        const draw = () => {
+            list.replaceChildren(...icons.map((icon, i) => {
+                const row = make('div', { class: 'config-word-row', 'data-icon-row': String(i) });
+                const fields = make('div', { class: 'config-word-main' });
+                const preview = make('img', { class: 'format-icon-character', alt: '' });
+                const name = make('input', { type: 'text', class: 'editor-input config-word-text', 'aria-label': 'Icon name', placeholder: 'name', maxlength: '64', spellcheck: 'false', autocomplete: 'off' });
+                const src = make('input', { type: 'text', class: 'editor-input', 'aria-label': 'Picture address', placeholder: 'Picture or GIF address', spellcheck: 'false' });
+                const pick = make('button', { type: 'button', class: 'btn-sys btn-sys-blue', 'aria-label': 'Pick from Media Library', 'data-tip': 'Pick from Media Library' }, '📁');
+                const remove = make('button', { type: 'button', class: 'btn-sys btn-sys-red', 'aria-label': 'Delete this icon', 'data-tip': 'Delete this icon' }, '✖');
+                const show = () => {
+                    const shown = window.pageIconsOf([{ name: 'shown', src: icon.src }]).get('shown');
+                    if (shown) preview.src = shown;
+                    else preview.removeAttribute('src');
+                };
+                name.value = icon.name;
+                src.value = icon.src;
+                show();
+                // What [icon=] can write, as it is typed: "Ratio Punch" is ratio-punch.
+                name.addEventListener('input', () => {
+                    const at = name.selectionStart;
+                    icon.name = name.value.toLowerCase().replace(/\s/g, '-').replace(/[^a-z0-9_-]/g, '');
+                    if (name.value !== icon.name) {
+                        name.value = icon.name;
+                        name.setSelectionRange(at, at);
+                    }
+                    write();
+                });
+                const setSrc = (value) => { icon.src = value.trim(); show(); write(); };
+                src.addEventListener('input', () => setSrc(src.value));
+                pick.addEventListener('click', () => window.openMediaLibraryPicker((url) => { src.value = url; setSrc(url); }));
+                remove.addEventListener('click', async () => {
+                    if ((icon.name || icon.src) && !(await window.confirmDelete('Delete this icon? Any [icon=] that uses it shows as typed.'))) return;
+                    icons.splice(icons.indexOf(icon), 1);
+                    draw();
+                    write();
+                });
+                fields.append(preview, name, pick, remove);
+                row.append(fields, src, make('span', { class: 'config-option-hint config-word-note', 'data-icon-note': '' }));
+                return row;
+            }));
+            notes();
+            add.disabled = icons.length >= limit;
+            count.textContent = `${icons.length} of ${limit}`;
+        };
+        add.addEventListener('click', () => {
+            icons.push({ name: '', src: '' });
+            draw();
+            list.lastElementChild.querySelector('input').focus();
+        });
+        draw();
+        return group;
+    }
+
     /**
      * Draws the form into host, over the page in the editor.
      * @since v1.4
      */
     window.initPageMarks = function (host) {
-        host.replaceChildren(badgesForm(), bannersForm());
+        host.replaceChildren(badgesForm(), bannersForm(), iconsForm());
     };
 })();
