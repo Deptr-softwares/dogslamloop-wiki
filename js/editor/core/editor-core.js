@@ -1398,6 +1398,7 @@ async function bootEditor() {
                 // Drafts are kept. What is recorded is when this browser sent the page, and a
                 // draft saved before then warns that sending it again duplicates it.
                 window.markPageSubmitted(pageId);
+                window.editorSound?.('sent');
 
                 submitBtn.textContent = wasUpdate ? "UPDATED!" : "SUBMITTED!";
                 submitBtn.style.backgroundColor = "var(--green)";

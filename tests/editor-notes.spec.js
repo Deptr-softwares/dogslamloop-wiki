@@ -242,6 +242,33 @@ test('the window is dragged and resized, stays on the screen, and opens where it
     await expect(win(page)).toBeHidden();
 });
 
+test('after a reload the notes open on the one left open', async ({ page }) => {
+    await open(page, [note('a', 'One', 'x'), note('b', 'Two', 'y')]);
+    await openNotes(page);
+    await win(page).getByRole('button', { name: 'Two' }).click();
+    await page.keyboard.press('Escape');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.notebookEditor && !document.body.classList.contains('notebook-starting'));
+    await page.evaluate(() => { window.supabaseClient.auth.getSession = async () => ({ data: { session: { user: { id: 'me' } } } }); });
+    await openNotes(page);
+    await expect(field(page)).toHaveValue('y');
+});
+
+test('Ctrl+Z pressed on one of the window\'s buttons does not undo the page', async ({ page }) => {
+    await open(page, [note('a', 'One', 'x')], { notebook: false });
+    const block = page.locator('#block-list .block-card textarea.editor-textarea').first();
+    await block.fill('Fights well.');
+    await expect(page.locator('#btn-undo')).toBeEnabled();
+    await openNotes(page);
+    await win(page).getByRole('button', { name: 'One' }).click();
+    await page.keyboard.press('Control+z');
+    await expect(block).toHaveValue('Fights well.');
+    // The same press outside it does.
+    await page.locator('#btn-notes').focus();
+    await page.keyboard.press('Control+z');
+    await expect(block).toHaveValue('Fights.');
+});
+
 test('the editor never hears what is pressed in the notes, and its open Block stays open', async ({ page }) => {
     await open(page, [note('a', 'One', 'x')]);
     await page.locator('#tab-overview .is-styled', { hasText: 'Fights.' }).first().click();

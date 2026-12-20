@@ -1,0 +1,12 @@
+/* The Sounds part of Config (js/editor/tools/editor-sounds.js), which loads this on a
+   device that has the sounds on.
+   Since v1.4.
+   Touches: the word list's rows (.config-word-main, editor.css), which its rows reuse. */
+
+@layer site {
+[data-sounds-host] .editor-select { flex: none; width: 8.5rem; margin: 0; }
+[data-sounds-host] input[type="range"] { flex: none; width: 8.5rem; margin: 0; accent-color: var(--accent-blue); }
+/* The volume and the set have no ▶, and line up with the ones that do. */
+[data-sounds-host] .config-word-main > :last-child:not(button) { margin-right: 2.9rem; }
+[data-sounds-host] .btn-sys { flex: none; width: 2.5rem; padding-inline: 0; }
+}

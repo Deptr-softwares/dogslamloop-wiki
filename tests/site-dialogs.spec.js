@@ -626,8 +626,8 @@ test('a tooltip shown from inside a box draws on top of it', async ({ page }) =>
 test('a bound tooltip (a callout, a Frame Track phase) inside a box draws on top of it too', async ({ page }) => {
     const errors = await load(page, EDITOR);
     await page.waitForFunction(() => window.currentEditorDescData);
-    await page.evaluate(() => {
-        window.openHouseStyle();
+    await page.evaluate(async () => {
+        await window.openHouseStyle();
         const btn = document.createElement('button');
         btn.id = 'test-callout';
         btn.textContent = 'Startup';

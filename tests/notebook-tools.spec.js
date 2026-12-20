@@ -380,7 +380,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
     await page.locator('.nb-bar #btn-editor-config').click();
     expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
         'Use Legacy Editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
-        'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks',
+        'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks', 'Editor sounds',
     ]);
     // No Actions: MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.
     expect(await box.locator('[data-config-tab]').allTextContents()).toEqual(['Editor', 'Page']);

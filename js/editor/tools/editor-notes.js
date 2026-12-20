@@ -5,7 +5,8 @@
  * @touches editor_notes (the writer's own rows), openAuthModal, confirmDelete,
  *   localStorage dsl_notes_window and dsl_notes_open (its place and the note it showed, on
  *   this device) and dsl_notes_unsaved (what has not reached the database yet)
- * @watch a checkbox is a character of the text (☐ or ☑), so a note stays plain text and
+ * @watch the window itself takes the focus (tabindex -1), so a press on its empty parts
+ *   still leaves the editor's keys alone. A checkbox is a character of the text (☐ or ☑), so a note stays plain text and
  *   the field keeps the browser's own undo, selection and paste. The field's letters are
  *   transparent over .notes-paper, which draws the same text with its boxes: the two must
  *   share every measure of the type (editor-notes.css). A save names the version it read:
@@ -48,7 +49,7 @@
 
     // --- The window ---
 
-    const box = make('section', { class: 'notes-window', role: 'dialog', 'aria-labelledby': 'notes-window-title' });
+    const box = make('section', { class: 'notes-window', role: 'dialog', 'aria-labelledby': 'notes-window-title', tabindex: '-1' });
     const head = make('div', { class: 'notes-head' });
     const shut = make('button', { type: 'button', class: 'notes-close', 'aria-label': 'Close the notes' }, '✖');
     head.append(make('h3', { id: 'notes-window-title' }, 'Notes'), shut);
@@ -145,6 +146,8 @@
     }
 
     function drawTabs() {
+        // Drawn again under the press that asked for it: the focus stays in the window.
+        const held = tabs.contains(document.activeElement);
         const add = make('button', { type: 'button', class: 'sub-tab notes-add', 'aria-label': 'New note', 'data-tip': 'New note' }, '+');
         add.disabled = notes.length >= LIMITS.notes;
         if (add.disabled) add.setAttribute('data-tip', `${LIMITS.notes} notes at most. Delete one first.`);
@@ -154,6 +157,7 @@
             tab.addEventListener('click', () => show(note));
             return tab;
         }), add);
+        if (held) (tabs.querySelector('.is-active') || add).focus();
     }
 
     function show(note) {
@@ -166,6 +170,7 @@
         }
         [title, sheet, foot].forEach(el => { el.hidden = false; });
         empty.hidden = true;
+        store(OPEN_KEY, { id: note.id });
         title.value = note.title;
         field.value = note.body;
         paintPaper();
@@ -191,6 +196,7 @@
         if (was !== OFF && was !== ON) return;
         const { selectionStart, selectionEnd } = field;
         typeOver(at, at + 1, was === ON ? OFF : ON);
+        window.editorSound?.('tick');
         field.setSelectionRange(selectionStart, selectionEnd);
     }
 
@@ -274,13 +280,10 @@
         // What was typed while the copy was made belongs to it.
         copy.body = note.body;
         notes.push(copy);
-        const { selectionStart, selectionEnd } = field;
         if (live.data) Object.assign(note, fresh(live.data));
         else if (!live.error) notes.splice(notes.indexOf(note), 1);
-        if (current === note) {
-            show(copy);
-            field.setSelectionRange(selectionStart, selectionEnd);
-        } else drawTabs();
+        if (current === note) show(copy);
+        else drawTabs();
         if (!isSaved(copy)) saveNow(copy);
         say(`This note was changed in another tab. Yours is kept as "${name}".`);
     }
@@ -351,10 +354,7 @@
     }
 
     function close() {
-        if (current) {
-            saveNow(current);
-            store(OPEN_KEY, { id: current.id });
-        }
+        if (current) saveNow(current);
         box.hidden = true;
         document.getElementById('btn-notes').focus();
     }
@@ -364,6 +364,8 @@
     box.addEventListener('keydown', (e) => {
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        // Nor does the browser, whose own undo reaches any field of the page from a button.
+        if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !e.target.matches('input, textarea')) e.preventDefault();
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === field) {
             e.preventDefault();
             const from = field.value.lastIndexOf('\n', field.selectionStart - 1) + 1;

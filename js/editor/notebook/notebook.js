@@ -831,6 +831,7 @@
         const list = section.own();
         const at = inOpen ? open.index + 1 : list.length;
         list.splice(at, 0, window.spawnBlockWithAuthor(type));
+        window.editorSound?.('add');
         window.reconcileFolderAt(list, at);
         recordChange();
 
@@ -910,6 +911,7 @@
         closeAny();
         const at = history.at + by;
         if (at < 0 || at >= history.states.length) return;
+        window.editorSound?.('undo');
         const state = (by < 0 ? history.states[history.at] : history.states[at]).state;
         history.at = at;
         await restore(history.states[at], state);
@@ -960,6 +962,7 @@
     }
 
     async function showTab(id) {
+        window.editorSound?.('tab');
         closeAny();
         currentTab = id;
         if (isCharacter()) {
