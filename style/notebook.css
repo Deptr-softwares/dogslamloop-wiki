@@ -60,10 +60,11 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     /* A state's name is short: Media fits after Tools, and the third row still holds a
        submission's UPDATE SUBMISSION. */
     #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
-    /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
-       third still holds a submission's UPDATE SUBMISSION. */
+    /* Notes and Feedback go up beside the tab's dropdown, which takes the room they leave,
+       so the third row still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }
-    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #nb-feedback) { order: 0; }
+    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #btn-notes, #nb-feedback) { order: 0; }
+    #nb-tab + .manga-select-wrapper { flex: 1 1 8rem; }
 }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }

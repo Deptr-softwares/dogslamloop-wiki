@@ -130,7 +130,7 @@ test('Config opens from the Workspace Header, closes, and a setting survives a r
 test('the Editor tab is the legacy editor\'s switch, then Workspace, Block and Preview Panel, each with its own settings', async ({ page }) => {
   await boot(page);
   await page.click('#btn-editor-config');
-  await expect(page.locator('#editor-config-modal .config-section-title')).toHaveText(['Legacy editor', 'Workspace', 'Block', 'Preview Panel']);
+  await expect(page.locator('#editor-config-modal .config-section-title')).toHaveText(['Legacy editor', 'Workspace', 'Block', 'Preview Panel', 'Sounds']);
 
   const labels = (name) => page.locator(`[data-config-section="${name}"] .config-option-label`).allTextContents();
   expect(await labels('workspace')).toEqual(['Sticky top elements', 'Workspace Header', 'Page navigation buttons',
