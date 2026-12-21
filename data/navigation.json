@@ -228,9 +228,7 @@
       "id": "Locust",
       "name": "Locust Guy",
       "url": "characters/Locust_guy/index.html",
-      "isWip": true,
       "isBaseOnly": true,
-      "isMissingMedia": true,
       "archetype": "M1 Merchant",
       "releaseDate": "V1.49",
       "cms_config": {
@@ -717,7 +715,6 @@
       "id": "Kogane",
       "name": "Kogane",
       "url": "others/kogane/index.html",
-      "isWip": true,
       "cms_config": {
         "pageType": "system",
         "pageId": "kogane",

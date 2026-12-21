@@ -1289,6 +1289,12 @@
     "h": 1080,
     "etag": "\"a3df7e69fa134ef4c00dc45f7974b3eb\""
   },
+  "LocustGuyCleverCleverCleverCombo.webm": {
+    "still": "medias/stills/fe47fa43f36434a3.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a7b21e596af43ffc34f9983e4f2cb4fb\""
+  },
   "LocustGuyCleverCleverTech.webm": {
     "still": "medias/stills/89ccc9de76d09dd7.webp",
     "w": 1920,
@@ -1840,6 +1846,12 @@
     "w": 1000,
     "h": 1000,
     "etag": "\"b65c6c8e6f1a31a758fdbbcf3b147c88\""
+  },
+  "Neutral But Aura Phonk.webm": {
+    "still": "medias/stills/dee4efd725d478b4.webp",
+    "w": 640,
+    "h": 480,
+    "etag": "\"f361a1fc5ea64cb93c0ca7d131c2cd85\""
   },
   "No Stunning.webm": {
     "still": "medias/stills/ca1646dae1b96af2.webp",
@@ -3130,6 +3142,24 @@
     "w": 1280,
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
+  },
+  "koganedance.webm": {
+    "still": "medias/stills/5d3281fd4d22f80e.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"a02b6b573e5e63b87d6dc2916872c024\""
+  },
+  "koganeleaderboardfixed.webm": {
+    "still": "medias/stills/5a4dced1fd7cee68.webp",
+    "w": 1080,
+    "h": 1920,
+    "etag": "\"041c1a8de3e20e17fbf4430babfc14d3\""
+  },
+  "koganepet.webm": {
+    "still": "medias/stills/14e0fb8255637597.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"c15ce1cd4858c634cabf2cd4af9b609f\""
   },
   "lapse blue.webm": {
     "still": "medias/stills/746519e6c02d543e.webp",
