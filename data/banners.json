@@ -134,6 +134,7 @@
     "difficulty": "Very Easy",
     "modes": {
       "ultimate": {
+        "overview": "Restless Gambler expands their domain, Idle Death Gamble, however does not gain any benefits outside of a small burst of healing. Within his domain, using...",
         "archetype": "Raidboss",
         "difficulty": "Very Easy"
       }
