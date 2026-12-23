@@ -152,12 +152,13 @@
     }
   },
   "sky_assassin": {
-    "overview": "Sky Bender is defined by her air focused kit, with her second m1 allowing her to slam down any opponent that was flung high into the sky by her. Blind Rage is a...",
+    "image": "medias/banners/sky_assassin.webp",
+    "overview": "Sky Bender is an air-focused, M1 Merchant that functions as a dual archetype, being able to have a unique Install state (Temper) that changes her design to be...",
     "archetype": "Install M1 Merchant",
-    "difficulty": "Easy",
+    "difficulty": "Easy-Moderate",
     "modes": {
       "state": {
-        "overview": "Sky Bender's Temper allows her to assassinate anyone who dares to come close to her. With a new kit that allows her to pressure her opponent, she becomes the...",
+        "overview": "With a Temper that allows her to pulverize her opponents, Sky Bender becomes the main threat on the field! Sky Bender's new kit, the clashing state that makes...",
         "archetype": "Close In",
         "difficulty": "Very Easy"
       }
