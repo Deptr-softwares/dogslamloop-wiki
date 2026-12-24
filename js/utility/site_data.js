@@ -212,13 +212,40 @@ window.resolveModeDesc = function(descData, modeId) {
 // its one row five times at boot, and each later call still reads fresh data.
 const inFlightPageData = new Map();
 
-// What belongs to the whole page being read (PAGE_FIELDS and its clips' inputs), kept per
-// page id, so a page that reads another page's row never picks up that page's.
+// What belongs to the whole page being read (PAGE_FIELDS, its clips' inputs, and when it last
+// changed), kept per page id, so a page that reads another page's row never picks up that page's.
 window.readerPageConfigs = window.readerPageConfigs || {};
-window.rememberPageConfig = function(pageId, descData) {
+window.rememberPageConfig = function(pageId, descData, updatedAt = null) {
     if (!pageId) return;
     const fields = [...Object.keys(window.PAGE_FIELDS), 'clipInputs'];
-    window.readerPageConfigs[pageId] = Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null]));
+    window.readerPageConfigs[pageId] = { ...Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null])), updatedAt };
+};
+
+/**
+ * A day as a page's lines say it, "Dec 21, 2026", or '' for none.
+ * @since v1.4
+ */
+window.pageDay = function(value) {
+    // A bare day is read at noon where the reader is, so no time zone moves it a day.
+    const day = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value) : null;
+    return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+};
+
+let newestGameVersion = null;
+/**
+ * The newest game version out, { version, released_at }, or null: asked once a page.
+ * @since v1.4
+ * @watch null too when it cannot be read (before the database has game versions), and
+ *   the console says why: what reads it then leaves the version out
+ */
+window.newestGameVersion = function() {
+    if (!newestGameVersion) newestGameVersion = (async () => {
+        if (!window.supabaseClient) return null;
+        const { data, error } = await window.supabaseClient.rpc('latest_game_version');
+        if (error) { console.warn('[Game version] Could not read the newest one:', error.message); return null; }
+        return (Array.isArray(data) ? data[0] : data) || null;
+    })();
+    return newestGameVersion;
 };
 
 /** A house style as Blocks, one paragraph a line, for the editor's window and the review diff. */
@@ -258,7 +285,7 @@ async function fetchCloudCharacterDataUncached(pageId) {
             return null;
         }
         
-        window.rememberPageConfig(pageId, data && data.desc_data);
+        window.rememberPageConfig(pageId, data && data.desc_data, data && data.updated_at);
         return data;
         
     } catch (err) {

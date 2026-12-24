@@ -47,6 +47,8 @@ async function openEditor(page, { openRows = [], ticket = null, url = '/edit.htm
             client.auth.getSession = async () => ({
               data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
             });
+            // Answered here too: Submit asks for the newest game version before its box.
+            client.rpc = async () => ({ data: null, error: null });
             client.from = (table) => {
               if (table === 'page_data') {
                 // A fresh copy per read, as a real fetch is. Handing out one

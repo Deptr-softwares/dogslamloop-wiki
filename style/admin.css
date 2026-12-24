@@ -409,7 +409,11 @@
 .sub-tabs.admin-queue-tabs { margin-bottom: 1rem; }
 /* How many are waiting, once that queue has loaded. */
 .admin-queue-count:not(:empty) { margin-left: 0.4rem; color: var(--accent-text); font-weight: bold; }
-.media-queue-filters { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.media-queue-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+/* Reports: hides signed-out page reports from the list. A line of its own: the column is
+   narrow, and beside them it squeezed the two dropdowns to a letter each. */
+.report-queue-signed-in { display: flex; flex-basis: 100%; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; }
+.report-queue-signed-in[hidden] { display: none; }
 .media-queue-filter { flex: 1; font-size: 0.7rem; padding: 0.35rem; min-width: 0; }
 .media-queue-summary { font-family: var(--text-mono); font-size: 0.7rem; color: var(--grey-88); margin: 0 0 0.75rem 0; }
 

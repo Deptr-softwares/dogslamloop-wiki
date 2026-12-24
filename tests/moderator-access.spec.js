@@ -150,15 +150,19 @@ test('the queues are hidden, not removed, so nothing else null-dereferences', as
     expect(present).toEqual({ queue: true, media: true, preview: true });
 });
 
-test('a reviewer without the tick sees the revision and media queues, and no Reports', async ({ page }) => {
+// Reports holds reported pages too since v1.4, and those are the review team's: the owner,
+// "reviewers can have an option to filter out anon reports". Posts stay the moderators'.
+test('a reviewer without the tick sees every queue, and in Reports only pages', async ({ page }) => {
     await openAdmin(page, REVIEWER);
 
     await expect(page.locator('#queue-container')).toBeVisible();
-    expect(await offeredQueues(page)).toEqual(['revisions', 'media', 'styles', 'history', 'users']);
+    expect(await offeredQueues(page)).toEqual(['revisions', 'media', 'reports', 'styles', 'history', 'users']);
     await queueTab(page, 'media').click();
     await expect(page.locator('#media-queue-container')).toBeVisible();
     await expect(page.locator('#report-queue-container')).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Reports' })).toBeHidden();
+    await queueTab(page, 'reports').click();
+    await expect(page.locator('#report-queue-container')).toBeVisible();
+    expect(await page.locator('#report-queue-kind option').evaluateAll(options => options.map(o => o.value))).toEqual(['page']);
     // Still review staff: the page is not narrowed to the moderation view.
     await expect(page.locator('body')).not.toHaveClass(/admin-moderator-only/);
     expect(await page.evaluate(() => window.currentUserCanModerate)).toBe(false);

@@ -1,11 +1,13 @@
 /**
  * The report queue: reported discussion and forum posts, how many people reported
- * each, the post's earlier versions, and hide, remove or dismiss per report. The
- * same shape as the media queue: loaded on demand, filtered by status, acted on
- * per row.
- * @since v0.14
+ * each, the post's earlier versions, and hide, remove or dismiss per report; and
+ * reported pages, with what is wrong and who said so, done or dismissed. The same
+ * shape as the media queue: loaded on demand, filtered by status, acted on per row.
+ * @since v0.14, changed v1.4
  * @touches list_content_reports() (with report_count and post_images),
  *   moderate_discussion_post(), resolve_content_report(), page_discussion_edits,
+ *   list_page_reports(), resolve_page_report(), currentUserCanModerate and
+ *   currentUserIsReviewStaff,
  *   storage buckets discussion-media and discord-media, adminPrompt and
  *   setQueueCount (admin-core.js)
  * @watch every string is someone else's (the note, the post, both names): post and
@@ -22,7 +24,23 @@ const REPORT_REASON_LABELS = {
     harassment: 'Harassment',
     off_topic: 'Off topic',
     other: 'Other',
+    outdated: 'Outdated',
+    wrong: 'Wrong',
+    broken: 'Broken media or link',
 };
+
+// What this person handles: moderators reported posts, the review team reported pages.
+// The other kind leaves the list, so it is never offered and refused.
+function reportKind() {
+    const select = document.getElementById('report-queue-kind');
+    if (!select) return 'post';
+    const handles = { post: window.currentUserCanModerate === true, page: window.currentUserIsReviewStaff === true };
+    [...select.options].forEach(option => { if (!handles[option.value]) option.remove(); });
+    const kind = select.value || 'post';
+    const signedIn = document.querySelector('.report-queue-signed-in');
+    if (signedIn) signedIn.hidden = kind !== 'page';
+    return kind;
+}
 
 // Absent on an older database, which reads as no images.
 function reportImagePaths(row) {
@@ -60,22 +78,23 @@ window.loadReportQueue = async function () {
     if (!container || !window.supabaseClient) return;
 
     const status = (document.getElementById('report-queue-status') || {}).value || 'open';
+    const kind = reportKind();
 
     container.innerHTML = '<p class="loading-msg admin-loading-msg loading-msg-busy">Loading reports...</p>';
 
-    const { data, error } = await window.supabaseClient.rpc('list_content_reports', { p_status: status });
+    const { data, error } = await window.supabaseClient.rpc(kind === 'page' ? 'list_page_reports' : 'list_content_reports', { p_status: status });
 
     if (error) {
         // Normal between a migration and the release that applies it, and said so.
         const notDeployed = error.code === 'PGRST202' || /schema cache/i.test(error.message || '');
         container.innerHTML = notDeployed
-            ? `<p class="admin-error-text">The report queue isn't available yet - <code>list_content_reports</code> arrives with the next release.</p>`
+            ? `<p class="admin-error-text">The report queue isn't available yet - <code>${kind === 'page' ? 'list_page_reports' : 'list_content_reports'}</code> arrives with the next release.</p>`
             : `<p class="admin-error-text">Could not load reports: ${window.escapeHtml(error.message)}</p>`;
         return;
     }
 
-    reportQueueRows = data || [];
-    reportEditsByPost = await loadReportEdits(reportQueueRows);
+    reportQueueRows = (data || []).map(row => ({ ...row, kind }));
+    reportEditsByPost = kind === 'post' ? await loadReportEdits(reportQueueRows) : new Map();
     reportQueueLoaded = true;
     // Only open reports are "waiting".
     if (typeof window.setQueueCount === 'function' && status === 'open') window.setQueueCount('reports', reportQueueRows.length);
@@ -133,18 +152,81 @@ function renderReportEdits(row) {
     return box;
 }
 
+// A reported page: what is wrong, the page, who said so (or that nobody signed in), the
+// note, and DONE or DISMISS while it is open.
+function renderPageReportCard(row) {
+    const card = document.createElement('div');
+    card.className = 'report-card';
+    card.id = `report-${window.escapeHtml(row.id)}`;
+
+    const head = document.createElement('div');
+    head.className = 'report-card-head';
+    const badge = document.createElement('span');
+    badge.className = 'update-badge report-reason-badge';
+    badge.textContent = REPORT_REASON_LABELS[row.reason] || row.reason;
+    // Only a page's own address goes in the link.
+    const page = /^[A-Za-z0-9_\-/.]+$/.test(row.page_url || '') && !String(row.page_url).includes('..')
+        ? Object.assign(document.createElement('a'), { href: row.page_url, target: '_blank', rel: 'noopener' })
+        : document.createElement('span');
+    page.className = 'report-page';
+    page.textContent = row.page_name || row.page_id;
+    const time = document.createElement('span');
+    time.className = 'report-time';
+    time.textContent = reportTimeAgo(row.created_at);
+    head.append(badge, page, time);
+    card.appendChild(head);
+
+    const meta = document.createElement('div');
+    meta.className = 'report-meta';
+    meta.textContent = row.signed_in ? `Reported by ${row.reporter_name || 'Unknown'}` : 'Reported signed out';
+    card.appendChild(meta);
+
+    const note = document.createElement('blockquote');
+    note.className = 'report-quote';
+    // textContent: a reporter's note is as hostile as a post.
+    note.textContent = row.note || '';
+    card.appendChild(note);
+
+    if (row.status === 'open') {
+        const actions = document.createElement('div');
+        actions.className = 'report-card-actions';
+        [{ label: 'DONE', cls: 'btn-sys-green', act: 'done' }, { label: 'DISMISS', cls: 'btn-sys-regular', act: 'dismiss' }].forEach(({ label, cls, act }) => {
+            const btn = document.createElement('button');
+            btn.className = `btn-sys ${cls} report-action-btn`;
+            btn.textContent = label;
+            btn.dataset.reportId = row.id;
+            btn.dataset.reportKind = 'page';
+            btn.dataset.reportAct = act;
+            actions.appendChild(btn);
+        });
+        const status = document.createElement('span');
+        status.className = 'report-action-status';
+        actions.appendChild(status);
+        card.appendChild(actions);
+    } else {
+        const resolved = document.createElement('div');
+        resolved.className = 'report-resolved';
+        resolved.textContent = `${row.status === 'actioned' ? 'Done' : 'Dismissed'}.`;
+        card.appendChild(resolved);
+    }
+    return card;
+}
+
 function renderReportQueue() {
     const container = document.getElementById('report-queue-container');
     if (!container) return;
 
-    if (!reportQueueRows.length) {
+    const hideSignedOut = !!(document.getElementById('report-queue-signed-in') || {}).checked;
+    const rows = reportQueueRows.filter(row => row.kind !== 'page' || !hideSignedOut || row.signed_in);
+    if (!rows.length) {
         container.innerHTML = '<p class="admin-queue-empty-msg">Nothing reported. That is the good outcome.</p>';
         return;
     }
 
     container.innerHTML = '';
 
-    reportQueueRows.forEach(row => {
+    rows.forEach(row => {
+        if (row.kind === 'page') { container.appendChild(renderPageReportCard(row)); return; }
         const card = document.createElement('div');
         card.className = 'report-card';
         card.id = `report-${window.escapeHtml(row.id)}`;
@@ -278,6 +360,17 @@ async function actOnReport(btn) {
 
     setBusy(true);
 
+    if (btn.dataset.reportKind === 'page') {
+        say('Closing report…');
+        const { error } = await window.supabaseClient.rpc('resolve_page_report', {
+            p_report_id: reportId, p_status: reportAct === 'done' ? 'actioned' : 'dismissed',
+        });
+        setBusy(false);
+        if (error) { say(error.message || 'Could not close that report.', true); return; }
+        await window.loadReportQueue();
+        return;
+    }
+
     if (reportAct === 'hide' || reportAct === 'remove') {
         const reason = await window.adminPrompt(
             `Reason for ${reportAct === 'hide' ? 'hiding' : 'removing'} this post - recorded in the moderation log:`,
@@ -322,10 +415,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const filter = document.getElementById('report-queue-status');
-    if (filter) {
-        filter.addEventListener('change', () => {
-            if (reportQueueLoaded) window.loadReportQueue();
-        });
-    }
+    ['report-queue-status', 'report-queue-kind'].forEach((id) => {
+        const filter = document.getElementById(id);
+        if (filter) filter.addEventListener('change', () => { if (reportQueueLoaded) window.loadReportQueue(); });
+    });
+    // Signed-out reports are hidden from what is loaded already: nothing to fetch.
+    const signedIn = document.getElementById('report-queue-signed-in');
+    if (signedIn) signedIn.addEventListener('change', renderReportQueue);
 });

@@ -578,6 +578,19 @@ window.editorPageFieldChanges = function () {
         .map(field => ({ field, before: live[field] || null, after: own[field] || null }));
 };
 
+// What the Submit box's ticks put in the page's info: the game version the page was checked
+// against, and today, the editor's own day, for its frame data. Null for no tick.
+function checkedPageInfo(checked, version) {
+    if (!checked) return null;
+    const out = {};
+    if (checked.page && version) out.writtenFor = version;
+    if (checked.frame) {
+        const now = new Date();
+        out.frameDataChecked = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    }
+    return Object.keys(out).length ? out : null;
+}
+
 /**
  * The clips whose inputs this edit changes, for Submit and VIEW DIFF's change list.
  * @since v1.4
@@ -1006,7 +1019,12 @@ async function bootEditor() {
         subTitleEl.textContent = "Check browser console for detailed logs.";
     }
 
-    window.openQAModal = function(isIntercept) {
+    /**
+     * The Submit box. `offers` adds what the editor can say they checked: the page against
+     * `version`, and on the Technical form the frame data. Resolves to the editor's words and
+     * ticks, or null.
+     */
+    window.openQAModal = function(isIntercept, offers = {}) {
         return new Promise((resolve) => {
             let overlay = document.getElementById('dynamic-qa-modal-overlay');
             if (!overlay) {
@@ -1030,6 +1048,8 @@ async function bootEditor() {
             overlay.addEventListener('close', () => finish(null), { once: true });
 
             let currentForm = 'short';
+            // Kept through a change of form.
+            const ticked = { page: false, frame: false };
 
             const renderForm = () => {
                 let formHtml = '';
@@ -1094,6 +1114,23 @@ async function bootEditor() {
                     </div>
                 `;
 
+                const framesHere = offers.frameData && currentForm === 'technical';
+                if (offers.version || framesHere) {
+                    const box = document.createElement('div');
+                    box.className = 'qa-checks';
+                    const check = (key, words) => {
+                        const input = Object.assign(document.createElement('input'), { type: 'checkbox', id: `qa-check-${key}`, checked: ticked[key] });
+                        input.addEventListener('change', () => { ticked[key] = input.checked; });
+                        const label = document.createElement('label');
+                        label.className = 'qa-check';
+                        label.append(input, ` ${words}`);
+                        box.appendChild(label);
+                    };
+                    if (offers.version) check('page', `I checked this page against ${offers.version}`);
+                    if (framesHere) check('frame', 'I checked the frame data');
+                    overlay.querySelector('.dialog-body').appendChild(box);
+                }
+
                 overlay.querySelector('#qa-tab-short').onclick = () => { currentForm = 'short'; renderForm(); };
                 overlay.querySelector('#qa-tab-long').onclick = () => { currentForm = 'long'; renderForm(); };
                 overlay.querySelector('#qa-tab-technical').onclick = () => { currentForm = 'technical'; renderForm(); };
@@ -1120,7 +1157,8 @@ async function bootEditor() {
                         return;
                     }
 
-                    finish({ changelog, confidence, evidence });
+                    // Only what the box shows goes: a frame data tick left on Technical stays there.
+                    finish({ changelog, confidence, evidence, checked: { page: ticked.page, frame: ticked.frame && currentForm === 'technical' } });
                 };
             };
 
@@ -1284,9 +1322,16 @@ async function bootEditor() {
                 return;
             }
 
+            // A reviewer's intercept sends the part it was opened for, so only the author of
+            // what is sent says what they checked.
+            const isSelfEdit = !!(window.interceptedTicketData && window.currentGlobalUserId
+                && window.currentGlobalUserId === window.interceptedTicketData.author_id);
+            const offersChecks = pageType === 'character' && (!window.interceptedTicketData || isSelfEdit);
+            const latest = offersChecks ? await window.newestGameVersion() : null;
+
             submitBtn.textContent = "WAITING ON QA...";
             
-            const qaResult = await window.openQAModal(!!window.activeEditTicketId);
+            const qaResult = await window.openQAModal(!!window.activeEditTicketId, { version: latest && latest.version, frameData: offersChecks });
             
             if (!qaResult) {
                 submitBtn.textContent = window.activeEditTicketId ? "UPDATE SUBMISSION" : "Submit";
@@ -1322,8 +1367,6 @@ async function bootEditor() {
             // legacy ticket falls through to the scanner below. An author updating their own
             // submission is scanned like a new one, since they may have changed a section
             // the ticket did not touch.
-            const isSelfEdit = !!(window.interceptedTicketData && window.currentGlobalUserId
-                && window.currentGlobalUserId === window.interceptedTicketData.author_id);
             const interceptDelta = window.interceptedTicketData && !isSelfEdit
                 ? window.buildInterceptDelta(window.interceptedTicketData)
                 : null;
@@ -1336,6 +1379,15 @@ async function bootEditor() {
             else {
                 (await window.collectEditorDeltas())
                     .forEach(d => payloadsToInsert.push(rowFor(d.scope, d.key, d.payload)));
+
+                // What the editor ticked goes into the page's info, as one more of its fields.
+                const checked = checkedPageInfo(qaResult.checked, latest && latest.version);
+                if (checked) {
+                    const own = payloadsToInsert.find(p => p.target_scope === 'pageInfo');
+                    const info = { ...((own ? own.delta_payload : (window.originalCloudMasterDesc || {}).pageInfo) || {}), ...checked };
+                    if (own) own.delta_payload = info;
+                    else payloadsToInsert.push(rowFor('pageInfo', 'full', info));
+                }
 
                 // A 'multi' or legacy intercept can scan empty, and "nothing to submit" is the truth.
                 if (payloadsToInsert.length === 0) {

@@ -157,12 +157,15 @@ test('a page expert gets neither perk on their own submission', async ({ page })
     await expect(actions(page).getByRole('button', { name: 'MERGE TO LIVE' })).toHaveCount(0);
 });
 
-test('a slow answer about the perks never holds up which queues a Reviewer is shown', async ({ page }) => {
+test('a slow answer about the perks never holds up a Reviewer\'s queues, Reports with pages among them', async ({ page }) => {
     // The queues are set before the perks are read: waiting on the read first left
-    // Reports showing to a Reviewer who does not moderate, for as long as it took.
+    // Reports showing to a Reviewer who did not moderate, for as long as it took. Since
+    // v1.4 Reports is theirs too, for reported pages, and it has to be ready as soon.
     await openOverseer(page, { settings: { id: true }, settingsDelay: 3000, review: false });
     await expect(page.locator('[data-queue-tab="revisions"]')).toBeVisible();
-    await expect(page.locator('[data-queue-tab="reports"]')).toBeHidden({ timeout: 1500 });
+    await expect(page.locator('[data-queue-tab="reports"]')).toBeVisible({ timeout: 1500 });
+    await page.locator('[data-queue-tab="reports"]').click();
+    await expect.poll(() => page.locator('#report-queue-kind option').evaluateAll(options => options.map(o => o.value)), { timeout: 1500 }).toEqual(['page']);
 });
 
 // --- owner.html ---

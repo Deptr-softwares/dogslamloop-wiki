@@ -96,6 +96,8 @@
         order: 'newest',
         placeholder: 'Start a discussion about this character…',
         composerLast: false,
+        // An element the page fills, kept under the heading through every redraw.
+        heading: null,
     };
     state.opts = { ...DEFAULT_OPTS };
 
@@ -1436,6 +1438,12 @@
         return bar;
     }
 
+    // The heading, and under it what the page keeps there (opts.heading).
+    function drawHeading(root) {
+        root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+        if (state.opts.heading) root.appendChild(state.opts.heading);
+    }
+
     async function draw() {
         const root = document.getElementById('discussion-section');
         if (!root) return;
@@ -1448,7 +1456,7 @@
             // A database without the table yet (migrations apply on merge): said plainly,
             // rather than a broken section.
             root.innerHTML = '';
-            root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+            drawHeading(root);
             const msg = (e && (e.code === 'PGRST205' || e.code === '42P01'))
                 ? 'Discussions are not available on this page yet.'
                 : 'Could not load the discussion. Try refreshing.';
@@ -1481,7 +1489,7 @@
         [...posts, ...replies].forEach(p => state.postsById.set(p.id, p));
 
         root.innerHTML = '';
-        root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+        drawHeading(root);
 
         const box = isSignedIn() && !isBanned() ? renderComposer(null) : renderSignInPrompt();
         if (!state.opts.composerLast) root.appendChild(box);
@@ -2052,6 +2060,11 @@
         };
     };
 
+    /**
+     * Draws a page's thread in #discussion-section.
+     * @param {Object} [opts] DEFAULT_OPTS's: the title, the order, the box's words, where
+     *   the box goes, and an element to keep under the heading
+     */
     window.initPageDiscussions = async function (pageId, opts = {}) {
         const root = document.getElementById('discussion-section');
 

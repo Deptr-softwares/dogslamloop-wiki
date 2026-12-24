@@ -1,9 +1,11 @@
 /**
  * A page's banners, above its content (the owner's ticks, then the ones its editors added),
- * and its badges, beside its name.
+ * its badges (beside its name, or on a character page by its discussion), and a character
+ * page's info line.
  * @since v0.4, as part of page_shell.js, changed v1.4
- * @touches data/navigation.json's flags, desc_data.pageBanners and .pageBadges
- *   (window.readerPageConfigs), window.siteBanner, #character-alerts-container
+ * @touches data/navigation.json's flags, desc_data.pageBanners, .pageBadges and .pageInfo and
+ *   page_data.updated_at (window.readerPageConfigs), newestGameVersion, window.siteBanner,
+ *   #character-alerts-container
  * @watch what editors wrote is text only, and everything else comes from the lists here.
  *   The editor's form and the review screens read both fields through pageBannersOf and
  *   pageBadgesOf too, so what is reviewed is what shows.
@@ -87,9 +89,14 @@
         return { quality, completeness };
     };
 
-    /** A page's badges as they are drawn, or null for none. */
-    window.pageBadgesEl = function (badges) {
-        const { quality, completeness } = window.pageBadgesOf(badges);
+    /**
+     * A page's badges as they are drawn, or null for none.
+     * @param {string} [only] 'quality' or 'completeness', to draw that one alone
+     */
+    window.pageBadgesEl = function (badges, only) {
+        const both = window.pageBadgesOf(badges);
+        const quality = only === 'completeness' ? null : both.quality;
+        const completeness = only === 'quality' ? null : both.completeness;
         if (!quality && !completeness) return null;
         const make = (cls, parts, attrs = {}) => {
             const el = document.createElement('span');
@@ -121,8 +128,40 @@
         return box;
     };
 
+    let discussionRow = null;
     /**
-     * Draws a page's banners, and its badges in a row with its name.
+     * The row under a character page's discussion heading: its completeness badge, and
+     * Report issue. One a page, which the thread puts back under its heading each time it
+     * draws.
+     * @since v1.4
+     * @touches initPageDiscussions' heading (discussions.js), openPageReport (page-report.js,
+     *   loaded on the first press)
+     */
+    window.discussionPageRow = function () {
+        if (!discussionRow) {
+            discussionRow = document.createElement('div');
+            discussionRow.className = 'discussion-page-row';
+            const report = document.createElement('button');
+            report.type = 'button';
+            report.className = 'btn-sys btn-sys-regular page-report-open';
+            report.textContent = 'REPORT ISSUE';
+            report.addEventListener('click', () => {
+                window.loadSiteFile('js/pages/community/page-report.js')
+                    .then(() => window.openPageReport(window.PAGE_ROUTE && window.PAGE_ROUTE.pageId))
+                    .catch((error) => {
+                        console.error('[Report issue] Could not open the box:', error);
+                        window.showSystemAlert('Could not open the report box. Try refreshing.');
+                    });
+            });
+            discussionRow.appendChild(report);
+        }
+        return discussionRow;
+    };
+
+    /**
+     * Draws a page's banners, and its badges: on a page with a discussion, the quality badge
+     * small beside the discussion button and the completeness badge in the discussion, as a
+     * wiki's talk page has it; on any other, both in a row with its name.
      * @since v1.4
      * @param {Object} marks the page's own pageBanners and pageBadges
      * @param {Object} [flags] its navigation.json entry: none for a past version, whose
@@ -136,6 +175,14 @@
         const editors = window.pageBannersOf(marks.pageBanners).filter(b => !owners.some(o => o.kind === b.kind));
         document.getElementById('character-alerts-container').replaceChildren(...owners.concat(editors).map(window.pageBannerEl));
 
+        const jump = document.getElementById('btn-jump-discussion');
+        if (jump && document.getElementById('discussion-section')) {
+            const quality = window.pageBadgesEl(marks.pageBadges, 'quality');
+            if (quality) jump.after(quality);
+            const words = window.pageBadgesEl(marks.pageBadges, 'completeness');
+            if (words) window.discussionPageRow().prepend(words);
+            return;
+        }
         const badges = window.pageBadgesEl(marks.pageBadges);
         const title = document.querySelector('.character-header .character-title, #system-main-title');
         if (!badges || !title) return;
@@ -163,10 +210,46 @@
         return window.readerPageConfigs[pageId] || {};
     }
 
-    /** A page's banners and badges, drawn at once from its flags and its content. */
+    /**
+     * The line under a character's name: the game version the page was written for, the day
+     * it last changed, and whether it is checked against the newest version. Null when there
+     * is nothing to say.
+     * @since v1.4
+     * @param {Object} info desc_data.pageInfo
+     * @param {string} updatedAt page_data.updated_at
+     * @param {Object} latest newestGameVersion's (site_data.js)
+     */
+    window.pageInfoLine = function (info, updatedAt, latest) {
+        const writtenFor = info && typeof info.writtenFor === 'string' ? info.writtenFor.trim().slice(0, 20) : '';
+        const day = window.pageDay(updatedAt);
+        const parts = [...(writtenFor ? [`Written for ${writtenFor}`] : []), ...(day ? [`Last updated: ${day}`] : [])];
+        if (!parts.length) return null;
+        const line = document.createElement('p');
+        line.className = 'page-info-line';
+        line.textContent = parts.join('; ');
+        if (writtenFor && latest && latest.version) {
+            const current = writtenFor === latest.version;
+            const status = document.createElement('span');
+            status.className = `page-info-status ${current ? 'is-current' : 'is-behind'}`;
+            status.textContent = current ? 'Up to date' : `Not checked against ${latest.version} yet`;
+            line.append('; ', status);
+        }
+        return line;
+    };
+
+    /**
+     * A page's banners and badges, drawn at once from its flags and its content, then on a
+     * character page its info line.
+     */
     window.loadPageAlerts = async function (pageId) {
         if (!document.getElementById('character-alerts-container')) return;
+        // Asked alongside, so the banners never wait on it.
+        const title = document.querySelector('.character-header .character-title');
+        const latest = title ? window.newestGameVersion() : null;
         const [flags, marks] = await Promise.all([pageFlags(pageId), pageMarks(pageId)]);
         window.drawPageMarks(marks, flags);
+        if (!title) return;
+        const line = window.pageInfoLine(marks.pageInfo, marks.updatedAt, await latest);
+        if (line) title.after(line);
     };
 })();

@@ -179,7 +179,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const seesRevisions = isReviewStaff || isExpert;
     const seesMedia     = isReviewStaff;
     const seesStyles    = isReviewStaff;
-    const seesReports   = moderates;
+    // Moderators handle reported posts, the review team reported pages.
+    const seesReports   = moderates || isReviewStaff;
+    window.currentUserIsReviewStaff = isReviewStaff;
     // Restoring a live page is the review team's power (page_data and page_history
     // RLS).
     const seesHistory   = isReviewStaff;

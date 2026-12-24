@@ -5,13 +5,13 @@ const { expect } = require('@playwright/test');
 /**
  * A reader's page whose content, and whose owner's ticks, are the spec's. Every request
  * for its row is counted on page.rowRequests.
- * @param {string} url its address; `pageId` its id in the registry
+ * @param {string} url its address; `pageId` its id in the registry; `updatedAt` the row's date
  */
-async function openReader(page, { url, pageId, desc, frame = { m1s: [], skills: [], specials: [] }, flags = {}, settings = {} }) {
+async function openReader(page, { url, pageId, desc, frame = { m1s: [], skills: [], specials: [] }, flags = {}, settings = {}, updatedAt }) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.rowRequests = 0;
-    const row = desc && { page_id: pageId, desc_data: desc, frame_data: frame, tab_settings: null };
+    const row = desc && { page_id: pageId, desc_data: desc, frame_data: frame, tab_settings: null, ...(updatedAt && { updated_at: updatedAt }) };
     await page.route('**/rest/v1/page_data**', (route) => {
         if (!route.request().url().includes(`page_id=eq.${pageId}`)) return route.continue();
         page.rowRequests++;
