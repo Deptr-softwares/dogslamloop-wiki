@@ -282,7 +282,7 @@ window.buildInterceptDelta = function (ticket) {
         const cloudCard = ((window.originalCloudFrameData || {})[cat] || []).find(m => m.id === mId);
         const cloudStrategies = ((window.originalCloudDescData || {}).moveStrategies || {})[mId];
         delta = window.moveDeltaPayload(bucket.find(m => m.id === mId), cloudCard,
-            (window.currentEditorDescData.moveStrategies || {})[mId] || [], cloudStrategies);
+            (window.currentEditorDescData.moveStrategies || {})[mId], cloudStrategies);
         // Neither half differs from the page: nothing of this ticket is left to send.
         if (!delta) return null;
     } else if (scope === 'extra' || window.getKeyedSectionByScope(scope)) {

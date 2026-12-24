@@ -390,7 +390,9 @@ window.openMergeCompiler = async function(pageId) {
                 else delete descSlice.moveStrategies[moveId];
 
                 // Keyed "category::moveId", like the editor's move deltas, and only the halves
-                // the chosen ticket changed. A kept card never sends null, which deletes it.
+                // the chosen ticket changed. A kept card never sends null, which deletes it:
+                // an empty strategy list where the page has none is a pick that changes
+                // nothing.
                 const movePayload = moveData
                     ? window.moveDeltaPayload(moveData, (c.liveData || {}).move, stratData, c.liveStratData)
                     : null;

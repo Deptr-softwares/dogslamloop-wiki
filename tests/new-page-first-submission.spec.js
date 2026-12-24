@@ -306,6 +306,36 @@ test('a reviewer updating a strategy ticket sends the strategies alone', async (
   expect(out.edited.delta).toEqual({ desc_data: [{ type: 'paragraph', content: 'Reviewer fixed this' }] });
 });
 
+test('a reviewer updating a card with no strategies sends the card alone', async ({ page }) => {
+  await openPlayground(page);
+
+  const delta = await page.evaluate(({ liveFrame }) => {
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    window.originalCloudFrameData = copy(liveFrame);
+    window.originalCloudDescData = {};
+    window.currentEditorFrameData = copy(liveFrame);
+    window.currentEditorFrameData.skills[0].startup = 12;
+    window.currentEditorDescData = {};
+    return window.buildInterceptDelta({ is_delta: true, target_scope: 'move', target_key: 'skills::blast' }).delta;
+  }, { liveFrame: LIVE_FRAME });
+
+  // An empty strategy half here would wipe strategies approved meanwhile.
+  expect(Object.keys(delta)).toEqual(['frame_data']);
+});
+
+test('a merged pick that changes nothing on a card never deletes it', async ({ page }) => {
+  // A ticket from before this fix: both halves, the card as it is and an empty list
+  // for a move that has no strategies.
+  const live = { desc_data: {}, frame_data: LIVE_FRAME };
+  const out = await compileMerge(page, live, [
+    { author: 'Alice', deltas: [{ scope: 'move', key: 'skills::blast', payload: { frame_data: LIVE_FRAME.skills[0], desc_data: [] } }] },
+  ]);
+
+  expect(out.deltas.filter(d => d.scope === 'move' && d.payload === null)).toEqual([]);
+  const after = await approve(page, {}, LIVE_FRAME, out.deltas);
+  expect(after.frame.skills).toEqual(LIVE_FRAME.skills);
+});
+
 test('a merged strategy edit keeps a card edit approved after the merge', async ({ page }) => {
   const strategies = [{ type: 'paragraph', content: 'New strategy' }];
   const out = await compileMerge(page, { desc_data: LIVE_DESC, frame_data: LIVE_FRAME }, [
@@ -328,7 +358,7 @@ test('a new card sends both halves, and a ticket of both halves still applies', 
   const out = await page.evaluate(() => {
     const card = { id: 'new-move', name: 'New Move' };
     const fresh = window.moveDeltaPayload(card, undefined, undefined, undefined);
-    const same = window.moveDeltaPayload(card, { ...card }, [], []);
+    const same = window.moveDeltaPayload(card, { ...card }, [], undefined);
     const old = window.applyDeltaToData({}, {}, 'move', 'skills::new-move', { frame_data: card, desc_data: [{ type: 'paragraph', content: 'S' }] });
     return { fresh, same, old: { frame: old.newFrame, desc: old.newDesc } };
   });

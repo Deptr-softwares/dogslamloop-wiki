@@ -369,10 +369,12 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
  */
 window.moveDeltaPayload = function(card, cloudCard, strategies, cloudStrategies) {
     const differs = (a, b) => JSON.stringify(a || null) !== JSON.stringify(b || null);
+    // No strategies and an empty list are the same, so neither sends that half.
+    const blocks = (list) => (Array.isArray(list) && list.length ? list : null);
     const isNew = !cloudCard;
     const payload = {};
     if (isNew || differs(card, cloudCard)) payload.frame_data = card;
-    if (isNew || differs(strategies, cloudStrategies)) payload.desc_data = strategies || [];
+    if (isNew || differs(blocks(strategies), blocks(cloudStrategies))) payload.desc_data = strategies || [];
     return Object.keys(payload).length ? payload : null;
 };
 
