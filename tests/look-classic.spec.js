@@ -401,7 +401,7 @@ test('"On this tab" is a list of plain links', async ({ page }) => {
 // Reversed 2026-11-25 (C-1): every box is the staff box in both looks, the
 // owner's call, as groundwork for the CSS pass. It was one plain box in Classic.
 // The same box, with the look's own variables: Classic re-points the accent and
-// the monospace font, and the box follows them.
+// the title font, and the box follows them.
 test('pop-ups are the same staff box in both looks', async ({ page }) => {
     // The box's file loads on its first open: wait for it.
     const open = () => page.evaluate(async () => {
@@ -410,19 +410,19 @@ test('pop-ups are the same staff box in both looks', async ({ page }) => {
         const box = getComputedStyle(dialog);
         const title = document.getElementById('site-settings-title');
         const probe = document.createElement('span');
-        probe.style.cssText = 'color: var(--accent-blue); font-family: var(--text-mono)';
+        probe.style.cssText = 'color: var(--accent-blue); font-family: var(--font-title), sans-serif';
         dialog.appendChild(probe);
         const vars = getComputedStyle(probe);
         const seen = {
             title: title.innerText, width: Math.round(dialog.getBoundingClientRect().width),
             topWidth: box.borderTopWidth, rise: box.animationName,
             topIsAccent: box.borderTopColor === vars.color,
-            titleIsMono: getComputedStyle(title).fontFamily === vars.fontFamily,
+            titleInTitleFont: getComputedStyle(title).fontFamily === vars.fontFamily,
         };
         probe.remove();
         return seen;
     });
-    const staffBox = { title: 'SITE SETTINGS', width: 400, topWidth: '3px', rise: 'modal-fade-in', topIsAccent: true, titleIsMono: true };
+    const staffBox = { title: 'SITE SETTINGS', width: 400, topWidth: '3px', rise: 'modal-fade-in', topIsAccent: true, titleInTitleFont: true };
     await boot(page, 'default');
     expect(await open(), 'Default').toEqual(staffBox);
     await boot(page, 'classic');
