@@ -39,6 +39,17 @@
         return make('li', '', label && tip ? explained('', lines(label), lines(tip)) : lines(line));
     }
 
+    // Trivia past its first two waits under its heading, which is then the button that
+    // opens it and says how many more there are.
+    const TRIVIA_SHOWN = 2;
+    function foldTrivia(button, open) {
+        const facts = Array.from(button.closest('.profile-trivia-title').nextElementSibling.children);
+        facts.slice(TRIVIA_SHOWN).forEach(li => { li.hidden = !open; });
+        button.setAttribute('aria-expanded', String(open));
+        button.querySelector('.profile-trivia-more').textContent = open ? '' : `${facts.length - TRIVIA_SHOWN} more`;
+        button.querySelector('.profile-trivia-caret').textContent = open ? '▲' : '▼';
+    }
+
     // The sites a player's links are named by. Any other shows its own address.
     const LINK_SITES = {
         'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'tiktok.com': 'TikTok', 'twitch.tv': 'Twitch', 'discord.gg': 'Discord', 'discord.com': 'Discord',
@@ -104,7 +115,8 @@
      * guide, Players to watch, and Character Navigation's place.
      * @since v1.1
      * @watch with nothing written it is only that place, and hidden until fillProfilePager
-     *   has something to put in it
+     *   has something to put in it. Trivia past its first two starts folded, and the
+     *   file's one click listener opens it, so a card drawn anywhere folds the same way
      */
     window.profileDescription = function (profile) {
         const p = profile || {};
@@ -117,7 +129,13 @@
             ]));
         }
         const trivia = (Array.isArray(p.trivia) ? p.trivia : []).map(words).filter(Boolean);
-        if (trivia.length) box.append(heading('Trivia'), make('ul', 'wiki-block-list profile-trivia', trivia.map(triviaItem)));
+        if (trivia.length > TRIVIA_SHOWN) {
+            const fold = make('button', 'profile-trivia-fold', ['Trivia', make('span', 'profile-trivia-more-side', [
+                make('span', 'profile-trivia-more'), make('span', 'profile-trivia-caret', [], { 'aria-hidden': 'true' }),
+            ])], { type: 'button', 'data-trivia-fold': '' });
+            box.append(make('div', 'profile-trivia-title', fold), make('ul', 'wiki-block-list profile-trivia', trivia.map(triviaItem)));
+            foldTrivia(fold, false);
+        } else if (trivia.length) box.append(heading('Trivia'), make('ul', 'wiki-block-list profile-trivia', trivia.map(triviaItem)));
         const video = window.youTubeId(p.guide && p.guide.url);
         if (video) box.append(heading('Featured guide'), guideButton(video, p.guide));
         const players = (Array.isArray(p.players) ? p.players : []).filter(player => player && words(player.name));
@@ -260,5 +278,7 @@
         if (guide) window.openGuideModal(guide.dataset.guideVideo);
         const mlgs = e.target.closest('[data-player-matches]');
         if (mlgs) window.openGuideModal(JSON.parse(mlgs.dataset.playerMatches));
+        const fold = e.target.closest('[data-trivia-fold]');
+        if (fold) foldTrivia(fold, fold.getAttribute('aria-expanded') !== 'true');
     });
 })();

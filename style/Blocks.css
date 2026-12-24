@@ -67,6 +67,17 @@
 .profile-pager-title {
     margin-top: 1rem;
 }
+/* Trivia's heading when it folds: the whole heading is the button, in the heading's own
+   words, so a <button>'s own font and colour stay out of it. */
+.profile-trivia-fold {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+    width: 100%; text-align: left;
+    font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+.profile-trivia-fold:hover .profile-trivia-more-side { color: var(--accent-text); }
+.profile-trivia-fold:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.profile-trivia-more-side { display: inline-flex; align-items: baseline; gap: 0.35rem; }
+.profile-trivia-caret { font-size: 0.6em; }
 /* The featured guide: a button as wide as the card, YouTube's picture over its title. */
 .profile-guide {
     display: block; width: 100%; margin: 0.6rem 0 0; padding: 0; border: 0; background: none;

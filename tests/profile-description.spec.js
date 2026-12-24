@@ -278,6 +278,78 @@ test('only the first "|" splits a fact, and a fact with nothing on one side of i
   ]);
 });
 
+// Owner, 2026-12-24: "The trivia sections is collapsible, and only shows 2 trivias at the
+// top, and is collapsed by default."
+test('Trivia past its first two waits under its heading, which opens and closes it', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const many = JSON.parse(JSON.stringify(DESC));
+  many.profile.trivia = ['One', 'Two', 'Three [b]bold[/b]', 'Term | Its tip', 'Five'];
+  await mockSite(page, many);
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'domcontentloaded' });
+  await expect(section(page)).toBeVisible({ timeout: 20000 });
+
+  const fold = section(page).locator('.profile-trivia-title button[data-trivia-fold]');
+  const facts = section(page).locator('.profile-trivia li');
+  const shown = async () => (await Promise.all([0, 1, 2, 3, 4].map(i => facts.nth(i).isVisible()))).join();
+  await expect(fold).toHaveText(/^Trivia\s*3 more\s*▼$/);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(facts).toHaveCount(5);
+  expect(await shown(), 'folded at first: the first two only').toBe('true,true,false,false,false');
+
+  // The heading reads as the heading it is, in both looks, not as a browser's button.
+  const looks = await page.evaluate(() => {
+    const button = document.querySelector('#tab-overview [data-trivia-fold]');
+    const read = (el) => { const s = getComputedStyle(el); return [s.fontSize, s.fontFamily, s.color, s.textTransform, s.letterSpacing].join(' / '); };
+    const out = { default: [read(button), read(button.parentElement)] };
+    document.documentElement.classList.add('look-classic');
+    out.classic = [read(button), read(button.parentElement)];
+    document.documentElement.classList.remove('look-classic');
+    return out;
+  });
+  expect(looks.default[0]).toBe(looks.default[1]);
+  expect(looks.classic[0]).toBe(looks.classic[1]);
+  expect(looks.classic[0], 'the two looks draw it differently, so both were read').not.toBe(looks.default[0]);
+
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  expect(await shown(), 'opened: all five').toBe('true,true,true,true,true');
+  await expect(fold).toHaveText(/^Trivia\s*▲$/);
+  await expect(facts.nth(2).locator('strong.sc-b'), 'format tags in a fact that was folded').toHaveText('bold');
+  await expect(facts.nth(3).locator('.profile-trivia-term')).toHaveText('Term', { useInnerText: true });
+
+  await fold.click();
+  expect(await shown(), 'closed again').toBe('true,true,false,false,false');
+  await expect(fold).toHaveText(/^Trivia\s*3 more\s*▼$/);
+
+  // The keyboard opens it too, and can see where it is.
+  await fold.focus();
+  await page.keyboard.press('Enter');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(fold).toBeFocused();
+  expect(await fold.evaluate(b => getComputedStyle(b).outlineStyle), 'a focus ring').toBe('solid');
+  expect(errors).toEqual([]);
+});
+
+test('two facts have nothing to fold, and three fold one', async ({ page }) => {
+  await mockSite(page);
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'domcontentloaded' });
+  await expect(section(page)).toBeVisible({ timeout: 20000 });
+  await expect(section(page).locator('[data-trivia-fold]'), 'the page\'s two facts').toHaveCount(0);
+
+  const out = await page.evaluate(() => ['One', 'One,Two,Three'].map(list => {
+    const box = window.profileDescription({ trivia: list.split(',') });
+    const fold = box.querySelector('[data-trivia-fold]');
+    return { heading: box.querySelector('.profile-trivia-title').textContent, fold: !!fold, hidden: box.querySelectorAll('.profile-trivia li[hidden]').length };
+  }));
+  expect(out).toEqual([
+    { heading: 'Trivia', fold: false, hidden: 0 },
+    { heading: 'Trivia1 more▼', fold: true, hidden: 1 },
+  ]);
+});
+
 test('the order: base-only last, hidden and unpublished left out, no wrap at the ends', async ({ page }) => {
   await mockSite(page);
   await page.goto('/characters/Boomcat/index.html', { waitUntil: 'domcontentloaded' });
