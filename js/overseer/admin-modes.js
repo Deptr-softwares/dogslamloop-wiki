@@ -71,11 +71,7 @@
         if (window.activePreviewPageType !== 'character') return changed;
 
         if (rev && rev.is_delta) {
-            const edits = (rev.target_scope === 'multi' && Array.isArray(rev.delta_payload))
-                ? rev.delta_payload.map(e => ({ scope: e && e.scope, key: e && e.key }))
-                : [{ scope: rev.target_scope, key: rev.target_key }];
-
-            edits.forEach(({ scope, key }) => {
+            window.submissionEdits(rev).forEach(({ scope, key }) => {
                 if (scope !== 'clipInputs') { mark(window.unwrapModeDelta(scope, key).modeId); return; }
                 // Every state that shows the clip, or the base kit when none does.
                 const showing = [BASE(), ...previewModes().map(m => m.id)].filter(id => window.previewTabsShowingClip(key, id).length);

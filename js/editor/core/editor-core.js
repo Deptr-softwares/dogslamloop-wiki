@@ -340,17 +340,6 @@ function scopeSubmissionDelta(scope, key) {
 }
 
 /**
- * Whether two versions of one part of a page differ, for Submit and for VIEW DIFF's
- * change list (editor-sync.js), which must agree. An empty list is no list: the
- * editor makes one as it opens a section that has none.
- * @since v1.4
- */
-window.editorDataDiffers = function (a, b) {
-    const plain = (value) => JSON.stringify(Array.isArray(value) && !value.length ? null : value || null);
-    return plain(a) !== plain(b);
-};
-
-/**
  * Every change on screen as Submit sends it, [{ scope, key, payload }] against
  * the page as loaded, each wrapped for its character state. Config's Edit
  * Conflict Check reads this same list.
@@ -631,9 +620,8 @@ async function loadNewEditor() {
 // address, where initEditorModes reads the state and a reload finds them.
 function placeOfSubmittedClip(tabId, desc, frame) {
     const ticket = window.interceptedTicketData;
-    if (!ticket || !ticket.is_delta) return tabId;
-    const edits = ticket.target_scope === 'multi' && Array.isArray(ticket.delta_payload)
-        ? ticket.delta_payload : [{ scope: ticket.target_scope, key: ticket.target_key }];
+    const edits = window.submissionEdits(ticket);
+    if (!edits.length) return tabId;
     const states = [null, ...window.getCharacterModes(frame || {}).map(m => m.id).filter(id => !window.isBaseMode(id))];
     for (const { key } of edits.filter(e => e && e.scope === 'clipInputs')) {
         for (const modeId of states) {

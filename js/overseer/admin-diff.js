@@ -148,10 +148,7 @@ function getTabData(tab, mode) {
 
 /** The addresses of the clips whose inputs a revision changes. */
 window.clipInputEdits = function (rev) {
-    if (!rev || !rev.is_delta) return [];
-    const edits = rev.target_scope === 'multi' && Array.isArray(rev.delta_payload)
-        ? rev.delta_payload : [{ scope: rev.target_scope, key: rev.target_key }];
-    return edits.filter(e => e && e.scope === 'clipInputs').map(e => e.key);
+    return window.submissionEdits(rev).filter(e => e.scope === 'clipInputs').map(e => e.key);
 };
 
 /** The character tabs that show a clip in one state, on either side of the revision under review. */
