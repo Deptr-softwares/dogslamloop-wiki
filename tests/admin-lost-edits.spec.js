@@ -79,7 +79,7 @@ async function openOverseer(page, rev, { live = LIVE, base = BASE } = {}) {
                     };
                     client.rpc = async (name, params) => {
                         window.__rpc.push({ name, params });
-                        if (name === 'get_page_as_of') return { data: window.__asOf, error: null };
+                        if (name === 'get_page_as_of') return window.__asOfError ? { data: null, error: { message: window.__asOfError } } : { data: window.__asOf, error: null };
                         return { data: null, error: null };
                     };
                     return client;
@@ -94,6 +94,7 @@ async function openOverseer(page, rev, { live = LIVE, base = BASE } = {}) {
     await expect.poll(() => page.evaluate(() => window.activePreviewRevId)).toBe(rev.id);
     await page.evaluate(() => {
         window.__alerts = [];
+        window.__realAdminAlert = window.adminAlert;
         window.adminAlert = (m) => window.__alerts.push(m);
         window.adminPrompt = async () => '';
     });
@@ -112,6 +113,7 @@ test('a part somebody else changed since the edit began stops approval, and keep
     // Only the clashing part is asked about, with what each side changed.
     const cards = box(page).locator('.compiler-conflict-card');
     await expect(cards).toHaveCount(1);
+    await expect(box(page).locator('.compiler-instructions')).toHaveText('Other editors changed this part of this page after this edit was submitted. Pick a version of each part to keep.');
     await expect(cards.locator('.compiler-conflict-title')).toContainText('Jab');
     await expect(cards.locator('.compiler-clash-words')).toHaveText(['On the live page since: Notes changed.', 'This edit: Notes changed.']);
     const confirm = page.locator('#btn-compiler-confirm');
@@ -188,6 +190,40 @@ test('every part kept live leaves nothing to merge, and nothing is written', asy
     await pickOption(box(page).locator('.compiler-conflict-card select'), 'live');
     await page.locator('#btn-compiler-confirm').click();
     await expect.poll(() => page.evaluate(() => window.__alerts.length)).toBe(1);
+    expect(await page.evaluate(() => window.__alerts)).toEqual(['Wait, what? Why did you keep all the live versions? There\'s nothing for this submission then!!']);
+    expect(await written(page, 'page_data', 'upsert')).toEqual([]);
+});
+
+test('two parts both changed are named as these parts', async ({ page }) => {
+    await openOverseer(page, revision(), { live: { desc: { overview: para('Their overview.'), moveStrategies: { 'm1-1': para('Their note.') } }, frame: BASE.frame } });
+    await approve(page);
+    await expect(box(page).locator('.compiler-conflict-card')).toHaveCount(2);
+    await expect(box(page).locator('.compiler-instructions')).toHaveText('Other editors changed these parts of this page after this edit was submitted. Pick a version of each part to keep.');
+});
+
+test('when the old page cannot be read, nothing is merged and the error comes first, on its own line', async ({ page }) => {
+    await openOverseer(page, revision());
+    await page.evaluate(() => { window.adminAlert = window.__realAdminAlert; window.__asOfError = 'network down'; });
+    await approve(page);
+    const msg = page.locator('#admin-alert-msg');
+    await expect(msg).toBeVisible();
+    expect(await msg.evaluate(el => el.innerText)).toBe('network down\nCould not read what changed on the page since this edit began.');
+    await page.waitForTimeout(300);
+    expect(await written(page, 'page_data', 'upsert')).toEqual([]);
+});
+
+test('when the words cannot load, nothing is merged and the error comes first, on its own line', async ({ page }) => {
+    await page.route('**/js/utility/change_words.js*', route => route.abort());
+    await openOverseer(page, revision());
+    await page.evaluate(() => { window.adminAlert = window.__realAdminAlert; });
+    await approve(page);
+    const msg = page.locator('#admin-alert-msg');
+    await expect(msg).toBeVisible();
+    const lines = (await msg.evaluate(el => el.innerText)).split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).not.toBe('');
+    expect(lines[1]).toBe('Could not load what is needed to compare the versions.');
+    await page.waitForTimeout(300);
     expect(await written(page, 'page_data', 'upsert')).toEqual([]);
 });
 
@@ -199,6 +235,7 @@ test('a page that moves again while the reviewer picks is not written over', asy
     await pickOption(box(page).locator('.compiler-conflict-card select'), 'edit');
     await page.locator('#btn-compiler-confirm').click();
     await expect.poll(() => page.evaluate(() => window.__alerts.length)).toBe(1);
+    expect(await page.evaluate(() => window.__alerts)).toEqual(['This page was changed while you were picking this and that. Approve again to see what was changed.']);
     expect(await written(page, 'page_data', 'upsert')).toEqual([]);
 });
 

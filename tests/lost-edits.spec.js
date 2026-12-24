@@ -129,6 +129,22 @@ test('a part both the draft and somebody else changed is named at Submit, and go
     expect(await page.evaluate(() => window.__inserted[0].qa_metadata.both_changed)).toEqual([{ scope: 'strategy', key: 'full' }]);
 });
 
+test('the Submit box names one part, or several, in the owner\'s words', async ({ page }) => {
+    await openEditor(page, { draft: draftOf({ ...BASE.desc, strategy: para('My strategy.') }, { basedOn: B }) });
+    await page.locator('#submit-payload-btn').click();
+    const text = page.locator('#editor-modal-text');
+    await expect(text).toBeVisible();
+    expect(await text.evaluate(el => el.innerText)).toBe('Other editors changed this part of the page that you are editing: General Strategy.\n\nDo you want to correct it or send your edit anyway?');
+});
+
+test('two parts both changed are named as these parts', async ({ page }) => {
+    await openEditor(page, { draft: draftOf({ ...BASE.desc, strategy: para('My strategy.'), moveStrategies: { 'sk-1': para('My note.') } }, { basedOn: B }) });
+    await page.locator('#submit-payload-btn').click();
+    const text = page.locator('#editor-modal-text');
+    await expect(text).toBeVisible();
+    expect(await text.evaluate(el => el.innerText)).toMatch(/^Other editors changed these parts of the page that you are editing: (General Strategy, .+|.+, General Strategy)\.\n\nDo you want to correct them or send your edits anyway\?$/);
+});
+
 test('turning the box down sends nothing', async ({ page }) => {
     await openEditor(page, { draft: draftOf({ ...BASE.desc, strategy: para('My strategy.') }, { basedOn: B }) });
     await page.locator('#submit-payload-btn').click();
@@ -172,7 +188,7 @@ test('a draft whose page has not changed since opens as it was, with no lookup',
 test('when the old page cannot be read, the draft opens as saved and the editor is told', async ({ page }) => {
     await openEditor(page, { draft: draftOf({ ...BASE.desc, overview: para('My overview.') }, { basedOn: B }), asOfError: 'network down' });
     await expect(page.locator('#editor-alert-modal')).toBeVisible();
-    await expect(page.locator('#editor-alert-msg')).toContainText('network down');
+    expect(await page.locator('#editor-alert-msg').evaluate(el => el.innerText)).toBe('(network down)\nThere has been an error preventing the check system from reading the page as it was when this draft began. There could be potential issues if you upload this edit.');
     expect(await page.evaluate(() => window.editorMasterDescData.strategy), 'as saved').toEqual(para('Base strategy.'));
 });
 

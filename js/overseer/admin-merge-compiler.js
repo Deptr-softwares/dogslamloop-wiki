@@ -512,7 +512,7 @@ window.pickClashingParts = async function (rev, clashing, base, live) {
     try {
         await Promise.all(['js/utility/change_words.js', 'js/editor/blocks/block-types.js'].map(window.loadSiteFile));
     } catch (e) {
-        window.adminAlert(`Could not load what is needed to compare the versions: ${e.message || e}. Nothing was merged.`);
+        window.adminAlert(`${e.message || e}\nCould not load what is needed to compare the versions.`);
         return null;
     }
 
@@ -544,7 +544,7 @@ window.pickClashingParts = async function (rev, clashing, base, live) {
         return { card, select };
     });
     body.replaceChildren(
-        make('p', 'compiler-instructions', 'Somebody else changed these parts of the live page after this edit began. Pick the version to keep for each.'),
+        make('p', 'compiler-instructions', `Other editors changed ${clashing.length === 1 ? 'this part' : 'these parts'} of this page after this edit was submitted. Pick a version of each part to keep.`),
         ...picks.map(p => p.card));
 
     const ready = () => { confirmBtn.disabled = picks.some(p => !p.select.value); };

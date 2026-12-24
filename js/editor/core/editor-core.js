@@ -584,7 +584,7 @@ async function draftOnLivePage(draft, pageId, pageType, live) {
         return { desc: newDesc, frame: newFrame, bothChanged: known.concat(both) };
     } catch (e) {
         console.error('[Editor] The draft could not be laid on the page as it is now:', e);
-        window.editorAlert(`Could not read the page as it was when this draft began (${e.message || e}). The draft opens as it was saved, so submitting it would undo anything approved since that it does not have.`);
+        window.editorAlert(`(${e.message || e})\nThere has been an error preventing the check system from reading the page as it was when this draft began. There could be potential issues if you upload this edit.`);
         return saved;
     }
 }
@@ -620,7 +620,8 @@ async function confirmChangedMeanwhile(pageId) {
     const words = await window.loadSiteFile('js/utility/change_words.js')
         .then(() => named.map(e => window.partOfPage(e.scope, e.key, page, e.payload).words))
         .catch(() => named.map(e => `${e.scope} ${e.key}`));
-    const go = await window.customConfirm(`Somebody else changed ${named.length === 1 ? 'this part' : 'these parts'} of the page after you started: ${words.join(', ')}.\n\nThe reviewer will see both versions and pick one.`, 'SEND ANYWAY', false);
+    const one = named.length === 1;
+    const go = await window.customConfirm(`Other editors changed ${one ? 'this part' : 'these parts'} of the page that you are editing: ${words.join(', ')}.\n\nDo you want to correct ${one ? 'it' : 'them'} or send your ${one ? 'edit' : 'edits'} anyway?`, 'SEND ANYWAY', false);
     return go ? named.map(({ scope, key }) => ({ scope, key })) : null;
 }
 
