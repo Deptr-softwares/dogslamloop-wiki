@@ -23,8 +23,9 @@ const PAGES = [
     ['/recent-changes.html', 'recent-changes.html'],
     ['/search.html', null],
     ['/submissions.html', null],
+    ['/style-shop.html', 'style-shop.html'],
 ];
-const SITEWIDE = ['forum.html', 'recent-changes.html'];
+const SITEWIDE = ['forum.html', 'style-shop.html', 'recent-changes.html'];
 
 test('every hand-written page with a left sidebar has a right one', () => {
     // Derived from the files, not listed, so a ninth page cannot be missed.
