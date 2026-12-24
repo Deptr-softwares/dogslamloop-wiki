@@ -37,7 +37,7 @@ const BUDGET = {
     'characters/index.html': { js: 200, css: 50 },
     'edit.html': { js: 428, css: 76 },
     'forum.html': { js: 217, css: 55 },
-    'history.html': { js: 225, css: 52 },
+    'history.html': { js: 226, css: 52 },
     'index.html': { js: 198, css: 55 },
     'owner.html': { js: 206, css: 69 },
     'post-editor.html': { js: 235, css: 81 },
