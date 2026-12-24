@@ -311,6 +311,22 @@ test('Trivia past its first two waits under its heading, which opens and closes 
   expect(looks.classic[0]).toBe(looks.classic[1]);
   expect(looks.classic[0], 'the two looks draw it differently, so both were read').not.toBe(looks.default[0]);
 
+  // Under the pointer, "3 more" takes the accent.
+  const accent = () => page.evaluate(() => {
+    const side = document.querySelector('#tab-overview .profile-trivia-more-side');
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent-text)';
+    side.appendChild(probe);
+    const out = { side: getComputedStyle(side).color, accent: getComputedStyle(probe).color };
+    probe.remove();
+    return out;
+  });
+  const resting = await accent();
+  expect(resting.side).not.toBe(resting.accent);
+  await fold.hover();
+  const hovered = await accent();
+  expect(hovered.side).toBe(hovered.accent);
+
   await fold.click();
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
   expect(await shown(), 'opened: all five').toBe('true,true,true,true,true');

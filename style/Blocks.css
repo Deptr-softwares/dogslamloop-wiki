@@ -75,7 +75,6 @@
     font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
 }
 .profile-trivia-fold:hover .profile-trivia-more-side { color: var(--accent-text); }
-.profile-trivia-fold:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .profile-trivia-more-side { display: inline-flex; align-items: baseline; gap: 0.35rem; }
 .profile-trivia-caret { font-size: 0.6em; }
 /* The featured guide: a button as wide as the card, YouTube's picture over its title. */
