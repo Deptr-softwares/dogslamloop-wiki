@@ -85,7 +85,16 @@ test('a completeness badge takes the Work In Progress banner\'s place, and a qua
     await other.locator('#discussion-section').scrollIntoViewIfNeeded();
     await expect(other.locator('#discussion-section .discussion-title')).toBeVisible();
     await expect(talk(other), 'no completeness badge, so nothing under the heading').toBeHidden();
+    expect(await talk(other).evaluate(row => getComputedStyle(row).display), 'and no gap where it would be').toBe('none');
     await expect(bannerTitles(other)).toHaveText(['Work In Progress']);
+});
+
+test('a thread that cannot load keeps the completeness badge under its heading', async ({ page }) => {
+    await page.route('**/rest/v1/page_discussions**', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"PGRST205","message":"no table"}' }));
+    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBadges: { completeness: 'developing' } } });
+    await page.locator('#discussion-section').scrollIntoViewIfNeeded();
+    await expect(page.locator('#discussion-section .discussion-error')).toBeVisible();
+    await expect(talk(page).locator('.page-badge-completeness')).toHaveText('Developing');
 });
 
 test('a system page has no discussion, so both stay beside its name, and a page with none is laid out as before', async ({ page, context }) => {
