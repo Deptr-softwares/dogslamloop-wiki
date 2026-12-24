@@ -62,12 +62,22 @@
     margin-bottom: 1.25rem;
 }
 
-/* Under the heading, what the page keeps there: its completeness badge. */
+/* Under the heading, what the page keeps there: its completeness badge, and Report issue
+   at the end of the row. */
 .discussion-page-row {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem;
     margin-bottom: 1.25rem;
 }
-.discussion-page-row[hidden] { display: none; }
+.page-report-open { margin-left: auto; }
+
+/* Report issue's box (page-report.js). */
+.page-report .dialog-body { display: flex; flex-direction: column; gap: 0.5rem; text-align: left; }
+.page-report-label { font-family: var(--text-mono); font-size: 0.7rem; color: var(--text-muted); }
+.page-report textarea { min-height: 6rem; resize: vertical; }
+.page-report-signin { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
+.page-report-signin[hidden] { display: none; }
+.page-report-signin p { margin: 0; }
+.page-report-status { margin: 0; min-height: 1.2em; font-size: 0.8rem; color: var(--yellow-text); }
 
 /* Composer */
 

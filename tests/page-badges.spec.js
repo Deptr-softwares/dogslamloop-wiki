@@ -84,8 +84,8 @@ test('a completeness badge takes the Work In Progress banner\'s place, and a qua
     await expect(other.locator('.page-badge-completeness')).toHaveCount(0);
     await other.locator('#discussion-section').scrollIntoViewIfNeeded();
     await expect(other.locator('#discussion-section .discussion-title')).toBeVisible();
-    await expect(talk(other), 'no completeness badge, so nothing under the heading').toBeHidden();
-    expect(await talk(other).evaluate(row => getComputedStyle(row).display), 'and no gap where it would be').toBe('none');
+    await expect(talk(other).locator('.page-badges'), 'no completeness badge under the heading').toHaveCount(0);
+    await expect(talk(other).getByRole('button', { name: 'REPORT ISSUE' }), 'Report issue alone').toBeVisible();
     await expect(bannerTitles(other)).toHaveText(['Work In Progress']);
 });
 

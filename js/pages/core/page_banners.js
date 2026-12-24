@@ -130,16 +130,30 @@
 
     let discussionRow = null;
     /**
-     * The row under a character page's discussion heading, for its completeness badge. One
-     * a page, which the thread puts back under its heading each time it draws.
+     * The row under a character page's discussion heading: its completeness badge, and
+     * Report issue. One a page, which the thread puts back under its heading each time it
+     * draws.
      * @since v1.4
-     * @touches initPageDiscussions' heading (discussions.js)
+     * @touches initPageDiscussions' heading (discussions.js), openPageReport (page-report.js,
+     *   loaded on the first press)
      */
     window.discussionPageRow = function () {
         if (!discussionRow) {
             discussionRow = document.createElement('div');
             discussionRow.className = 'discussion-page-row';
-            discussionRow.hidden = true;
+            const report = document.createElement('button');
+            report.type = 'button';
+            report.className = 'btn-sys btn-sys-regular page-report-open';
+            report.textContent = 'REPORT ISSUE';
+            report.addEventListener('click', () => {
+                window.loadSiteFile('js/pages/community/page-report.js')
+                    .then(() => window.openPageReport(window.PAGE_ROUTE && window.PAGE_ROUTE.pageId))
+                    .catch((error) => {
+                        console.error('[Report issue] Could not open the box:', error);
+                        window.showSystemAlert('Could not open the report box. Try refreshing.');
+                    });
+            });
+            discussionRow.appendChild(report);
         }
         return discussionRow;
     };
@@ -165,10 +179,8 @@
         if (jump && document.getElementById('discussion-section')) {
             const quality = window.pageBadgesEl(marks.pageBadges, 'quality');
             if (quality) jump.after(quality);
-            const row = window.discussionPageRow();
             const words = window.pageBadgesEl(marks.pageBadges, 'completeness');
-            if (words) row.prepend(words);
-            row.hidden = !row.children.length;
+            if (words) window.discussionPageRow().prepend(words);
             return;
         }
         const badges = window.pageBadgesEl(marks.pageBadges);
