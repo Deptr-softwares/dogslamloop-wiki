@@ -381,31 +381,3 @@ test('the name stays visible on a device that cannot hover', async ({ browser })
   await context.close();
 });
 
-// --- 6. THE WIP MARKER ---
-
-test('WIP renders as a corner marker, not as text under the name', async ({ page }) => {
-  await page.goto(ROSTER, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-
-  const wip = page.locator('.roster-wip-indicator').first();
-  await expect(wip, 'at least one WIP character is on the roster').toHaveCount(1);
-
-  // It has to survive the name being hidden: a "(WIP)" line inside a slit
-  // nobody has hovered yet tells the reader nothing. That is why it moved.
-  const box = await wip.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    const card = el.closest('.roster-card').getBoundingClientRect();
-    return {
-      visible: getComputedStyle(el).display !== 'none',
-      inTopLeft: r.left < card.left + card.width / 2 && r.top < card.top + card.height / 2,
-      w: r.width,
-    };
-  });
-
-  expect(box.visible).toBe(true);
-  expect(box.w).toBeGreaterThan(0);
-  expect(box.inTopLeft, 'the WIP marker sits in the top-left corner').toBe(true);
-
-  // The old inline tag is gone, not merely restyled.
-  await expect(page.locator('.roster-wip-tag')).toHaveCount(0);
-});

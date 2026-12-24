@@ -35,6 +35,8 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 
 Newest first. One entry per decision.
 
+- **2026-12-24, v1.4, #368.** The Site Updates column shows the four newest entries of the Update Log; it showed two. The owner's list: "Site updates column can have 4 most recent site updates be displayed there". The column keeps its height and scrolls past it.
+
 - **2026-12-19, v1.4, #358.** Format tags in an emote's name or description are never sorted or searched by, and never printed, in the Emotes column and on the Emotes page. Two of the 40 names carry `[noauto]`, so they sorted before every other name, and the column and its box showed the tags as typed (owner's report). Both pages read a name through `galleryItemName` and `galleryItemText` (`page_render.js`), in place of a copy each.
 
 - **2026-12-19, v1.4, #357.** The roster's hover banner says what a character is. The owner's list: "Banners displaying character's functionality like archetype, difficulty, and full/base only could be displayed", then "Chips can also have the version they got released in (If they are EA, say it instead)" and "Difficulty can also be displayed as a range to mean something inbetween (Easy-Moderate, Hard-Very Hard)". Their picks: slanted chips, and the Profile card's archetype over the roster filter's, which is the fallback. Claude's calls: an awakening's third chip says Awakening and it has no version, since the version is the character's; "Moderate" takes the Combo List's Medium color; a range is split at "-", "/" or "to", shown as typed, its border running from the first color to the last, and a word off the scale gives none; what is missing draws no chip.

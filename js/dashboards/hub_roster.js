@@ -423,7 +423,6 @@ window.renderFilteredRoster = function() {
         html += `
             <a href="${window.escapeHtml(href)}" class="roster-card" data-page-id="${window.escapeHtml((char.cms_config || {}).pageId || '')}"${stateAttrs} style="--char-color: ${charColor};">
                 ${char.isEA ? `<span class="ea-star-indicator" data-tip="Early Access" style="color: ${textColor};">★</span>` : ''}
-                ${char.isWip ? `<span class="roster-wip-indicator" data-tip="Work In Progress" aria-label="Work In Progress">🚧</span>` : ''}
                 ${char.image ? `<img src="${window.escapeHtml(char.image)}" alt="${window.escapeHtml(char.name)}" class="roster-card-bg-image">` : ''}
                 ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy"${state ? ` data-base-icon="${window.escapeHtml(rootPath + baseIcon)}"` : ''}>` : ''}
                 <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(state ? state.label : char.name)}</div>

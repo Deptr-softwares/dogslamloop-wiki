@@ -243,9 +243,8 @@ window.buildGlobalSidebarMenu = async function(containerId) {
             html += `<ul class="toc-list hidden">`;
 
             items.forEach(item => {
-                let badge = '';
-                if (item.isWip) badge = ` <span class="update-badge badge-wip update-badge-inline">WIP</span>`;
-                if (item.isEA) badge = ` <span class="update-badge badge-ea update-badge-inline">EA</span>`;
+                // A page's WIP shows as its banner; only Early Access is marked here.
+                const badge = item.isEA ? ` <span class="update-badge badge-ea update-badge-inline">EA</span>` : '';
 
                 let colorStyle = '';
                 if (category === 'Characters' && window.CHARACTER_COLORS && window.CHARACTER_COLORS[item.name]) {
