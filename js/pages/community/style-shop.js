@@ -1,12 +1,14 @@
 /**
- * The style shop: cards of looks to try on, the form that shares one's own, and the
- * panel of a Forum post that carries a style.
+ * The style shop: cards of looks to try on, the form that shares one's own, a look by
+ * link and by file, and the panel of a Forum post that carries a style.
  * @since v1.4
  * @touches list_styles, shared_styles, share_style, update_my_style; presets.js (loaded
- *   on use through window.loadPresets), mountDiscussionComposer (discussions.js), and
- *   style/own/dusty.css, the style that comes with the site
+ *   on use through window.loadPresets), mountDiscussionComposer (discussions.js),
+ *   style/own/dusty.css, the style that comes with the site, ?style= in the address, and
+ *   the clipboard
  * @watch a style's words and settings are a stranger's: words are set as text, and a style
- *   is only ever put on through window.readPreset
+ *   is only ever put on through window.readPreset. A link carries settings only, and a
+ *   file is a JSON object marked { dogslamloop: 'style' }
  * @see docs/discussions.md
  */
 (function () {
@@ -79,24 +81,94 @@
         return data.css || '';
     }
 
-    // Reads the stylesheet, checks the whole style and puts it on. A style that loads
-    // pictures from another website says which, before anything is loaded from there.
+    // Checks a style from anywhere and puts it on. One that loads pictures from another
+    // website says which, before anything is loaded from there.
+    async function putOn(raw, about, say, refused) {
+        const read = window.readPreset(raw);
+        if (read.problems.length) return refused(read.problems);
+        if (read.websites.length && !(await window.siteConfirm(`This style loads pictures from ${read.websites.join(', ')}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
+        const done = window.tryPreset(read.preset, about);
+        say(done ? 'On. Keep it or go back with the bar below.' : 'This browser could not keep it: its storage is full or blocked.');
+    }
+
     async function tryOn(style, say) {
         say('Getting it ready…');
-        let read;
+        let css;
         try {
-            read = window.readPreset({ settings: style.settings, css: await cssOf(style) });
+            css = await cssOf(style);
         } catch (e) {
             console.error('[Styles] Could not load a style:', e);
             return say('Could not load this style. Try again.');
         }
-        if (read.problems.length) {
-            console.warn('[Styles] Refused:', read.problems);
-            return say('This style cannot be used: its stylesheet has something the site does not allow.');
+        await putOn({ settings: style.settings, css }, { name: style.title, from: style.thread_id || '' }, say, problems => {
+            console.warn('[Styles] Refused:', problems);
+            say('This style cannot be used: its stylesheet has something the site does not allow.');
+        });
+    }
+
+    // A look in an address: its settings as base64url JSON. A stylesheet is too big for one.
+    const LINKED = 'style';
+    const MAX_LINK = 4000;
+    const MAX_FILE = 1024 * 1024;
+    function packLook(settings) {
+        let text = '';
+        new TextEncoder().encode(JSON.stringify({ settings })).forEach(byte => { text += String.fromCharCode(byte); });
+        return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function unpackLook(packed) {
+        const text = atob(packed.replace(/-/g, '+').replace(/_/g, '/'));
+        return JSON.parse(new TextDecoder().decode(Uint8Array.from(text, c => c.charCodeAt(0))));
+    }
+
+    // Only a link's settings are read, and only through readPreset, like any other style.
+    async function fromLink(packed, say) {
+        let settings = null;
+        try {
+            if (packed.length <= MAX_LINK) ({ settings } = unpackLook(packed));
+        } catch (e) { /* not a look: answered below, as one with nothing in it */ }
+        await putOn({ settings, css: '' }, { name: '', from: '' }, say, () => say('This link holds no style the site can use.'));
+    }
+
+    async function copyLink(press, say) {
+        const here = window.presetFromHere();
+        const { preset } = window.readPreset({ settings: here.settings, css: '' });
+        if (!Object.keys(preset.settings).length) return say(here.css ? 'A link cannot carry a stylesheet. Save a file instead.' : 'There is nothing to share yet. Set up your look in Site settings first.');
+        const address = new URL(location.href);
+        address.search = '';
+        address.hash = '';
+        address.searchParams.set(LINKED, packLook(preset.settings));
+        say(here.css ? 'Your stylesheet is not in the link: save a file, or share your style here, for that.' : '');
+        try {
+            await navigator.clipboard.writeText(address.href);
+            press.textContent = 'COPIED!';
+            setTimeout(() => { press.textContent = 'COPY LINK'; }, 1200);
+        } catch (e) {
+            // A browser that does not let the page copy: the link to copy by hand.
+            await window.sitePrompt('Copy this link:', { title: 'COPY LINK', value: address.href, confirmText: 'DONE' });
         }
-        if (read.websites.length && !(await window.siteConfirm(`This style loads pictures from ${read.websites.join(', ')}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
-        const done = window.tryPreset(read.preset, { name: style.title, from: style.thread_id || '' });
-        say(done ? 'On. Keep it or go back with the bar below.' : 'This browser could not keep it: its storage is full or blocked.');
+    }
+
+    function saveFile(say) {
+        const { preset, problems } = window.readPreset(window.presetFromHere());
+        if (!preset.css && !Object.keys(preset.settings).length) return say('There is nothing to share yet. Set up your look in Site settings first.');
+        if (problems.length) return say(`Your stylesheet cannot be saved as it is: ${problems.join(' ')}`);
+        say('');
+        const url = URL.createObjectURL(new Blob([JSON.stringify({ dogslamloop: 'style', ...preset }, null, 2)], { type: 'application/json' }));
+        const link = el('a');
+        link.href = url;
+        link.download = 'my-style.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function openFile(picked, say) {
+        if (picked.size > MAX_FILE) return say(`${picked.name} is too big to be a style.`);
+        let raw = null;
+        try {
+            raw = JSON.parse(await picked.text());
+        } catch (e) { /* not JSON: answered below */ }
+        if (!raw || raw.dogslamloop !== 'style') return say(`${picked.name} is not a dogslamloop style.`);
+        await putOn(raw, { name: picked.name.replace(/\.json$/i, ''), from: '' }, say, problems => say(`${picked.name} cannot be used: ${problems.join(' ')}`));
     }
 
     function tryButton(style, note) {
@@ -241,7 +313,35 @@
             if (!panel.hidden && first) first.focus();
         });
         share.setAttribute('aria-expanded', 'false');
-        header.appendChild(share);
+
+        const note = el('p', 'style-shop-note');
+        note.setAttribute('role', 'status');
+        const say = text => { note.textContent = text; };
+        const file = el('input');
+        file.type = 'file';
+        file.accept = '.json,application/json';
+        file.hidden = true;
+        file.setAttribute('aria-label', 'A style file');
+        file.addEventListener('change', async () => {
+            const [picked] = file.files;
+            file.value = '';
+            if (picked) await openFile(picked, say);
+        });
+        const actions = el('div', 'style-shop-actions');
+        const copy = button('COPY LINK', 'regular', () => copyLink(copy, say));
+        actions.append(copy, button('SAVE A FILE', 'regular', () => saveFile(say)), button('OPEN A FILE', 'regular', () => file.click()), file, share);
+        header.appendChild(actions);
+        root.appendChild(note);
+
+        // A look sent as a link is tried on once: the address loses it, so a reload or a
+        // copy of the address does not try it again.
+        const linked = new URLSearchParams(location.search).get(LINKED);
+        if (linked !== null) {
+            const address = new URL(location.href);
+            address.searchParams.delete(LINKED);
+            history.replaceState(history.state, '', address);
+            await fromLink(linked, say);
+        }
 
         const back = el('p', 'style-shop-back');
         const showBack = () => {

@@ -6,6 +6,9 @@
 @layer site {
 
 .style-shop-words { color: var(--text-muted); margin: 0 0 1rem; }
+.style-shop-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.style-shop-note { margin: 0 0 1rem; color: var(--text-muted); }
+.style-shop-note:empty { display: none; }
 
 .style-shop-back {
     display: flex;
