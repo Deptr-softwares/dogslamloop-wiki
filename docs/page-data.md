@@ -5,23 +5,23 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 ## Files
 
 - `js/utility/site_data.js`: the roster, tier list entries, archived pages, character modes, matchup tiers and the page data fetcher.
-- `js/utility/revision_place.js`: where a change is: the keys both sides of a change derive (a state's delta, a system page's tabs and sections) and `revisionPlace`, its place in the tab strip's words. The editor, the Overseer and History load it before the delta engine; Recent Changes loads it alone.
-- `js/utility/submission_delta.js`: the delta engine, `applyDeltaToData`. Only the editor, the Overseer and History load it.
+- `js/utility/revision_place.js`: where a change is: the keys both sides of a change derive (a state's delta, a system page's tabs and sections), `revisionPlace`, its place in the tab strip's words, and `submissionEdits`, its changes one by one. The editor, the Overseer and History load it before the delta engine; Recent Changes loads it alone.
+- `js/utility/submission_delta.js`: the delta engine, `applyDeltaToData`, and its reading back, `deltaPartValue`, with `editsChangedMeanwhile`, which says what changed between two versions where an edit goes. Only the editor, the Overseer and History load it.
 - `js/pages/records/history.js`: History, which replays approved revisions through the live page's own renderers.
 
 ## Data
 
 - `page_data`: `desc_data` (the page's text, as Blocks), `frame_data` (moves and their Frame Tracks), `tab_settings` (optional tabs).
-- `pending_revisions`: a submission is one or more deltas, each a `scope`, a `key` and a `payload`.
+- `pending_revisions`: a submission is one or more deltas, each a `scope`, a `key` and a `payload`. `based_on` is the version of the page it started from, and `qa_metadata.both_changed` the parts its author was told at Submit somebody else changed too.
 - `desc_data.pageConfig`, `pageBanners`, `pageBadges`, `pageIcons` and `clipInputs` belong to the whole page, beside `modeData` and never in it. `shownPageField` (`format_tags.js`) reads any of them for the page on screen: the one in the editor, under review, or being read.
 - A character with states: `frame_data.modes` (the toggle), `frame_data.modeData` and `desc_data.modeData` (each state's own content).
 - `data/portraits.json` (the repo's copies of the portraits) and `data/archived-pages.json`.
 
 ## Watch for
 
-- `applyDeltaToData` is the last step of approving a ticket. A scope it does not know is a console error ("No handler for scope") and changes nothing, so a new scope needs its branch in `submission_delta.js`.
+- `applyDeltaToData` is the last step of approving a ticket. A scope it does not know is a console error ("No handler for scope") and changes nothing, so a new scope needs its branch in `submission_delta.js`, and its reading in `deltaPartValue`, or a clash on it is never seen (`tests/delta-part-value.spec.js` reads the source for both).
 - A delta is applied to a snapshot: an entry it does not name stays where it is, and a reorder never deletes. When a reorder is ambiguous, nothing changes.
-- An added entry goes to the end of its list, so a list's order is sent whenever approval would leave it otherwise (`listOrderToSend`), and after the entries, so it can name a new one. Every editor that sends a list's entries one by one asks it: the character scan in `collectEditorDeltas` and a system page's tab order.
+- An added entry goes to the end of its list, so a list's order is sent whenever approval would leave it otherwise (`listOrderToSend`), and after the entries, so it can name a new one. Every editor that sends a list's entries one by one asks it: the character scan in `editorDeltasBetween` and a system page's tab order.
 - A delta for one state wraps the plain scope (`mode`, key `<modeId>::<scope>[::<key>]`), so a new scope needs nothing extra for states.
 - System page tabs and sections have no stored id: their keys are derived from titles on both sides, so a rename reads as a delete plus an add.
 
@@ -29,6 +29,7 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 
 Newest first. One entry per decision.
 
+- **2026-12-24, v1.4, #370.** An edit is measured against the version of the page it started from. The owner's bug (2026-12-21): a second edit "based on an older version of the page" deleted the first person's work once approved. A submission records that version, the page's `updated_at` when the editor opened it (`pending_revisions.based_on`, migration 20261224000001), and `get_page_as_of(page, time)` gives the page as it was then, by the rule `get_page_after_revision` uses: the first History snapshot after that time, or the live page. `deltaPartValue` reads, in one version of a page, the part a change writes, where `applyDeltaToData` writes it, and `editsChangedMeanwhile` keeps the changes whose part moved between two versions unless the page already says what the change says. Restoring a draft, Submit and approval all ask it. Claude's calls: a part is what a submission sends as one piece (one half of a Skill Card, a section, the Profile, a page field), so two people changing different fields of one part is still a clash; the starting version is the author's own claim, and a wrong one can only hide a clash; a submission with none is approved as before; readers may call `get_page_as_of`, as they may `get_page_after_revision`, since it returns only content that was live.
 - **2026-12-24, v1.4, #365.** A section whose tab is not on the page brings the tab with it, named from its key until a tab delta names it: approval had skipped the section and saved the page without it. The editor's copy of the cloud is what the page holds, so a new system page's first submission sends its tab: it had kept the tab it makes up for an empty page as that copy, and the Items page stayed empty after every approval (found 2026-12-24, recovered by hand). A tab deleted while a section edit waited comes back holding that section. Claude's calls.
 - **2026-12-24, v1.4, #365.** A Skill Card delta carries the card, its strategies, or both, whichever changed (`moveDeltaPayload`), and approval keeps a half the delta leaves out as the live page has it. Both halves had always travelled, so strategies written from an older copy put back the card that copy held, over icons approved in between (reported by the owner, 2026-12-21). No strategies and an empty list are one half. Two edits to the same half still overwrite each other.
 - **2026-12-17, v1.4, #348.** History's Back goes to the page itself, "Back to Page", and no longer a step back in the browser: NEWER and OLDER are page loads, so a step back was the revision before (a community suggestion in the owner's v1.4 list). A reader who came from Recent Changes goes back there with the browser's own Back. Claude's call.

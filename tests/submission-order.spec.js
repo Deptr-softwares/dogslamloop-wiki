@@ -41,8 +41,9 @@ async function open(page, desc, frame = NO_MOVES, notebook = true) {
     // The page as it was opened, which Submit compares against: the Playground's own
     // is its blank page.
     await page.evaluate(() => {
-        window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData));
-        window.originalCloudFrameData = JSON.parse(JSON.stringify(window.currentEditorFrameData));
+        window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.editorMasterDescData));
+        window.originalCloudMasterFrame = JSON.parse(JSON.stringify(window.editorMasterFrameData));
+        window.applyEditorModeView();
     });
     return errors;
 }

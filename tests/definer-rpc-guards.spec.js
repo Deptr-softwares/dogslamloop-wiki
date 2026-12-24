@@ -142,6 +142,7 @@ const ANON_BY_DESIGN = {
     get_public_profiles: 'the batched form of the same public read',
     get_user_expert_pages: 'public expertise list on a profile',
     get_page_after_revision: 'history.html is public; it returns page content that was live, only for an approved revision, and NULL otherwise',
+    get_page_as_of: 'the editor restores a draft before sign-in; it returns page content that was live at that time, by the rule get_page_after_revision uses',
     latest_game_version: 'the page info line every reader sees; it returns the newest version and its day, never who added it',
     report_page_issue: 'Report issue, which the owner opened to signed-out readers; it caps their open reports per page and site-wide, and refuses a banned account with 42501',
 };

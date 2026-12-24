@@ -260,7 +260,7 @@ test('+ Add Section here adds today\'s new section after it, and moving and dele
 
 test('an empty tab offers + Add Section, and a submission sends what today\'s editor sends', async ({ page }) => {
     const errors = await openNotebook(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await showTab(page, 'Empty');
     await page.locator('#tab-empty [data-nb-add-entry]').click();
     await expect(openHead(page)).toHaveCount(1);

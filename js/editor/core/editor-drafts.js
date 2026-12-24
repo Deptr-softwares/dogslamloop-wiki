@@ -33,7 +33,11 @@ function editorDraftPayload() {
         // The master, not the slice: identical objects for a character with no states.
         desc_data: window.editorMasterDescData || window.currentEditorDescData,
         frame_data: window.editorMasterFrameData || window.currentEditorFrameData,
-        mode: window.editorActiveMode || null
+        mode: window.editorActiveMode || null,
+        // The version of the page this began from: a draft restored later is laid on the
+        // page as it is then, keeping what was approved meanwhile.
+        basedOn: window.editorBasedOn || null,
+        bothChanged: window.editorBothChanged || [],
     };
 }
 

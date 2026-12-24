@@ -540,6 +540,9 @@ async function openSubmittingEditor(page, cloud) {
             client.auth.getSession = async () => ({
               data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
             });
+            // Answered here: Submit asks for the newest game version before its box, and a real
+            // request with this made-up session waits on the network.
+            client.rpc = async () => ({ data: null, error: null });
             client.from = (table) => {
               if (table === 'pending_revisions') {
                 return {

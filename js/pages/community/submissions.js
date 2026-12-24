@@ -122,13 +122,6 @@ function renderTicketThread(rev) {
 // Still in the queue: it can be edited, withdrawn and answered, and compared with the page.
 const isWaiting = rev => rev.status === 'pending' || rev.status === 'ticket_open';
 
-// A submission's changes, one by one. None for a whole page sent in one piece.
-function editsOf(rev) {
-    if (!rev.is_delta || rev.target_scope === 'system_data') return [];
-    if (rev.target_scope !== 'multi') return [{ scope: rev.target_scope, key: rev.target_key, payload: rev.delta_payload }];
-    return Array.isArray(rev.delta_payload) ? rev.delta_payload : [];
-}
-
 function wireChanges(rev) {
     const btn = document.getElementById(`submission-changes-${rev.id}`);
     if (!btn) return;
@@ -142,7 +135,7 @@ function wireChanges(rev) {
         btn.textContent = open ? 'HIDE CHANGES' : label;
         if (!open || filled) return;
         list.textContent = 'Loading...';
-        filled = window.loadSiteFile('js/utility/change_words.js').then(() => window.fillSubmissionChanges(rev, editsOf(rev), isWaiting(rev), list)).catch((e) => {
+        filled = window.loadSiteFile('js/utility/change_words.js').then(() => window.fillSubmissionChanges(rev, window.submissionEdits(rev), isWaiting(rev), list)).catch((e) => {
             console.error('[Submissions] Could not list the changes:', e);
             list.textContent = 'Could not list the changes. Close this and open it again to retry.';
             return false;
@@ -311,7 +304,7 @@ function renderSubmissionCard(rev) {
         </div>
     ` : '';
 
-    const count = editsOf(rev).length;
+    const count = window.submissionEdits(rev).length;
     const changes = count ? `
         <div class="submission-changes">
             <button type="button" class="btn-sys btn-sys-regular" id="submission-changes-${rev.id}" aria-expanded="false">WHAT CHANGED (${count})</button>
@@ -361,9 +354,7 @@ window.buildSubmissionEditUrl = async function (rev) {
     // to open on; a submission of a clip's inputs alone names none, and the editor finds
     // the tab that shows the clip.
     if (rev.is_delta && pageType === 'character') {
-        const edits = rev.target_scope === 'multi' && Array.isArray(rev.delta_payload)
-            ? rev.delta_payload : [{ scope: rev.target_scope, key: rev.target_key }];
-        const tab = edits.map((e) => {
+        const tab = window.submissionEdits(rev).map((e) => {
             const { scope, key } = window.unwrapModeDelta(e.scope, e.key);
             return window.scopeTab(scope, key);
         }).find(Boolean);

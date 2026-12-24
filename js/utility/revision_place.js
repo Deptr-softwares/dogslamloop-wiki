@@ -29,6 +29,17 @@ window.unwrapModeDelta = function(scope, key) {
 };
 
 /**
+ * A submission's changes, [{ scope, key, payload }], one a part: a batch's list, or the one
+ * change it is. None for a whole page sent in one piece.
+ * @since v1.4
+ */
+window.submissionEdits = function (rev) {
+    if (!rev || !rev.is_delta || rev.target_scope === 'system_data') return [];
+    if (rev.target_scope !== 'multi') return [{ scope: rev.target_scope, key: rev.target_key, payload: rev.delta_payload }];
+    return (Array.isArray(rev.delta_payload) ? rev.delta_payload : []).filter(e => e && typeof e === 'object');
+};
+
+/**
  * A system page's tab or section key, derived from its title. Nothing in a system
  * page has a stored id (tabId is re-slugged on every rename), so both sides of a
  * delta derive the same key; a rename reads as a delete plus an add. Position is

@@ -292,7 +292,12 @@
         if (scope === 'move') {
             const [category, id] = key.split('::');
             const live = entryIn(frame[category], 'id', id);
-            return { live: live && { ...live, desc_data: (desc.moveStrategies || {})[id] }, sent: p => ({ ...p.frame_data, desc_data: p.desc_data }) };
+            const notes = (desc.moveStrategies || {})[id];
+            // A half the change leaves out is the page's own (moveDeltaPayload).
+            return {
+                live: live && { ...live, desc_data: notes },
+                sent: p => ({ ...('frame_data' in p ? p.frame_data : live), desc_data: 'desc_data' in p ? p.desc_data : notes }),
+            };
         }
         if (scope === 'extra') return { live: entryIn(desc.extras, 'title', key) };
         if (scope === 'gallery_item') return { live: entryIn(desc.items, 'name', key) };

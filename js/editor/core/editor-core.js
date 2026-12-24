@@ -339,57 +339,46 @@ function scopeSubmissionDelta(scope, key) {
         : window.scopeEditorDelta(scope, key);
 }
 
-/**
- * Whether two versions of one part of a page differ, for Submit and for VIEW DIFF's
- * change list (editor-sync.js), which must agree. An empty list is no list: the
- * editor makes one as it opens a section that has none.
- * @since v1.4
- */
-window.editorDataDiffers = function (a, b) {
-    const plain = (value) => JSON.stringify(Array.isArray(value) && !value.length ? null : value || null);
-    return plain(a) !== plain(b);
-};
+// One state's slice of one version of the page, read only: it never makes a bucket.
+const stateSlice = (master, modeId) => (window.isBaseMode(modeId) ? master : ((master || {}).modeData || {})[modeId]) || {};
 
 /**
- * Every change on screen as Submit sends it, [{ scope, key, payload }] against
- * the page as loaded, each wrapped for its character state. Config's Edit
- * Conflict Check reads this same list.
- * @since v1.1
- * @watch async: a system, tier list or tool page flushes its Block buffer first
+ * Every change between two versions of a page as Submit sends it, [{ scope, key, payload }]:
+ * what `page` has that `cloud` has not, each wrapped for its character state.
+ * @since v1.4
+ * @param {Object} page { desc, frame }, whole: the masters, never one state's slice
+ * @param {Object} cloud { desc, frame }, whole: the version it is measured against
+ * @watch it reads only what it is given, so a draft can be measured against an older
+ *   version of the page before the editor holds either
  */
-window.collectEditorDeltas = async function () {
-    const pageType = window.currentEditorPageType || 'character';
+window.editorDeltasBetween = function (page, cloud, pageType) {
     const isDiff = window.editorDataDiffers;
     const deltas = [];
-    // Wrapped as found: the state scan opens each state in turn.
+    const [pageDesc, pageFrame] = [page.desc || {}, page.frame || {}];
+    const [cloudDesc, cloudFrame] = [cloud.desc || {}, cloud.frame || {}];
+    // Each state's slices, as the scans below read them.
+    let view = { modeId: window.BASE_MODE_ID, desc: pageDesc, frame: pageFrame, cloudDesc, cloudFrame };
+    // Wrapped as found, for the state being scanned.
     const add = (scope, key, payload) => {
-        const scoped = scopeSubmissionDelta(scope, key);
-        deltas.push({ scope: scoped.scope, key: scoped.key, payload });
+        const wrapped = PAGE_LEVEL_SCOPES.includes(scope) || window.isBaseMode(view.modeId)
+            ? { scope, key } : { scope: 'mode', key: `${view.modeId}::${scope}::${key}` };
+        deltas.push({ scope: wrapped.scope, key: wrapped.key, payload });
     };
 
     // Which states exist, scanned at page level: otherwise a new state's content
     // could ship without the declaration, out of reach of any toggle.
-    if (!['system', 'tierlist', 'gallery', 'tool'].includes(pageType)) {
-        const localModes = (window.editorMasterFrameData || {}).modes;
-        const cloudModes = (window.originalCloudMasterFrame || {}).modes;
-        if (isDiff(localModes, cloudModes)) {
-            add('modes', 'full', localModes || null);
-        }
+    if (!['system', 'tierlist', 'gallery', 'tool'].includes(pageType) && isDiff(pageFrame.modes, cloudFrame.modes)) {
+        add('modes', 'full', pageFrame.modes || null);
     }
 
-    window.editorPageFieldChanges().forEach(({ field, after }) => add(field, 'full', after));
+    window.editorPageFieldChanges(pageDesc, cloudDesc).forEach(({ field, after }) => add(field, 'full', after));
 
     // A gallery: one delta per item, keyed by name, so two people adding different
     // items never collide, and approving one never carries the other.
     if (pageType === 'gallery') {
-        // The page's own items: today's bin writes through to them on every change, and
-        // the notebook editor edits them in place.
-        const localItems = (window.currentEditorDescData && window.currentEditorDescData.items) || [];
-        const cloudItems = (window.originalCloudDescData && window.originalCloudDescData.items) || [];
-
-        window.buildGalleryDeltas(localItems, cloudItems).forEach(d => {
-            add(d.scope, d.key, d.payload);
-        });
+        const localItems = pageDesc.items || [];
+        const cloudItems = cloudDesc.items || [];
+        window.buildGalleryDeltas(localItems, cloudItems).forEach(d => add(d.scope, d.key, d.payload));
         // Last, so an order that names a new item is applied once it is there.
         const order = window.listOrderToSend(localItems.map(i => i.name), cloudItems.map(i => i.name));
         if (order) add('order', 'desc.items', order);
@@ -397,29 +386,24 @@ window.collectEditorDeltas = async function () {
     // A tool page: config and prose are separate scopes, since the config is the
     // owner's and the prose everyone's.
     else if (pageType === 'tool') {
-        await window.triggerManualSync();
-        window.buildToolDeltas(window.currentEditorDescData, window.originalCloudDescData)
-            .forEach(d => add(d.scope, d.key, d.payload));
+        window.buildToolDeltas(pageDesc, cloudDesc).forEach(d => add(d.scope, d.key, d.payload));
     }
     // A system or tier list page: one delta per section, tab metadata and tier
     // table, never the whole document (see buildSystemDeltas).
     else if (pageType === 'system' || pageType === 'tierlist') {
-        await window.triggerManualSync();
-        window.buildSystemDeltas(window.currentEditorDescData, window.originalCloudDescData, pageType)
-            .forEach(d => add(d.scope, d.key, d.payload));
+        window.buildSystemDeltas(pageDesc, cloudDesc, pageType).forEach(d => add(d.scope, d.key, d.payload));
     }
-    // A character: every tab is scanned, not only the open one, from the data the
-    // editor already holds (switchEditorTab flushes the buffer before moving). One
-    // delta per section, so several become a 'multi' ticket.
+    // A character: every tab of every state. One delta per section, so several become a
+    // 'multi' ticket.
     else {
         const scanMoveTab = (moveTab) => {
-            const localMoves = (window.currentEditorFrameData || {})[moveTab] || [];
-            const cloudMoves = (window.originalCloudFrameData || {})[moveTab] || [];
+            const localMoves = (view.frame || {})[moveTab] || [];
+            const cloudMoves = (view.cloudFrame || {})[moveTab] || [];
 
             localMoves.forEach(m => {
                 const oldFrame = cloudMoves.find(old => old.id === m.id);
-                const oldDesc = window.originalCloudDescData.moveStrategies?.[m.id];
-                const newDesc = window.currentEditorDescData.moveStrategies?.[m.id];
+                const oldDesc = view.cloudDesc.moveStrategies?.[m.id];
+                const newDesc = view.desc.moveStrategies?.[m.id];
 
                 const payload = window.moveDeltaPayload(m, oldFrame, newDesc, oldDesc);
                 if (payload) add('move', `${moveTab}::${m.id}`, payload);
@@ -434,13 +418,13 @@ window.collectEditorDeltas = async function () {
 
         const scanOverview = () => {
             ['profile', 'playstyle', 'overview', 'strategy'].forEach(sec => {
-                if (isDiff(window.currentEditorDescData[sec], window.originalCloudDescData[sec])) {
-                    add(sec, 'full', window.currentEditorDescData[sec]);
+                if (isDiff(view.desc[sec], view.cloudDesc[sec])) {
+                    add(sec, 'full', view.desc[sec]);
                 }
             });
 
-            const localExtras = window.currentEditorDescData.extras || [];
-            const cloudExtras = window.originalCloudDescData.extras || [];
+            const localExtras = view.desc.extras || [];
+            const cloudExtras = view.cloudDesc.extras || [];
 
             localExtras.forEach(ext => {
                 const oldExt = cloudExtras.find(o => o.title === ext.title);
@@ -457,8 +441,8 @@ window.collectEditorDeltas = async function () {
         // Every keyed section has one shape, keyed by a different field
         // (character_tabs.js).
         const scanKeyedList = (field, keyField, scope) => {
-            const local = window.currentEditorDescData[field] || [];
-            const cloud = window.originalCloudDescData[field] || [];
+            const local = view.desc[field] || [];
+            const cloud = view.cloudDesc[field] || [];
 
             local.forEach(entry => {
                 const old = cloud.find(o => o[keyField] === entry[keyField]);
@@ -482,10 +466,10 @@ window.collectEditorDeltas = async function () {
         };
 
         const scanEveryOrder = () => {
-            const desc = window.currentEditorDescData || {};
-            const cloudDesc = window.originalCloudDescData || {};
-            const frame = window.currentEditorFrameData || {};
-            const cloudFrame = window.originalCloudFrameData || {};
+            const desc = view.desc || {};
+            const cloudDesc = view.cloudDesc || {};
+            const frame = view.frame || {};
+            const cloudFrame = view.cloudFrame || {};
 
             (window.FRAME_MOVE_CATEGORIES || []).forEach(cat => {
                 scanOrder(`frame.${cat}`, frame[cat], cloudFrame[cat], m => (m ? m.id : null));
@@ -510,8 +494,8 @@ window.collectEditorDeltas = async function () {
 
             // Fixed Block sections (comboIntro): a plain Blocks array under its own scope.
             (window.FIXED_BLOCK_SECTIONS || []).forEach(f => {
-                const local = window.currentEditorDescData[f.field];
-                const cloud = window.originalCloudDescData[f.field];
+                const local = view.desc[f.field];
+                const cloud = view.cloudDesc[f.field];
                 if (isDiff(local, cloud)) {
                     add(f.scope, 'full', local || []);
                 }
@@ -520,48 +504,40 @@ window.collectEditorDeltas = async function () {
             scanEveryOrder();
         };
 
-        // Every character state, not only the open one: the scans read
-        // currentEditorDescData, which points at the active state, so the scan runs once
-        // per state. The states come from the data (modeData), so a state with content
-        // but no declaration is still scanned, and scanning creates no empty buckets.
-        const collectStates = () => {
-            const base = window.BASE_MODE_ID;
-            const ids = [base];
-            const seen = new Set(ids);
-            [window.editorMasterDescData, window.editorMasterFrameData].forEach(master => {
-                Object.keys((master && master.modeData) || {}).forEach(id => {
-                    if (!seen.has(id)) { seen.add(id); ids.push(id); }
-                });
-            });
-            return ids;
-        };
-
-        const states = collectStates();
-
-        if (states.length <= 1 || typeof window.applyEditorModeView !== 'function') {
-            // Every page with no states, which is most of them.
+        // The states come from the data (modeData), so a state with content but no
+        // declaration is still scanned.
+        const states = [window.BASE_MODE_ID];
+        [pageDesc, pageFrame].forEach((master) => {
+            Object.keys(master.modeData || {}).forEach((id) => { if (!states.includes(id)) states.push(id); });
+        });
+        states.forEach((modeId) => {
+            view = { modeId, desc: stateSlice(pageDesc, modeId), frame: stateSlice(pageFrame, modeId), cloudDesc: stateSlice(cloudDesc, modeId), cloudFrame: stateSlice(cloudFrame, modeId) };
             scanEveryTab();
-        } else {
-            const savedMode = window.editorActiveMode;
-            try {
-                states.forEach(modeId => {
-                    window.editorActiveMode = modeId;
-                    window.applyEditorModeView();
-                    scanEveryTab();
-                });
-            } finally {
-                // Put back even if a scan throws, or the editor would move mid-submit.
-                window.editorActiveMode = savedMode;
-                window.applyEditorModeView();
-            }
-        }
+        });
+        view = { modeId: window.BASE_MODE_ID };
     }
 
-    // The clips' inputs, on every page type, after the branches above have put the open
-    // Blocks into the page: a clip just taken out takes its inputs with it.
-    window.editorClipInputChanges().forEach(({ address, after }) => add('clipInputs', address, after));
+    // The clips' inputs, on every page type: a clip taken out takes its inputs with it.
+    window.clipInputChanges({ desc: pageDesc, frame: pageFrame }, { desc: cloudDesc, frame: cloudFrame })
+        .forEach(({ address, after }) => add('clipInputs', address, after));
 
     return deltas;
+};
+
+/**
+ * Every change on screen as Submit sends it, against the page as loaded. Config's Edit
+ * Conflict Check reads this same list.
+ * @since v1.1, changed v1.4
+ * @watch async: a system, tier list or tool page flushes its Block buffer first. A
+ *   character's tabs need none: switchEditorTab flushes the buffer before moving.
+ */
+window.collectEditorDeltas = async function () {
+    const pageType = window.currentEditorPageType || 'character';
+    if (['tool', 'system', 'tierlist'].includes(pageType)) await window.triggerManualSync();
+    return window.editorDeltasBetween(
+        { desc: window.editorMasterDescData || window.currentEditorDescData, frame: window.editorMasterFrameData || window.currentEditorFrameData },
+        { desc: window.originalCloudMasterDesc || window.originalCloudDescData, frame: window.originalCloudMasterFrame || window.originalCloudFrameData },
+        pageType);
 };
 
 /**
@@ -570,13 +546,83 @@ window.collectEditorDeltas = async function () {
  * states, currentEditorDescData is one state's slice.
  * @since v1.4
  */
-window.editorPageFieldChanges = function () {
-    const own = window.editorMasterDescData || {};
-    const live = window.originalCloudMasterDesc || {};
+window.editorPageFieldChanges = function (own = window.editorMasterDescData || {}, live = window.originalCloudMasterDesc || {}) {
     return Object.keys(window.PAGE_FIELDS)
         .filter(field => window.editorDataDiffers(own[field], live[field]))
         .map(field => ({ field, before: live[field] || null, after: own[field] || null }));
 };
+
+/**
+ * A draft laid on the page as it is now: what its author changed since it began, and the live
+ * page everywhere else, so a draft never undoes what was approved after it began. A part both
+ * changed keeps the draft's version and is remembered, for Submit to name. Never rejects: a
+ * draft that cannot be laid on the page opens as it was saved, and the editor is told.
+ * @since v1.4
+ * @param {Object|null} live { desc, frame } as loaded; null for a page with no row yet
+ * @returns {Promise<{ desc, frame, bothChanged }>}
+ * @watch a draft from before this has no basedOn, so it is measured from the time it was
+ *   saved: what was approved after that is kept, and what came before is not known
+ */
+async function draftOnLivePage(draft, pageId, pageType, live) {
+    const saved = {
+        desc: draft.desc_data || null,
+        frame: draft.frame_data || null,
+        bothChanged: Array.isArray(draft.bothChanged) ? draft.bothChanged : [],
+    };
+    const since = draft.basedOn || (Number(draft.timestamp) ? new Date(Number(draft.timestamp)).toISOString() : null);
+    if (!live || !saved.desc || !since || since === window.editorBasedOn) return saved;
+    try {
+        const { data, error } = await window.supabaseClient.rpc('get_page_as_of', { p_page_id: pageId, p_at: since });
+        if (error) throw new Error(error.message || 'the request failed');
+        // Nothing has changed since: the draft is already measured against the live page.
+        if (!data || data.source === 'live') return saved;
+        const base = { desc: data.desc_data || {}, frame: data.frame_data || {} };
+        const mine = window.editorDeltasBetween({ desc: saved.desc, frame: saved.frame || {} }, base, pageType);
+        const { newDesc, newFrame } = window.applyDeltaToData(live.desc, live.frame, 'multi', 'batch', mine);
+        const both = window.editsChangedMeanwhile(mine, base, live).map(({ scope, key }) => ({ scope, key }));
+        const known = saved.bothChanged.filter(k => !both.some(b => b.scope === k.scope && b.key === k.key));
+        return { desc: newDesc, frame: newFrame, bothChanged: known.concat(both) };
+    } catch (e) {
+        console.error('[Editor] The draft could not be laid on the page as it is now:', e);
+        window.editorAlert(`Could not read the page as it was when this draft began (${e.message || e}). The draft opens as it was saved, so submitting it would undo anything approved since that it does not have.`);
+        return saved;
+    }
+}
+
+/**
+ * Before Submit's box: the parts this edit changes that somebody else changed too since it
+ * began, and those found when its draft was restored, named in a box the editor can send
+ * past. The reviewer sees both versions. A page that cannot be read lets the edit go, as
+ * approval checks again.
+ * @since v1.4
+ * @returns {Promise<Array|null>} [{ scope, key }] of each named, [] for none, null to turn back
+ */
+async function confirmChangedMeanwhile(pageId) {
+    const mine = await window.collectEditorDeltas();
+    if (!mine.length) return [];
+    let since = [];
+    try {
+        const { data, error } = await window.supabaseClient.from('page_data').select('desc_data, frame_data, updated_at').eq('page_id', pageId).maybeSingle();
+        if (error) throw new Error(error.message);
+        if (data && window.editorBasedOn && data.updated_at !== window.editorBasedOn) {
+            since = window.editsChangedMeanwhile(mine,
+                { desc: window.originalCloudMasterDesc || {}, frame: window.originalCloudMasterFrame || {} },
+                { desc: data.desc_data || {}, frame: data.frame_data || {} });
+        }
+    } catch (e) {
+        console.warn('[Editor] Could not check the page for changes made meanwhile:', e);
+    }
+    const known = window.editorBothChanged || [];
+    const named = mine.filter(e => since.includes(e) || known.some(k => k.scope === e.scope && k.key === e.key));
+    if (!named.length) return [];
+
+    const page = { desc: window.editorMasterDescData, frame: window.editorMasterFrameData };
+    const words = await window.loadSiteFile('js/utility/change_words.js')
+        .then(() => named.map(e => window.partOfPage(e.scope, e.key, page, e.payload).words))
+        .catch(() => named.map(e => `${e.scope} ${e.key}`));
+    const go = await window.customConfirm(`Somebody else changed ${named.length === 1 ? 'this part' : 'these parts'} of the page after you started: ${words.join(', ')}.\n\nThe reviewer will see both versions and pick one.`, 'SEND ANYWAY', false);
+    return go ? named.map(({ scope, key }) => ({ scope, key })) : null;
+}
 
 // What the Submit box's ticks put in the page's info: the game version the page was checked
 // against, and today, the editor's own day, for its frame data. Null for no tick.
@@ -631,9 +677,8 @@ async function loadNewEditor() {
 // address, where initEditorModes reads the state and a reload finds them.
 function placeOfSubmittedClip(tabId, desc, frame) {
     const ticket = window.interceptedTicketData;
-    if (!ticket || !ticket.is_delta) return tabId;
-    const edits = ticket.target_scope === 'multi' && Array.isArray(ticket.delta_payload)
-        ? ticket.delta_payload : [{ scope: ticket.target_scope, key: ticket.target_key }];
+    const edits = window.submissionEdits(ticket);
+    if (!edits.length) return tabId;
     const states = [null, ...window.getCharacterModes(frame || {}).map(m => m.id).filter(id => !window.isBaseMode(id))];
     for (const { key } of edits.filter(e => e && e.scope === 'clipInputs')) {
         for (const modeId of states) {
@@ -824,6 +869,9 @@ async function bootEditor() {
             const cloudAsIs = tabbed ? ((cloudData && cloudData.desc_data) || {}) : baseCloudDesc;
             window.originalCloudDescData = JSON.parse(JSON.stringify(cloudAsIs));
             window.originalCloudFrameData = JSON.parse(JSON.stringify(baseCloudFrame));
+            // Which version that is, sent with the edit so approval can tell what changed since.
+            window.editorBasedOn = (cloudData && cloudData.updated_at) || null;
+            window.editorBothChanged = [];
 
             const forceLoadDraft = urlParams.get('loadDraft') === 'true';
             const specificDraftKey = urlParams.get('draftKey');
@@ -915,8 +963,11 @@ async function bootEditor() {
                     }
 
                     if (useDraft) {
-                        descData = parsedDraft.desc_data || baseCloudDesc;
-                        frameData = parsedDraft.frame_data || baseCloudFrame;
+                        const restored = await draftOnLivePage(parsedDraft, pageId, pageType,
+                            cloudData ? { desc: cloudAsIs, frame: baseCloudFrame } : null);
+                        descData = restored.desc || baseCloudDesc;
+                        frameData = restored.frame || baseCloudFrame;
+                        window.editorBothChanged = restored.bothChanged;
                         console.log(`[Editor] Restored local draft: ${targetKey}`);
                     }
                 } catch (e) {
@@ -1126,8 +1177,8 @@ async function bootEditor() {
                         label.append(input, ` ${words}`);
                         box.appendChild(label);
                     };
-                    if (offers.version) check('page', `I checked this page against ${offers.version}`);
-                    if (framesHere) check('frame', 'I checked the frame data');
+                    if (offers.version) check('page', `This page is up to date with ${offers.version}`);
+                    if (framesHere) check('frame', 'The frame data is up to date');
                     overlay.querySelector('.dialog-body').appendChild(box);
                 }
 
@@ -1257,63 +1308,12 @@ async function bootEditor() {
             if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
 
             submitBtn.textContent = "CHECKING...";
-            try {
-                const { data: liveData, error: liveError } = await window.supabaseClient.from('page_data').select('desc_data, frame_data').eq('page_id', pageId).single();
-                if (!liveError && liveData && !window.activeEditTicketId) {
-                    let hasCollision = false;
-                    const tabId = window.currentEditorTabId;
-                    const isDiff = window.editorDataDiffers;
-
-                    // originalCloudDescData is the active state's slice, so the row just read is
-                    // narrowed the same way, or every state would warn of a collision.
-                    const mode = window.editorActiveMode;
-                    const onBase = window.isBaseMode(mode);
-                    const liveDesc = onBase ? liveData.desc_data : (liveData.desc_data?.modeData || {})[mode] || {};
-                    const liveFrame = onBase ? liveData.frame_data : (liveData.frame_data?.modeData || {})[mode] || {};
-
-                    if (pageType === 'system' || pageType === 'tierlist') {
-                        hasCollision = isDiff(liveDesc, window.originalCloudDescData);
-                    }
-
-                    if ((window.FRAME_MOVE_CATEGORIES || []).includes(tabId)) {
-                        let moveId = new URLSearchParams(window.location.search).get('move');
-                        if (!moveId) {
-                            const activeBtn = document.querySelector('[id^="move-nav-"].is-active');
-                            if (activeBtn) moveId = activeBtn.id.replace('move-nav-', '');
-                        }
-                        if (moveId) {
-                            hasCollision = isDiff(liveDesc?.moveStrategies?.[moveId], window.originalCloudDescData?.moveStrategies?.[moveId]) || 
-                                           isDiff((liveFrame?.[tabId] || []).find(m => m.id === moveId), (window.originalCloudFrameData?.[tabId] || []).find(m => m.id === moveId));
-                        }
-                    } else if (tabId === 'overview') {
-                        const sec = window.currentOverviewSection || 'overview';
-                        if (sec === 'profile') hasCollision = isDiff(liveDesc?.profile, window.originalCloudDescData?.profile);
-                        else if (sec === 'playstyle') hasCollision = isDiff(liveDesc?.playstyle, window.originalCloudDescData?.playstyle);
-                        else if (sec === 'overview') hasCollision = isDiff(liveDesc?.overview, window.originalCloudDescData?.overview);
-                        else if (sec === 'strategy') hasCollision = isDiff(liveDesc?.strategy, window.originalCloudDescData?.strategy);
-                        else if (sec.startsWith('extra-')) {
-                            const idx = parseInt(sec.split('-')[1]);
-                            hasCollision = isDiff(liveDesc?.extras?.[idx], window.originalCloudDescData?.extras?.[idx]);
-                        }
-                    } else if (tabId === 'matchups' && window.currentMatchupIndex !== undefined) {
-                        hasCollision = isDiff(liveDesc?.matchups?.[window.currentMatchupIndex], window.originalCloudDescData?.matchups?.[window.currentMatchupIndex]);
-                    } else if (window.usesSharedKeyedUI(tabId)
-                            && window.currentKeyedIndex?.[tabId] !== undefined) {
-                        const field = window.getKeyedSectionByTab(tabId).field;
-                        const i = window.currentKeyedIndex[tabId];
-                        const open = (desc) => (i === 'intro' ? desc?.[window.getTabIntro(tabId).field] : desc?.[field]?.[i]);
-                        hasCollision = isDiff(open(window.isCharacterWideTab(tabId) ? liveData.desc_data : liveDesc), open(window.editorTabCloudDesc(tabId)));
-                    }
-
-                    if (hasCollision) {
-                        const proceed = await window.customConfirm("WARNING: Another contributor's edits to this specific section were just approved while you were typing!\n\nIf you submit now, your changes will be queued and may overwrite theirs if approved by staff. Do you want to proceed and let staff resolve the conflict?", "PROCEED ANYWAY", true);
-                        if (!proceed) {
-                            submitBtn.textContent = window.activeEditTicketId ? "UPDATE SUBMISSION" : "Submit";
-                            return; 
-                        }
-                    }
-                }
-            } catch (e) { console.warn("Collision check failed, proceeding safely.", e); }
+            // A submission being updated keeps the start it was sent with, and approval checks it.
+            const bothChanged = window.activeEditTicketId ? [] : await confirmChangedMeanwhile(pageId);
+            if (bothChanged === null) {
+                submitBtn.textContent = "Submit";
+                return;
+            }
 
             // Character names and broken format tags in what this submission changes,
             // shown once more; the editor may still send.
@@ -1356,7 +1356,11 @@ async function bootEditor() {
                 delta_payload: deltaPayload,
                 author_id: session.user.id,
                 author_name: window.currentGlobalUsername || "Contributor",
-                qa_metadata: { changelog: qaResult.changelog, confidence: qaResult.confidence, evidence: qaResult.evidence }
+                based_on: window.editorBasedOn || null,
+                qa_metadata: {
+                    changelog: qaResult.changelog, confidence: qaResult.confidence, evidence: qaResult.evidence,
+                    ...(bothChanged.length ? { both_changed: bothChanged } : {}),
+                }
             });
             const buildPayload = (targetScope, targetKey, deltaPayload) => {
                 const scoped = scopeSubmissionDelta(targetScope, targetKey);
@@ -1423,6 +1427,8 @@ async function bootEditor() {
                 payload.author_id = window.interceptedTicketData.author_id;
                 payload.author_name = window.interceptedTicketData.author_name;
                 payload.status = window.interceptedTicketData.status;
+                // Where the submission started stays where it started.
+                delete payload.based_on;
 
                 const oldQa = window.interceptedTicketData.qa_metadata || {};
                 payload.qa_metadata = oldQa;

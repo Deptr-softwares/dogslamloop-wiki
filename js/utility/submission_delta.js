@@ -102,6 +102,28 @@ window.clipInputChanges = function(page, live) {
     }).filter(({ before, after }) => JSON.stringify(before) !== JSON.stringify(after));
 };
 
+// The list an order delta names by its dotted path ("frame.skills", "desc.comboGroups"),
+// with the object holding it, in one version of a page.
+function orderedList(desc, frame, key) {
+    const parts = String(key || '').split('.');
+    let parent = parts.shift() === 'frame' ? frame : desc;
+    const last = parts.pop();
+    for (const part of parts) {
+        if (parent === null || parent === undefined) { parent = null; break; }
+        parent = parent[/^\d+$/.test(part) ? Number(part) : part];
+    }
+    return { parent, last, list: parent && last !== undefined ? parent[last] : null };
+}
+
+// An entry's identity in an order: a move's id or a keyed entry's key field, tried in turn.
+function orderIdentity(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    for (const field of ['id', 'title', 'opponent', 'topic', 'starter', 'theory', 'name']) {
+        if (entry[field] !== undefined && entry[field] !== null) return String(entry[field]);
+    }
+    return null;
+}
+
 /**
  * Applies one stored delta (scope, key, payload) to copies of desc_data and
  * frame_data: the review screens' preview, the merge on approval, and History's
@@ -271,38 +293,16 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     // its lists by ("frame.skills", "desc.comboGroups"); `payload` is each entry's
     // identity in the new order.
     if (scope === 'order') {
-        const parts = String(key || '').split('.');
-        const rootName = parts.shift();
-        const root = rootName === 'frame' ? newFrame : newDesc;
-
-        let parent = root;
-        const last = parts.pop();
-        for (const part of parts) {
-            const step = /^\d+$/.test(part) ? Number(part) : part;
-            if (parent === null || parent === undefined) { parent = null; break; }
-            parent = parent[step];
-        }
-
-        const list = parent && last !== undefined ? parent[last] : null;
+        const { parent, last, list } = orderedList(newDesc, newFrame, key);
         if (!Array.isArray(list) || !Array.isArray(payload)) {
             console.error(`[Delta] order names "${key}", which is not a list on this page.`);
             return { newDesc, newFrame };
         }
-
-        // Identity is a move's id or a keyed entry's key field, tried in turn.
-        const identify = (entry) => {
-            if (!entry || typeof entry !== 'object') return null;
-            for (const field of ['id', 'title', 'opponent', 'topic', 'starter', 'theory', 'name']) {
-                if (entry[field] !== undefined && entry[field] !== null) return String(entry[field]);
-            }
-            return null;
-        };
-
         // When in doubt, change nothing: an entry with no identity, or two sharing one
         // (combo group titles can repeat), leaves the list as it was. A lost reorder is
         // visible and recoverable; a shuffled page is neither. editor-core.js declines to
         // send these too.
-        const ids = list.map(identify);
+        const ids = list.map(orderIdentity);
         if (ids.some(id => id === null)) {
             console.warn(`[Delta] order "${key}" skipped: an entry has no identity to order by.`);
             return { newDesc, newFrame };
@@ -318,7 +318,7 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
         const named = new Set(wanted);
         const queue = wanted.map(id => list[ids.indexOf(id)]);
 
-        const ordered = list.map(entry => (named.has(identify(entry)) ? queue.shift() : entry));
+        const ordered = list.map(entry => (named.has(orderIdentity(entry)) ? queue.shift() : entry));
 
         parent[last] = ordered;
         return { newDesc, newFrame };
@@ -463,4 +463,109 @@ window.systemTabSettings = function(tab) {
         if (!['sections', 'tiers', 'changelog', 'order'].includes(k)) settings[k] = tab[k];
     });
     return settings;
+};
+
+/**
+ * Whether two versions of one part of a page differ. Submit, VIEW DIFF's change list
+ * (editor-sync.js) and the check of what changed since an edit began all ask it, so they
+ * agree. An empty list is no list: the editor makes one as it opens a section that has none.
+ * @since v1.4
+ */
+window.editorDataDiffers = function (a, b) {
+    const plain = (value) => JSON.stringify(Array.isArray(value) && !value.length ? null : value || null);
+    return plain(a) !== plain(b);
+};
+
+/**
+ * What one version of a page holds where a change goes, shaped like what the change sends:
+ * a Skill Card's halves only as the change names them, an order as the entries it names, in
+ * the page's order. Two versions compared through it say whether that part changed between
+ * them, and no other.
+ * @since v1.4
+ * @param {Object} page { desc, frame }, whole, never one state's slice
+ * @param {Object} edit { scope, key, payload }: one change, never a 'multi'
+ * @watch it reads each scope where applyDeltaToData writes it: a scope added there needs its
+ *   reading here, or a clash on it is never seen
+ */
+window.deltaPartValue = function (page, edit) {
+    const { modeId, scope, key } = window.unwrapModeDelta(edit.scope, edit.key);
+    const ofState = data => (modeId && !window.isBaseMode(modeId) ? ((data || {}).modeData || {})[modeId] : data) || {};
+    const desc = ofState(page && page.desc);
+    const frame = ofState(page && page.frame);
+    const payload = edit.payload;
+    const entryIn = (list, field) => (Array.isArray(list) ? list : []).find(e => e && e[field] === key);
+
+    if (scope === 'modes') return frame.modes;
+    if (scope === 'system_data') return desc;
+    if (scope === 'system_section') return (window.indexSystemSections(desc).find(e => e.key === key) || {}).section;
+    if (scope === 'system_tab') {
+        const tab = window.findSystemTab(desc, key);
+        if (!tab) return undefined;
+        const settings = window.systemTabSettings(tab);
+        if (payload && Array.isArray(payload.order)) {
+            settings.order = window.indexSystemSections(desc).filter(e => e.tabKey === key).map(e => e.secKey);
+        }
+        return settings;
+    }
+    if (scope === 'system_tab_order') {
+        const named = (Array.isArray(payload) ? payload : []).map(String);
+        return window.indexSystemTabs(desc).map(t => t.tabKey).filter(k => named.includes(k));
+    }
+    if (scope === 'tierlist_tiers' || scope === 'tierlist_changelog') {
+        return (window.findSystemTab(desc, key) || {})[scope === 'tierlist_tiers' ? 'tiers' : 'changelog'];
+    }
+    if (scope === 'order') {
+        const { list } = orderedList(desc, frame, key);
+        const named = (Array.isArray(payload) ? payload : []).map(String);
+        return (Array.isArray(list) ? list : []).map(orderIdentity).filter(id => named.includes(id));
+    }
+    if (scope === 'move') {
+        const [category, id] = String(key).split('::');
+        const whole = payload === null || payload === undefined;
+        const part = {};
+        if (whole || payload.frame_data) part.frame_data = (frame[category] || []).find(m => m && m.id === id) || null;
+        if (whole || 'desc_data' in payload) {
+            const strategies = (desc.moveStrategies || {})[id];
+            part.desc_data = Array.isArray(strategies) && strategies.length ? strategies : null;
+        }
+        return part;
+    }
+    if (scope === 'extra') return entryIn(desc.extras, 'title');
+    if (scope === 'gallery_item') return entryIn(desc.items, 'name');
+    if (scope === 'gallery_intro' || scope === 'intro') return desc.intro;
+    if (scope === 'notes') return desc.notes;
+    if (scope === 'tool_config') return desc.tool;
+    if (scope === 'clipInputs') return (desc.clipInputs || {})[key];
+    if (Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, scope)) return desc[scope];
+    const keyed = window.getKeyedSectionByScope && window.getKeyedSectionByScope(scope);
+    if (keyed) return entryIn(desc[keyed.field], keyed.keyField);
+    const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
+    return desc[fixed ? fixed.field : scope];
+};
+
+/**
+ * The changes of an edit that somebody else made too, between the version of the page the
+ * edit started from and the page now: that part differs between the two, and the page does
+ * not already say what the edit says.
+ * @since v1.4
+ * @param {Array} edits [{ scope, key, payload }], each one change, never a 'multi'
+ * @param {Object} base { desc, frame } where the edit started, whole
+ * @param {Object} live { desc, frame } now, whole
+ * @returns {Array} those edits, in the order given
+ */
+window.editsChangedMeanwhile = function (edits, base, live) {
+    return (edits || []).filter(edit => window.editorDataDiffers(window.deltaPartValue(base, edit), window.deltaPartValue(live, edit))
+        && window.editChangesPage(edit, live));
+};
+
+/**
+ * Whether applying an edit to a page changes the part it goes in: false when the page
+ * already says what the edit says.
+ * @since v1.4
+ * @param {Object} edit { scope, key, payload }, one change
+ * @param {Object} page { desc, frame }, whole
+ */
+window.editChangesPage = function (edit, page) {
+    const after = window.applyDeltaToData(page.desc, page.frame, edit.scope, edit.key, edit.payload);
+    return window.editorDataDiffers(window.deltaPartValue({ desc: after.newDesc, frame: after.newFrame }, edit), window.deltaPartValue(page, edit));
 };

@@ -49,12 +49,22 @@ test('signed out, the box recommends signing in, and a report goes with its reas
     await row(page).getByRole('button', { name: 'REPORT ISSUE' }).click();
     await expect(box(page)).toBeVisible();
     await expect(box(page).locator('.page-report-signin')).toBeVisible();
-    await expect(box(page).locator('.page-report-signin')).toContainText('Sign in');
+    await expect(box(page).locator('.page-report-signin p')).toHaveText('There is a limit on anonymous reports. I would like you to sign in to report instead, if possible.');
     await fillAndSend(page, 'wrong', '  The M1 numbers are from the old patch.  ');
     await expect(box(page)).toBeHidden();
     await expect(page.locator('.site-toast')).toContainText('Sent. A reviewer will take a look.');
     expect(page.reportsSent).toEqual([{ p_page_id: 'crow_charmer', p_reason: 'wrong', p_note: 'The M1 numbers are from the old patch.' }]);
     expect(errors).toEqual([]);
+});
+
+test('the box offers the five reasons, and Missing content goes as missing', async ({ page }) => {
+    await openPage(page);
+    await row(page).getByRole('button', { name: 'REPORT ISSUE' }).click();
+    await expect(box(page)).toBeVisible();
+    const offered = await page.locator('#page-report-reason option').evaluateAll(options => options.map(o => [o.value, o.textContent]));
+    expect(offered).toEqual([['outdated', 'Outdated'], ['wrong', 'Wrong'], ['broken', 'Broken media or link'], ['missing', 'Missing content'], ['other', 'Other']]);
+    await fillAndSend(page, 'missing', 'There is no Ultimate tab.');
+    expect(page.reportsSent).toEqual([{ p_page_id: 'crow_charmer', p_reason: 'missing', p_note: 'There is no Ultimate tab.' }]);
 });
 
 test('an empty note is asked for in the box, and nothing is sent', async ({ page }) => {
@@ -68,10 +78,10 @@ test('an empty note is asked for in the box, and nothing is sent', async ({ page
 });
 
 test('a report the database turns down says why, and the box stays open with the words in it', async ({ page }) => {
-    await openPage(page, { answer: { status: 400, body: { code: '53400', message: 'This page has several reports from signed-out readers waiting already. Sign in to send yours.' } } });
+    await openPage(page, { answer: { status: 400, body: { code: '53400', message: 'This page has received too many anonymous reports already. Please sign in to send yours.' } } });
     await row(page).getByRole('button', { name: 'REPORT ISSUE' }).click();
     await fillAndSend(page, 'outdated', 'Old numbers.');
-    await expect(box(page).locator('.page-report-status')).toHaveText('This page has several reports from signed-out readers waiting already. Sign in to send yours.');
+    await expect(box(page).locator('.page-report-status')).toHaveText('This page has received too many anonymous reports already. Please sign in to send yours.');
     await expect(box(page)).toBeVisible();
     await expect(page.locator('#page-report-note')).toHaveValue('Old numbers.');
 });
@@ -151,26 +161,28 @@ const kinds = (page) => page.locator('#report-queue-kind option').evaluateAll(op
 const cards = (page) => page.locator('#report-queue-container .report-card');
 
 test('a reviewer gets Reports, with pages only, and reads each report', async ({ page }) => {
-    await openQueue(page, { pages: [pageReport(), pageReport({ id: 'p2', signed_in: false, reporter_name: '', reason: 'broken', note: 'Dead clip.' })] });
+    await openQueue(page, { pages: [pageReport(), pageReport({ id: 'p2', signed_in: false, reporter_name: '', reason: 'broken', note: 'Dead clip.' }), pageReport({ id: 'p3', reason: 'missing' })] });
     await expect(page.locator('[data-queue-tab="reports"]')).toBeVisible();
     expect(await kinds(page)).toEqual(['page']);
-    await expect(cards(page)).toHaveCount(2);
+    await expect(cards(page)).toHaveCount(3);
     const first = cards(page).nth(0);
     await expect(first.locator('.report-reason-badge')).toHaveText('Outdated');
     await expect(first.locator('a.report-page')).toHaveText('Boomcat');
     await expect(first.locator('a.report-page')).toHaveAttribute('href', 'characters/Boomcat/index.html');
     await expect(first.locator('.report-meta')).toHaveText('Reported by frameperfect');
     await expect(first.locator('.report-quote')).toHaveText('The M1 numbers are old.');
-    await expect(cards(page).nth(1).locator('.report-meta')).toHaveText('Reported signed out');
+    await expect(cards(page).nth(1).locator('.report-meta')).toHaveText('Reported anonymously');
     await expect(cards(page).nth(1).locator('.report-reason-badge')).toHaveText('Broken media or link');
+    await expect(cards(page).nth(2).locator('.report-reason-badge')).toHaveText('Missing content');
     expect(await page.evaluate(() => window.__rpcCalls.map(c => c.name))).not.toContain('list_content_reports');
 });
 
-test('signed-out reports hide with one tick, and come back', async ({ page }) => {
+test('anonymous reports hide with one tick, and come back', async ({ page }) => {
     await openQueue(page, { pages: [pageReport(), pageReport({ id: 'p2', signed_in: false, reporter_name: '' })] });
     await expect(cards(page)).toHaveCount(2);
     const tick = page.locator('#report-queue-signed-in');
     await expect(tick).toBeVisible();
+    await expect(page.locator('.report-queue-signed-in')).toHaveText('Hide anonymous reports');
     // The Overseer's column is narrow: the tick has a line of its own, under dropdowns that
     // keep their words, and nothing runs past the panel.
     const layout = await page.evaluate(() => {
