@@ -49,6 +49,11 @@
 .character-toolbar .page-badge-slot { width: 2rem; height: 2rem; border-width: 2px; font-size: 1.1rem; }
 .character-toolbar .page-badge-slot img { width: 1.5rem; height: 1.5rem; }
 .character-toolbar .page-badge-name { font-size: 0.8rem; }
+/* The line under a character's name (pageInfoLine): the game version it was written for,
+   the day it last changed, and whether it is checked against the newest version. */
+.page-info-line { margin: 0.4rem 0 0; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
+.page-info-status.is-current { color: var(--green-text); }
+.page-info-status.is-behind { color: var(--accent-yellow-text); }
 @media (max-width: 640px) {
     .page-title-row .page-badges { margin-left: 0; }
 }

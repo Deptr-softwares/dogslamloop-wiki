@@ -335,6 +335,10 @@
                 `Completeness: ${completeness ? completeness.name : 'None'}`,
             ] : [])]];
         },
+        pageInfo: (info) => [['Page Info', listOf(info ? [
+            `Written for: ${plainText(info.writtenFor || 'None')}`,
+            `Frame data checked: ${plainText(info.frameDataChecked || 'None')}`,
+        ] : [])]],
     };
 
     /**

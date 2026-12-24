@@ -388,6 +388,7 @@
      */
     window.PAGE_FIELDS = Object.freeze({
         pageConfig: 'Page Settings', pageBanners: 'Page Banners', pageBadges: 'Page Badges', pageIcons: 'Custom Icons',
+        pageInfo: 'Page Info',
     });
 
     /**

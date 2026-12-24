@@ -1,9 +1,11 @@
 /**
  * A page's banners, above its content (the owner's ticks, then the ones its editors added),
- * and its badges: beside its name, or on a character page by its discussion.
+ * its badges (beside its name, or on a character page by its discussion), and a character
+ * page's info line.
  * @since v0.4, as part of page_shell.js, changed v1.4
- * @touches data/navigation.json's flags, desc_data.pageBanners and .pageBadges
- *   (window.readerPageConfigs), window.siteBanner, #character-alerts-container
+ * @touches data/navigation.json's flags, desc_data.pageBanners, .pageBadges and .pageInfo and
+ *   page_data.updated_at (window.readerPageConfigs), newestGameVersion, window.siteBanner,
+ *   #character-alerts-container
  * @watch what editors wrote is text only, and everything else comes from the lists here.
  *   The editor's form and the review screens read both fields through pageBannersOf and
  *   pageBadgesOf too, so what is reviewed is what shows.
@@ -196,10 +198,53 @@
         return window.readerPageConfigs[pageId] || {};
     }
 
-    /** A page's banners and badges, drawn at once from its flags and its content. */
+    /** A day as a page's lines say it, "Dec 21, 2026", or '' for none. */
+    window.pageDay = function (value) {
+        // A bare day is read at noon where the reader is, so no time zone moves it a day.
+        const day = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value) : null;
+        return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    };
+
+    /**
+     * The line under a character's name: the game version the page was written for, the day
+     * it last changed, and whether it is checked against the newest version. Null when there
+     * is nothing to say.
+     * @since v1.4
+     * @param {Object} info desc_data.pageInfo
+     * @param {string} updatedAt page_data.updated_at
+     * @param {Object} latest newestGameVersion's (site_data.js)
+     */
+    window.pageInfoLine = function (info, updatedAt, latest) {
+        const writtenFor = info && typeof info.writtenFor === 'string' ? info.writtenFor.trim().slice(0, 20) : '';
+        const day = window.pageDay(updatedAt);
+        const parts = [...(writtenFor ? [`Written for ${writtenFor}`] : []), ...(day ? [`Last updated: ${day}`] : [])];
+        if (!parts.length) return null;
+        const line = document.createElement('p');
+        line.className = 'page-info-line';
+        line.textContent = parts.join('; ');
+        if (writtenFor && latest && latest.version) {
+            const current = writtenFor === latest.version;
+            const status = document.createElement('span');
+            status.className = `page-info-status ${current ? 'is-current' : 'is-behind'}`;
+            status.textContent = current ? 'Up to date' : `Not checked against ${latest.version} yet`;
+            line.append('; ', status);
+        }
+        return line;
+    };
+
+    /**
+     * A page's banners and badges, drawn at once from its flags and its content, then on a
+     * character page its info line.
+     */
     window.loadPageAlerts = async function (pageId) {
         if (!document.getElementById('character-alerts-container')) return;
+        // Asked alongside, so the banners never wait on it.
+        const title = document.querySelector('.character-header .character-title');
+        const latest = title ? window.newestGameVersion() : null;
         const [flags, marks] = await Promise.all([pageFlags(pageId), pageMarks(pageId)]);
         window.drawPageMarks(marks, flags);
+        if (!title) return;
+        const line = window.pageInfoLine(marks.pageInfo, marks.updatedAt, await latest);
+        if (line) title.after(line);
     };
 })();

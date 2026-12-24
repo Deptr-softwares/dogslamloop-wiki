@@ -859,6 +859,9 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .qa-field-col { flex: 1; }
 .qa-textarea-short { min-height: 80px; }
 .qa-textarea-long { min-height: 150px; }
+/* What the editor can say they checked, under the form. */
+.qa-checks { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; text-align: left; }
+.qa-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer; }
 
 /* The move id modal (promptForMoveId) */
 .move-id-form-fields { display: flex; flex-direction: column; gap: 1rem; text-align: left; }
