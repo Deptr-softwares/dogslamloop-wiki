@@ -401,7 +401,7 @@ test('"On this tab" is a list of plain links', async ({ page }) => {
 // Reversed 2026-11-25 (C-1): every box is the staff box in both looks, the
 // owner's call, as groundwork for the CSS pass. It was one plain box in Classic.
 // The same box, with the look's own variables: Classic re-points the accent and
-// the monospace font, and the box follows them.
+// the title font, and the box follows them.
 test('pop-ups are the same staff box in both looks', async ({ page }) => {
     // The box's file loads on its first open: wait for it.
     const open = () => page.evaluate(async () => {
@@ -410,19 +410,19 @@ test('pop-ups are the same staff box in both looks', async ({ page }) => {
         const box = getComputedStyle(dialog);
         const title = document.getElementById('site-settings-title');
         const probe = document.createElement('span');
-        probe.style.cssText = 'color: var(--accent-blue); font-family: var(--text-mono)';
+        probe.style.cssText = 'color: var(--accent-blue); font-family: var(--font-title), sans-serif';
         dialog.appendChild(probe);
         const vars = getComputedStyle(probe);
         const seen = {
             title: title.innerText, width: Math.round(dialog.getBoundingClientRect().width),
             topWidth: box.borderTopWidth, rise: box.animationName,
             topIsAccent: box.borderTopColor === vars.color,
-            titleIsMono: getComputedStyle(title).fontFamily === vars.fontFamily,
+            titleInTitleFont: getComputedStyle(title).fontFamily === vars.fontFamily,
         };
         probe.remove();
         return seen;
     });
-    const staffBox = { title: 'SITE SETTINGS', width: 400, topWidth: '3px', rise: 'modal-fade-in', topIsAccent: true, titleIsMono: true };
+    const staffBox = { title: 'SITE SETTINGS', width: 400, topWidth: '3px', rise: 'modal-fade-in', topIsAccent: true, titleInTitleFont: true };
     await boot(page, 'default');
     expect(await open(), 'Default').toEqual(staffBox);
     await boot(page, 'classic');
@@ -492,9 +492,9 @@ test('the site\'s dropdown is a plain box in Classic', async ({ page }) => {
 
 // Owner, 2026-11-20: "I think you forget to change the buttons on the left
 // sidebar as well. I think it's fine to leave the character text colors in."
-test('the site menu on the left is plain links, a character keeps its colour, WIP is a word', async ({ page }) => {
-    // One entry as js/pages/core/page_shell.js builds a WIP character's, placed in the
-    // real menu, so no roster content decides the answer.
+test('the site menu on the left is plain links, a character keeps its colour, EA is a word', async ({ page }) => {
+    // One entry as js/pages/core/page_shell.js builds an Early Access character's, placed
+    // in the real menu, so no roster content decides the answer.
     const read = async () => {
         await expect(page.locator('.global-sidebar-left .toc-list').first()).toBeAttached();
         return page.evaluate(() => {
@@ -502,7 +502,7 @@ test('the site menu on the left is plain links, a character keeps its colour, WI
             list.classList.remove('hidden');
             list.insertAdjacentHTML('afterbegin', `<li><a href="#" class="btn-nav" id="t-menu-link">
                 <span class="toc-link-text" style="color: hsl(0, 100%, 80%); font-weight: bold;">Vessel</span>
-                <span class="update-badge badge-wip update-badge-inline">WIP</span></a></li>`);
+                <span class="update-badge badge-ea update-badge-inline">EA</span></a></li>`);
             const a = document.getElementById('t-menu-link');
             const cs = getComputedStyle(a);
             const badge = getComputedStyle(a.querySelector('.update-badge'));
@@ -516,14 +516,14 @@ test('the site menu on the left is plain links, a character keeps its colour, WI
     await boot(page, 'default');
     const usual = await read();
     expect(usual.border, 'Default draws each link as a box').not.toBe('0px');
-    expect(usual.badgeGround, 'and WIP as a filled tag').not.toBe('rgba(0, 0, 0, 0)');
+    expect(usual.badgeGround, 'and EA as a filled tag').not.toBe('rgba(0, 0, 0, 0)');
 
     await boot(page, 'classic');
     expect(await read()).toEqual({
         ground: 'rgba(0, 0, 0, 0)', border: '0px', leftEdge: '0px',
         nameColour: 'rgb(255, 153, 153)',
-        // --accent-yellow, hsl(45, 93%, 47%).
-        badgeGround: 'rgba(0, 0, 0, 0)', badgeColour: 'rgb(231, 176, 8)', badgeBorder: '0px',
+        // The EA orange, hsl(28, 99%, 53%).
+        badgeGround: 'rgba(0, 0, 0, 0)', badgeColour: 'rgb(254, 127, 16)', badgeBorder: '0px',
     });
 });
 

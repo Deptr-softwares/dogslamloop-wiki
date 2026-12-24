@@ -443,10 +443,10 @@ window.showProfileBox = async function (session) {
     window.openDialog(document.getElementById('profile-modal-overlay'));
     nameInput.focus();
 
-    // Always opened at the top: the header sits outside the scrolling body, and the
-    // identity strip under it (the name and standing) must never need scrolling to.
+    // Always opened at the top: the box keeps where it was scrolled to between openings,
+    // and the identity strip (the name and standing) must never need scrolling to.
     // Unconditional, since focus, zoom and the open animation can each move it.
-    document.querySelector('#profile-modal-overlay .dialog-body').scrollTop = 0;
+    document.getElementById('profile-modal-overlay').scrollTop = 0;
 };
 
 window.showPublicProfile = async function (userId) {

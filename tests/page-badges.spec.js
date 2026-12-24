@@ -42,8 +42,9 @@ test('a completeness badge takes the Work In Progress banner\'s place, and a qua
     await expect(badges(page).locator('.page-badge-step.is-on')).toHaveCount(1);
     await expect(badges(page).locator('.page-badge-slot')).toHaveCount(0);
     await expect(bannerTitles(page)).toHaveText(['Media Missing']);
-    // The owner's tick is still theirs: the sidebar marks the page as before.
-    await expect(page.locator('#global-sidebar-nav a[href*="Crow_charmer"]')).toContainText('WIP');
+    // A WIP page is marked by its banner alone, which the badge takes the place of: the
+    // sidebar lists it without a tag (wip-marks.spec.js).
+    await expect(page.locator('#global-sidebar-nav a[href*="Crow_charmer"] .update-badge')).toHaveCount(0);
 
     const other = await context.newPage();
     await openReader(other, { ...CROW, desc: { ...FIGHTER, pageBadges: { quality: 'certified' } }, flags: { isWip: true } });

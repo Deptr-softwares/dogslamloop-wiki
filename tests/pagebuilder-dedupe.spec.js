@@ -34,13 +34,19 @@ test('ToC toggle button: real :hover CSS works (previously onmouseover/onmouseou
   expect(after).not.toBe(before);
 });
 
-test('sidebar menu: WIP/EA badges use real classes, no inline color overrides', async ({ page }) => {
+test('sidebar menu: the EA badge uses its real class, no inline color override', async ({ page }) => {
+  // Boomcat is marked Early Access here, so no owner's flag decides whether there is a badge.
+  await page.route(/\/data\/navigation\.json(\?|$)/, async route => {
+    const nav = await (await route.fetch()).json();
+    Object.values(nav).flat().find(e => e.cms_config && e.cms_config.pageId === 'boomcat').isEA = true;
+    await route.fulfill({ json: nav });
+  });
   await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
   await page.evaluate(() => document.querySelector('#global-sidebar-nav .sidebar-group-header')?.click());
-  const wipBadge = page.locator('#global-sidebar-nav .badge-wip').first();
-  await expect(wipBadge).toBeVisible();
-  expect(await wipBadge.getAttribute('style')).toBeNull();
-  const bg = await wipBadge.evaluate(el => getComputedStyle(el).backgroundColor);
+  const eaBadge = page.locator('#global-sidebar-nav .badge-ea').first();
+  await expect(eaBadge).toBeVisible();
+  expect(await eaBadge.getAttribute('style')).toBeNull();
+  const bg = await eaBadge.evaluate(el => getComputedStyle(el).backgroundColor);
   expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 });
 

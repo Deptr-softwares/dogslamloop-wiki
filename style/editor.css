@@ -2236,7 +2236,7 @@ del.diff-del {
 }
 
 /* The Manual of Style and House Style boxes' text. */
-.mos-body { text-align: left; max-height: 70vh; overflow-y: auto; }
+.mos-body { text-align: left; }
 
 .mos-heading {
     font-family: var(--text-mono); font-size: 0.7rem; color: var(--accent-text);
@@ -2341,7 +2341,7 @@ del.diff-del {
 
 /* The Config panel. Each setting is a class on <body>, and every rule below is
    keyed on its body.cfg-* class, so untouched the editor is as it was. */
-.config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; overflow-y: auto; min-height: 0; }
+.config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
 .config-panel, .config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-option { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .config-option input { margin: 0.15rem 0 0; flex-shrink: 0; accent-color: var(--accent-blue); }

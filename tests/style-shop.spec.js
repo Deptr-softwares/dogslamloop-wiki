@@ -298,3 +298,140 @@ test('the Overseer reads a waiting stylesheet as text, and approves the version 
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     expect(errors).toEqual([]);
 });
+
+// --- A look by link and by file ---
+
+const pack = settings => Buffer.from(JSON.stringify({ settings })).toString('base64url');
+const unpack = link => JSON.parse(Buffer.from(new URL(link).searchParams.get('style'), 'base64url').toString());
+const note = page => page.locator('.style-shop-note');
+async function choose(page, name, body) {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'OPEN A FILE' }).click()]);
+    await chooser.setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)) });
+}
+
+test('COPY LINK copies the look that is on, and the link tries it on once, with the bar', async ({ page, context, browser }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = await open(page, '/style-shop.html');
+    await page.evaluate(() => {
+        window.siteSettings.set('look', 'classic');
+        window.siteSettings.set('theme', 'shadow');
+        window.siteSettings.set('fontBody', 'serif');
+        window.siteSettings.set('countVisits', false);
+    });
+    await page.getByRole('button', { name: 'COPY LINK' }).click();
+    await expect(page.getByRole('button', { name: 'COPIED!' })).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(new URL(link).pathname).toBe('/style-shop.html');
+    expect(unpack(link), 'the look, and nothing that is not one').toEqual({ settings: { look: 'classic', theme: 'shadow', fontBody: 'serif' } });
+    expect(errors).toEqual([]);
+
+    // Somebody else opens it.
+    const other = await browser.newContext();
+    const them = await other.newPage();
+    const theirs = await open(them, link);
+    await expect(bar(them)).toContainText('You are trying a style.');
+    expect((await drawn(them)).classic).toBe(true);
+    expect(await kept(them)).toMatchObject({ look: 'classic', theme: 'shadow', fontBody: 'serif' });
+    expect(new URL(them.url()).search, 'the address forgets the look').toBe('');
+    await press(them, 'PUT MINE BACK');
+    await expect(bar(them)).toHaveCount(0);
+    expect((await drawn(them)).classic).toBe(false);
+    await them.reload({ waitUntil: 'networkidle' });
+    await expect(bar(them), 'a reload does not try it again').toHaveCount(0);
+    expect(theirs).toEqual([]);
+    await other.close();
+});
+
+test('a link brings only what a look may hold, and keeps the rest of the address', async ({ page }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('dsl_site_settings')) localStorage.setItem('dsl_site_settings', JSON.stringify({ motionOff: true })); });
+    const hostile = pack({ look: 'classic', motionOff: false, countVisits: false, ownCss: true, theme: '../evil', fontTitle: '<img src=x onerror="window.__xss=1">', nonsense: 'y' });
+    const errors = await open(page, `/style-shop.html?style=${hostile}&from=discord`);
+    await expect(bar(page)).toBeVisible();
+    const now = await kept(page);
+    expect(now).toMatchObject({ look: 'classic', motionOff: true, theme: '', fontTitle: '', css: null });
+    expect(now.ownCss).toBeFalsy();
+    expect(now.countVisits).toBeUndefined();
+    expect(now).not.toHaveProperty('nonsense');
+    expect(new URL(page.url()).search).toBe('?from=discord');
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    expect(errors).toEqual([]);
+});
+
+test('a link that holds no look says so and changes nothing', async ({ page }) => {
+    const errors = await open(page, '/style-shop.html?style=not*a*look');
+    await expect(note(page)).toHaveText('This link holds no style the site can use.');
+    await expect(bar(page)).toHaveCount(0);
+    expect(await kept(page)).toEqual({ css: null });
+    expect(new URL(page.url()).search).toBe('');
+    expect(errors).toEqual([]);
+});
+
+test('a look with a stylesheet links the rest and says so, and a refused clipboard shows the link', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = await open(page, '/style-shop.html');
+    await page.evaluate(() => { localStorage.setItem('dsl_own_css', '.mine { color: red; }'); window.siteSettings.set('ownCss', true); });
+    await page.getByRole('button', { name: 'COPY LINK' }).click();
+    await expect(note(page)).toHaveText('A link cannot carry a stylesheet. Save a file instead.');
+
+    await page.evaluate(() => window.siteSettings.set('theme', 'shadow'));
+    await page.getByRole('button', { name: 'COPY LINK' }).click();
+    await expect(note(page)).toHaveText('Your stylesheet is not in the link: save a file, or share your style here, for that.');
+    expect(unpack(await page.evaluate(() => navigator.clipboard.readText()))).toEqual({ settings: { theme: 'shadow' } });
+
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed')); });
+    await page.getByRole('button', { name: 'COPY LINK' }).click();
+    const box = page.getByRole('dialog');
+    await expect(box).toContainText('Copy this link:');
+    expect(unpack(await box.locator('input').inputValue())).toEqual({ settings: { theme: 'shadow' } });
+    expect(errors).toEqual([]);
+});
+
+test('SAVE A FILE saves the whole look, and OPEN A FILE tries it on', async ({ page, browser }) => {
+    const errors = await open(page, '/style-shop.html');
+    await page.evaluate(() => {
+        window.siteSettings.set('look', 'classic');
+        window.siteSettings.set('theme', 'shadow');
+        localStorage.setItem('dsl_own_css', '.mine { color: teal; }');
+        window.siteSettings.set('ownCss', true);
+    });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'SAVE A FILE' }).click()]);
+    expect(download.suggestedFilename()).toBe('my-style.json');
+    const saved = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+    expect(saved).toEqual({ dogslamloop: 'style', settings: { look: 'classic', theme: 'shadow' }, css: '.mine { color: teal; }' });
+    expect(errors).toEqual([]);
+
+    const other = await browser.newContext();
+    const them = await other.newPage();
+    const theirs = await open(them, '/style-shop.html');
+    await choose(them, 'my-style.json', saved);
+    await expect(bar(them)).toContainText('You are trying my-style.');
+    expect((await drawn(them)).classic).toBe(true);
+    expect(await kept(them)).toMatchObject({ look: 'classic', theme: 'shadow', css: '.mine { color: teal; }', ownCss: true });
+    expect(theirs).toEqual([]);
+    await other.close();
+});
+
+test('a file that is not a style or breaks a rule changes nothing, and one with outside pictures asks first', async ({ page }) => {
+    const asked = [];
+    await page.route(/example/, r => { asked.push(r.request().url()); return r.abort(); });
+    const errors = await open(page, '/style-shop.html');
+    await choose(page, 'notes.json', { hello: 1 });
+    await expect(note(page)).toHaveText('notes.json is not a dogslamloop style.');
+    await choose(page, 'huge.json', 'x'.repeat(1024 * 1024 + 1));
+    await expect(note(page)).toHaveText('huge.json is too big to be a style.');
+    await choose(page, 'broken.json', '{ not json');
+    await expect(note(page)).toHaveText('broken.json is not a dogslamloop style.');
+    await choose(page, 'bad.json', { dogslamloop: 'style', settings: { look: 'classic' }, css: '@import "https://evil.example/a.css"; p { color: red; }' });
+    await expect(note(page)).toContainText('bad.json cannot be used:');
+    await expect(bar(page)).toHaveCount(0);
+    expect(await kept(page)).toEqual({ css: null });
+
+    await choose(page, 'pictures.json', { dogslamloop: 'style', settings: {}, css: 'body { background: url(https://pictures.example/a.png); }' });
+    const box = page.getByRole('dialog');
+    await expect(box).toContainText('pictures.example');
+    await box.getByRole('button', { name: 'CANCEL' }).click();
+    await expect(bar(page)).toHaveCount(0);
+    expect(await kept(page)).toEqual({ css: null });
+    expect(asked).toEqual([]);
+    expect(errors).toEqual([]);
+});

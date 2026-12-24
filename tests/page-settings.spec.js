@@ -399,10 +399,10 @@ test('a stored gradient that is not all colours opens on the default, and none o
 });
 
 test('with the colour picker open, Config still fits the screen and every picker control can be reached', async ({ page }) => {
-  // The overlay centres the window and does not scroll, so a window taller
-  // than the screen lost its title off the top with no way back to it. And
-  // the picker opened inside a word list that scrolled on its own, so its
-  // custom controls sat below that list's fold.
+  // A window taller than the screen once lost its title off the top with no way
+  // back to it. And the picker opened inside a word list that scrolled on its
+  // own, so its custom controls sat below that list's fold. The box now fits the
+  // screen and scrolls as one, title included.
   await bootEditor(page);
   await page.setViewportSize({ width: 1400, height: 700 });
   await openPageTab(page);
@@ -410,10 +410,14 @@ test('with the colour picker open, Config still fits the screen and every picker
   await page.locator('[data-word-text]').fill('Domain');
   await page.click('[data-word-swatch]');
 
+  const config = page.locator('#editor-config-modal');
+  const modal = await box(config);
+  expect(modal.top, 'the box starts on screen').toBeGreaterThanOrEqual(0);
+  expect(modal.bottom, 'and ends on it').toBeLessThanOrEqual(700);
+  expect(await config.evaluate(d => d.scrollTop), 'the box itself scrolled to the picker, not a part of it').toBeGreaterThan(0);
+  await config.evaluate(d => d.scrollTo(0, 0));
   const title = await box(page.locator('#editor-config-modal .dialog-header'));
-  expect(title.top, 'the Config title is on screen').toBeGreaterThanOrEqual(0);
-  const modal = await box(page.locator('#editor-config-modal'));
-  expect(modal.bottom).toBeLessThanOrEqual(700);
+  expect(title.top, 'the Config title is a scroll away, at the top of the box').toBeGreaterThanOrEqual(modal.top - 1);
 
   // The last control in the picker, scrolled to the way a person would, and
   // then actually on top where it is drawn. The custom gradient opened, since

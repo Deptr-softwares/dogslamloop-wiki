@@ -58,8 +58,13 @@
         return site ? LINK_SITES[site] : host.replace(/^www\./, '');
     };
 
-    /** The most players a card shows, and the most links each. */
-    window.PLAYER_LIMITS = { players: 5, links: 4 };
+    /** The most players a card shows, and the most links and MLG matches each. */
+    window.PLAYER_LIMITS = { players: 5, links: 4, matches: 10 };
+
+    // A player's matches as the pop-up takes them: YouTube's id, the title and the channel.
+    const matchesOf = player => (Array.isArray(player.matches) ? player.matches : [])
+        .map(match => ({ id: window.youTubeId(match && match.url), title: words(match && match.title), author: words(match && match.author) }))
+        .filter(match => match.id).slice(0, window.PLAYER_LIMITS.matches);
 
     function playerItem(player) {
         const name = words(player.name);
@@ -69,6 +74,8 @@
             .map(url => make('a', '', window.linkSiteName(url), {
                 href: words(url), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${name} on ${window.linkSiteName(url)}`,
             }));
+        const matches = matchesOf(player);
+        if (matches.length) links.push(make('button', 'profile-player-mlgs', 'MLGs', { type: 'button', 'aria-label': `${name}'s MLGs`, 'data-player-matches': JSON.stringify(matches) }));
         // Marked styled: the format-tag pass would write the item's links again from its
         // HTML. The note is the text it is for, so it carries a class of its own.
         return make('li', 'profile-player is-styled', [
@@ -198,30 +205,60 @@
     };
 
     /**
-     * Opens a YouTube video in the pop-up, playing in YouTube's own player, with a link to
-     * it on YouTube.
+     * Opens YouTube videos in the pop-up, playing in YouTube's own player, with a link to the
+     * one playing on YouTube. Several are stepped through with PREVIOUS and NEXT, under the
+     * title and channel of the one playing.
      * @since v1.4
+     * @param {string|Array<{ id: string, title?: string, author?: string }>} videos an address,
+     *   or a list
+     * @param {number} [at] the one to start with
      * @watch the privacy-enhanced address, as a YouTube Block's. YouTube plays nothing for a
      *   page that does not say which site it is, so the frame sends the site's address
      */
-    window.openGuideModal = function (address) {
-        const id = window.youTubeId(address);
-        if (!id) return null;
+    window.openGuideModal = function (videos, at = 0) {
+        const list = (Array.isArray(videos) ? videos : [{ id: videos }])
+            .map(video => ({ ...video, id: window.youTubeId(video && video.id) })).filter(video => video.id);
+        if (!list.length) return null;
         const modal = wikiVideoModal();
-        const player = make('iframe', 'wiki-guide-player', [], {
-            title: 'YouTube video', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin',
-            allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
-            src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`,
-        });
-        const link = make('a', 'btn-sys btn-sys-regular wiki-guide-link', 'Watch on YouTube',
-            { href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener noreferrer' });
-        modal.querySelector('.wiki-video-modal-body').replaceChildren(player, link);
+        const link = make('a', 'btn-sys btn-sys-regular wiki-guide-link', 'Watch on YouTube', { target: '_blank', rel: 'noopener noreferrer' });
+        const about = make('p', 'wiki-guide-about');
+        const count = make('span', 'wiki-guide-count');
+        const step = (text) => make('button', 'btn-sys btn-sys-regular', text, { type: 'button' });
+        const [previous, next] = [step('PREVIOUS'), step('NEXT')];
+        let shown = 0;
+        const show = (i) => {
+            shown = Math.min(Math.max(0, i), list.length - 1);
+            const { id, title, author } = list[shown];
+            const player = make('iframe', 'wiki-guide-player', [], {
+                title: 'YouTube video', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin',
+                allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+                src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`,
+            });
+            link.href = `https://www.youtube.com/watch?v=${id}`;
+            about.textContent = [words(title), words(author)].filter(Boolean).join(' · ');
+            about.hidden = !about.textContent;
+            count.textContent = `${shown + 1} of ${list.length}`;
+            // A step that runs out hands the focus to the other, so the keyboard keeps a place.
+            const leaving = document.activeElement;
+            previous.disabled = shown === 0;
+            next.disabled = shown === list.length - 1;
+            if (leaving && leaving.disabled) (leaving === next ? previous : next).focus();
+            modal.querySelector('.wiki-guide-player').replaceWith(player);
+        };
+        previous.addEventListener('click', () => show(shown - 1));
+        next.addEventListener('click', () => show(shown + 1));
+        const parts = list.length > 1 ? [about, make('div', 'wiki-guide-steps', [previous, count, next, link])] : [link];
+        modal.querySelector('.wiki-video-modal-body').replaceChildren(make('div', 'wiki-guide-player'), ...parts);
+        show(at);
         window.openDialog(modal, { light: true });
         return modal;
     };
 
     document.addEventListener('click', (e) => {
-        const guide = e.target.closest ? e.target.closest('[data-guide-video]') : null;
+        if (!e.target.closest) return;
+        const guide = e.target.closest('[data-guide-video]');
         if (guide) window.openGuideModal(guide.dataset.guideVideo);
+        const mlgs = e.target.closest('[data-player-matches]');
+        if (mlgs) window.openGuideModal(JSON.parse(mlgs.dataset.playerMatches));
     });
 })();

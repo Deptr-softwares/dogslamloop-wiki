@@ -176,12 +176,11 @@ test('reopening the profile shows the standing again, not where you left off', a
     // every height from 600px up, and the strip stays in view. Restoring the
     // autofocus did not fail the test written for it, which is what caught it.
     //
-    // What is true and measured: .modal-box is max-height:85vh with .modal-body
-    // scrolling inside it, .modal-header sits outside that scroll area, and the
-    // body OVERFLOWS on any window under about 900px tall. The body also keeps
-    // its scroll position between openings, so anything that scrolls it once -
-    // a wheel, a zoom level, a longer bio - leaves the identity strip hidden
-    // under the header the next time it opens.
+    // What is true and measured: the box is capped at 85% of the screen and
+    // scrolls, and it OVERFLOWS on any window under about 900px tall. It also
+    // keeps its scroll position between openings, so anything that scrolls it
+    // once - a wheel, a zoom level, a longer bio - leaves the identity strip out
+    // of sight the next time it opens.
     //
     // That is the failure this asserts, and it is a real one rather than a
     // reconstruction of a cause not yet established.
@@ -190,22 +189,22 @@ test('reopening the profile shows the standing again, not where you left off', a
 
     const stripInView = () => page.evaluate(() => {
         const strip = document.querySelector('.profile-identity');
-        const box = document.querySelector('#profile-modal-overlay .dialog-body');
+        const box = document.querySelector('#profile-modal-overlay');
         const s = strip.getBoundingClientRect(), b = box.getBoundingClientRect();
         return s.top >= b.top - 1 && s.bottom <= b.bottom + 1;
     });
 
-    // The body must genuinely overflow, or this test proves nothing at all.
+    // The box must genuinely overflow, or this test proves nothing at all.
     const overflows = await page.evaluate(() => {
-        const b = document.querySelector('#profile-modal-overlay .dialog-body');
+        const b = document.querySelector('#profile-modal-overlay');
         return b.scrollHeight > b.clientHeight;
     });
-    expect(overflows, 'the body scrolls at this height - otherwise this test is vacuous').toBe(true);
+    expect(overflows, 'the box scrolls at this height - otherwise this test is vacuous').toBe(true);
 
     // Scroll to the bottom and close, the way somebody reaching CHANGE PASSWORD
     // would leave it.
     await page.evaluate(() => {
-        const b = document.querySelector('#profile-modal-overlay .dialog-body');
+        const b = document.querySelector('#profile-modal-overlay');
         b.scrollTop = b.scrollHeight;
     });
     expect(await stripInView(), 'precondition: scrolled away').toBe(false);
@@ -220,7 +219,7 @@ test('reopening the profile shows the standing again, not where you left off', a
     await page.locator('#dock-btn-auth').click();
     await expect(page.locator('#profile-modal-overlay')).toBeVisible();
     expect(await page.evaluate(() =>
-        document.querySelector('#profile-modal-overlay .dialog-body').scrollTop)).toBe(0);
+        document.querySelector('#profile-modal-overlay').scrollTop)).toBe(0);
     expect(await stripInView(), 'the identity strip is back in view').toBe(true);
     await expect(page.locator('#profile-standing-label')).toHaveText('Owner');
 });

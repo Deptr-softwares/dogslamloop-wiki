@@ -317,16 +317,21 @@ async function openPage(page, blocks, width = 1400) {
 }
 const picture = (align, width) => ({ type: 'image', src: '/medias/portraits/boomcat.webp', alt: 'Boomcat', caption: '', align, width });
 const text = { type: 'paragraph', content: [`${LONG} ${LONG} ${LONG} ${LONG}`], align: 'left' };
+// Measured from the section's own corner: the section lifts 2px under the pointer, over
+// 0.1s, and a click puts the pointer there, so a page-wide x before a click and one after
+// it differ by however far the lift had got.
 const rectOf = (locator) => locator.evaluate(el => {
     const r = el.getBoundingClientRect();
-    return { x: r.x, y: r.y, width: r.width, right: r.right, bottom: r.bottom };
+    const s = el.closest('.wiki-section').getBoundingClientRect();
+    return { x: r.x - s.x, y: r.y - s.y, width: r.width, right: r.right - s.x, bottom: r.bottom - s.y };
 });
 // The paragraph's first line, which a float beside it shortens.
 const firstLine = (page) => page.locator('.nb-cell[data-nb-index="1"] p').evaluate(p => {
     const range = document.createRange();
     range.selectNodeContents(p);
     const line = range.getClientRects()[0];
-    return { y: line.y, right: line.right };
+    const s = p.closest('.wiki-section').getBoundingClientRect();
+    return { y: line.y - s.y, right: line.right - s.x };
 });
 
 test('a floated Block opens where the page drew it, at its width, and the text beside it stays', async ({ page }) => {

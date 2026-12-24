@@ -5,6 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const { openReader, openEditor, deltas } = require('./helpers/frozen-page');
 const { openOverseer, review } = require('./helpers/overseer');
+const { answerYouTube } = require('./helpers/youtube');
 
 const words = (text) => ({ type: 'paragraph', content: [text], align: 'left' });
 const fighter = (profile = {}, more = {}) => ({ profile: { stats: [{ label: 'HP', value: '100' }], image: '', ...profile }, overview: [words('Fights.')], strategy: [], extras: [], matchups: [], counterplay: [], ...more });
@@ -166,14 +167,107 @@ test('a reviewer reads a new player\'s links and note, not the name alone', asyn
     const rev = {
         id: '00000000-0000-4000-8000-000000000001', status: 'pending', author_id: 'u-author', author_name: 'Someone', created_at: '2026-12-18T10:00:00Z',
         is_delta: true, qa_metadata: { changelog: 'Players.', confidence: 'high', evidence: '' }, supporters: [], opposers: [], ticket_chat: [],
-        page_id: 'test_fighter', page_type: 'character', target_scope: 'profile', target_key: 'full', delta_payload: fighter({ players: [ONE, TWO] }).profile,
+        page_id: 'test_fighter', page_type: 'character', target_scope: 'profile', target_key: 'full', delta_payload: fighter({ players: [{ ...ONE, matches: [{ url: 'https://youtu.be/matchAAAA01', title: 'Grand final', author: 'JJS: MLG' }] }, TWO] }).profile,
     };
     await openOverseer(page, [rev], { test_fighter: fighter() }, { test_fighter: 'character' });
     await review(page);
     await expect(page.locator('.sbs-col-right .profile-player')).toHaveCount(2, { timeout: 15000 });
+    await expect(page.locator('.sbs-col-right .profile-player-mlgs')).toHaveCount(1);
     await page.click('#btn-view-list');
     const added = page.locator('#admin-diff-container ins');
     await expect(added.first()).toContainText('Player One');
     await expect(added.first()).toContainText(ONE.urls[1]);
     await expect(added.first()).toContainText('Plays [b]safe[/b].');
+    // A match is listed by its title; the card plays it.
+    await expect(added.first()).toContainText('Matches: 1. Grand final');
+});
+
+// --- MLG MATCHES ---
+// The owner: "make it a button similar to the social buttons under a player name but with
+// the text "MLGs". Readers clicking on it will shift through the matches linked there".
+
+const MATCH = (id, title, author) => ({ url: `https://www.youtube.com/watch?v=${id}`, title, author });
+const [M1, M2, M3] = ['matchAAAA01', 'matchBBBB02', 'matchCCCC03'];
+
+test('a player with MLG matches has an MLGs button that steps through them in the pop-up', async ({ page }) => {
+    await answerYouTube(page);
+    const matches = [MATCH(M1, 'Grand final', 'JJS: MLG'), { url: 'https://vimeo.com/123' }, MATCH(M2, 'Semi final', 'JJS: MLG'), MATCH(M3, '', '')];
+    const errors = await openReader(page, { ...CROW, desc: fighter({ players: [{ ...ONE, matches }, TWO] }) });
+    const [one, two] = [page.locator('.profile-player').nth(0), page.locator('.profile-player').nth(1)];
+    await expect(one.locator('.profile-player-links > *')).toHaveText(['YouTube', 'TikTok', 'MLGs']);
+    await expect(two.locator('.profile-player-mlgs')).toHaveCount(0);
+
+    await one.getByRole('button', { name: 'Player One\'s MLGs' }).click();
+    const modal = page.locator('#wiki-video-modal');
+    const [previous, next] = [modal.getByRole('button', { name: 'PREVIOUS' }), modal.getByRole('button', { name: 'NEXT' })];
+    const at = async (id, about, count) => {
+        await expect(modal.locator('iframe')).toHaveAttribute('src', `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`);
+        await expect(modal.locator('iframe')).toHaveCount(1);
+        await expect(modal.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', `https://www.youtube.com/watch?v=${id}`);
+        await expect(modal.locator('.wiki-guide-count')).toHaveText(count);
+        if (about) await expect(modal.locator('.wiki-guide-about')).toHaveText(about);
+        else await expect(modal.locator('.wiki-guide-about')).toBeHidden();
+    };
+    await at(M1, 'Grand final · JJS: MLG', '1 of 3');
+    await expect(previous).toBeDisabled();
+    await next.click();
+    await at(M2, 'Semi final · JJS: MLG', '2 of 3');
+    await next.click();
+    await at(M3, '', '3 of 3');
+    await expect(next).toBeDisabled();
+    await expect(previous, 'the keyboard keeps a place').toBeFocused();
+    await previous.click();
+    await at(M2, 'Semi final · JJS: MLG', '2 of 3');
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('ten matches at most, and a match\'s words stay text', async ({ page }) => {
+    await answerYouTube(page);
+    // One that is not YouTube first: the ten are counted among those that play.
+    const matches = [{ url: 'https://vimeo.com/1' }, ...Array.from({ length: 12 }, (_, i) => MATCH(`match${String(i).padStart(6, '0')}`, i ? `Match ${i}` : '<img src=x onerror="window.__xss=1">', 'JJS: MLG'))];
+    const errors = await openReader(page, { ...CROW, desc: fighter({ players: [{ name: 'Many', matches }] }) });
+    await page.getByRole('button', { name: 'Many\'s MLGs' }).click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('.wiki-guide-count')).toHaveText('1 of 10');
+    await expect(modal.locator('.wiki-guide-about')).toHaveText('<img src=x onerror="window.__xss=1"> · JJS: MLG');
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    expect(errors).toEqual([]);
+});
+
+for (const [name, notebook] of [['the new editor', true], ['the legacy editor', false]]) {
+    test(`${name}: MLG matches are pasted as links, each titled by YouTube once`, async ({ page }) => {
+        const asked = await answerYouTube(page, { [M1]: { title: 'Grand final', author: 'JJS: MLG' }, [M2]: { title: 'Semi final', author: 'JJS: MLG' } });
+        const errors = await openEditor(page, { notebook, desc: fighter({ players: [{ name: 'Player One' }] }) });
+        if (notebook) await page.locator('.profile-card .profile-stat-row').first().click();
+        else await page.click('#overview-nav-profile');
+        const form = page.locator('[data-profile-part="players"]');
+        const field = form.getByLabel('MLG matches');
+        await field.fill(`https://www.youtube.com/watch?v=${M1}\nhttps://vimeo.com/123\n`);
+        await expect(form).toContainText('Not shown, as only a YouTube link plays here: https://vimeo.com/123');
+        await field.fill(`https://www.youtube.com/watch?v=${M1}\nhttps://youtu.be/${M2}\n`);
+        await expect(form).toContainText('Shown as: Grand final, Semi final');
+        await field.fill(`https://www.youtube.com/watch?v=${M1}&t=10\nhttps://youtu.be/${M2}\n`);
+        await expect(form).toContainText('Shown as: Grand final, Semi final');
+        expect(asked.filter(url => url.includes('/oembed')), 'each video is asked about once').toHaveLength(2);
+        const sent = await deltas(page);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].payload.players).toEqual([{ name: 'Player One', matches: [
+            { url: `https://www.youtube.com/watch?v=${M1}&t=10`, title: 'Grand final', author: 'JJS: MLG' },
+            { url: `https://youtu.be/${M2}`, title: 'Semi final', author: 'JJS: MLG' },
+        ] }]);
+        expect(errors).toEqual([]);
+    });
+}
+
+test('a match YouTube will not title is kept, and the form says why', async ({ page }) => {
+    await answerYouTube(page);
+    const errors = await openEditor(page, { notebook: false, desc: fighter({ players: [{ name: 'Player One' }] }) });
+    await page.click('#overview-nav-profile');
+    const form = page.locator('[data-profile-part="players"]');
+    await form.getByLabel('MLG matches').fill(`https://youtu.be/${M3}`);
+    await expect(form).toContainText('YouTube will not show this video here.');
+    expect((await deltas(page))[0].payload.players).toEqual([{ name: 'Player One', matches: [{ url: `https://youtu.be/${M3}` }] }]);
+    expect(errors).toEqual([]);
 });

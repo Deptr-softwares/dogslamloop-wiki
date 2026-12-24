@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..');
 
 // KB gzipped, per page: { js, css }.
 const BUDGET = {
-    'a character page': { js: 206, css: 54 },
+    'a character page': { js: 207, css: 54 },
     'a system page': { js: 189, css: 45 },
     'a gallery page': { js: 193, css: 45 },
     'a tool page': { js: 191, css: 49 },
@@ -30,12 +30,12 @@ const BUDGET = {
     'the editor_playground tool page': { js: 192, css: 49 },
     'the free_submit_tier_list tool page': { js: 196, css: 51 },
     '404.html': { js: 214, css: 48 },
-    'overseer.html': { js: 283, css: 86 },
+    'overseer.html': { js: 284, css: 86 },
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
     'blog.html': { js: 184, css: 49 },
     'characters/index.html': { js: 200, css: 50 },
-    'edit.html': { js: 428, css: 76 },
+    'edit.html': { js: 429, css: 76 },
     'forum.html': { js: 217, css: 55 },
     'history.html': { js: 226, css: 52 },
     'index.html': { js: 198, css: 55 },
