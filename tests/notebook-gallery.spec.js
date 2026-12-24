@@ -215,7 +215,7 @@ test('up, down and drag put an item in another place, and a submission carries t
     const errors = await openGallery(page);
     // The page as it was opened, which Submit compares against (the Playground's own
     // is its blank page).
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await item(page, 0).click();
     await tool(page, 'down').click();
     await expect(openItem(page)).toHaveAttribute('data-nb-entry', '1');

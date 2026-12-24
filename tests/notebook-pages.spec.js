@@ -84,7 +84,7 @@ test('a tool page is drawn as the reader draws it, its prose a list of cells and
 test('the intro and notes are edited in place, each change a step of Undo and its own delta', async ({ page }) => {
     const errors = await openTool(page);
     const start = await desc(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await cell(page, 'intro', 1).click();
     await openCell(page).locator('textarea').first().fill('Two IDs at a time.');
     await openCell(page).locator('[data-nb-tool="done"]').click();
@@ -122,7 +122,7 @@ test('the tool opens into today\'s Tool Setup fields, and Done draws it again wi
 
     const page = await browser.newPage();
     const errors = await openTool(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await page.locator('#tool-mount .tool-launch-btn').click();
     const form = page.locator('.nb-form.nb-open[data-nb-form="tool"]');
     await expect(form.locator('#tool-url')).toHaveValue('https://example.com/reader');
@@ -188,7 +188,7 @@ test('items move, are added after one and deleted, and a submission carries thei
     const errors = await openGallery(page);
     const start = await desc(page);
     await page.evaluate(() => {
-        window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData));
+        window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData));
         window.uploadWikiMedia = async () => ({ url: '/medias/portraits/vessel.webp' });
     });
 

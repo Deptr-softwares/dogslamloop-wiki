@@ -254,10 +254,10 @@ test('a card edit and a strategy edit from the same copy both survive, in either
     const copy = (o) => JSON.parse(JSON.stringify(o));
     // What Submit sends from a copy of the page as both people loaded it.
     const send = async (editFrame, editDesc) => {
-      window.originalCloudFrameData = copy(liveFrame);
-      window.originalCloudDescData = copy(liveDesc);
-      window.currentEditorFrameData = editFrame;
-      window.currentEditorDescData = editDesc;
+      window.originalCloudFrameData = window.originalCloudMasterFrame = copy(liveFrame);
+      window.originalCloudDescData = window.originalCloudMasterDesc = copy(liveDesc);
+      window.currentEditorFrameData = window.editorMasterFrameData = editFrame;
+      window.currentEditorDescData = window.editorMasterDescData = editDesc;
       return (await window.collectEditorDeltas()).filter(d => d.scope === 'move');
     };
 
