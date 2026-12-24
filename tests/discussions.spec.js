@@ -156,12 +156,13 @@ const SESSION = { user: { id: 'u-me', email: 'reader@site.test' }, access_token:
 //
 // A rendered thread now makes two background calls of its own:
 // get_public_profiles() for flairs (F11 part 3) and get_page_experts() for the
-// EXPERT chip (F5). Both are decoration, unrelated to anything asserted here,
+// EXPERT chip (F5), and the page one more, latest_game_version() for the line
+// under its name (v1.4). All are unrelated to anything asserted here,
 // and each broke the same four exact-match assertions on __rpcCalls the day it
 // landed - which is why this is a LIST rather than a second !== comparison.
 // __rpcCalls still records everything the page really called - hiding a request
 // from it would be a lie - so the filter lives at the assertion instead.
-const BACKGROUND_RPCS = ['get_public_profiles', 'get_page_experts'];
+const BACKGROUND_RPCS = ['get_public_profiles', 'get_page_experts', 'latest_game_version'];
 const actionCalls = (page) => page.evaluate((skip) =>
     window.__rpcCalls.filter(c => !skip.includes(c.name)), BACKGROUND_RPCS);
 
