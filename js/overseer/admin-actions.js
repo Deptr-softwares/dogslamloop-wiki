@@ -44,10 +44,56 @@ window.editCurrentTicket = async function() {
     window.open(url, '_blank');
 };
 
+/**
+ * The parts of a submission approval writes: every one, unless somebody else changed one of
+ * them on the live page after the submission began, or its author was told so at Submit.
+ * The reviewer picks for each of those in MERGE TICKETS' box. Resolves to { edits, kept,
+ * liveAt }, the edits to write, those left out and the live page's time when picked; or null
+ * when the reviewer closes the box or the page cannot be read.
+ * @since v1.4
+ * @watch a submission sent before based_on existed has none, and is written whole as before
+ */
+async function partsToMerge(rev) {
+    const edits = window.submissionEdits(rev);
+    const whole = { edits, kept: [], liveAt: null };
+    if (!rev.based_on || !edits.length) return whole;
+
+    const [now, then] = await Promise.all([
+        window.supabaseClient.from('page_data').select('desc_data, frame_data, updated_at').eq('page_id', rev.page_id).maybeSingle(),
+        window.supabaseClient.rpc('get_page_as_of', { p_page_id: rev.page_id, p_at: rev.based_on }),
+    ]);
+    const failed = now.error || then.error;
+    if (failed) {
+        window.adminAlert(`Could not read what changed on the page since this edit began: ${failed.message}. Nothing was merged.`);
+        return null;
+    }
+    if (!now.data || !then.data) return whole;
+
+    const live = { desc: now.data.desc_data || {}, frame: now.data.frame_data || {} };
+    const base = { desc: then.data.desc_data || {}, frame: then.data.frame_data || {} };
+    const meanwhile = window.editsChangedMeanwhile(edits, base, live);
+    const told = (rev.qa_metadata || {}).both_changed;
+    const named = (edit) => Array.isArray(told) && told.some(t => t && t.scope === edit.scope && t.key === edit.key);
+    const clashing = edits.filter(e => meanwhile.includes(e) || (named(e) && window.editChangesPage(e, live)));
+    if (!clashing.length) return whole;
+
+    const kept = await window.pickClashingParts(rev, clashing, base, live);
+    if (kept === null) return null;
+    return { edits: edits.filter(e => !kept.includes(e)), kept, liveAt: now.data.updated_at };
+}
+
 async function approveCurrentPreview() {
     if(!window.activePreviewRevId) return;
 
     const revData = window.currentQueueData.find(r => r.id === window.activePreviewRevId);
+
+    // Before the staff note, so a reviewer who has to pick a part first is asked nothing twice.
+    const parts = await partsToMerge(revData);
+    if (!parts) return;
+    if (!parts.edits.length && parts.kept.length) {
+        window.adminAlert('Every part keeps the live version, so there is nothing left to merge. Nothing was written.');
+        return;
+    }
 
     const msg = window.rolesMeet(window.currentUserRoles, 'admin')
         ? "Provide an optional staff note (or leave blank to force merge immediately):"
@@ -68,6 +114,11 @@ async function approveCurrentPreview() {
         window.adminAlert("Fetch Failed: " + freshErr.message);
         return;
     }
+    // Picked against the page as it was then: a change since is picked for again.
+    if (parts.liveAt && freshLive && freshLive.updated_at !== parts.liveAt) {
+        window.adminAlert('The live page changed while you were picking. Approve again to see what changed. Nothing was written.');
+        return;
+    }
 
     // Written onto the live row, so from the page list, then the live row, never the
     // submission's page_type.
@@ -80,10 +131,9 @@ async function approveCurrentPreview() {
     const liveFrame = freshLive ? freshLive.frame_data : {};
 
     if (revData.is_delta) {
-        const { newDesc, newFrame } = window.applyDeltaToData(
-            liveDesc, liveFrame,
-            revData.target_scope, revData.target_key, revData.delta_payload
-        );
+        const { newDesc, newFrame } = parts.kept.length
+            ? window.applyDeltaToData(liveDesc, liveFrame, 'multi', 'batch', parts.edits)
+            : window.applyDeltaToData(liveDesc, liveFrame, revData.target_scope, revData.target_key, revData.delta_payload);
         finalDesc = newDesc;
         finalFrame = newFrame;
     } else {
@@ -109,9 +159,12 @@ async function approveCurrentPreview() {
         updatedQA.changelog = (updatedQA.changelog || '') + `\n\n[Staff Note: ${finalNote}]`;
     }
 
+    // A part left out is left out of the record too, so History and My Submissions say what
+    // was merged.
     await window.supabaseClient.from('pending_revisions').update({
         status: 'approved',
-        qa_metadata: updatedQA
+        qa_metadata: updatedQA,
+        ...(parts.kept.length ? { target_scope: 'multi', target_key: 'batch', delta_payload: parts.edits } : {}),
     }).eq('id', window.activePreviewRevId);
 
     // The notification's link is clicked days later, so it is the page's real path.

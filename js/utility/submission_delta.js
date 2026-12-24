@@ -554,11 +554,18 @@ window.deltaPartValue = function (page, edit) {
  * @returns {Array} those edits, in the order given
  */
 window.editsChangedMeanwhile = function (edits, base, live) {
-    const differs = window.editorDataDiffers;
-    return (edits || []).filter((edit) => {
-        const now = window.deltaPartValue(live, edit);
-        if (!differs(window.deltaPartValue(base, edit), now)) return false;
-        const after = window.applyDeltaToData(live.desc, live.frame, edit.scope, edit.key, edit.payload);
-        return differs(window.deltaPartValue({ desc: after.newDesc, frame: after.newFrame }, edit), now);
-    });
+    return (edits || []).filter(edit => window.editorDataDiffers(window.deltaPartValue(base, edit), window.deltaPartValue(live, edit))
+        && window.editChangesPage(edit, live));
+};
+
+/**
+ * Whether applying an edit to a page changes the part it goes in: false when the page
+ * already says what the edit says.
+ * @since v1.4
+ * @param {Object} edit { scope, key, payload }, one change
+ * @param {Object} page { desc, frame }, whole
+ */
+window.editChangesPage = function (edit, page) {
+    const after = window.applyDeltaToData(page.desc, page.frame, edit.scope, edit.key, edit.payload);
+    return window.editorDataDiffers(window.deltaPartValue({ desc: after.newDesc, frame: after.newFrame }, edit), window.deltaPartValue(page, edit));
 };
