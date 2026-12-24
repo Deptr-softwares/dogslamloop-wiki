@@ -169,10 +169,15 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     // One section of one tab (editor-system.js buildSystemDeltas).
     if (scope === 'system_section') {
         const { tabKey, secKey } = window.splitSystemKey(key);
-        const tab = window.findSystemTab(newDesc, tabKey);
+        let tab = window.findSystemTab(newDesc, tabKey);
         if (!tab) {
-            console.error(`[Delta] system_section names tab "${tabKey}", which this page no longer has.`, { key });
-            return { newDesc, newFrame };
+            if (payload === null) return { newDesc, newFrame };
+            // A section whose tab is not on the page brings the tab with it, named from its
+            // key, since dropping the section would lose what was written. A system_tab
+            // delta in the same batch gives the tab its own name.
+            if (!Array.isArray(newDesc.tabs)) newDesc.tabs = [];
+            tab = { tabId: tabKey, tabLabel: window.systemKeyInWords(tabKey), sections: [] };
+            newDesc.tabs.push(tab);
         }
         if (!Array.isArray(tab.sections)) tab.sections = [];
 
@@ -401,8 +406,11 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
                 if (idx > -1) newFrame[cat][idx] = payload.frame_data;
                 else newFrame[cat].push(payload.frame_data);
             }
-            if (!newDesc.moveStrategies) newDesc.moveStrategies = {};
-            newDesc.moveStrategies[moveId] = payload.desc_data || [];
+            // A half the delta leaves out is the live page's (moveDeltaPayload).
+            if ('desc_data' in payload) {
+                if (!newDesc.moveStrategies) newDesc.moveStrategies = {};
+                newDesc.moveStrategies[moveId] = payload.desc_data || [];
+            }
         }
     }
     // Nothing matched, which is always a bug: a new scope with no branch here, or
@@ -417,4 +425,42 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     }
 
     return { newDesc, newFrame };
+};
+
+/**
+ * A Skill Card's delta: the card, its strategies, or both, whichever differs from
+ * the page as it was loaded. A new card carries both. A half left out is not sent,
+ * so approving the delta keeps what another approval wrote to it meanwhile.
+ * @param {object} card the card in the editor
+ * @param {object} cloudCard the card as the page was loaded, undefined for a new one
+ * @param {Array} strategies its strategy Blocks in the editor
+ * @param {Array} cloudStrategies its strategy Blocks as the page was loaded
+ * @returns {object|null} null when neither half differs
+ * @since v1.4
+ * @watch the editor, a reviewer's update of a ticket and MERGE TICKETS all build a
+ *   move delta here, and applyDeltaToData reads a missing desc_data as "unchanged"
+ */
+window.moveDeltaPayload = function(card, cloudCard, strategies, cloudStrategies) {
+    const differs = (a, b) => JSON.stringify(a || null) !== JSON.stringify(b || null);
+    // No strategies and an empty list are the same, so neither sends that half.
+    const blocks = (list) => (Array.isArray(list) && list.length ? list : null);
+    const isNew = !cloudCard;
+    const payload = {};
+    if (isNew || differs(card, cloudCard)) payload.frame_data = card;
+    if (isNew || differs(blocks(strategies), blocks(cloudStrategies))) payload.desc_data = strategies || [];
+    return Object.keys(payload).length ? payload : null;
+};
+
+/**
+ * A system tab's own settings (its name, id and the like), without what travels in
+ * scopes of its own: its sections, tiers and changelog, and a delta's section order.
+ * @since v1.4
+ */
+window.systemTabSettings = function(tab) {
+    if (!tab) return undefined;
+    const settings = {};
+    Object.keys(tab).forEach(k => {
+        if (!['sections', 'tiers', 'changelog', 'order'].includes(k)) settings[k] = tab[k];
+    });
+    return settings;
 };

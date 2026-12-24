@@ -118,6 +118,21 @@ window.openMergeCompiler = async function(pageId) {
         const tTabs = window.indexSystemTabs(tDesc);
         const tSecs = window.indexSystemSections(tDesc);
 
+        // A tab a ticket adds, removes or renames, before the sections, so a new tab is
+        // made under its own name and its sections land in it.
+        const allTabKeys = new Set([...liveTabs.map(x => x.tabKey), ...tTabs.map(x => x.tabKey)]);
+        allTabKeys.forEach(tabKey => {
+            const lTab = (liveTabs.find(x => x.tabKey === tabKey) || {}).tab;
+            const tTab = (tTabs.find(x => x.tabKey === tabKey) || {}).tab;
+            const lSettings = window.systemTabSettings(lTab);
+            const tSettings = window.systemTabSettings(tTab);
+            if (!isDiff(tSettings, lSettings)) return;
+            const name = (tTab && (tTab.tabLabel || tTab.tabId)) || (lTab && (lTab.tabLabel || lTab.tabId)) || tabKey;
+            addConflict(`system_tab_${tabKey.replace(/[^a-zA-Z0-9]/g, '_')}`, `Tab: ${name}`,
+                'system_tab', lSettings, { systemKey: tabKey })
+                .options.push({ ticket: t, data: tSettings });
+        });
+
         const allSecKeys = new Set([...liveSecs.map(s => s.key), ...tSecs.map(s => s.key)]);
         allSecKeys.forEach(key => {
             const lSec = liveSecs.find(s => s.key === key);
@@ -150,7 +165,6 @@ window.openMergeCompiler = async function(pageId) {
                 .options.push({ ticket: t, data: tOrder });
         }
 
-        const allTabKeys = new Set([...liveTabs.map(x => x.tabKey), ...tTabs.map(x => x.tabKey)]);
         allTabKeys.forEach(tabKey => {
             const lTab = (liveTabs.find(x => x.tabKey === tabKey) || {}).tab;
             const tTab = (tTabs.find(x => x.tabKey === tabKey) || {}).tab;
@@ -344,7 +358,7 @@ window.openMergeCompiler = async function(pageId) {
                 masterDesc.tabs = applied.newDesc.tabs;
                 batchedDeltas.push({ scope: 'system_tab_order', key: 'full', payload: chosen });
             }
-            else if (c.type === 'tierlist_tiers' || c.type === 'tierlist_changelog') {
+            else if (c.type === 'system_tab' || c.type === 'tierlist_tiers' || c.type === 'tierlist_changelog') {
                 const key = c.liveStratData.systemKey;
                 const chosen = chosenOpt.data === undefined ? null : chosenOpt.data;
                 const applied = window.applyDeltaToData(masterDesc, masterFrame, c.type, key, chosen);
@@ -389,9 +403,14 @@ window.openMergeCompiler = async function(pageId) {
                 if (stratData) descSlice.moveStrategies[moveId] = stratData;
                 else delete descSlice.moveStrategies[moveId];
 
-                // Keyed "category::moveId", like the editor's move deltas.
-                pushDelta(c.modeId, 'move', `${cat}::${moveId}`,
-                    moveData ? { frame_data: moveData, desc_data: stratData || [] } : null);
+                // Keyed "category::moveId", like the editor's move deltas, and only the halves
+                // the chosen ticket changed. A kept card never sends null, which deletes it:
+                // an empty strategy list where the page has none is a pick that changes
+                // nothing.
+                const movePayload = moveData
+                    ? window.moveDeltaPayload(moveData, (c.liveData || {}).move, stratData, c.liveStratData)
+                    : null;
+                if (!moveData || movePayload) pushDelta(c.modeId, 'move', `${cat}::${moveId}`, movePayload);
             }
         });
 
