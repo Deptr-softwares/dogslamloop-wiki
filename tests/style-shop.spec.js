@@ -417,6 +417,8 @@ test('a file that is not a style or breaks a rule changes nothing, and one with 
     const errors = await open(page, '/style-shop.html');
     await choose(page, 'notes.json', { hello: 1 });
     await expect(note(page)).toHaveText('notes.json is not a dogslamloop style.');
+    await choose(page, 'huge.json', 'x'.repeat(1024 * 1024 + 1));
+    await expect(note(page)).toHaveText('huge.json is too big to be a style.');
     await choose(page, 'broken.json', '{ not json');
     await expect(note(page)).toHaveText('broken.json is not a dogslamloop style.');
     await choose(page, 'bad.json', { dogslamloop: 'style', settings: { look: 'classic' }, css: '@import "https://evil.example/a.css"; p { color: red; }' });

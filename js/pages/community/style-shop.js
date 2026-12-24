@@ -108,7 +108,6 @@
 
     // A look in an address: its settings as base64url JSON. A stylesheet is too big for one.
     const LINKED = 'style';
-    const MAX_LINK = 4000;
     const MAX_FILE = 1024 * 1024;
     function packLook(settings) {
         let text = '';
@@ -124,7 +123,7 @@
     async function fromLink(packed, say) {
         let settings = null;
         try {
-            if (packed.length <= MAX_LINK) ({ settings } = unpackLook(packed));
+            ({ settings } = unpackLook(packed));
         } catch (e) { /* not a look: answered below, as one with nothing in it */ }
         await putOn({ settings, css: '' }, { name: '', from: '' }, say, () => say('This link holds no style the site can use.'));
     }
