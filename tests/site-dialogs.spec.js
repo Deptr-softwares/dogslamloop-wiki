@@ -641,6 +641,24 @@ test('a tooltip shown from inside a box draws on top of it', async ({ page }) =>
     expect(errors).toEqual([]);
 });
 
+test('the House Style box scrolls as one: its body has no scroll of its own to pin the header', async ({ page }) => {
+    const errors = await load(page, EDITOR);
+    await page.waitForFunction(() => window.currentEditorDescData);
+    await page.evaluate(async () => {
+        await window.openHouseStyle();
+        const tall = document.createElement('div');
+        tall.style.height = '2000px';
+        document.querySelector('#editor-house-style-modal .mos-body').appendChild(tall);
+    });
+    const seen = await page.locator('#editor-house-style-modal').evaluate(d => {
+        const body = d.querySelector('.mos-body');
+        return { box: d.scrollHeight - d.clientHeight, body: body.scrollHeight - body.clientHeight };
+    });
+    expect(seen.box, 'the box scrolls').toBeGreaterThan(0);
+    expect(seen.body, 'its body does not').toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+});
+
 test('a bound tooltip (a callout, a Frame Track phase) inside a box draws on top of it too', async ({ page }) => {
     const errors = await load(page, EDITOR);
     await page.waitForFunction(() => window.currentEditorDescData);

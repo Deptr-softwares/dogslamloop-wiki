@@ -414,6 +414,7 @@ test('with the colour picker open, Config still fits the screen and every picker
   const modal = await box(config);
   expect(modal.top, 'the box starts on screen').toBeGreaterThanOrEqual(0);
   expect(modal.bottom, 'and ends on it').toBeLessThanOrEqual(700);
+  expect(await config.evaluate(d => d.scrollTop), 'the box itself scrolled to the picker, not a part of it').toBeGreaterThan(0);
   await config.evaluate(d => d.scrollTo(0, 0));
   const title = await box(page.locator('#editor-config-modal .dialog-header'));
   expect(title.top, 'the Config title is a scroll away, at the top of the box').toBeGreaterThanOrEqual(modal.top - 1);
