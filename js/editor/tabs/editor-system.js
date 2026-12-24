@@ -241,16 +241,10 @@ window.buildSystemDeltas = function(local, cloud, pageType) {
     const cloudSecs = window.indexSystemSections(cloud || {});
 
     // Content travels in its own scopes, never in the tab's metadata, or a reorder
-    // or rename would carry an old copy and undo what landed in between.
-    const CONTENT_FIELDS = ['sections', 'tiers', 'changelog'];
-    const tabMeta = (tab, sectionKeys) => {
-        const meta = {};
-        Object.keys(tab || {}).forEach(k => { if (!CONTENT_FIELDS.includes(k)) meta[k] = tab[k]; });
-        // The order is a list of keys: carrying content, a move could overwrite another
-        // edit to that section.
-        meta.order = sectionKeys;
-        return meta;
-    };
+    // or rename would carry an old copy and undo what landed in between. The order is
+    // a list of keys: carrying content, a move could overwrite another edit to that
+    // section.
+    const tabMeta = (tab, sectionKeys) => ({ ...window.systemTabSettings(tab || {}), order: sectionKeys });
 
     // The order of the deltas matters: approval applies them in turn, and a tab's
     // metadata places its sections by key. So a new tab first, then the sections,

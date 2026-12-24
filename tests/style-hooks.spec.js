@@ -89,12 +89,19 @@ for (const look of ['classic', 'default']) {
         await expect(menu(page)).toBeHidden();
         expect((await strip.boundingBox()).width).toBe(60);
         await expect(fold(page)).toHaveAttribute('aria-label', 'Expand sidebar');
-        const before = await page.locator('.main-content-area').boundingBox();
+        // Where the page is and how wide, not how tall: the live discussion under it loads
+        // when the reader nears it, and on a slow machine its posts can land while the
+        // menu opens (CI, 2026-12-24: 3410 px tall before, 7709 after, nothing moved).
+        const where = async () => {
+            const { x, y, width } = await page.locator('.main-content-area').boundingBox();
+            return { x, y, width };
+        };
+        const before = await where();
 
         await fold(page).click();
         await expect(menu(page)).toBeVisible();
         await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
-        expect(await page.locator('.main-content-area').boundingBox(), 'the page stays where it is').toEqual(before);
+        expect(await where(), 'the page stays where it is').toEqual(before);
         expect(await menu(page).locator('.sidebar-group-header[aria-expanded="false"]').count(), 'a group still closed').toBe(0);
         for (const what of ['#site-search-input', '#global-sidebar-nav .btn-nav', '#dock-btn-auth', '#dock-btn-settings']) {
             const onTop = await page.locator(what).first().evaluate(el => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (el === hit || el.contains(hit)); });

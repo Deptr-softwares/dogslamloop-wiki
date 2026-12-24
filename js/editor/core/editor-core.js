@@ -245,7 +245,8 @@ window.adoptOwnSubmission = function(row) {
 /**
  * The delta for an intercepted ticket, rebuilt from the editor. null when the
  * ticket has no single scope: a 'multi' batch (the editor's own, or the merge
- * compiler's) or a legacy whole-page upload. The caller then scans as Submit does.
+ * compiler's) or a legacy whole-page upload, or when a move ticket's card and
+ * strategies both match the page. The caller then scans as Submit does.
  * @since v0.17
  * @watch never return undefined: JSON.stringify drops it from the update, which
  *   then succeeds and changes nothing
@@ -278,10 +279,12 @@ window.buildInterceptDelta = function (ticket) {
         const [cat, mId] = String(key).split('::');
         const bucket = (window.currentEditorFrameData || {})[cat];
         if (!Array.isArray(bucket)) return null;
-        delta = {
-            frame_data: bucket.find(m => m.id === mId),
-            desc_data: (window.currentEditorDescData.moveStrategies || {})[mId] || []
-        };
+        const cloudCard = ((window.originalCloudFrameData || {})[cat] || []).find(m => m.id === mId);
+        const cloudStrategies = ((window.originalCloudDescData || {}).moveStrategies || {})[mId];
+        delta = window.moveDeltaPayload(bucket.find(m => m.id === mId), cloudCard,
+            (window.currentEditorDescData.moveStrategies || {})[mId], cloudStrategies);
+        // Neither half differs from the page: nothing of this ticket is left to send.
+        if (!delta) return null;
     } else if (scope === 'extra' || window.getKeyedSectionByScope(scope)) {
         // 'extra' is not a tab; every other array scope resolves through the vocabulary.
         const section = window.getKeyedSectionByScope(scope);
@@ -418,12 +421,8 @@ window.collectEditorDeltas = async function () {
                 const oldDesc = window.originalCloudDescData.moveStrategies?.[m.id];
                 const newDesc = window.currentEditorDescData.moveStrategies?.[m.id];
 
-                if (isDiff(m, oldFrame) || isDiff(newDesc, oldDesc)) {
-                    add('move', `${moveTab}::${m.id}`, {
-                        frame_data: m,
-                        desc_data: newDesc || []
-                    });
-                }
+                const payload = window.moveDeltaPayload(m, oldFrame, newDesc, oldDesc);
+                if (payload) add('move', `${moveTab}::${m.id}`, payload);
             });
 
             cloudMoves.forEach(oldM => {
@@ -805,7 +804,12 @@ async function bootEditor() {
                 baseCloudFrame = { m1s: [], skills: [], specials: [] };
             }
 
-            window.originalCloudDescData = JSON.parse(JSON.stringify(baseCloudDesc));
+            // What the page holds, which every delta is measured against. A system or tier
+            // list page with no tabs still opens on one to write in, but that tab is the
+            // editor's: measured against it, a submission would never send the tab.
+            const tabbed = ['system', 'tierlist'].includes(window.currentEditorPageType);
+            const cloudAsIs = tabbed ? ((cloudData && cloudData.desc_data) || {}) : baseCloudDesc;
+            window.originalCloudDescData = JSON.parse(JSON.stringify(cloudAsIs));
             window.originalCloudFrameData = JSON.parse(JSON.stringify(baseCloudFrame));
 
             const forceLoadDraft = urlParams.get('loadDraft') === 'true';
@@ -865,10 +869,11 @@ async function bootEditor() {
             }
             else if (window.interceptedTicketData) {
                 if (window.interceptedTicketData.is_delta) {
+                    // Laid on the page as it is, so the made-up tab never joins the ticket.
                     const { newDesc, newFrame } = window.applyDeltaToData(
-                        baseCloudDesc, baseCloudFrame, 
-                        window.interceptedTicketData.target_scope, 
-                        window.interceptedTicketData.target_key, 
+                        cloudAsIs, baseCloudFrame,
+                        window.interceptedTicketData.target_scope,
+                        window.interceptedTicketData.target_key,
                         window.interceptedTicketData.delta_payload
                     );
                     descData = newDesc;
