@@ -225,7 +225,8 @@ test('a player with MLG matches has an MLGs button that steps through them in th
 
 test('ten matches at most, and a match\'s words stay text', async ({ page }) => {
     await answerYouTube(page);
-    const matches = Array.from({ length: 12 }, (_, i) => MATCH(`match${String(i).padStart(6, '0')}`, i ? `Match ${i}` : '<img src=x onerror="window.__xss=1">', 'JJS: MLG'));
+    // One that is not YouTube first: the ten are counted among those that play.
+    const matches = [{ url: 'https://vimeo.com/1' }, ...Array.from({ length: 12 }, (_, i) => MATCH(`match${String(i).padStart(6, '0')}`, i ? `Match ${i}` : '<img src=x onerror="window.__xss=1">', 'JJS: MLG'))];
     const errors = await openReader(page, { ...CROW, desc: fighter({ players: [{ name: 'Many', matches }] }) });
     await page.getByRole('button', { name: 'Many\'s MLGs' }).click();
     const modal = page.locator('#wiki-video-modal');
