@@ -297,7 +297,8 @@ test('approving it writes the page\'s info and leaves the rest of the page as it
 // The owner, 2026-12-21, on frame data getting its own line: "Yeah sure, the text can be
 // something like 'Last checked in: MMM DD, YYYY'". The frame data is on the move tabs.
 
-const ONE_MOVE = (id) => ({ id, name: `Move ${id}`, stats: [], phases: [] });
+// With a variant, so the tab draws the frame data legend too, which the line goes above.
+const ONE_MOVE = (id) => ({ id, name: `Move ${id}`, stats: [], variants: [{ label: 'Hit', bars: [] }] });
 const checkedLine = (page, tab) => page.locator(`#tab-${tab} > .frame-checked-line`);
 
 test('each frame data tab starts with the day it was last checked, through a change of state', async ({ page }) => {
@@ -308,6 +309,7 @@ test('each frame data tab starts with the day it was last checked, through a cha
     for (const tab of ['m1s', 'skills']) {
         await page.locator(`#nav-${tab}`).click();
         await expect(checkedLine(page, tab)).toHaveText('Last checked in: Dec 24, 2026');
+        await expect(page.locator(`#tab-${tab} > .legend-section`), 'the legend is there to be above').toHaveCount(1);
         expect(await checkedLine(page, tab).evaluate(el => el === el.parentElement.firstElementChild), 'at the top').toBe(true);
     }
     await expect(page.locator('#tab-overview .frame-checked-line'), 'not on a tab with no frame data').toHaveCount(0);
