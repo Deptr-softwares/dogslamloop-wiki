@@ -45,9 +45,12 @@ test('a box taller than the screen scrolls with its header and footer', async ({
     expect(top.headShown, 'opened at the top, with its header').toBe(true);
     expect(top.footShown, 'the footer is further down').toBe(false);
 
+    // Turn by turn, as a reader scrolls: Firefox moves a box only so far on one turn.
     await box.hover();
-    await page.mouse.wheel(0, 5000);
-    await expect.poll(async () => (await read(box)).footShown, { message: 'the footer comes into view at the end' }).toBe(true);
+    await expect.poll(async () => {
+        await page.mouse.wheel(0, 400);
+        return (await read(box)).footShown;
+    }, { message: 'the footer comes into view at the end' }).toBe(true);
     expect((await read(box)).headGone, 'the header has scrolled away with the rest').toBe(true);
     expect(errors).toEqual([]);
 });
