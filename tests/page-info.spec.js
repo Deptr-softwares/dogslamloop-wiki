@@ -42,6 +42,15 @@ test('under the name: Written for, Last updated, and Up to date when it is the n
     expect(errors).toEqual([]);
 });
 
+test('on a phone the status stays in one piece', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gameVersion(page, 'v1.82');
+    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { writtenFor: 'v1.80' } }, updatedAt: DAY });
+    await expect(line(page).locator('.page-info-status')).toBeVisible();
+    expect(await line(page).locator('.page-info-status').evaluate(el => el.getClientRects().length)).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test('a page written for an older version says it is not checked against the newest', async ({ page }) => {
     await gameVersion(page, 'v1.82');
     await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { writtenFor: 'v1.80' } }, updatedAt: DAY });

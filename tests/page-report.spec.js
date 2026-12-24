@@ -171,6 +171,17 @@ test('signed-out reports hide with one tick, and come back', async ({ page }) =>
     await expect(cards(page)).toHaveCount(2);
     const tick = page.locator('#report-queue-signed-in');
     await expect(tick).toBeVisible();
+    // The Overseer's column is narrow: the tick has a line of its own, under dropdowns that
+    // keep their words, and nothing runs past the panel.
+    const layout = await page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect();
+        const panel = box(document.querySelector('[data-queue-panel="reports"]'));
+        const label = box(document.querySelector('.report-queue-signed-in'));
+        const drops = [...document.querySelectorAll('[data-queue-panel="reports"] .media-queue-filters .manga-select-trigger')].map(box);
+        return { below: drops.every(d => label.top >= d.bottom), widest: Math.min(...drops.map(d => d.width)), inside: label.right <= panel.right + 1, drops: drops.length };
+    });
+    expect(layout).toMatchObject({ below: true, inside: true, drops: 2 });
+    expect(layout.widest, 'each dropdown keeps room for its words').toBeGreaterThan(80);
     await tick.check();
     await expect(cards(page)).toHaveCount(1);
     await expect(cards(page).locator('.report-meta')).toHaveText('Reported by frameperfect');

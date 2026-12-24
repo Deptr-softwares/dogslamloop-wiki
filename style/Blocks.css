@@ -52,6 +52,7 @@
 /* The line under a character's name (pageInfoLine): the game version it was written for,
    the day it last changed, and whether it is checked against the newest version. */
 .page-info-line { margin: 0.4rem 0 0; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
+.page-info-status { white-space: nowrap; }
 .page-info-status.is-current { color: var(--green-text); }
 .page-info-status.is-behind { color: var(--accent-yellow-text); }
 @media (max-width: 640px) {
