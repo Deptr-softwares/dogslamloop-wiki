@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const REASONS = [['outdated', 'Outdated'], ['wrong', 'Wrong'], ['broken', 'Broken media or link'], ['other', 'Other']];
+    const REASONS = [['outdated', 'Outdated'], ['wrong', 'Wrong'], ['broken', 'Broken media or link'], ['missing', 'Missing content'], ['other', 'Other']];
     const NOTE_LIMIT = 500;
 
     const make = (tag, attrs = {}, text = '') => {
@@ -31,7 +31,7 @@
         const note = make('textarea', { class: 'editor-input', id: 'page-report-note', maxlength: String(NOTE_LIMIT), rows: '4' });
         const signIn = make('div', { class: 'page-report-signin', hidden: '' });
         const signInButton = make('button', { type: 'button', class: 'btn-sys btn-sys-regular' }, 'SIGN IN');
-        signIn.append(make('p', {}, 'Signed-out reports have a limit. Sign in so a reviewer knows who sent it.'), signInButton);
+        signIn.append(make('p', {}, 'There is a limit on anonymous reports. I would like you to sign in to report instead, if possible.'), signInButton);
         const status = make('p', { class: 'page-report-status', role: 'status' });
         const send = make('button', { type: 'button', class: 'btn-sys btn-sys-blue', id: 'page-report-send' }, 'SEND');
         box.append(

@@ -54,7 +54,7 @@ test('on a phone the status stays in one piece', async ({ page }) => {
 test('a page written for an older version says it is not checked against the newest', async ({ page }) => {
     await gameVersion(page, 'v1.82');
     await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { writtenFor: 'v1.80' } }, updatedAt: DAY });
-    await expect(line(page)).toHaveText('Written for v1.80; Last updated: Dec 21, 2026; Not checked against v1.82 yet');
+    await expect(line(page)).toHaveText('Written for v1.80; Last updated: Dec 21, 2026; Not checked for v1.82 yet');
     const status = line(page).locator('.page-info-status');
     expect(await status.evaluate(el => getComputedStyle(el).color)).toBe(await colourOf(page, '--accent-yellow-text'));
     expect(await colourOf(page, '--accent-yellow-text'), 'the two read apart').not.toBe(await colourOf(page, '--green-text'));
@@ -190,10 +190,10 @@ for (const [name, notebook] of [['the legacy editor', false], ['the new editor',
         await typeAnEdit(page, notebook);
         await page.locator('#submit-payload-btn').click();
         // The owner: "the frame data checkbox should only be visible in the Technical form".
-        await expect(page.locator('label.qa-check')).toHaveText(['I checked this page against v1.82']);
+        await expect(page.locator('label.qa-check')).toHaveText(['This page is up to date with v1.82']);
         await expect(page.locator('#qa-check-page')).not.toBeChecked();
         await page.locator('#qa-tab-technical').click();
-        await expect(page.locator('label.qa-check')).toHaveText(['I checked this page against v1.82', 'I checked the frame data']);
+        await expect(page.locator('label.qa-check')).toHaveText(['This page is up to date with v1.82', 'The frame data is up to date']);
         await page.locator('#btn-qa-cancel').click();
         const deltas = await submit(page, ['page']);
         expect(infoOf(deltas)).toEqual([{ scope: 'pageInfo', key: 'full', payload: { writtenFor: 'v1.82', frameDataChecked: '2026-11-02' } }]);
@@ -256,7 +256,7 @@ test('with no game version there is no page tick', async ({ page }) => {
     await expect(page.locator('#qa-changelog')).toBeVisible();
     await expect(page.locator('.qa-checks'), 'nothing to tick on Short').toHaveCount(0);
     await page.locator('#qa-tab-technical').click();
-    await expect(page.locator('label.qa-check')).toHaveText(['I checked the frame data']);
+    await expect(page.locator('label.qa-check')).toHaveText(['The frame data is up to date']);
 });
 
 // A browser of its own: opened after the character page, under the same page id, its editor

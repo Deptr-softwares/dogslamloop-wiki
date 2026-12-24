@@ -231,7 +231,7 @@
             const current = writtenFor === latest.version;
             const status = document.createElement('span');
             status.className = `page-info-status ${current ? 'is-current' : 'is-behind'}`;
-            status.textContent = current ? 'Up to date' : `Not checked against ${latest.version} yet`;
+            status.textContent = current ? 'Up to date' : `Not checked for ${latest.version} yet`;
             line.append('; ', status);
         }
         return line;

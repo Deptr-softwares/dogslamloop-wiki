@@ -1126,8 +1126,8 @@ async function bootEditor() {
                         label.append(input, ` ${words}`);
                         box.appendChild(label);
                     };
-                    if (offers.version) check('page', `I checked this page against ${offers.version}`);
-                    if (framesHere) check('frame', 'I checked the frame data');
+                    if (offers.version) check('page', `This page is up to date with ${offers.version}`);
+                    if (framesHere) check('frame', 'The frame data is up to date');
                     overlay.querySelector('.dialog-body').appendChild(box);
                 }
 

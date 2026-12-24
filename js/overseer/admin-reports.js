@@ -27,6 +27,7 @@ const REPORT_REASON_LABELS = {
     outdated: 'Outdated',
     wrong: 'Wrong',
     broken: 'Broken media or link',
+    missing: 'Missing content',
 };
 
 // What this person handles: moderators reported posts, the review team reported pages.
@@ -178,7 +179,7 @@ function renderPageReportCard(row) {
 
     const meta = document.createElement('div');
     meta.className = 'report-meta';
-    meta.textContent = row.signed_in ? `Reported by ${row.reporter_name || 'Unknown'}` : 'Reported signed out';
+    meta.textContent = row.signed_in ? `Reported by ${row.reporter_name || 'Unknown'}` : 'Reported anonymously';
     card.appendChild(meta);
 
     const note = document.createElement('blockquote');
