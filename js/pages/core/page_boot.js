@@ -4,8 +4,8 @@
  * tool, system).
  * @since v0.9
  * @touches setupTabs, followTabStrip, loadMoveSection, initCharacterModes, loadPageDescriptions,
- *   loadPageAlerts, initPageDiscussions (loaded by loadSiteFile as the thread
- *   nears), renderGalleryPage, renderToolPage
+ *   loadPageAlerts, discussionPageRow, initPageDiscussions (loaded by loadSiteFile as
+ *   the thread nears), renderGalleryPage, renderToolPage
  * @watch it stays the last script on a stub, so site_lookups.js's DOMContentLoaded
  *   handler (the character theme) runs first. The character and system branches
  *   differ on purpose: a character page fires its fetches together and maps the
@@ -116,7 +116,7 @@ function bootDiscussion(pageId) {
         started = true;
         window.removeEventListener('hashchange', onHash);
         DISCUSSION_FILES.reduce((loaded, file) => loaded.then(() => window.loadSiteFile(file)), Promise.resolve())
-            .then(() => window.initPageDiscussions(pageId))
+            .then(() => window.initPageDiscussions(pageId, { heading: window.discussionPageRow() }))
             .catch(error => {
                 console.error('[Discussion] Could not load the thread:', error);
                 const title = document.createElement('h2');
@@ -125,7 +125,7 @@ function bootDiscussion(pageId) {
                 const message = document.createElement('p');
                 message.className = 'discussion-error';
                 message.textContent = 'Could not load the discussion. Try refreshing.';
-                section.replaceChildren(title, message);
+                section.replaceChildren(title, window.discussionPageRow(), message);
             });
     }
 

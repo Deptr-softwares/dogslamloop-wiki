@@ -1,4 +1,5 @@
-// A page's badges, beside its name: one for quality, one for how complete it is. The owner,
+// A page's badges: one for quality, one for how complete it is. Beside a system page's name;
+// on a character page, by its discussion. The owner,
 // v1.4: "any editors can add a quality indicating badges ... and completeness badges", their
 // picks being the framed slot with a five-step bar, and a completeness badge that takes the
 // Work In Progress banner's place. "Editors who put their own page a high quality badges
@@ -13,53 +14,86 @@ const FIGHTER = { profile: { stats: [], image: '' }, overview: [words('Fights.')
 const CROW = { url: '/characters/Crow_charmer/index.html', pageId: 'crow_charmer' };
 const badges = (page) => page.locator('main .page-badges');
 const bannerTitles = (page) => page.locator('#character-alerts-container .site-banner-title');
+const quality = (page) => page.locator('.character-toolbar .page-badges');
+const talk = (page) => page.locator('#discussion-section .discussion-page-row');
+// A character page with an empty thread of its own, so the discussion draws from nothing live.
+async function openCharacter(page, options) {
+    await page.route('**/rest/v1/page_discussions**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '*/0' }, body: '[]' }));
+    return openReader(page, { ...CROW, ...options });
+}
 
-test('both badges stand to the right of the name, and say what they mean on hover and to the keyboard', async ({ page }) => {
-    const errors = await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBadges: { quality: 'boomcat', completeness: 'mostly' } } });
-    await expect(badges(page).locator('.page-badge-name')).toHaveText('Boomcat Featured');
-    await expect(badges(page).locator('.page-badge-completeness')).toHaveText('Mostly Complete');
-    await expect(badges(page).locator('.page-badge-step.is-on')).toHaveCount(4);
-    await expect(badges(page).locator('.page-badge-step')).toHaveCount(5);
-    const picture = badges(page).locator('.page-badge-slot img');
+// Owner, 2026-12-24: "make the quality badge a small badge next to the Discussion at the
+// top of the page, while the completeness badge appear at the top of the discussion section
+// (like how Talk Page on wikipedia does it)".
+test('on a character page the quality badge is small beside the discussion button, and the completeness badge heads the discussion', async ({ page }) => {
+    const errors = await openCharacter(page, { desc: { ...FIGHTER, pageBadges: { quality: 'boomcat', completeness: 'mostly' } } });
+    await expect(quality(page).locator('.page-badge-name')).toHaveText('Boomcat Featured');
+    await expect(quality(page).locator('.page-badge-completeness'), 'the quality badge alone').toHaveCount(0);
+    const picture = quality(page).locator('.page-badge-slot img');
     await expect.poll(() => picture.evaluate(img => img.naturalWidth), 'its picture is there').toBeGreaterThan(0);
+    await expect(page.locator('.page-title-row'), 'the name is on its own').toHaveCount(0);
 
-    const name = await page.locator('h1.character-title').boundingBox();
-    const slot = await badges(page).boundingBox();
-    expect(slot.x).toBeGreaterThan(name.x + name.width);
-    expect(slot.y, 'on the name\'s line').toBeLessThan(name.y + name.height);
+    // Right of the button, on its row, and no taller than it.
+    const place = await page.evaluate(() => {
+        const jump = document.getElementById('btn-jump-discussion');
+        const badge = document.querySelector('.character-toolbar .page-badges');
+        const [j, s] = [jump.getBoundingClientRect(), badge.querySelector('.page-badge-slot').getBoundingClientRect()];
+        return { next: jump.nextElementSibling === badge, right: s.left >= j.right, middle: Math.abs((s.top + s.bottom) / 2 - (j.top + j.bottom) / 2), tall: s.height - j.height };
+    });
+    expect(place.next).toBe(true);
+    expect(place.right).toBe(true);
+    expect(place.middle, 'on the button\'s row').toBeLessThan(2);
+    expect(place.tall, 'small: the button\'s height').toBeLessThanOrEqual(1);
+
+    // Under the discussion's heading, and nowhere else.
+    await page.locator('#discussion-section').scrollIntoViewIfNeeded();
+    await expect(talk(page).locator('.page-badge-completeness')).toHaveText('Mostly Complete');
+    await expect(talk(page).locator('.page-badge-step.is-on')).toHaveCount(4);
+    await expect(talk(page).locator('.page-badge-step')).toHaveCount(5);
+    await expect(talk(page).locator('.page-badge-name'), 'the completeness badge alone').toHaveCount(0);
+    await expect(page.locator('.page-badge-completeness')).toHaveCount(1);
+    expect(await talk(page).evaluate(row => row.previousElementSibling.matches('h2.discussion-title'))).toBe(true);
 
     const tip = page.locator('#wiki-frame-tooltip');
-    await badges(page).locator('.page-badge-name').hover();
+    await quality(page).locator('.page-badge-name').hover();
     await expect(tip).toHaveText('One of the best pages on the wiki.');
-    await badges(page).locator('.page-badge-name').focus();
-    await page.keyboard.press('Tab');
+    await talk(page).locator('.page-badge-completeness').focus();
     await expect(tip).toHaveText('Every main section is written, with small gaps.');
+
+    // The thread draws itself again (a new post, another page of it): the row stays, once.
+    await page.evaluate(() => window.initPageDiscussions('crow_charmer', { heading: window.discussionPageRow() }));
+    await expect(talk(page)).toHaveCount(1);
+    await expect(talk(page).locator('.page-badge-completeness')).toHaveText('Mostly Complete');
     expect(errors).toEqual([]);
 });
 
 test('a completeness badge takes the Work In Progress banner\'s place, and a quality badge alone does not', async ({ page, context }) => {
-    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBadges: { completeness: 'stub' } }, flags: { isWip: true, isMissingMedia: true } });
-    await expect(badges(page).locator('.page-badge-step.is-on')).toHaveCount(1);
-    await expect(badges(page).locator('.page-badge-slot')).toHaveCount(0);
+    await openCharacter(page, { desc: { ...FIGHTER, pageBadges: { completeness: 'stub' } }, flags: { isWip: true, isMissingMedia: true } });
+    await page.locator('#discussion-section').scrollIntoViewIfNeeded();
+    await expect(talk(page).locator('.page-badge-step.is-on')).toHaveCount(1);
+    await expect(page.locator('.page-badge-slot')).toHaveCount(0);
     await expect(bannerTitles(page)).toHaveText(['Media Missing']);
     // A WIP page is marked by its banner alone, which the badge takes the place of: the
     // sidebar lists it without a tag (wip-marks.spec.js).
     await expect(page.locator('#global-sidebar-nav a[href*="Crow_charmer"] .update-badge')).toHaveCount(0);
 
     const other = await context.newPage();
-    await openReader(other, { ...CROW, desc: { ...FIGHTER, pageBadges: { quality: 'certified' } }, flags: { isWip: true } });
-    await expect(badges(other).locator('.page-badge-name')).toHaveText('Certified Page');
-    await expect(badges(other).locator('.page-badge-slot')).toHaveText('✓');
-    await expect(badges(other).locator('.page-badge-completeness')).toHaveCount(0);
+    await openCharacter(other, { desc: { ...FIGHTER, pageBadges: { quality: 'certified' } }, flags: { isWip: true } });
+    await expect(quality(other).locator('.page-badge-name')).toHaveText('Certified Page');
+    await expect(quality(other).locator('.page-badge-slot')).toHaveText('✓');
+    await expect(other.locator('.page-badge-completeness')).toHaveCount(0);
+    await other.locator('#discussion-section').scrollIntoViewIfNeeded();
+    await expect(other.locator('#discussion-section .discussion-title')).toBeVisible();
+    await expect(talk(other), 'no completeness badge, so nothing under the heading').toBeHidden();
     await expect(bannerTitles(other)).toHaveText(['Work In Progress']);
 });
 
-test('a system page has them beside its name too, and a page with none is laid out as before', async ({ page, context }) => {
+test('a system page has no discussion, so both stay beside its name, and a page with none is laid out as before', async ({ page, context }) => {
     const desc = { tabs: [{ tabId: 'one', tabLabel: 'One', sections: [{ sectionTitle: 'Words', layout: 'full', blocks: [words('Text.')] }] }] };
     const hud = { url: '/systems/hud/index.html', pageId: 'hud' };
     await openReader(page, { ...hud, desc: { ...desc, pageBadges: { quality: 'incredible', completeness: 'full' } } });
-    await expect(page.locator('.home-main-header .page-badges .page-badge-name')).toHaveText('Incredible Page');
-    await expect(badges(page).locator('.page-badge-step.is-on')).toHaveCount(5);
+    await expect(page.locator('.home-main-header .page-title-row .page-badges .page-badge-name')).toHaveText('Incredible Page');
+    await expect(page.locator('.home-main-header .page-title-row .page-badges .page-badge-step.is-on')).toHaveCount(5);
     const plain = await context.newPage();
     await openReader(plain, { ...hud, desc, flags: { isWip: true } });
     await expect(bannerTitles(plain)).toHaveText(['Work In Progress']);
@@ -75,20 +109,26 @@ test('a badge nobody made is not drawn, and hides nothing', async ({ page }) => 
     }
 });
 
-test('on a phone they go under the name and stay on the screen', async ({ page }) => {
+test('on a phone, with three states beside them, both stay on the screen', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBadges: { quality: 'boomcat', completeness: 'substantial' } } });
-    await expect(badges(page)).toBeVisible();
-    const name = await page.locator('h1.character-title').boundingBox();
-    const box = await badges(page).boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(name.y + name.height);
+    const modes = [{ id: 'base', label: 'Base' }, { id: 'awake', label: 'Awakened Form' }, { id: 'ult', label: 'Ultimate' }];
+    await openCharacter(page, { desc: { ...FIGHTER, pageBadges: { quality: 'boomcat', completeness: 'substantial' } }, frame: { m1s: [], skills: [], specials: [], modes } });
+    await expect(page.locator('#character-mode-bar button')).toHaveCount(3);
+    await expect(quality(page)).toBeVisible();
+    const box = await quality(page).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);
+    await page.locator('#discussion-section').scrollIntoViewIfNeeded();
+    const row = await talk(page).boundingBox();
+    expect(row.x + row.width).toBeLessThanOrEqual(360);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
 for (const theme of ['', 'light']) {
     test(`every badge's words read on the ${theme || 'default'} theme`, async ({ page }) => {
-        await openReader(page, { ...CROW, desc: { ...FIGHTER, pageBadges: { quality: 'boomcat', completeness: 'full' } }, settings: theme ? { theme } : {} });
+        // On a system page, where both are in one row with the name.
+        const desc = { tabs: [{ tabId: 'one', tabLabel: 'One', sections: [{ sectionTitle: 'Words', layout: 'full', blocks: [words('Text.')] }] }] };
+        await openReader(page, { url: '/systems/hud/index.html', pageId: 'hud', desc: { ...desc, pageBadges: { quality: 'boomcat', completeness: 'full' } }, settings: theme ? { theme } : {} });
         await expect(badges(page)).toBeVisible();
         const contrast = await page.evaluate(() => {
             const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });

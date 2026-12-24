@@ -1,6 +1,6 @@
 /**
  * A page's banners, above its content (the owner's ticks, then the ones its editors added),
- * and its badges, beside its name.
+ * and its badges: beside its name, or on a character page by its discussion.
  * @since v0.4, as part of page_shell.js, changed v1.4
  * @touches data/navigation.json's flags, desc_data.pageBanners and .pageBadges
  *   (window.readerPageConfigs), window.siteBanner, #character-alerts-container
@@ -87,9 +87,14 @@
         return { quality, completeness };
     };
 
-    /** A page's badges as they are drawn, or null for none. */
-    window.pageBadgesEl = function (badges) {
-        const { quality, completeness } = window.pageBadgesOf(badges);
+    /**
+     * A page's badges as they are drawn, or null for none.
+     * @param {string} [only] 'quality' or 'completeness', to draw that one alone
+     */
+    window.pageBadgesEl = function (badges, only) {
+        const both = window.pageBadgesOf(badges);
+        const quality = only === 'completeness' ? null : both.quality;
+        const completeness = only === 'quality' ? null : both.completeness;
         if (!quality && !completeness) return null;
         const make = (cls, parts, attrs = {}) => {
             const el = document.createElement('span');
@@ -121,8 +126,26 @@
         return box;
     };
 
+    let discussionRow = null;
     /**
-     * Draws a page's banners, and its badges in a row with its name.
+     * The row under a character page's discussion heading, for its completeness badge. One
+     * a page, which the thread puts back under its heading each time it draws.
+     * @since v1.4
+     * @touches initPageDiscussions' heading (discussions.js)
+     */
+    window.discussionPageRow = function () {
+        if (!discussionRow) {
+            discussionRow = document.createElement('div');
+            discussionRow.className = 'discussion-page-row';
+            discussionRow.hidden = true;
+        }
+        return discussionRow;
+    };
+
+    /**
+     * Draws a page's banners, and its badges: on a page with a discussion, the quality badge
+     * small beside the discussion button and the completeness badge in the discussion, as a
+     * wiki's talk page has it; on any other, both in a row with its name.
      * @since v1.4
      * @param {Object} marks the page's own pageBanners and pageBadges
      * @param {Object} [flags] its navigation.json entry: none for a past version, whose
@@ -136,6 +159,16 @@
         const editors = window.pageBannersOf(marks.pageBanners).filter(b => !owners.some(o => o.kind === b.kind));
         document.getElementById('character-alerts-container').replaceChildren(...owners.concat(editors).map(window.pageBannerEl));
 
+        const jump = document.getElementById('btn-jump-discussion');
+        if (jump && document.getElementById('discussion-section')) {
+            const quality = window.pageBadgesEl(marks.pageBadges, 'quality');
+            if (quality) jump.after(quality);
+            const row = window.discussionPageRow();
+            const words = window.pageBadgesEl(marks.pageBadges, 'completeness');
+            if (words) row.prepend(words);
+            row.hidden = !row.children.length;
+            return;
+        }
         const badges = window.pageBadgesEl(marks.pageBadges);
         const title = document.querySelector('.character-header .character-title, #system-main-title');
         if (!badges || !title) return;

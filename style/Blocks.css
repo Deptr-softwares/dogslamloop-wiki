@@ -22,8 +22,9 @@
 .profile-stat-label { font-size: 0.9rem; }
 .profile-stat-val { font-size: 0.9rem; }
 
-/* A page's badges, beside its name (pageBadgesEl, page_banners.js): the quality badge's
-   picture in a frame, its name, and under it five steps for how complete the page is.
+/* A page's badges, beside its name or a character page's discussion (pageBadgesEl,
+   page_banners.js): the quality badge's picture in a frame, its name, and under it five
+   steps for how complete the page is.
    Since v1.4. Touches: --badge-color and --badge-text, set by a .page-badges-<id> class. */
 .page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; }
 .page-badges { --badge-color: var(--green); --badge-text: var(--green-text); display: flex; align-items: center; gap: 0.75rem; }
@@ -43,6 +44,11 @@
 .page-badge-step { width: 7px; height: 13px; background: color-mix(in srgb, var(--green) 25%, var(--bg-main)); }
 .page-badge-step.is-on { background: var(--green); }
 :is(.page-badge-name, .page-badge-completeness):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* On a character page the quality badge is small, beside the discussion button. */
+.character-toolbar .page-badges { gap: 0.5rem; }
+.character-toolbar .page-badge-slot { width: 2rem; height: 2rem; border-width: 2px; font-size: 1.1rem; }
+.character-toolbar .page-badge-slot img { width: 1.5rem; height: 1.5rem; }
+.character-toolbar .page-badge-name { font-size: 0.8rem; }
 @media (max-width: 640px) {
     .page-title-row .page-badges { margin-left: 0; }
 }

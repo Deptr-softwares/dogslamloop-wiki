@@ -51,7 +51,7 @@
         const preview = make('div', { class: 'page-mark-preview' });
         group.append(
             make('legend', { class: 'config-option-label' }, 'Badges'),
-            make('span', { class: 'config-option-hint' }, 'Shown beside the page\'s name. A completeness badge also takes the place of the Work In Progress banner.'));
+            make('span', { class: 'config-option-hint' }, 'On a character page, quality shows by the discussion button and completeness in the discussion. On any other page, both show beside its name. A completeness badge also takes the place of the Work In Progress banner.'));
 
         const draw = () => {
             const badges = window.pageBadgesEl(picked);
