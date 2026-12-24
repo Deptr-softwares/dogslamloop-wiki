@@ -250,6 +250,7 @@ const PAGE_SCRIPTS = {
         'pages/community/forum.js',
         ANALYTICS,
     ],
+    'style-shop': [...SITE, ...SHELL, 'pages/community/style-shop.js', ANALYTICS],
     // page_router.js and page_boot.js are the live page's markup and boot, which
     // history.js draws a past version with. Without window.PAGE_ROUTE neither
     // does anything while it loads.
@@ -425,6 +426,7 @@ const PAGE_STYLES = {
     'update-log': [...readerStyles(BLOCKS, POSTS)],
     blog: [...readerStyles(BLOCKS, POSTS), 'FrameData.css'],
     forum: [...readerStyles(BLOCKS), 'FrameData.css', 'discussions.css', 'forum.css'],
+    'style-shop': [...readerStyles(), 'forum.css'],
     history: ['Common.css', 'ColorCoding.css', 'Buttons.css', 'Modals.css', 'Forms.css', 'Badges.css', 'Alerts.css', ...layout(BLOCKS, TIERLIST), 'Cards.css', 'FrameData.css'],
     'recent-changes': ['Common.css', 'Buttons.css', 'Badges.css', ...layout(), 'Cards.css', 'Modals.css', 'Forms.css', 'RecentChanges.css'],
     search: ['Common.css', 'Buttons.css', 'Badges.css', ...layout('search-page.css'), 'Cards.css', 'Modals.css', 'Forms.css'],
@@ -447,6 +449,7 @@ const HAND_WRITTEN = {
     'systems/updatelog/index.html': 'update-log',
     'blog.html': 'blog',
     'forum.html': 'forum',
+    'style-shop.html': 'style-shop',
     'history.html': 'history',
     'recent-changes.html': 'recent-changes',
     'search.html': 'search',

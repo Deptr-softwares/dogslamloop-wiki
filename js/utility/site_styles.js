@@ -77,7 +77,7 @@
     window.swatchName = key => key[0].toUpperCase() + key.slice(1).replace(/-/g, ' ');
 
     /** Whether a stored value is four colors, "#rrggbb" each, in the order of the pickers. */
-    const isColors = value => typeof value === 'string' && /^#[0-9a-f]{6}( #[0-9a-f]{6}){3}$/i.test(value);
+    const isColors = window.isOwnColors = value => typeof value === 'string' && /^#[0-9a-f]{6}( #[0-9a-f]{6}){3}$/i.test(value);
 
     /**
      * The sheet four picked colors make, and what had to change for text to read.

@@ -7,6 +7,7 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 - `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, editing, reporting and moderation. The Forum's conversations use it too.
 - `js/pages/core/page_boot.js`: on a character page, loads `emoji.js` and `discussions.js` as the thread nears the screen, and runs the jump-to-discussion button and its count.
 - `js/pages/community/forum.js`: the Forum's list, one post's title and category, the new-post form and moderation of a whole post.
+- `js/pages/community/style-shop.js`, `style/style-shop.css`: the style shop's cards and form, and the style a Forum post carries. `js/utility/presets.js` takes a look from this device, checks one from a stranger and tries it on, with a bar on every page until it is kept or put back.
 - `js/utility/emoji.js`: emojis in posts, and the emoji picker.
 - `js/pages/community/posts.js`: the blog and hotfix notes, reader side.
 
@@ -14,6 +15,7 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 
 - `page_discussions`: every post and reply, keyed by `page_id` (a character's page id, or `forum:<id>` for a Forum post). `page_discussion_edits`: what a post said before, readable by moderators alone.
 - `forum_threads`, `forum_thread_edits`: Forum posts and their earlier titles.
+- `shared_styles`: the look a Forum post in Style carries (its settings and stylesheet, and whether it is live, waiting or refused). Written only through `share_style`, `update_my_style` and `review_style`; `list_styles` reads the shop's cards and the Overseer's queue.
 - `site_posts`: blog posts and hotfix notes, as Block lists.
 - The `discussion-media` and `discord-media` buckets: uploaded images, and pictures the relay copied off Discord.
 - `data/emoji.json`: the emoji picker's list (`scripts/build-emoji-data.js`).
@@ -31,6 +33,8 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 
 Newest first. One entry per decision.
 
+- **2026-12-24, v1.4, #367.** The style shop (`style-shop.html`): cards of looks with a picture and TRY IT, each one a Forum post in a seventh category, Style, so comments, reports, moderation and the copy on Discord are the Forum's (the owner: "A shop page on top of the Forum"). Only a style with a stylesheet waits for a reviewer, and a changed stylesheet waits again (the owner: "Only styles with CSS wait"); its post is on the Forum from the start. Pictures from other websites are allowed with a warning before TRY IT (the owner). A post started on Discord with the Style tag has no style to try and is on the Forum only.
+- **2026-12-24, v1.4, #367.** The Forum's categories are one list in the database, `forum_tags()`, where five functions and a constraint each had their own. A post that carries a style keeps its category.
 - **2026-12-20, v1.4, #361.** Three badges at most beside a name, the ones its holder picked (`docs/shared-code.md`).
 - **2026-12-17, v1.4, #348.** On the Update Log each hotfix note sits among the versions by its day, newest first (the owner's report: "Hotfix post always sit on top of the Site Update page and it not ordered chronologically with the rest of the update log"). On a version's own day the note is above it, since it fixes what that version shipped; a note with no date is last. Claude's calls.
 - **2026-11-23, silent release, #310.** A character page loads its discussion (about 29 KB gzipped of scripts) as the reader nears the thread rather than with the page (the owner's pick of three, over a button and over no change). Its stylesheet stays with the page, since it also styles the jump button at the top, and the count on that button still shows at load.

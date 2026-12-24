@@ -1,0 +1,298 @@
+/**
+ * The style shop: cards of looks to try on, the form that shares one's own, and the
+ * panel of a Forum post that carries a style.
+ * @since v1.4
+ * @touches list_styles, shared_styles, share_style, update_my_style; presets.js (loaded
+ *   on use through window.loadPresets), mountDiscussionComposer (discussions.js), and
+ *   style/own/dusty.css, the style that comes with the site
+ * @watch a style's words and settings are a stranger's: words are set as text, and a style
+ *   is only ever put on through window.readPreset
+ * @see docs/discussions.md
+ */
+(function () {
+    const PAGE_SIZE = 24;
+    const MAX_TITLE = 100;
+    const PICTURE = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.(webp|jpg)$/;
+    // Every style here is somebody's post but this one, so the shop is never empty.
+    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Dressed up as a certain other fighting game wiki. Nothing moves.' };
+
+    const client = () => window.supabaseClient;
+    const el = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
+    const button = (text, tone, press) => {
+        const node = el('button', `btn-sys btn-sys-${tone}`, text);
+        node.type = 'button';
+        node.addEventListener('click', press);
+        return node;
+    };
+    const postUrl = id => `forum.html?post=${encodeURIComponent(id)}`;
+
+    // What a style brings, in a few words.
+    function contents(settings, cssSize) {
+        const { THEMES, FACES } = window.siteSettings;
+        const has = key => Object.prototype.hasOwnProperty.call(settings, key);
+        const list = [];
+        if (settings.look === 'classic') list.push('Classic look');
+        if (settings.theme === 'custom') list.push('Own colors');
+        else if (has('theme') && THEMES[settings.theme]) list.push(`${THEMES[settings.theme].name} theme`);
+        if (['accent', 'background', 'textColor'].some(has)) list.push('Color swatches');
+        if (['fontTitle', 'fontLabel', 'fontBody'].some(key => FACES[settings[key]])) list.push('Fonts');
+        if (cssSize) list.push(cssSize === true ? 'Stylesheet' : `Stylesheet, ${Math.max(0.1, cssSize / 1024).toFixed(1)} KB`);
+        if (['editorTheme', 'editorAccent', 'editorBackground'].some(has)) list.push('Editor colors');
+        if (settings.motionOff === true) list.push('No animations');
+        return list;
+    }
+
+    // A card without a picture: the page, panel, text and accent colors the style brings,
+    // or words where only wearing it would tell.
+    function colorsOf({ settings, colors }) {
+        if (colors) return colors;
+        if (settings.theme === 'custom') return window.isOwnColors(settings.colors) ? settings.colors.split(' ') : [];
+        const sheet = settings.theme && window.siteSettings.THEMES[settings.theme] ? window.themeSheet(settings.theme) || '' : '';
+        return ['bg-main', 'bg-secondary', 'text-primary', 'accent-blue'].map(role => (new RegExp(`--${role}:\\s*([^;]+);`).exec(sheet) || [])[1]).filter(Boolean);
+    }
+    function stripes(style) {
+        const colors = colorsOf(style);
+        const box = el('div', 'style-card-stripes', colors.length ? undefined : 'No picture yet');
+        if (colors.length) box.setAttribute('aria-hidden', 'true');
+        colors.forEach(color => {
+            const stripe = el('span');
+            stripe.style.background = color;
+            box.appendChild(stripe);
+        });
+        return box;
+    }
+
+    async function cssOf(style) {
+        if (style.file) {
+            const file = await fetch(style.file, { cache: 'no-cache' });
+            if (!file.ok) throw new Error(`answered ${file.status}`);
+            return (await file.text()).replace(/\r\n/g, '\n');
+        }
+        if (!style.css_size) return '';
+        const { data, error } = await client().from('shared_styles').select('css').eq('thread_id', style.thread_id).maybeSingle();
+        if (error || !data) throw error || new Error('The style is gone.');
+        return data.css || '';
+    }
+
+    // Reads the stylesheet, checks the whole style and puts it on. A style that loads
+    // pictures from another website says which, before anything is loaded from there.
+    async function tryOn(style, say) {
+        say('Getting it ready…');
+        let read;
+        try {
+            read = window.readPreset({ settings: style.settings, css: await cssOf(style) });
+        } catch (e) {
+            console.error('[Styles] Could not load a style:', e);
+            return say('Could not load this style. Try again.');
+        }
+        if (read.problems.length) {
+            console.warn('[Styles] Refused:', read.problems);
+            return say('This style cannot be used: its stylesheet has something the site does not allow.');
+        }
+        if (read.websites.length && !(await window.siteConfirm(`This style loads pictures from ${read.websites.join(', ')}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
+        const done = window.tryPreset(read.preset, { name: style.title, from: style.thread_id || '' });
+        say(done ? 'On. Keep it or go back with the bar below.' : 'This browser could not keep it: its storage is full or blocked.');
+    }
+
+    function tryButton(style, note) {
+        const press = button('TRY IT', 'blue', async () => {
+            press.disabled = true;
+            await tryOn(style, text => { note.textContent = text; });
+            press.disabled = false;
+        });
+        press.setAttribute('aria-label', `Try ${style.title}`);
+        return press;
+    }
+
+    const statusWords = style => (style.status === 'waiting' ? 'Waiting for a reviewer, because it has a stylesheet. Others can try it once it is approved.'
+        : style.status === 'refused' ? `Not approved. Staff note: ${style.review_note}` : '');
+
+    function card(style) {
+        const box = el('article', 'style-card');
+        if (PICTURE.test(style.picture || '')) {
+            const picture = el('img', 'style-card-picture');
+            picture.src = client().storage.from('discussion-media').getPublicUrl(style.picture).data.publicUrl;
+            picture.loading = 'lazy';
+            picture.alt = `A picture of ${style.title}`;
+            box.appendChild(picture);
+        } else box.appendChild(stripes(style));
+
+        const name = el('h2', 'style-card-name');
+        if (style.thread_id) {
+            const link = el('a', null, style.title);
+            link.href = postUrl(style.thread_id);
+            name.appendChild(link);
+        } else name.textContent = style.title;
+        box.append(name, el('p', 'style-card-author', `by ${style.author_name || 'Unknown'}`));
+        if (style.words) box.appendChild(el('p', 'style-card-words', style.words));
+        box.appendChild(el('p', 'style-card-holds', contents(style.settings, style.css_size).join(' · ')));
+
+        const note = el('p', 'style-card-note', statusWords(style));
+        note.setAttribute('role', 'status');
+        const row = el('div', 'style-card-buttons');
+        row.appendChild(tryButton(style, note));
+        if (style.thread_id) {
+            const replies = Number(style.replies) || 0;
+            const talk = el('a', 'btn-sys btn-sys-regular', replies === 1 ? '1 COMMENT' : `${replies} COMMENTS`);
+            talk.href = postUrl(style.thread_id);
+            row.appendChild(talk);
+        }
+        box.append(row, note);
+        return box;
+    }
+
+    // What the form or a change would share: the look on now, or why it cannot be.
+    function lookToShare(host) {
+        const { preset, problems, websites } = window.readPreset(window.presetFromHere());
+        const size = new Blob([preset.css]).size;
+        host.replaceChildren();
+        if (!preset.css && !Object.keys(preset.settings).length) {
+            host.append(el('p', 'style-share-title', 'There is nothing to share yet'), el('p', 'style-share-hint', 'Set up your look in Site settings first, then share it here.'));
+            return null;
+        }
+        if (problems.length) {
+            host.append(el('p', 'style-share-title', 'Your stylesheet cannot be shared as it is'), ...problems.map(p => el('p', 'style-share-hint', p)));
+            return null;
+        }
+        host.append(el('p', 'style-share-title', 'You are sharing the look you have on now'), el('p', 'style-share-holds', contents(preset.settings, size).join(' · ')));
+        host.append(el('p', 'style-share-hint', preset.css ? 'A style with a stylesheet waits for a reviewer before others can try it.' : 'Others can try it as soon as you post it.'));
+        if (websites.length) host.append(el('p', 'style-share-hint', `It loads pictures from ${websites.join(', ')}, and people are warned before they try it.`));
+        return preset;
+    }
+
+    // The message box is the Forum's, and only somebody sharing needs it.
+    async function shareForm(panel) {
+        await Promise.all(['style/discussions.css', 'js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js'].map(window.loadSiteFile));
+        const title = el('input', 'editor-input forum-title-input');
+        Object.assign(title, { type: 'text', maxLength: MAX_TITLE, placeholder: 'Name of your style' });
+        title.setAttribute('aria-label', 'Name of your style');
+        const what = el('div', 'style-share-look');
+        lookToShare(what);
+        // A look changed in Site settings while the form is open is the one it shares.
+        document.addEventListener('close', () => lookToShare(what), true);
+        const fields = el('div', 'style-share-fields');
+        fields.append(title, what);
+        await window.mountDiscussionComposer(panel, {
+            placeholder: 'Say something about it. The first picture you add is its card…',
+            submitLabel: 'SHARE IT',
+            leading: [fields],
+            insert: async ({ body, images }) => {
+                const name = title.value.trim();
+                if (!name) return { error: { message: 'Give your style a name.' } };
+                const preset = lookToShare(what);
+                if (!preset) return { error: { message: what.firstElementChild.textContent } };
+                const { data, error } = await client().rpc('share_style', { p_title: name, p_body: body, p_images: images, p_settings: preset.settings, p_css: preset.css });
+                if (error) return { error };
+                window.location.href = postUrl(data);
+                return { error: null };
+            },
+        });
+    }
+
+    async function drawCards(grid, offset = 0) {
+        const { data, error } = await client().rpc('list_styles', { p_status: 'live', p_limit: PAGE_SIZE, p_offset: offset });
+        if (error) {
+            const missing = error.code === 'PGRST202' || error.code === '42883';
+            if (!missing) console.error('[Styles] Could not load the shop:', error);
+            grid.after(el('p', 'forum-empty', missing ? 'Sharing styles is not open yet.' : 'Could not load the styles people shared. Try refreshing.'));
+            return;
+        }
+        data.forEach(style => grid.appendChild(card(style)));
+        if (data.length < PAGE_SIZE) return;
+        const more = button('LOAD MORE', 'regular', () => { more.remove(); drawCards(grid, offset + PAGE_SIZE); });
+        more.classList.add('forum-more');
+        grid.after(more);
+    }
+
+    window.initStyleShop = async function () {
+        const root = document.getElementById('style-shop-root');
+        if (!root || !client()) return;
+        const header = el('header', 'home-main-header forum-header');
+        header.appendChild(el('h1', 'home-main-title', 'Style Shop'));
+        root.append(header, el('p', 'style-shop-words', 'Looks for the wiki, made by the people who read it. Try one on, then keep it or go back to yours.'));
+        try {
+            await window.loadPresets();
+        } catch (e) {
+            console.error('[Styles] Could not load the shop:', e);
+            root.appendChild(el('p', 'forum-empty', 'Could not load the shop. Try refreshing.'));
+            return;
+        }
+
+        const panel = el('div', 'forum-new-panel');
+        panel.hidden = true;
+        const share = button('SHARE MY STYLE', 'blue', async () => {
+            panel.hidden = !panel.hidden;
+            share.setAttribute('aria-expanded', String(!panel.hidden));
+            if (!panel.hidden && !panel.childElementCount) {
+                try {
+                    await shareForm(panel);
+                } catch (e) {
+                    console.error('[Styles] Could not open the form:', e);
+                    panel.hidden = true;
+                    window.showSystemAlert('Could not open the form. Try again.');
+                }
+            }
+            const first = panel.querySelector('.forum-title-input');
+            if (!panel.hidden && first) first.focus();
+        });
+        share.setAttribute('aria-expanded', 'false');
+        header.appendChild(share);
+
+        const back = el('p', 'style-shop-back');
+        const showBack = () => {
+            back.hidden = !window.hasLookBefore() || !!window.styleOnTrial();
+        };
+        back.append(el('span', null, 'The look you had before your last style is still kept.'), button('PUT IT BACK', 'regular', window.putLookBack));
+        document.addEventListener('stylechange', showBack);
+        showBack();
+
+        const grid = el('div', 'style-grid');
+        grid.appendChild(card(OURS));
+        root.append(panel, back, grid);
+        await drawCards(grid);
+    };
+
+    /**
+     * The style a Forum post carries: what it holds, TRY IT, and its author's way to put a
+     * newer version in.
+     * @param {HTMLElement} box
+     * @param {{ id: string, title: string, author_id: string }} post
+     */
+    window.drawPostStyle = async function (box, post) {
+        const { data, error } = await client().from('shared_styles').select('thread_id, settings, css, status, review_note').eq('thread_id', post.id).maybeSingle();
+        if (error) throw error;
+        if (!data) {
+            box.textContent = 'There is no style to try here. It is waiting for a reviewer, or this post was started on Discord.';
+            return;
+        }
+        const style = { ...data, title: post.title, css_size: data.css ? new Blob([data.css]).size : 0 };
+        const note = el('p', 'style-card-note', statusWords(style));
+        note.setAttribute('role', 'status');
+        const row = el('div', 'style-card-buttons');
+        row.appendChild(tryButton(style, note));
+        const shop = el('a', 'btn-sys btn-sys-regular', 'STYLE SHOP');
+        shop.href = 'style-shop.html';
+        row.appendChild(shop);
+
+        const viewer = window.discussionViewer();
+        if (viewer.userId && viewer.userId === post.author_id && !viewer.banned) {
+            row.appendChild(button('UPDATE IT', 'green', async () => {
+                const what = el('div');
+                const preset = lookToShare(what);
+                if (!preset) { note.textContent = what.textContent; return; }
+                const holds = contents(preset.settings, new Blob([preset.css]).size).join(', ');
+                if (!(await window.siteConfirm(`The look you have on now takes the place of this style: ${holds}. A new stylesheet waits for a reviewer again.`, { title: 'UPDATE IT?', confirmText: 'UPDATE IT' }))) return;
+                const { error: refused } = await client().rpc('update_my_style', { p_thread_id: post.id, p_settings: preset.settings, p_css: preset.css });
+                if (refused) { note.textContent = refused.message || 'Could not update it.'; return; }
+                box.replaceChildren();
+                await window.drawPostStyle(box, post);
+            }));
+        }
+        box.append(el('p', 'style-card-holds', contents(style.settings, style.css_size).join(' · ')), row, note);
+    };
+})();

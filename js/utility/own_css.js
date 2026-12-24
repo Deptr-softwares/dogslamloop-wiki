@@ -180,11 +180,11 @@
 
         const field = make('textarea', { class: 'editor-input site-setting-css', 'aria-label': 'Your CSS', spellcheck: 'false', autocapitalize: 'off', rows: '9', placeholder: ':root { --accent-blue: hotpink; }\n.wiki-section { border-radius: 12px; }' });
         const file = make('input', { type: 'file', accept: '.css,text/css', hidden: '', 'aria-label': 'A CSS file' });
-        const [save, upload, download, dusty, remove] = [button('SAVE', 'green'), button('UPLOAD A FILE', 'blue'), button('DOWNLOAD'), button('TRY DUSTY', 'purple'), button('REMOVE', 'red')];
-        dusty.setAttribute('data-tip', 'A ready-made style, in the spirit of other fighting game wikis');
+        const [save, upload, download, remove] = [button('SAVE', 'green'), button('UPLOAD A FILE', 'blue'), button('DOWNLOAD'), button('REMOVE', 'red')];
+        const shop = make('a', { class: 'btn-sys btn-sys-purple', href: '/style-shop.html', 'data-tip': 'Looks other people made, to try on' }, 'STYLE SHOP');
         const starter = make('a', { class: 'btn-sys btn-sys-regular', href: '/style/own/starter.css', download: 'my-stylesheet.css' }, 'STARTER FILE');
         const row = make('div', { class: 'site-setting-buttons' });
-        row.append(save, upload, download, remove, starter, dusty);
+        row.append(save, upload, download, remove, starter, shop);
         const note = make('p', { class: 'site-setting-hint site-setting-note', role: 'status' });
         const wrong = make('ul', { class: 'site-setting-problems' });
         const alert = make('div', { role: 'alert' });
@@ -243,21 +243,6 @@
             const url = URL.createObjectURL(new Blob([field.value], { type: 'text/css' }));
             make('a', { href: url, download: get('ownCssName') || 'my-stylesheet.css' }).click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-        });
-        dusty.addEventListener('click', async () => {
-            let css = '';
-            try {
-                const file = await fetch('/style/own/dusty.css', { cache: 'no-cache' });
-                if (!file.ok) throw new Error(`answered ${file.status}`);
-                css = (await file.text()).replace(/\r\n/g, '\n');
-            } catch (e) {
-                console.error('[Settings] Could not load Dusty:', e);
-                return say('', ['Dusty could not load. Check your connection and try again.']);
-            }
-            const taken = field.value.trim() && field.value !== css;
-            if (taken && !(await window.siteConfirm('Dusty takes the place of the stylesheet you have here. Download yours first if you want to keep it.', { title: 'REPLACE IT?', confirmText: 'USE DUSTY' }))) return;
-            field.value = css;
-            use(css, 'dusty.css');
         });
         remove.addEventListener('click', async () => {
             if (!(await window.siteConfirm('Your stylesheet goes from this device. Download it first if you want to keep it.', { title: 'REMOVE IT?', confirmText: 'REMOVE' }))) return;

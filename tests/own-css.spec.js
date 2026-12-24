@@ -375,35 +375,6 @@ test('every line of the starter file works once its marks are taken away, and na
 
 // The owner, 2026-12-20: "create a fully Dustloop larp style as the \"first preset\", call it
 // Dusty". An ordinary stylesheet, so it also shows what one can do.
-test('TRY DUSTY puts it in use, asks before it replaces a stylesheet, and says so when it cannot load', async ({ page }) => {
-    const outside = [];
-    page.on('request', r => { const { host, protocol } = new URL(r.url()); if (/^http/.test(protocol) && !/^localhost|supabase\.co$|jsdelivr\.net$|umami\.is$/.test(host)) outside.push(r.url()); });
-    await open(page);
-    await openCustom(page);
-    await page.route('**/style/own/dusty.css', r => r.abort());
-    await press(page, 'TRY DUSTY');
-    await expect(wrong(page)).toContainText('Dusty could not load');
-    await page.unroute('**/style/own/dusty.css');
-
-    await save(page, '.site-title { letter-spacing: 5px; }');
-    await press(page, 'TRY DUSTY');
-    await page.locator('#site-confirm-cancel').click();
-    await expect(page.getByLabel('Your CSS')).toHaveValue('.site-title { letter-spacing: 5px; }');
-    await press(page, 'TRY DUSTY');
-    await page.locator('#site-confirm-ok').click();
-    await expect(note(page)).toContainText('Saved and in use: dusty.css');
-    await expect(wrong(page)).toBeEmpty();
-    expect((await check(page, await page.getByLabel('Your CSS').inputValue())).websites, 'no picture or font of anybody else\'s').toEqual([]);
-
-    await page.goto('/characters/Template/index.html', { waitUntil: 'networkidle' });
-    expect(await look(page, '.btn-manga-slanted', 'transform'), 'flat tabs').toBe('none');
-    expect(await look(page, '.character-nav', 'flex-wrap'), 'in even rows').toBe('wrap');
-    const banner = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.site-layout'), '::before'); return { tall: parseFloat(s.height), torn: s.maskImage }; });
-    expect(banner.tall).toBeGreaterThan(100);
-    expect(banner.torn).toContain('data:image/svg+xml');
-    expect(outside).toEqual([]);
-});
-
 test('Dusty names parts the site has, and its text reads at 4.5:1 on its cards, dark and on a light theme', async ({ page }) => {
     const dusty = fs.readFileSync(path.join(ROOT, 'style', 'own', 'dusty.css'), 'utf8');
     await open(page);

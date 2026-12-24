@@ -178,6 +178,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // who also moderates sees revisions and reports.
     const seesRevisions = isReviewStaff || isExpert;
     const seesMedia     = isReviewStaff;
+    const seesStyles    = isReviewStaff;
     const seesReports   = moderates;
     // Restoring a live page is the review team's power (page_data and page_history
     // RLS).
@@ -188,8 +189,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.currentUsername = window.getDisplayName ? window.getDisplayName(session) : "Staff";
 
     // Before anything loads, so no queue flashes into view and disappears.
-    if (!seesRevisions || !seesMedia || !seesReports || !seesHistory || !seesUsers) {
-        applyScope({ seesRevisions, seesMedia, seesReports, seesHistory, seesUsers });
+    if (!seesRevisions || !seesMedia || !seesStyles || !seesReports || !seesHistory || !seesUsers) {
+        applyScope({ seesRevisions, seesMedia, seesStyles, seesReports, seesHistory, seesUsers });
     }
 
     if (window.rolesMeet(roles, 'owner')) {
@@ -279,6 +280,11 @@ const QUEUE_LOADERS = {
     media: () => (typeof loadMediaQueue === 'function' ? loadMediaQueue() : null),
     reports: () => (typeof window.loadReportQueue === 'function' ? window.loadReportQueue() : null),
     history: () => (typeof loadHistoryPagePicker === 'function' ? loadHistoryPagePicker() : null),
+    styles: () => Promise.all(['js/utility/own_css.js', 'js/overseer/admin-styles.js'].map(window.loadSiteFile)).then(() => window.loadStyleQueue(), error => {
+        console.error('[Styles] Could not load the tab:', error);
+        queuePanelsOpened.delete('styles');
+        window.adminAlert('Could not open Styles. Try again.');
+    }),
     users: () => Promise.all(USERS_TAB_FILES.map(window.loadSiteFile)).then(() => window.openUsersTab(), error => {
         console.error('[Users] Could not load the tab:', error);
         // Another press tries again.
@@ -333,11 +339,11 @@ document.addEventListener('click', (event) => {
 
 // Narrows the Overseer to the queues this person is here for. It hides rather
 // than deletes, so code that writes into a hidden panel still finds it.
-function applyScope({ seesRevisions, seesMedia, seesReports, seesHistory, seesUsers }) {
+function applyScope({ seesRevisions, seesMedia, seesStyles, seesReports, seesHistory, seesUsers }) {
     // admin.css styles the page for anyone who does not review revisions by this.
     if (!seesRevisions) document.body.classList.add('admin-moderator-only');
 
-    const seen = { revisions: seesRevisions, media: seesMedia, reports: seesReports, history: seesHistory, users: seesUsers };
+    const seen = { revisions: seesRevisions, media: seesMedia, reports: seesReports, styles: seesStyles, history: seesHistory, users: seesUsers };
     Object.entries(seen).forEach(([name, shown]) => {
         if (shown) return;
         const tab = document.querySelector(`[data-queue-tab="${name}"]`);

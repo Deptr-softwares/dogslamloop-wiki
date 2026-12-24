@@ -92,7 +92,7 @@
     if (deviceReduce && typeof deviceReduce.addEventListener === 'function') deviceReduce.addEventListener('change', apply);
     apply();
 
-    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES, SWATCHES };
+    window.siteSettings = { get, set, valid, DEFAULTS, FACES, THEMES, SWATCHES };
 
     // For a scroll a script starts. CSS's scroll-behavior does not reach
     // scrollTo or scrollIntoView, so until this a device asking for less
@@ -142,6 +142,13 @@ window.openSiteSettings = function () {
         window.showSystemAlert('Could not open Site settings. Try refreshing.');
     });
 };
+
+/** What a shared style needs, loaded on use: its check, its colors and its bar. */
+window.loadPresets = () => Promise.all(['style/style-shop.css', 'js/utility/site_styles.js', 'js/utility/own_css.js', 'js/utility/presets.js'].map(window.loadSiteFile));
+// A style being tried shows its bar on every page until it is kept or put back.
+try {
+    if (/^(?!.*"kept":true).+/s.test(localStorage.getItem('dsl_style_before') || '')) window.addEventListener('load', () => window.loadPresets().then(() => window.showStyleBar()).catch(e => console.error('[Styles] Could not load the bar:', e)));
+} catch (e) { /* storage blocked: no style is being tried */ }
 
 const fetchPromiseCache = {};
 

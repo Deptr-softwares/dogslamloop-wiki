@@ -187,6 +187,19 @@ const RPC = [
       why: 'the empty version is refused after the caller check, so nothing is added' },
     { fn: 'remove_game_update', args: { update_id: '00000000-0000-0000-0000-000000000000' },
       anon: 'denied', user: 'denied', admin: 'ok', writes: true },
+    // --- v1.4: the style shop --------------------------------------------------
+    { fn: 'list_styles', args: { p_status: 'waiting', p_limit: 1, p_offset: 0 },
+      anon: 'ok', user: 'ok', admin: 'ok',
+      why: 'anyone may ask; the rows are filtered by the policy on shared_styles' },
+    { fn: 'share_style', args: { p_title: '', p_body: 'probe', p_images: [], p_settings: {}, p_css: '' },
+      anon: 'denied', user: 'ok', admin: 'ok', writes: true,
+      why: 'the empty title is refused after the caller check, so nothing is posted' },
+    { fn: 'update_my_style', args: { p_thread_id: '00000000-0000-0000-0000-000000000000', p_settings: {}, p_css: '' },
+      anon: 'denied', user: 'ok', admin: 'ok', writes: true },
+    { fn: 'review_style', args: { p_thread_id: '00000000-0000-0000-0000-000000000000', p_approve: true, p_note: '', p_updated_at: '2026-01-01T00:00:00Z' },
+      anon: 'denied', user: 'denied', admin: 'ok', writes: true,
+      why: 'an approved stylesheet is drawn for whoever tries it, so review staff only' },
+    { fn: 'forum_tags', args: {}, anon: 'denied', user: 'denied', admin: 'denied' },
 ];
 
 // Table reads. RLS and the table-level GRANT are independent gates, and a
