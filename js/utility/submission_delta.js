@@ -105,10 +105,15 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     // One section of one tab (editor-system.js buildSystemDeltas).
     if (scope === 'system_section') {
         const { tabKey, secKey } = window.splitSystemKey(key);
-        const tab = window.findSystemTab(newDesc, tabKey);
+        let tab = window.findSystemTab(newDesc, tabKey);
         if (!tab) {
-            console.error(`[Delta] system_section names tab "${tabKey}", which this page no longer has.`, { key });
-            return { newDesc, newFrame };
+            if (payload === null) return { newDesc, newFrame };
+            // A section whose tab is not on the page brings the tab with it, named from its
+            // key, since dropping the section would lose what was written. A system_tab
+            // delta in the same batch gives the tab its own name.
+            if (!Array.isArray(newDesc.tabs)) newDesc.tabs = [];
+            tab = { tabId: tabKey, tabLabel: window.systemKeyInWords(tabKey), sections: [] };
+            newDesc.tabs.push(tab);
         }
         if (!Array.isArray(tab.sections)) tab.sections = [];
 
@@ -344,4 +349,18 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     }
 
     return { newDesc, newFrame };
+};
+
+/**
+ * A system tab's own settings (its name, id and the like), without what travels in
+ * scopes of its own: its sections, tiers and changelog, and a delta's section order.
+ * @since v1.4
+ */
+window.systemTabSettings = function(tab) {
+    if (!tab) return undefined;
+    const settings = {};
+    Object.keys(tab).forEach(k => {
+        if (!['sections', 'tiers', 'changelog', 'order'].includes(k)) settings[k] = tab[k];
+    });
+    return settings;
 };

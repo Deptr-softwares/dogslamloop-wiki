@@ -76,6 +76,12 @@ window.findSystemTab = function(descData, tabKey) {
     return hit ? hit.tab : null;
 };
 
+/** A system page key as a name: made from one, it still reads as one without its page. */
+window.systemKeyInWords = function (key) {
+    const words = String(key || '').replace(/-+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 // Scopes with no tab of their own, in a reader's words.
 const PAGE_PLACES = {
     system_data: 'the whole page', system_tab_order: 'the tab order', modes: 'the states',
@@ -134,8 +140,7 @@ window.revisionPlace = function(rev, desc) {
         if (tab && (tab.tabLabel || tab.tabId)) return tab.tabLabel || tab.tabId;
         // Gone since, or a page whose data is not here (Recent Changes): its key,
         // which is made from the tab's name.
-        const words = String(tabKey || '').replace(/-+/g, ' ').trim();
-        return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'a tab';
+        return window.systemKeyInWords(tabKey) || 'a tab';
     }
     if (scope === 'gallery_item' && key) return String(key);
     return PAGE_PLACES[scope] || String(scope);

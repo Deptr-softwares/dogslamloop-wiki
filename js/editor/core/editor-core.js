@@ -745,7 +745,12 @@ async function bootEditor() {
                 baseCloudFrame = { m1s: [], skills: [], specials: [] };
             }
 
-            window.originalCloudDescData = JSON.parse(JSON.stringify(baseCloudDesc));
+            // What the page holds, which every delta is measured against. A system or tier
+            // list page with no tabs still opens on one to write in, but that tab is the
+            // editor's: measured against it, a submission would never send the tab.
+            const tabbed = ['system', 'tierlist'].includes(window.currentEditorPageType);
+            const cloudAsIs = tabbed ? ((cloudData && cloudData.desc_data) || {}) : baseCloudDesc;
+            window.originalCloudDescData = JSON.parse(JSON.stringify(cloudAsIs));
             window.originalCloudFrameData = JSON.parse(JSON.stringify(baseCloudFrame));
 
             const forceLoadDraft = urlParams.get('loadDraft') === 'true';
@@ -805,12 +810,19 @@ async function bootEditor() {
             }
             else if (window.interceptedTicketData) {
                 if (window.interceptedTicketData.is_delta) {
-                    const { newDesc, newFrame } = window.applyDeltaToData(
-                        baseCloudDesc, baseCloudFrame, 
-                        window.interceptedTicketData.target_scope, 
-                        window.interceptedTicketData.target_key, 
+                    const applyTicket = (desc) => window.applyDeltaToData(
+                        desc, baseCloudFrame,
+                        window.interceptedTicketData.target_scope,
+                        window.interceptedTicketData.target_key,
                         window.interceptedTicketData.delta_payload
                     );
+                    // Laid on the page as it is, so the made-up tab joins only a ticket that
+                    // brings no tab of its own.
+                    let applied = applyTicket(cloudAsIs);
+                    if (tabbed && !(Array.isArray(applied.newDesc.tabs) && applied.newDesc.tabs.length)) {
+                        applied = applyTicket(baseCloudDesc);
+                    }
+                    const { newDesc, newFrame } = applied;
                     descData = newDesc;
                     frameData = newFrame;
                 } else {
