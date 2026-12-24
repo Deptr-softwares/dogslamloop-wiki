@@ -138,7 +138,8 @@
 
     // The style on trial is drawn over the bar too, and a sheet that hid it would leave no
     // way back. So the bar's own box is styled on the element, which beats every sheet,
-    // and what is in it sits in a shadow root, where no sheet of the page reaches.
+    // and what is in it sits in a shadow root, where no sheet of the page reaches. Its
+    // colors are written out: a variable does reach in, and the style could set it.
     const BAR = { all: 'initial', display: 'block', position: 'fixed', inset: 'auto 0 0 0', 'z-index': '2147483647', opacity: '1', visibility: 'visible', transform: 'none', filter: 'none', 'clip-path': 'none', 'pointer-events': 'auto' };
     const INSIDE = `
         div { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.75rem; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #101014; border-top: 2px solid #8a8a94; color: #fff; font: 600 15px/1.4 system-ui, sans-serif; }
