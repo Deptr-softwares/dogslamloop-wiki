@@ -119,6 +119,18 @@ test('a waiting submission says what changes in each part, under the tab it is o
   expect(errors).toEqual([]);
 });
 
+test('a Skill Card edit that sends one half says only what changed in that half', async ({ page }) => {
+  await open(page, [multi([
+    { scope: 'move', key: 'skills::ratio', payload: { desc_data: [para('Hits harder.')] } },
+    { scope: 'mode', key: 'awake::move::skills::ratio', payload: { frame_data: { ...MOVE, bars: bar(10, 20) } } },
+  ])]);
+  await openChanges(page);
+  expect(await said(page)).toEqual({
+    'Skills': { 'Ratio': 'Notes changed.' },
+    'Skills, Awakening': { 'Ratio': 'Startup 8 to 10 frames.' },
+  });
+});
+
 test('a system page names its tabs and sections, and tells an order from a new name', async ({ page }) => {
   const live = { frame_data: {}, desc_data: { tabs: [
     { tabId: 'basics', tabLabel: 'The Basics', sections: [{ sectionTitle: 'How to read', layout: 'full', blocks: [para('Read.')] }, { sectionTitle: 'Sources', blocks: [] }] },

@@ -113,7 +113,7 @@ test('a part somebody else changed since the edit began stops approval, and keep
     const cards = box(page).locator('.compiler-conflict-card');
     await expect(cards).toHaveCount(1);
     await expect(cards.locator('.compiler-conflict-title')).toContainText('Jab');
-    await expect(cards.locator('.compiler-clash-words')).toHaveCount(2);
+    await expect(cards.locator('.compiler-clash-words')).toHaveText(['On the live page since: Notes changed.', 'This edit: Notes changed.']);
     const confirm = page.locator('#btn-compiler-confirm');
     await expect(confirm, 'nothing is picked for the reviewer').toBeDisabled();
 
