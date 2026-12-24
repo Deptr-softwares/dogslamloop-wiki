@@ -809,19 +809,13 @@ async function bootEditor() {
             }
             else if (window.interceptedTicketData) {
                 if (window.interceptedTicketData.is_delta) {
-                    const applyTicket = (desc) => window.applyDeltaToData(
-                        desc, baseCloudFrame,
+                    // Laid on the page as it is, so the made-up tab never joins the ticket.
+                    const { newDesc, newFrame } = window.applyDeltaToData(
+                        cloudAsIs, baseCloudFrame,
                         window.interceptedTicketData.target_scope,
                         window.interceptedTicketData.target_key,
                         window.interceptedTicketData.delta_payload
                     );
-                    // Laid on the page as it is, so the made-up tab joins only a ticket that
-                    // brings no tab of its own.
-                    let applied = applyTicket(cloudAsIs);
-                    if (tabbed && !(Array.isArray(applied.newDesc.tabs) && applied.newDesc.tabs.length)) {
-                        applied = applyTicket(baseCloudDesc);
-                    }
-                    const { newDesc, newFrame } = applied;
                     descData = newDesc;
                     frameData = newFrame;
                 } else {
