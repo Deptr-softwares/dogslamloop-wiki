@@ -1,10 +1,10 @@
 /**
  * The featured guide's and the players' fields in a character's Profile form, the same in
  * both editors: a YouTube link, whose title and channel YouTube fills in, and each player's
- * name, note, links and picture.
+ * name, note, links, MLG matches (YouTube links, titled the same way) and picture.
  * @since v1.4
  * @touches profile.guide ({ url, title, author }) and profile.players ([{ name, note,
- *   urls, avatar }]), written in place; youTubeId (page_render.js), linkSiteName and
+ *   urls, matches: [{ url, title, author }], avatar }]), written in place; youTubeId (page_render.js), linkSiteName and
  *   PLAYER_LIMITS (profile_card.js), openMediaLibraryPicker, confirmDelete, youtube.com/oembed, which
  *   answers with a video's title and channel
  * @watch loaded the first time a Profile form opens (guideAndPlayersForm, editor-tabs.js).
@@ -92,6 +92,45 @@
         return group;
     }
 
+    // A player's MLG matches, one YouTube link a line, each titled by YouTube once.
+    function matchesField(player, write) {
+        const { matches: most } = window.PLAYER_LIMITS;
+        const box = field('textarea', 'MLG matches, one per line', (player.matches || []).map(m => m.url).join('\n'), { placeholder: 'https://www.youtube.com/watch?v=...', address: true });
+        const heard = make('p', { class: 'config-option-hint', 'aria-live': 'polite' });
+        let asking = 0;
+        const lines = () => box.el.value.split('\n').map(l => l.trim()).filter(Boolean);
+        const say = (problem = '') => {
+            const bad = lines().filter(line => !window.youTubeId(line));
+            const kept = player.matches || [];
+            heard.textContent = bad.length ? `Not shown, as only a YouTube link plays here: ${bad.join(', ')}`
+                : problem || (asking ? 'Reading the titles from YouTube...'
+                    : kept.length > most ? `Only the first ${most} show.`
+                        : kept.length ? `Shown as: ${kept.map(m => m.title || m.url).join(', ')}` : '');
+        };
+        box.el.addEventListener('input', () => {
+            const before = player.matches || [];
+            player.matches = lines().filter(line => window.youTubeId(line)).map((url) => {
+                const known = before.find(m => window.youTubeId(m.url) === window.youTubeId(url));
+                return known ? Object.assign(known, { url }) : { url };
+            });
+            write();
+            say();
+            // A video is asked about once: a failed answer leaves an empty title, not another try.
+            player.matches.filter(m => !('title' in m) && !m.asked).forEach(async (match) => {
+                match.asked = true;
+                asking++;
+                say();
+                const answer = await askYouTube(window.youTubeId(match.url));
+                asking--;
+                Object.assign(match, answer.problem ? { title: '', author: '' } : { title: answer.title, author: answer.author });
+                write();
+                say(answer.problem);
+            });
+        });
+        say();
+        return [box.row, heard];
+    }
+
     function playersForm(profile, changed) {
         const { players: most, links: mostLinks } = window.PLAYER_LIMITS;
         const players = (Array.isArray(profile.players) ? profile.players : []).map(p => ({ ...p }));
@@ -104,7 +143,9 @@
         const write = () => {
             const kept = players.filter(p => (p.name || '').trim()).map((p) => {
                 const urls = (p.urls || []).filter(Boolean);
-                return { name: p.name.trim(), ...(p.note && { note: p.note }), ...(urls.length && { urls }), ...(p.avatar && { avatar: p.avatar }) };
+                const matches = (p.matches || []).filter(m => window.youTubeId(m.url))
+                    .map(m => ({ url: m.url, ...(m.title && { title: m.title }), ...(m.author && { author: m.author }) }));
+                return { name: p.name.trim(), ...(p.note && { note: p.note }), ...(urls.length && { urls }), ...(matches.length && { matches }), ...(p.avatar && { avatar: p.avatar }) };
             });
             if (kept.length) profile.players = kept;
             else delete profile.players;
@@ -143,7 +184,7 @@
                 });
                 const tools = make('div', { class: 'guide-players-tools' });
                 tools.append(pick, remove);
-                card.append(name.row, note.row, links.row, named, avatar.row, tools);
+                card.append(name.row, note.row, links.row, named, ...matchesField(player, write), avatar.row, tools);
                 return card;
             }));
             add.disabled = players.length >= most;

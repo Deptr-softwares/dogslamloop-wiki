@@ -5,32 +5,13 @@
 const { test, expect } = require('@playwright/test');
 const { openReader, openEditor, deltas } = require('./helpers/frozen-page');
 const { openOverseer, review } = require('./helpers/overseer');
+const { answerYouTube } = require('./helpers/youtube');
 
 const ID = 'N5Upx5g5v5M';
 const GUIDE = { url: `https://youtu.be/${ID}?si=abc`, title: 'The complete guide', author: 'Some Channel' };
 const words = (text) => ({ type: 'paragraph', content: [text], align: 'left' });
 const fighter = (profile = {}, more = {}) => ({ profile: { stats: [{ label: 'HP', value: '100' }], image: '', ...profile }, overview: [words('Fights.')], strategy: [], extras: [], matchups: [], counterplay: [], ...more });
 const CROW = { url: '/characters/Crow_charmer/index.html', pageId: 'crow_charmer' };
-const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
-
-// Every address asked of YouTube, answered. `titles`: what its oembed says per id.
-async function answerYouTube(page, titles = {}) {
-    const asked = [];
-    await page.route(/youtube|ytimg/, async (route) => {
-        const url = route.request().url();
-        if (!/^https:\/\/([\w.-]+\.)?(youtube(-nocookie)?\.com|ytimg\.com)\//.test(url)) return route.fallback();
-        asked.push(url);
-        if (url.includes('/oembed')) {
-            const id = (url.match(/v%3D([\w-]{11})/) || [])[1];
-            const said = titles[id];
-            if (!said) return route.fulfill({ status: 404, body: 'Not Found' });
-            await (said.wait || null);
-            return route.fulfill({ json: { title: said.title, author_name: said.author }, headers: { 'access-control-allow-origin': '*' } });
-        }
-        return url.includes('ytimg') ? route.fulfill({ contentType: 'image/gif', body: DOT }) : route.fulfill({ contentType: 'text/html', body: '<p>player</p>' });
-    });
-    return asked;
-}
 
 test('the card shows the guide above Character Navigation, and only its picture is asked of YouTube until a click', async ({ page }) => {
     const asked = await answerYouTube(page);
@@ -46,6 +27,7 @@ test('the card shows the guide above Character Navigation, and only its picture 
     const player = modal.locator('iframe');
     await expect(player).toHaveAttribute('src', `https://www.youtube-nocookie.com/embed/${ID}?autoplay=1`);
     await expect(modal.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', `https://www.youtube.com/watch?v=${ID}`);
+    await expect(modal.locator('.wiki-guide-steps, .wiki-guide-about'), 'one video has nothing to step through').toHaveCount(0);
     const box = await player.boundingBox();
     expect(box.width).toBeGreaterThan(600);
     expect(box.width / box.height).toBeCloseTo(16 / 9, 1);

@@ -95,11 +95,12 @@
 .profile-player-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
 .profile-player-name { max-width: 100%; color: var(--text-white); font-size: 0.9rem; font-weight: bold; overflow-wrap: anywhere; }
 .profile-player-links { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.profile-player-links a {
+.profile-player-links :is(a, button) {
     display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; padding: 0.2rem 0.45rem; border: 1px solid var(--border-color); background: var(--bg-main);
     color: var(--accent-text); font-family: var(--text-mono); font-size: 0.7rem; line-height: 1.1; text-decoration: none; overflow-wrap: anywhere;
 }
-.profile-player-links a:hover { border-color: var(--accent-blue); text-decoration: underline; }
+.profile-player-links :is(a, button):hover { border-color: var(--accent-blue); text-decoration: underline; }
+.profile-player-mlgs { cursor: pointer; }
 /* Two tiles: Previous in the left column and Next in the right, also when it
    is the only one. --pager-color is the character's, set inline. */
 .profile-pager-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
@@ -318,6 +319,12 @@ dialog.site-dialog.video-dialog[open] { display: block; }
    screen, with its link under it. */
 .wiki-guide-player { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(var(--screen-height) - 9rem); border: 0; background: var(--black); }
 .wiki-guide-link { display: inline-block; margin-top: 0.75rem; text-decoration: none; }
+/* Several videos: the one playing named under it, and a row to step through them. */
+.wiki-guide-about { margin: 0.75rem 0 0; color: var(--text-white); font-weight: bold; overflow-wrap: anywhere; }
+.wiki-guide-about[hidden] { display: none; }
+.wiki-guide-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.wiki-guide-steps .wiki-guide-link { margin: 0 0 0 auto; }
+.wiki-guide-count { font-family: var(--text-mono); font-size: 0.8rem; color: var(--text-muted); }
 
 /* A storage image pasted into a table cell. Sized down to the row rather than
    rendered full width, which is the whole point of the feature. */
