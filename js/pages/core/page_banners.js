@@ -198,13 +198,6 @@
         return window.readerPageConfigs[pageId] || {};
     }
 
-    /** A day as a page's lines say it, "Dec 21, 2026", or '' for none. */
-    window.pageDay = function (value) {
-        // A bare day is read at noon where the reader is, so no time zone moves it a day.
-        const day = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value) : null;
-        return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    };
-
     /**
      * The line under a character's name: the game version the page was written for, the day
      * it last changed, and whether it is checked against the newest version. Null when there

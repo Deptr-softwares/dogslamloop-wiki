@@ -221,6 +221,16 @@ window.rememberPageConfig = function(pageId, descData, updatedAt = null) {
     window.readerPageConfigs[pageId] = { ...Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null])), updatedAt };
 };
 
+/**
+ * A day as a page's lines say it, "Dec 21, 2026", or '' for none.
+ * @since v1.4
+ */
+window.pageDay = function(value) {
+    // A bare day is read at noon where the reader is, so no time zone moves it a day.
+    const day = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value) : null;
+    return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+};
+
 let newestGameVersion = null;
 /**
  * The newest game version out, { version, released_at }, or null: asked once a page.

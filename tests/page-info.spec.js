@@ -292,3 +292,46 @@ test('approving it writes the page\'s info and leaves the rest of the page as it
     const after = await page.evaluate(([live, r]) => window.applyDeltaToData(live, {}, r.target_scope, r.target_key, r.delta_payload).newDesc, [live, rev()]);
     expect(after).toEqual({ ...live, pageInfo: { writtenFor: 'v1.82', frameDataChecked: '2026-12-24' } });
 });
+
+// --- FRAME DATA'S OWN LINE ---
+// The owner, 2026-12-21, on frame data getting its own line: "Yeah sure, the text can be
+// something like 'Last checked in: MMM DD, YYYY'". The frame data is on the move tabs.
+
+const ONE_MOVE = (id) => ({ id, name: `Move ${id}`, stats: [], phases: [] });
+const checkedLine = (page, tab) => page.locator(`#tab-${tab} > .frame-checked-line`);
+
+test('each frame data tab starts with the day it was last checked, through a change of state', async ({ page }) => {
+    await gameVersion(page, 'v1.82');
+    const modes = [{ id: 'base', label: 'Base' }, { id: 'awake', label: 'Awakened' }];
+    const errors = await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { frameDataChecked: '2026-12-24' } },
+        frame: { m1s: [ONE_MOVE('m1')], skills: [ONE_MOVE('s1')], specials: [], modes, modeData: { awake: { m1s: [ONE_MOVE('m1a')], skills: [] } } } });
+    for (const tab of ['m1s', 'skills']) {
+        await page.locator(`#nav-${tab}`).click();
+        await expect(checkedLine(page, tab)).toHaveText('Last checked in: Dec 24, 2026');
+        expect(await checkedLine(page, tab).evaluate(el => el === el.parentElement.firstElementChild), 'at the top').toBe(true);
+    }
+    await expect(page.locator('#tab-overview .frame-checked-line'), 'not on a tab with no frame data').toHaveCount(0);
+    await page.locator('#character-mode-bar button', { hasText: 'Awakened' }).click();
+    await expect(page.locator('#tab-skills')).toContainText('Nothing has been recorded here yet.');
+    await expect(checkedLine(page, 'skills')).toHaveText('Last checked in: Dec 24, 2026');
+    await expect(page.locator('#tab-skills .frame-checked-line')).toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
+test('nobody has said they checked the frame data: no line', async ({ page }) => {
+    await gameVersion(page, 'v1.82');
+    await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { writtenFor: 'v1.82' } }, frame: { m1s: [ONE_MOVE('m1')], skills: [], specials: [] } });
+    await page.locator('#nav-m1s').click();
+    await expect(page.locator('#tab-m1s .skill-entry-header, #tab-m1s .skill-entry-card').first()).toBeVisible();
+    await expect(page.locator('#tab-m1s .frame-checked-line')).toHaveCount(0);
+});
+
+test.describe('west of Greenwich', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+    test('the day checked is the day written, not the day before', async ({ page }) => {
+        await gameVersion(page, 'v1.82');
+        await openReader(page, { ...CROW, desc: { ...FIGHTER, pageInfo: { frameDataChecked: '2026-12-24' } }, frame: { m1s: [], skills: [], specials: [] } });
+        await page.locator('#nav-m1s').click();
+        await expect(checkedLine(page, 'm1s')).toHaveText('Last checked in: Dec 24, 2026');
+    });
+});
