@@ -121,13 +121,14 @@ test('a waiting submission says what changes in each part, under the tab it is o
 
 test('a Skill Card edit that sends one half says only what changed in that half', async ({ page }) => {
   await open(page, [multi([
-    { scope: 'move', key: 'skills::ratio', payload: { desc_data: [para('Hits harder.')] } },
-    { scope: 'mode', key: 'awake::move::skills::ratio', payload: { frame_data: { ...MOVE, bars: bar(10, 20) } } },
+    // The base kit's card has notes, which this edit leaves as they are.
+    { scope: 'move', key: 'skills::ratio', payload: { frame_data: { ...MOVE, bars: bar(10, 20) } } },
+    { scope: 'mode', key: 'awake::move::skills::ratio', payload: { desc_data: [para('Hits harder.')] } },
   ])]);
   await openChanges(page);
   expect(await said(page)).toEqual({
-    'Skills': { 'Ratio': 'Notes changed.' },
-    'Skills, Awakening': { 'Ratio': 'Startup 8 to 10 frames.' },
+    'Skills': { 'Ratio': 'Startup 8 to 10 frames.' },
+    'Skills, Awakening': { 'Ratio': 'Notes added.' },
   });
 });
 
