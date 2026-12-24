@@ -1,4 +1,4 @@
-// A new page's first submissions.
+// A new page's first submissions, and two Skill Card edits made from one copy.
 //
 // THE NEW-PAGE BUG (found 2026-12-24 on the Items page). A system page with no tabs
 // opens in the editor on a made-up tab, and the editor kept that tab as its copy of
@@ -7,6 +7,11 @@
 // see) and saved the page empty. MERGE TICKETS dropped tab deltas altogether, so a
 // merged ticket on a new page could never land at all: Items' carried 25 sections
 // and no tab.
+//
+// THE LOST-EDITS BUG (reported by the owner, 2026-12-21). A Skill Card delta always
+// carried both halves, the card and its strategies. One person added icons to a
+// card and was approved; another wrote strategies from a copy loaded before that,
+// and approving them wrote the old card back over the icons.
 const { test, expect } = require('@playwright/test');
 
 const NEW_PAGE = 'brand-new-test-page';
@@ -206,4 +211,124 @@ test('a merged ticket on an empty page carries each new tab under its own name',
     { id: 'public-items', label: 'Public Items', sections: ['Shield'] },
     { id: 'limited', label: 'Limited', sections: ['Snow Globe'] },
   ]);
+});
+
+// --- Skill Cards ---
+
+const LIVE_FRAME = { skills: [{ id: 'blast', name: 'Blast', startup: 10, icons: [] }] };
+const LIVE_DESC = { moveStrategies: { blast: [{ type: 'paragraph', content: 'Old strategy' }] } };
+
+test('a card edit and a strategy edit from the same copy both survive their approvals', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'skills',
+      desc_data: {}, frame_data: { m1s: [], skills: [], specials: [] },
+    }));
+  });
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.collectEditorDeltas === 'function' && !!window.currentEditorDescData);
+
+  const out = await page.evaluate(async ({ liveFrame, liveDesc }) => {
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    // What Submit sends from a copy of the page as both people loaded it.
+    const send = async (editFrame, editDesc) => {
+      window.originalCloudFrameData = copy(liveFrame);
+      window.originalCloudDescData = copy(liveDesc);
+      window.currentEditorFrameData = editFrame;
+      window.currentEditorDescData = editDesc;
+      return (await window.collectEditorDeltas()).filter(d => d.scope === 'move');
+    };
+
+    const iconsFrame = copy(liveFrame);
+    iconsFrame.skills[0].icons = ['ui/block'];
+    const alice = await send(iconsFrame, copy(liveDesc));
+
+    const strategyDesc = copy(liveDesc);
+    strategyDesc.moveStrategies.blast = [{ type: 'paragraph', content: 'New strategy' }];
+    const bob = await send(copy(liveFrame), strategyDesc);
+
+    let page = { desc: copy(liveDesc), frame: copy(liveFrame) };
+    [alice, bob].forEach(deltas => {
+      const res = window.applyDeltaToData(page.desc, page.frame, 'multi', 'batch', deltas);
+      page = { desc: res.newDesc, frame: res.newFrame };
+    });
+    return { alice, bob, page };
+  }, { liveFrame: LIVE_FRAME, liveDesc: LIVE_DESC });
+
+  // Each sends only the half it changed.
+  expect(out.alice.map(d => Object.keys(d.payload))).toEqual([['frame_data']]);
+  expect(out.bob.map(d => Object.keys(d.payload))).toEqual([['desc_data']]);
+  // Alice's icons and Bob's strategy, both on the page.
+  expect(out.page.frame.skills[0].icons).toEqual(['ui/block']);
+  expect(out.page.desc.moveStrategies.blast[0].content).toBe('New strategy');
+});
+
+test('a reviewer updating a strategy ticket sends the strategies alone', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dsl_playground', JSON.stringify({
+      timestamp: Date.now(), charId: 'playground', pageType: 'character', tabId: 'skills',
+      desc_data: {}, frame_data: { m1s: [], skills: [], specials: [] },
+    }));
+  });
+  await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.buildInterceptDelta === 'function' && !!window.currentEditorDescData);
+
+  const out = await page.evaluate(({ liveFrame, liveDesc }) => {
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    const ticket = { is_delta: true, target_scope: 'move', target_key: 'skills::blast' };
+    window.originalCloudFrameData = copy(liveFrame);
+    window.originalCloudDescData = copy(liveDesc);
+    window.currentEditorFrameData = copy(liveFrame);
+    window.currentEditorDescData = copy(liveDesc);
+    const unchanged = window.buildInterceptDelta(ticket);
+    window.currentEditorDescData.moveStrategies.blast = [{ type: 'paragraph', content: 'Reviewer fixed this' }];
+    return { unchanged, edited: window.buildInterceptDelta(ticket) };
+  }, { liveFrame: LIVE_FRAME, liveDesc: LIVE_DESC });
+
+  expect(out.unchanged).toBeNull();
+  expect(out.edited.scope).toBe('move');
+  expect(out.edited.delta).toEqual({ desc_data: [{ type: 'paragraph', content: 'Reviewer fixed this' }] });
+});
+
+test('a new card sends both halves, and a ticket of both halves still applies', async ({ page }) => {
+  await page.goto('/overseer.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.moveDeltaPayload === 'function');
+
+  const out = await page.evaluate(() => {
+    const card = { id: 'new-move', name: 'New Move' };
+    const fresh = window.moveDeltaPayload(card, undefined, undefined, undefined);
+    const same = window.moveDeltaPayload(card, { ...card }, [], []);
+    const old = window.applyDeltaToData({}, {}, 'move', 'skills::new-move', { frame_data: card, desc_data: [{ type: 'paragraph', content: 'S' }] });
+    return { fresh, same, old: { frame: old.newFrame, desc: old.newDesc } };
+  });
+  expect(out.fresh).toEqual({ frame_data: { id: 'new-move', name: 'New Move' }, desc_data: [] });
+  expect(out.same).toBeNull();
+  expect(out.old.frame.skills).toEqual([{ id: 'new-move', name: 'New Move' }]);
+  expect(out.old.desc.moveStrategies['new-move'][0].content).toBe('S');
+});
+
+test('a reviewer reads a strategy-only edit as one, with the card left alone', async ({ page }) => {
+  await page.goto('/overseer.html', { waitUntil: 'networkidle' });
+
+  const render = (payload) => page.evaluate(async ({ payload, liveDesc, liveFrame }) => {
+    document.body.innerHTML = `<div class="main-content-area"></div>`;
+    window.currentQueueData = [{
+      id: 'cov', page_id: 'boomcat', page_type: 'character', is_delta: true,
+      target_scope: 'move', target_key: 'skills::blast', delta_payload: payload,
+    }];
+    window.activePreviewRevId = 'cov';
+    window.activePreviewCharId = 'boomcat';
+    window.activePreviewPageType = 'character';
+    window.activePreviewMode = null;
+    window.currentLiveDescData = JSON.parse(JSON.stringify(liveDesc));
+    window.currentLiveFrameData = JSON.parse(JSON.stringify(liveFrame));
+    window.currentPendingDescData = JSON.parse(JSON.stringify(liveDesc));
+    window.currentPendingFrameData = JSON.parse(JSON.stringify(liveFrame));
+    await switchVersionView('list');
+    await new Promise(r => setTimeout(r, 250));
+    return Array.from(document.querySelectorAll('#admin-diff-container .diff-section-title')).map(el => el.textContent);
+  }, { payload, liveDesc: LIVE_DESC, liveFrame: LIVE_FRAME });
+
+  expect(await render({ desc_data: [{ type: 'paragraph', content: 'New strategy' }] })).toEqual(['MOVE STRATEGY TEXT']);
+  expect(await render({ frame_data: { ...LIVE_FRAME.skills[0], startup: 12 } })).toEqual(['MOVE STATS & FRAMES']);
 });

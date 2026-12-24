@@ -389,9 +389,12 @@ window.openMergeCompiler = async function(pageId) {
                 if (stratData) descSlice.moveStrategies[moveId] = stratData;
                 else delete descSlice.moveStrategies[moveId];
 
-                // Keyed "category::moveId", like the editor's move deltas.
-                pushDelta(c.modeId, 'move', `${cat}::${moveId}`,
-                    moveData ? { frame_data: moveData, desc_data: stratData || [] } : null);
+                // Keyed "category::moveId", like the editor's move deltas, and only the halves
+                // the chosen ticket changed. A kept card never sends null, which deletes it.
+                const movePayload = moveData
+                    ? window.moveDeltaPayload(moveData, (c.liveData || {}).move, stratData, c.liveStratData)
+                    : null;
+                if (!moveData || movePayload) pushDelta(c.modeId, 'move', `${cat}::${moveId}`, movePayload);
             }
         });
 

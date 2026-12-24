@@ -333,8 +333,11 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
                 if (idx > -1) newFrame[cat][idx] = payload.frame_data;
                 else newFrame[cat].push(payload.frame_data);
             }
-            if (!newDesc.moveStrategies) newDesc.moveStrategies = {};
-            newDesc.moveStrategies[moveId] = payload.desc_data || [];
+            // A half the delta leaves out is the live page's (moveDeltaPayload).
+            if ('desc_data' in payload) {
+                if (!newDesc.moveStrategies) newDesc.moveStrategies = {};
+                newDesc.moveStrategies[moveId] = payload.desc_data || [];
+            }
         }
     }
     // Nothing matched, which is always a bug: a new scope with no branch here, or
@@ -349,6 +352,28 @@ window.applyDeltaToData = function(baseDesc, baseFrame, scope, key, payload) {
     }
 
     return { newDesc, newFrame };
+};
+
+/**
+ * A Skill Card's delta: the card, its strategies, or both, whichever differs from
+ * the page as it was loaded. A new card carries both. A half left out is not sent,
+ * so approving the delta keeps what another approval wrote to it meanwhile.
+ * @param {object} card the card in the editor
+ * @param {object} cloudCard the card as the page was loaded, undefined for a new one
+ * @param {Array} strategies its strategy Blocks in the editor
+ * @param {Array} cloudStrategies its strategy Blocks as the page was loaded
+ * @returns {object|null} null when neither half differs
+ * @since v1.4
+ * @watch the editor, a reviewer's update of a ticket and MERGE TICKETS all build a
+ *   move delta here, and applyDeltaToData reads a missing desc_data as "unchanged"
+ */
+window.moveDeltaPayload = function(card, cloudCard, strategies, cloudStrategies) {
+    const differs = (a, b) => JSON.stringify(a || null) !== JSON.stringify(b || null);
+    const isNew = !cloudCard;
+    const payload = {};
+    if (isNew || differs(card, cloudCard)) payload.frame_data = card;
+    if (isNew || differs(strategies, cloudStrategies)) payload.desc_data = strategies || [];
+    return Object.keys(payload).length ? payload : null;
 };
 
 /**

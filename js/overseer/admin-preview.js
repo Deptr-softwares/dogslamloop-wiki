@@ -465,10 +465,9 @@ async function switchVersionView(mode) {
                     if (payload === null) {
                         renderDiffBlock(`Move Deleted: ${moveId}`, oldFrame, null, 'json');
                     } else {
-                        const newFrame = payload.frame_data || {};
-                        renderDiffBlock('Move Stats & Frames', oldFrame, newFrame);
-                        const newDesc = payload.desc_data || [];
-                        renderDiffBlock('Move Strategy Text', oldDesc, newDesc);
+                        // A half the delta leaves out is unchanged (moveDeltaPayload), never emptied.
+                        if ('frame_data' in payload) renderDiffBlock('Move Stats & Frames', oldFrame, payload.frame_data || {});
+                        if ('desc_data' in payload) renderDiffBlock('Move Strategy Text', oldDesc, payload.desc_data || []);
                     }
                 }
                 // A fixed Block section (FIXED_BLOCK_SECTIONS, character_tabs.js).
