@@ -107,7 +107,11 @@ for (const q of QUESTIONS) {
             probe.style.cssText = 'color: var(--dialog-tone-text); transition: none';
             const shade = getComputedStyle(probe).color;
             probe.remove();
+            const face = d.appendChild(Object.assign(document.createElement('i'), { style: 'font-family: var(--font-title), sans-serif' }));
+            const titleFace = getComputedStyle(face).fontFamily;
+            face.remove();
             return {
+                titleFace,
                 modal: d.matches(':modal'),
                 width: Math.round(d.getBoundingClientRect().width),
                 topWidth: s.borderTopWidth,
@@ -125,7 +129,8 @@ for (const q of QUESTIONS) {
         expect(look.topWidth).toBe('3px');
         expect(look.topColour, 'the top bar in its tone').toBe(tone);
         expect(look.titleColour, 'the title in its tone\'s text shade').toBe(look.shade);
-        expect(look.titleFont, 'the staff look: a monospace title').toMatch(/monospace/);
+        expect(look.titleFont, 'the title in the site\'s title font').toBe(look.titleFace);
+        expect(look.titleFont, 'which is Finger Paint in the Default look').toContain('Finger-Paint');
         expect(look.bodyAlign, 'its text centred').toBe('center');
         expect(look.focusInside, 'focus moved into it').toBe(true);
 
@@ -359,7 +364,11 @@ async function checkBox(page, id, { width, tone, light, ownLook = false }) {
     const seen = await box.evaluate(d => {
         const s = getComputedStyle(d);
         const title = d.querySelector('.dialog-header h3');
+        const face = d.appendChild(Object.assign(document.createElement('i'), { style: 'font-family: var(--font-title), sans-serif' }));
+        const titleFace = getComputedStyle(face).fontFamily;
+        face.remove();
         return {
+            titleFace,
             modal: d.matches(':modal'),
             width: Math.round(d.getBoundingClientRect().width),
             top: s.borderTopColor,
@@ -371,7 +380,7 @@ async function checkBox(page, id, { width, tone, light, ownLook = false }) {
     expect(seen.width, `${id} is ${width} wide`).toBe(width);
     if (tone) expect(seen.top, `${id} in its tone`).toBe(tone);
     if (!ownLook) {
-        expect(seen.titleFont, `${id} has the staff title`).toMatch(/monospace/);
+        expect(seen.titleFont, `${id} has the title font`).toBe(seen.titleFace);
         expect(seen.titleCase).toBe('uppercase');
     }
     await page.mouse.click(6, 6);

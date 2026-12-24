@@ -20,7 +20,10 @@ dialog.site-dialog {
     margin: auto;
     padding: 0;
     flex-direction: column;
-    overflow: hidden;
+    /* One scroll for the whole box: a body that scrolls on its own pins the header
+       and footer in place again. */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
     background: var(--grey-0a);
     color: var(--text-primary);
     text-align: left;
@@ -58,7 +61,7 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-tex
 }
 .dialog-header h3 {
     margin: 0;
-    font-family: var(--text-mono);
+    font-family: var(--font-title), sans-serif;
     font-size: 1rem;
     font-weight: normal;
     text-transform: uppercase;
@@ -68,8 +71,6 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-tex
 .dialog-body {
     flex: 1 1 auto;
     padding: 1.5rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
 }
 /* A question or a message: its text and buttons centred. */
 .dialog-body.dialog-question { padding: 2rem; text-align: center; }

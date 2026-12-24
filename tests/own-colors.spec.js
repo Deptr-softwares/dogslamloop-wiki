@@ -188,7 +188,7 @@ test('the four tabs hold every setting between them, work from the keyboard, and
         await expect(box.getByRole('tabpanel', { name })).toBeVisible();
         shown[name] = await box.locator('.site-setting-group:visible > legend, [data-settings-pane="other"]:visible .site-setting-name').allTextContents();
         tall.push(Math.round((await box.boundingBox()).height));
-        if (name === 'Text' || name === 'Other') expect(await box.locator('.site-settings-body').evaluate(b => b.scrollHeight - b.clientHeight), `${name}: nothing to scroll to`).toBeLessThanOrEqual(0);
+        if (name === 'Text' || name === 'Other') expect(await box.evaluate(b => b.scrollHeight - b.clientHeight), `${name}: nothing to scroll to`).toBeLessThanOrEqual(0);
     }
     expect(shown).toEqual({
         Colors: ['Look', 'Theme', 'Color tone', 'Background'],
