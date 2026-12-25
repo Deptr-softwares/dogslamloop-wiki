@@ -8,7 +8,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch between this editor and the new one (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
-- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager.
+- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager, in this browser and with the account.
 - `js/editor/core/editor-sync.js`: Sync, the live preview, VIEW DIFF and the change list.
 - `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), the Profile and Playstyle forms, and a Combo List row's fields (`drawComboRowFields`), which the row dialog and the notebook editor share.
 - `js/editor/tabs/editor-system.js`: the system page editor, and the deltas a system or tier list page sends.
@@ -38,6 +38,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `desc_data.pageConfig` (a page's own words to colour and its house style document), `pageBanners` and `pageBadges` (`docs/page-shell.md`), `pageIcons` (`docs/format-tags.md`): the whole-page fields, each sent whole as a scope of its own.
 - `desc_data.clipInputs`: the inputs of the page's clips (`docs/character-page.md`), sent one clip at a time under the scope `clipInputs`, keyed by the clip's address.
 - `editor_notes`: an editor's notes, 30 at most, each a title and plain text. Its policies let nobody but the writer read one. `version` goes up with every change.
+- `editor_drafts`: the drafts kept with the account, one row a page and kind (`auto`, `saved`), each what was changed against the version it began from (`body.deltas`, `body.basedOn`), 512 KB at most, and only for a page in `site_pages`. Its policies let nobody but the writer read one. `version` goes up with every save.
 - `get_open_submission_scopes()`: where, who and when for the open submissions on a page, never what (the Edit Conflict Check).
 - `approved_revisions`: the past versions VIEW DIFF can compare with.
 - `localStorage`: `wiki_draft_*` (auto-saves) and `wiki_save_*` (Save), each with the version of the page it began from (`basedOn`) and the parts both its author and somebody else changed (`bothChanged`), `wiki_submitted_*`, `dsl_editor_config`, `dsl_editor_*` (the header and splitter), `dsl_notice_seen_*`, `dsl_editor_tutorial_seen`, `dsl_playground` (the Playground's draft), `dsl_legacy_editor` (set where Use Legacy Editor is ticked).
@@ -64,6 +65,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - A new action that should make a sound calls `window.editorSound?.('<action>')` where it happens, and `ACTIONS` and each of `SETS` (`editor-sounds.js`) get an entry. The function is not there while the sounds were never on. Test: `tests/editor-sounds.spec.js`.
 - The editor's own colors are Site Settings keys (`editorTheme` and the rest, `docs/shared-code.md`), not Config's: the script in `edit.html`'s `<head>` reads them before the page is drawn (`EDITOR_COLORS`, `scripts/page-scripts.js`). Once one is picked, the color of the character being edited gives way. The tier editor follows the site. Test: `tests/editor-own-colors.spec.js`.
 - A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
+- A draft kept with the account is saved by page, kind and `version`. When no row answers, another device saved since this one read it, and the editor asks which to keep: nothing is written over until a pick. A visit whose read of the account failed, or gave no list, keeps its drafts in the browser only. Test: `tests/account-drafts.spec.js`.
 - A note is saved by `id` and `version`. When no row answers, another tab changed or deleted it, and what was typed becomes a note of its own. What has not been saved waits in `localStorage` (`dsl_notes_unsaved`), under the account that wrote it.
 
 ## Decisions

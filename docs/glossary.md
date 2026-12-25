@@ -30,6 +30,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Custom icons: a page's own, `[icon=name]` | `pageIconsOf`; `.text-icon-custom` | `desc_data.pageIcons`, scope `pageIcons` | `format_tags.js`, `editor-page-marks.js` |
 | Sounds (Config): Soft, Keyboard and Arcade | `window.editorSound`; `SETS`, `ACTIONS` | `dsl_editor_config` on the device: `sounds`, `soundVolume`, `soundSet`, `soundPicks` | `editor-sounds.js` |
 | Notes: the editor's notepad | `toggleEditorNotes`; `.notes-window` | the `editor_notes` table | `editor-notes.js`, `editor-notes.css` |
+| Drafts: AUTO-SAVED and SAVED, in this browser and kept with the account | `saveLocalDraft`, `saveWorkspace`, `openDraftManager`; `accountDrafts`, `readAccountDrafts` | `wiki_draft_*` and `wiki_save_*` on the device; the `editor_drafts` table, kinds `auto` and `saved` | `editor-drafts.js` |
 | User badges; SHOW and NAME on the profile | `SITE_BADGES`, `badgesByName`; `.user-badge` | `user_profiles.badges`, `hidden_badges`, `shown_badges` | `user_badges.js`, `account_boxes.js` |
 | Users, Badge Votes and Game Updates (the Overseer) | `showUser`, `loadBadgeVotes`; `.user-pane`, `.badge-vote` | `badge_votes`, `game_updates` | `admin-users.js`, `admin-badge-votes.js` |
 | Featured guide; Players to watch | `.profile-guide`, `.profile-player` | `desc_data.profile.guide`, `.players` | `profile_card.js`, `editor-guide-players.js` |
