@@ -653,23 +653,6 @@ body.sbs-active #preview-content-area { max-width: none; }
 
 /* The preview header and the diff view */
 .admin-preview-status-highlight { color: var(--text-white); }
-.diff-view-title { color: var(--purple-text); }
-/* The breadcrumb a reviewer navigates by, so it is bright. */
-.diff-location-label { font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-primary); margin-bottom: 1.5rem; margin-top: 2rem; }
-.diff-location-lead { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.4rem; }
-.diff-crumb-sep { color: var(--grey-55); margin: 0 0.15rem; }
-/* Says this is the fallback view, so a reviewer knows it is a real change. */
-.diff-unknown-scope {
-    font-size: 0.8rem;
-    color: var(--accent-yellow-text);
-    border-left: 3px solid var(--accent-yellow);
-    background: rgb(from var(--yellow) r g b / 0.08);
-    padding: 0.6rem 0.75rem;
-    margin-bottom: 0.75rem;
-}
-.diff-batch-banner { margin-bottom: 1rem; }
-.diff-no-changes { color: var(--text-muted); font-style: italic; }
-.diff-inline-target { width: 100%; }
 .diff-stacked-pre { font-family: var(--text-mono); font-size: 0.65rem; margin: 0; }
 .diff-stacked-pre.old { color: var(--red-text); }
 .diff-stacked-pre.new { color: var(--green-text); }

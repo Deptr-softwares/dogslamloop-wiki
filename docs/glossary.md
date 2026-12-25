@@ -30,7 +30,10 @@ What each thing is called on screen, in the code and in the data, where those di
 | Custom icons: a page's own, `[icon=name]` | `pageIconsOf`; `.text-icon-custom` | `desc_data.pageIcons`, scope `pageIcons` | `format_tags.js`, `editor-page-marks.js` |
 | Sounds (Config): Soft, Keyboard and Arcade | `window.editorSound`; `SETS`, `ACTIONS` | `dsl_editor_config` on the device: `sounds`, `soundVolume`, `soundSet`, `soundPicks` | `editor-sounds.js` |
 | Notes: the editor's notepad | `toggleEditorNotes`; `.notes-window` | the `editor_notes` table | `editor-notes.js`, `editor-notes.css` |
-| Drafts: AUTO-SAVED and SAVED, in this browser and kept with the account | `saveLocalDraft`, `saveWorkspace`, `openDraftManager`; `accountDrafts`, `readAccountDrafts` | `wiki_draft_*` and `wiki_save_*` on the device; the `editor_drafts` table, kinds `auto` and `saved` | `editor-drafts.js` |
+| Drafts: AUTO-SAVED and SAVED, in this browser and as a cloud draft (one kept with the account) | `saveLocalDraft`, `saveWorkspace`, `openDraftManager`; `accountDrafts`, `readAccountDrafts` | `wiki_draft_*` and `wiki_save_*` on the device; the `editor_drafts` table, kinds `auto` and `saved` | `editor-drafts.js` |
+| CHANGE LIST: what an edit changed, part by part, in the Overseer and on History | `changeListWriter`, `drawDeltaChanges` | a submission's deltas against the page it was laid on | `change_list.js`, `change-list.css` |
+| Game version (History's choice): the page as it was for a version | `list_game_versions`, `get_page_as_of` | `game_updates` | `history.js` |
+| UNDO THIS EDIT (History), an undo in the queue | `undoOnLivePage` (`editor-core.js`), `editorUndoOf` | `qa_metadata.undo_of` on the undo, `get_page_before_revision` | `history.js`, `editor-core.js` |
 | User badges; SHOW and NAME on the profile | `SITE_BADGES`, `badgesByName`; `.user-badge` | `user_profiles.badges`, `hidden_badges`, `shown_badges` | `user_badges.js`, `account_boxes.js` |
 | Users, Badge Votes and Game Updates (the Overseer) | `showUser`, `loadBadgeVotes`; `.user-pane`, `.badge-vote` | `badge_votes`, `game_updates` | `admin-users.js`, `admin-badge-votes.js` |
 | Featured guide; Players to watch | `.profile-guide`, `.profile-player` | `desc_data.profile.guide`, `.players` | `profile_card.js`, `editor-guide-players.js` |
