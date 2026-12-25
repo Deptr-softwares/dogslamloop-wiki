@@ -135,17 +135,17 @@ test('a part changed again since is asked about, and PUT IT BACK puts it back', 
     await expect(ask(page)).toBeVisible({ timeout: 45000 });
     const text = await page.locator('#editor-modal-text').evaluate(el => el.innerText);
     expect(text).toContain('Spacing');
-    expect(text).toContain('A later edit changed');
+    expect(text).toContain('got approved while you were editing');
     await page.locator('#editor-modal-confirm', { hasText: 'PUT IT BACK' }).click();
     await ready(page);
     expect((await master(page)).counterplay).toEqual([{ topic: 'Spacing', content: para('Old advice.') }]);
     expect(await sent(page)).toEqual(['counterplay', 'overview']);
 });
 
-test('and KEEP THE LATER ONE leaves it as it is now', async ({ page }) => {
+test('and KEEP THE CHANGED ONE leaves it as it is now', async ({ page }) => {
     await openUndo(page, { live: { ...LIVE, counterplay: [{ topic: 'Spacing', content: para('Later advice.') }] } });
     await expect(ask(page)).toBeVisible({ timeout: 45000 });
-    await page.locator('#editor-modal-cancel', { hasText: 'KEEP THE LATER ONE' }).click();
+    await page.locator('#editor-modal-cancel', { hasText: 'KEEP THE CHANGED ONE' }).click();
     await ready(page);
     const desc = await master(page);
     expect(desc.counterplay).toEqual([{ topic: 'Spacing', content: para('Later advice.') }]);
@@ -164,7 +164,7 @@ test('only the parts changed again are asked about', async ({ page }) => {
 
 test('an edit already put back by somebody else leaves nothing to undo', async ({ page }) => {
     await openUndo(page, { live: { ...BEFORE } });
-    await expect(page.locator('#editor-alert-msg')).toHaveText('Every part of this edit is already as it was before it, so there is nothing to undo.', { timeout: 45000 });
+    await expect(page.locator('#editor-alert-msg')).toHaveText("This page is the same before and after this edit (how? I honestly don't know), so there is nothing to undo.", { timeout: 45000 });
     await page.locator('#editor-alert-ok').click();
     await ready(page);
     expect(await sent(page)).toEqual([]);
