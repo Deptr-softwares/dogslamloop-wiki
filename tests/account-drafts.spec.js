@@ -233,7 +233,7 @@ test('a cleared browser is offered the account\'s draft, laid on the page as it 
     const db = accountStore();
     db.put({ kind: 'auto', body: { timestamp: Date.parse('2026-12-21T09:00:00Z'), tabId: 'overview', moveId: '', mode: null, basedOn: B, bothChanged: [], deltas: [{ scope: 'overview', key: 'full', payload: para('My overview.') }] } });
     const errors = await openEditor(page, db, { restore: true });
-    expect(page.restoreText).toBe(`A draft kept with your account was found for this character (saved ${await page.evaluate(() => new Date(Date.parse('2026-12-21T09:00:00Z')).toLocaleString())}).\n\nDo you want to restore it, or load the live cloud version?`);
+    expect(page.restoreText).toBe(`There is a cloud draft for this character that was saved at ${await page.evaluate(() => new Date(Date.parse('2026-12-21T09:00:00Z')).toLocaleString())}.\n\nDo you want to restore the draft, or load just the live page?`);
     expect(await overviewOf(page)).toEqual(para('My overview.'));
     expect(await page.evaluate(() => window.editorMasterDescData.strategy), 'what was approved since stays').toEqual(para('Their strategy.'));
     expect(await page.evaluate(() => window.__rpc.filter(c => c.name === 'get_page_as_of').map(c => c.params))).toEqual([{ p_page_id: 'testchar', p_at: B }]);
@@ -262,7 +262,7 @@ test('and the account\'s when it is newer than the browser\'s', async ({ page })
     db.put({ kind: 'auto', body: { timestamp: Date.parse('2026-12-21T11:00:00Z'), tabId: 'overview', basedOn: L, bothChanged: [], deltas: [{ scope: 'overview', key: 'full', payload: para('Account overview.') }] } });
     const browserDraft = { timestamp: Date.parse('2026-12-21T10:00:00Z'), charId: 'testchar', pageType: 'character', tabId: 'overview', moveId: '', desc_data: { ...LIVE.desc, overview: para('Browser overview.') }, frame_data: LIVE.frame, mode: null, basedOn: L, bothChanged: [] };
     await openEditor(page, db, { browserDraft, restore: true });
-    expect(page.restoreText).toContain('A draft kept with your account was found');
+    expect(page.restoreText).toContain('There is a cloud draft for this character');
     expect(await overviewOf(page)).toEqual(para('Account overview.'));
 });
 
@@ -271,7 +271,7 @@ test('the "already submitted" warning comes from the account\'s own newest submi
     db.put({ kind: 'auto', body: { timestamp: Date.parse('2026-12-21T09:00:00Z'), tabId: 'overview', basedOn: L, bothChanged: [], deltas: [{ scope: 'overview', key: 'full', payload: para('Sent already.') }] } });
     await openEditor(page, db, { submissions: [{ page_id: 'testchar', created_at: '2026-12-21T12:00:00Z' }], restore: false });
     const sent = await page.evaluate(() => window.duplicateDraftWarning(Date.parse('2026-12-21T12:00:00Z')));
-    expect(page.restoreText).toBe(`A draft kept with your account was found for this character.\n\n${sent}\n\nDo you want to restore it anyway, or load the live cloud version?`);
+    expect(page.restoreText).toBe(`There is a cloud draft for this character that was already submitted by you.\n\n${sent}\n\nDo you want to restore it anyway, or load the live cloud version?`);
 });
 
 // Two devices on one account: a second context is a second browser.
@@ -280,7 +280,7 @@ async function secondDevice(browser) {
     return { context, page: await context.newPage() };
 }
 
-test('a save from a device that has not seen the other\'s asks, and KEEP MINE writes over it', async ({ page, browser }) => {
+test('a save from a device that has not seen the other\'s asks, and KEEP THIS ONE writes over it', async ({ page, browser }) => {
     const db = accountStore();
     const other = await secondDevice(browser);
     await openEditor(other.page, db);
@@ -292,10 +292,10 @@ test('a save from a device that has not seen the other\'s asks, and KEEP MINE wr
     const box = other.page.locator('#editor-custom-modal');
     await expect(box).toBeVisible({ timeout: 8000 });
     const at = await other.page.evaluate((iso) => new Date(iso).toLocaleString(), db.rows[0].saved_at);
-    expect(await other.page.locator('#editor-modal-text').evaluate(el => el.innerText)).toBe(`Your draft of this page was changed on another device at ${at}.\n\nOpen that version, or keep yours over it?`);
+    expect(await other.page.locator('#editor-modal-text').evaluate(el => el.innerText)).toBe(`Your draft of this page was changed on another device at ${at} while it was open here.\n\nDo you want to open that version, or keep the one here?`);
     expect(JSON.stringify(db.rows[0].body.deltas), 'nothing written over before the pick').toContain('From this device.');
 
-    await other.page.locator('#editor-modal-alt', { hasText: 'KEEP MINE' }).click();
+    await other.page.locator('#editor-modal-alt', { hasText: 'KEEP THIS ONE' }).click();
     await expect.poll(() => JSON.stringify(db.rows[0].body.deltas)).toContain('From the other device.');
     expect(db.rows[0].version).toBe(2);
     expect(db.rows).toHaveLength(1);
@@ -377,7 +377,7 @@ test('a draft over 512 KB stays in this browser, and the editor is told once', a
     const db = accountStore();
     await openEditor(page, db);
     await page.evaluate(() => { window.editorMasterDescData.overview = [{ type: 'paragraph', content: 'x'.repeat(530 * 1024) }]; window.saveLocalDraft(); });
-    await expect(page.locator('#editor-alert-msg')).toHaveText('This draft is over 512 KB, so its newest changes are kept in this browser only.', { timeout: 8000 });
+    await expect(page.locator('#editor-alert-msg')).toHaveText('The limit for a cloud draft is 512 KB, so this draft will be saved in the browser instead.', { timeout: 8000 });
     await page.locator('#editor-alert-ok').click();
     await page.evaluate(() => window.saveLocalDraft());
     await page.waitForTimeout(3800);
@@ -389,12 +389,22 @@ test('when the account cannot be read, the editor is told and this browser\'s dr
     const db = accountStore();
     db.fail = 'network down';
     await openEditor(page, db, { url: '/edit.html?char=testchar&tab=overview' }).catch(() => {});
-    await expect(page.locator('#editor-alert-msg')).toHaveText('Could not read the drafts kept with your account (network down). This browser\'s drafts still work.', { timeout: 45000 });
+    await expect(page.locator('#editor-alert-msg')).toHaveText('(network down)\nCould not read your cloud drafts.', { timeout: 45000 });
     await page.locator('#editor-alert-ok').click();
     await field(page).fill('Kept here.');
     await expect.poll(() => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('wiki_draft_testchar') || '{}').desc_data || {}))).toContain('Kept here.');
     await page.waitForTimeout(3800);
     expect(draftCalls(db).filter(c => c.op !== 'select'), 'nothing is saved against versions never read').toEqual([]);
+});
+
+test('Drafts says when the account cannot be read, the error on its own line', async ({ page }) => {
+    const db = accountStore();
+    await openEditor(page, db);
+    db.fail = 'network down';
+    await page.evaluate(() => window.openDraftManager());
+    const notes = page.locator('#draft-list-container .draft-empty-msg');
+    await expect(notes).toHaveCount(2);
+    expect(await notes.evaluateAll(els => els.map(el => el.innerText))).toEqual(['No drafts found.', '(network down)\nCould not read your cloud drafts.']);
 });
 
 for (const [name, opts] of [

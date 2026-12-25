@@ -934,7 +934,7 @@ async function bootEditor() {
             let useDraft = false;
 
             const account = await accountRead;
-            if (account.failed) window.editorAlert(`Could not read the drafts kept with your account (${account.failed.message || account.failed}). This browser's drafts still work.`);
+            if (account.failed) window.editorAlert(`(${account.failed.message || account.failed})\nCould not read your cloud drafts.`);
 
             // The handshake. The Playground keeps one draft of its own and never asks about
             // the page's.
@@ -971,7 +971,7 @@ async function bootEditor() {
                     const row = account[accountKind];
                     draft = row && row.body && Array.isArray(row.body.deltas) ? row.body : null;
                     fromAccount = !!draft;
-                    if (!draft && !account.failed) window.editorAlert('That draft is no longer kept with your account, so the live page is open.');
+                    if (!draft && !account.failed) window.editorAlert('You are now editing the live page, because that draft was removed from your account.');
                 } else if (rawDraft) {
                     try {
                         draft = JSON.parse(rawDraft);
@@ -996,11 +996,13 @@ async function bootEditor() {
                         // the queue.
                         const submittedAt = typeof window.draftSubmittedAt === 'function'
                             ? window.draftSubmittedAt(pageId, draft.timestamp) : 0;
-                        const where = fromAccount ? 'A draft kept with your account' : 'A local draft';
+                        const found = fromAccount
+                            ? 'There is a cloud draft for this character that was already submitted by you.'
+                            : 'A local draft was found for this character.';
                         const restore = await window.customConfirm(submittedAt
-                            ? `${where} was found for this character.\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
+                            ? `${found}\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
                             : fromAccount
-                                ? `A draft kept with your account was found for this character (saved ${new Date(Number(draft.timestamp) || Date.parse(account.auto.saved_at)).toLocaleString()}).\n\nDo you want to restore it, or load the live cloud version?`
+                                ? `There is a cloud draft for this character that was saved at ${new Date(Number(draft.timestamp) || Date.parse(account.auto.saved_at)).toLocaleString()}.\n\nDo you want to restore the draft, or load just the live page?`
                                 : `An unsaved local draft was found for this character.\n\nDo you want to restore your local progress, or load the live cloud version?`, "RESTORE DRAFT", false);
                         if (restore) useDraft = true;
                     }
@@ -1015,7 +1017,7 @@ async function bootEditor() {
                             console.log(`[Editor] Restored ${fromAccount ? 'the account\'s' : 'a local'} draft: ${targetKey}`);
                         } catch (e) {
                             console.warn('[Editor] A draft could not be opened:', e);
-                            if (fromAccount) window.editorAlert(`Could not open the draft kept with your account (${e.message || e}), so the live page is open.`);
+                            if (fromAccount) window.editorAlert(`(${e.message || e})\nCould not open your cloud draft.`);
                             else localStorage.removeItem(targetKey);
                             useDraft = false;
                         }
