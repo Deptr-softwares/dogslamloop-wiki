@@ -347,6 +347,7 @@ const PAGE_SCRIPTS = {
         'editor/blocks/editor-block-selection.js',
         'editor/blocks/editor-blocks.js',
         'editor/tools/editor-media.js',
+        'pages/tier-lists/tier-submission.js',
         'pages/tier-lists/tier-editor.js',
     ],
     overseer: [

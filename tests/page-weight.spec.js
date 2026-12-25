@@ -47,10 +47,10 @@ const BUDGET = {
     'style-shop.html': { js: 142, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 202, css: 51 },
-    'systems/tierlist/index.html': { js: 198, css: 51 },
+    'systems/tierlist/index.html': { js: 192, css: 51 },
     'systems/updatelog/index.html': { js: 189, css: 47 },
     'terms.html': { js: 131, css: 35 },
-    'tier-editor.html': { js: 261, css: 81 },
+    'tier-editor.html': { js: 263, css: 81 },
 };
 
 function generatedKinds() {

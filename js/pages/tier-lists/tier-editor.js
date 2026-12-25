@@ -6,8 +6,8 @@
  * straight to it; the team's list SUBMITs what changed to the team's vote.
  * @since v0.14, changed v1.4
  * @touches tier_lists, tier_list_changes, save_tier_list(), submit_tier_list_change(),
- *   my_tier_team_role(), user_roles, loadCharacterRoster, tierListEntry and
- *   tierEntryMoves (site_data.js), rosterIconPath (site_lookups.js),
+ *   my_tier_team_role(), user_roles, loadCharacterRoster and tierListEntry
+ *   (site_data.js), tierPartWords (tier-submission.js), rosterIconPath (site_lookups.js),
  *   initStrategyBlockBuilder, currentStrategyBlocks and initColorPicker
  *   (editor-blocks.js)
  * @watch tier_list_changes.note is NOT NULL with a length floor, and the save

@@ -7,8 +7,8 @@
  * @touches tier_list_submissions, list_tier_team(), find_tier_team_candidates(),
  *   set_tier_team_member(), vote_tier_list_submission(), decide_tier_list_submission(),
  *   withdraw_tier_list_submission(), changeListWriter (change_list.js), diff-markers.js,
- *   tierListPage (certified-tier-lists.js), tierListEntry, tierEntryMoves and
- *   tierPartWords (site_data.js), siteConfirm and showToast (site_utils.js), style/tier-team.css,
+ *   tierListPage (certified-tier-lists.js), tierListEntry (site_data.js), tierEntryMoves
+ *   and tierPartWords (tier-submission.js), siteConfirm and showToast (site_utils.js), style/tier-team.css,
  *   style/change-list.css
  * @watch every author, note, tier and account name is contributor text, so it reaches
  *   the page as text only. What the buttons offer only decides what to show: the
@@ -350,6 +350,7 @@
             window.loadSiteFile('style/tier-team.css'),
             window.loadSiteFile('js/utility/diff-markers.js'),
             window.loadSiteFile('js/utility/change_list.js'),
+            window.loadSiteFile('js/pages/tier-lists/tier-submission.js'),
         ]);
         state.section = buildSection();
         document.addEventListener('tier-list-shown', (e) => { show(e.detail.row); });
