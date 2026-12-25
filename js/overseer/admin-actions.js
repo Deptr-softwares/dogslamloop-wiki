@@ -64,7 +64,7 @@ async function partsToMerge(rev) {
     ]);
     const failed = now.error || then.error;
     if (failed) {
-        window.adminAlert(`Could not read what changed on the page since this edit began: ${failed.message}. Nothing was merged.`);
+        window.adminAlert(`${failed.message}\nCould not read what changed on the page since this edit began.`);
         return null;
     }
     if (!now.data || !then.data) return whole;
@@ -91,7 +91,7 @@ async function approveCurrentPreview() {
     const parts = await partsToMerge(revData);
     if (!parts) return;
     if (!parts.edits.length && parts.kept.length) {
-        window.adminAlert('Every part keeps the live version, so there is nothing left to merge. Nothing was written.');
+        window.adminAlert('Wait, what? Why did you keep all the live versions? There\'s nothing for this submission then!!');
         return;
     }
 
@@ -116,7 +116,7 @@ async function approveCurrentPreview() {
     }
     // Picked against the page as it was then: a change since is picked for again.
     if (parts.liveAt && freshLive && freshLive.updated_at !== parts.liveAt) {
-        window.adminAlert('The live page changed while you were picking. Approve again to see what changed. Nothing was written.');
+        window.adminAlert('This page was changed while you were picking this and that. Approve again to see what was changed.');
         return;
     }
 
