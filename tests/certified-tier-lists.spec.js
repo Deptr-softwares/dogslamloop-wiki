@@ -254,6 +254,17 @@ test('an empty team list says it has not been filled in', async ({ page }) => {
     await expect(page.locator('#tier-list-filter'), 'nothing to filter').toBeHidden();
 });
 
+test('the filter goes away over a list with nobody on it', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list({ slug: 'empty', author_name: 'nobody yet', tiers: [] })] });
+    await open(page);
+    await expect(page.locator('#tier-list-filter .ctl-search')).toBeVisible();
+
+    await page.click('#tier-people [data-list-slug="empty"]');
+    await expect(page.locator('.empty-tab-msg')).toHaveText('This list has not been filled in yet.');
+    await expect(page.locator('#tier-list-filter')).toBeHidden();
+    await expect(page.locator('#tier-list-filter .ctl-search')).toBeHidden();
+});
+
 test('every list arrives at once, so switching asks for nothing more', async ({ page }) => {
     await mockLists(page, { lists: [teamList(), list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page);
