@@ -31,6 +31,9 @@ What each thing is called on screen, in the code and in the data, where those di
 | Sounds (Config): Soft, Keyboard and Arcade | `window.editorSound`; `SETS`, `ACTIONS` | `dsl_editor_config` on the device: `sounds`, `soundVolume`, `soundSet`, `soundPicks` | `editor-sounds.js` |
 | Notes: the editor's notepad | `toggleEditorNotes`; `.notes-window` | the `editor_notes` table | `editor-notes.js`, `editor-notes.css` |
 | Drafts: AUTO-SAVED and SAVED, in this browser and as a cloud draft (one kept with the account) | `saveLocalDraft`, `saveWorkspace`, `openDraftManager`; `accountDrafts`, `readAccountDrafts` | `wiki_draft_*` and `wiki_save_*` on the device; the `editor_drafts` table, kinds `auto` and `saved` | `editor-drafts.js` |
+| Dogslamloop Tier List: the tier list the team keeps, which the Tier List page opens on | the team's list | a `tier_lists` row with `kept_by_team`, `?list=dogslamloop` | `certified-tier-lists.js`, `tier-editor.js` |
+| Tier List Team, a member, a Trusted Tier List Maintainer | the team, `my_tier_team_role()` (`member`, `maintainer`) | `tier_list_team` (`is_maintainer`) | `tier-team.js` |
+| A submission to the team's list: SUBMIT in the tier editor, Open Submissions on the Tier List page | a team submission: `base`, `proposed`, `entries` | `tier_list_submissions` | `tier-editor.js`, `tier-team.js` |
 | CHANGE LIST: what an edit changed, part by part, in the Overseer and on History | `changeListWriter`, `drawDeltaChanges` | a submission's deltas against the page it was laid on | `change_list.js`, `change-list.css` |
 | Game version (History's choice): the page as it was for a version | `list_game_versions`, `get_page_as_of` | `game_updates` | `history.js` |
 | UNDO THIS EDIT (History), an undo in the queue | `undoOnLivePage` (`editor-core.js`), `editorUndoOf` | `qa_metadata.undo_of` on the undo, `get_page_before_revision` | `history.js`, `editor-core.js` |

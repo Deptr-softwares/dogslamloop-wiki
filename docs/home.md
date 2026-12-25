@@ -18,6 +18,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - `data/updates.json` (the Update Log), `data/faq.json`, `systems/collaborators/collaborators_data.json` (the Credits), all generated.
 - `page_data.frame_data.modes`: every character's awakening states, read when the Awakening toggle is first pressed. `data/banners.json` (the hover banners) holds each character's banner, Overview line, Archetype and Difficulty, a still for a banner that moves, and a state's own under its character's `modes`; `scripts/fetch-banners.js` writes it.
 - `page_completeness` (which sections a page has), `approved_revisions`, and every page's `desc_data.matchups` for the grid.
+- The team's tier list (`tier_lists` with `kept_by_team`) for the tier snapshot, a copy named by its badge (`docs/tier-lists.md`).
 
 ## Watch for
 

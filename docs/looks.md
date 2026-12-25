@@ -14,7 +14,7 @@ How the reader pages look: the shared stylesheets every reader page loads, the t
 - `style/ColorCoding.css`: the character, frame-data, overlay and input-slot colours, as custom properties.
 - `style/FrameData.css`: the Skill Card and the Frame Track (`docs/character-page.md`).
 - `style/discussions.css`, `style/forum.css`: threads and the Forum (`docs/discussions.md`).
-- `style/certified-tier-lists.css`: the Tier List page (`docs/tier-lists.md`).
+- `style/certified-tier-lists.css`: the Tier List page, and `style/tier-team.css`, its team's tools, loaded on use for a member of the team (`docs/tier-lists.md`).
 
 ## Watch for
 
