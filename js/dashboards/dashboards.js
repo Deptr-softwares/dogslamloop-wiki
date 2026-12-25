@@ -184,13 +184,16 @@ window.buildTierSnapshot = async function(containerId) {
         const [characters, archived, { data, error }] = await Promise.all([
             liveCharacters(),
             window.fetchArchivedPages ? window.fetchArchivedPages() : {},
-            window.supabaseClient.from('tier_lists').select('tiers')
-                .eq('kept_by_team', true).eq('status', 'published').maybeSingle(),
+            // The team's list has no owner, so this reads it and any list whose owner's
+            // account is gone, which kept_by_team tells apart.
+            window.supabaseClient.from('tier_lists').select('*')
+                .eq('status', 'published').is('owner_id', null),
         ]);
 
         if (error) throw error;
 
-        const tiers = Array.isArray((data || {}).tiers) ? data.tiers : [];
+        const team = (data || []).find(list => list.kept_by_team);
+        const tiers = team && Array.isArray(team.tiers) ? team.tiers : [];
         if (tiers.length === 0) {
             container.innerHTML = `<p class="wiki-section-empty">No tier list has been published yet.</p>`;
             return;

@@ -52,6 +52,7 @@ async function mockLists(page, { lists = [], changes = [], listError = null, int
                                 eq(col, val) { q[col] = val; return chain; },
                                 order() { return chain; },
                                 maybeSingle: async () => {
+                                    window.__listReads = (window.__listReads || 0) + 1;
                                     if (listError) return { data: null, error: listError };
                                     return { data: lists.find(l => l.slug === q.slug) || null, error: null };
                                 },
@@ -190,6 +191,17 @@ test('an empty team list says it has not been filled in', async ({ page }) => {
     await open(page);
 
     await expect(page.locator('.empty-tab-msg')).toHaveText('This list has not been filled in yet.');
+});
+
+test('every list arrives with the picker, so switching asks for nothing more', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
+    await open(page);
+    await page.click('[data-list-slug="guest"]');
+    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
+    await page.click('[data-list-slug="dogslamloop"]');
+    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+
+    expect(await page.evaluate(() => window.__listReads || 0)).toBe(0);
 });
 
 test('signed out, the team tools never load', async ({ page }) => {

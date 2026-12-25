@@ -1,9 +1,9 @@
 /**
  * The Tier List page: the Dogslamloop Tier List, which the tier list team keeps, and
  * beside it one tier list per assigned person, credited by name. The page opens on
- * the team's list, or the one ?list= names. Each list's placements are fetched when
- * it is shown. For a signed-in member of the team, the team's tools load from
- * tier-team.js.
+ * the team's list, or the one ?list= names. Every published list is read whole at
+ * once, so switching between them asks for nothing more. For a signed-in member of
+ * the team, the team's tools load from tier-team.js.
  * @since v0.14, changed v1.4
  * @touches tier_lists, tier_list_changes, tier_page_settings, my_tier_team_role(),
  *   loadCharacterRoster (site_data.js), tier-team.js (initTierTeam)
@@ -556,11 +556,11 @@
 
         await loadRoster();
 
-        // Only what the picker needs. The placements are the bulk of the data
-        // and are fetched per list on click.
+        // Every published list whole, in one request: the page draws the list it opens
+        // on, and the ones a reader picks, without another trip to the database.
         const { data, error } = await client()
             .from('tier_lists')
-            .select('id, slug, author_name, blurb, updated_at, status, kept_by_team')
+            .select('*')
             .eq('status', 'published')
             .order('updated_at', { ascending: false });
 
@@ -579,6 +579,7 @@
 
         // The team's list first: it is the one the page opens on.
         state.lists = (data || []).slice().sort((a, b) => Number(!!b.kept_by_team) - Number(!!a.kept_by_team));
+        state.lists.forEach(l => state.loaded.set(l.slug, l));
         const team = state.lists.find(l => l.kept_by_team);
         state.teamSlug = team ? team.slug : null;
         renderPicker();
