@@ -1,10 +1,10 @@
 # Tier lists
 
-The Tier List page, where the tier list team keeps the Dogslamloop Tier List and each assigned person keeps a tier list under their own name, and the older tier list engine the editor, the Overseer's preview and History still use. The page opens on the team's list, and every personal list is a click away. A person edits their own list in the tier editor and saves it straight away; the team changes its list through submissions it votes on, in its own queue on the page, apart from the site's review queue. Two tool pages sit beside them: the Free Submit Tier List, the community's own ranking, and Create Tier List, where any visitor ranks the roster and copies it as an image.
+The Tier List page, where the tier list team keeps the Dogslamloop Tier List and each assigned person keeps a tier list under their own name, and the older tier list engine the editor, the Overseer's preview and History still use. The page opens on the team's list, with every personal list as a card under it. A person edits their own list in the tier editor and saves it straight away; the team changes its list through submissions it votes on, in its own queue on the page, apart from the site's review queue. Two tool pages sit beside them: the Free Submit Tier List, the community's own ranking, and Create Tier List, where any visitor ranks the roster and copies it as an image.
 
 ## Files
 
-- `js/pages/tier-lists/certified-tier-lists.js`: the Tier List page: the picker, one list, its changelog and the portrait tooltips, and loading the team's tools for a member.
+- `js/pages/tier-lists/certified-tier-lists.js`: the Tier List page: one list under its heading, its introduction, reasoning and changelog folded above the board, the board's filter, the personal lists' cards, the portrait tooltips, and loading the team's tools for a member.
 - `js/pages/tier-lists/tier-team.js` and `style/tier-team.css`: the team's tools under its list: Open Submissions, Recently Closed and The Team. Loaded on use, for a signed-in member only, with `change_list.js`, `diff-markers.js` and `change-list.css`.
 - `js/pages/tier-lists/tierlist.js`: the original engine for a page's `desc_data.tabs` (an Overall tab and "vs" tabs), and its drag-and-drop builder. The editor, the Overseer's preview and History load it; the Tier List page does not.
 - `style/tierlist.css`: that engine's rows and builder, and the tier portraits every list shares, loaded by the pages that load `tierlist.js` or `tier-editor.js`, and by every tool page.
@@ -12,33 +12,34 @@ The Tier List page, where the tier list team keeps the Dogslamloop Tier List and
 - `js/pages/tools/free_submit_tier_list.js` and `style/tools/free_submit_tier_list.css`: the Free Submit Tier List.
 - `js/pages/tools/create_tier_list.js` and `style/tools/create_tier_list.css`: Create Tier List.
 - `js/utility/site_data.js`: the roster loader and `tierListEntry`, shared by every list and the editor (`docs/page-data.md`).
-- `js/pages/tier-lists/tier-submission.js`: `tierEntryMoves` and `tierPartWords`, which the tier editor and the team's tools both read in a submission.
+- `js/pages/tier-lists/tier-submission.js`: `tierEntryMoves`, `tierDefaultOrder` and `tierPartWords`, which the tier editor and the team's tools both read in a submission.
 - `js/dashboards/dashboards.js`: the Characters hub's tier snapshot, which draws the team's list (`docs/home.md`).
-- `js/owner/owner-tier-lists.js`: who has a list, the page's introduction and the Free Submit settings (`docs/owner-tools.md`).
+- `js/owner/owner-tier-lists.js`: who has a list and the Free Submit settings (`docs/owner-tools.md`).
 
 ## Data
 
 - `tier_lists`: one row per list: its tiers, introduction, reasoning, art style and game version. A person's is written through `save_tier_list()`. The team's has `kept_by_team`, no owner and the slug `dogslamloop`, and is written only when one of its submissions applies.
 - `tier_list_team`: who is on the team, and `is_maintainer` for a Trusted Tier List Maintainer. The site owner is always a maintainer, listed or not; a banned account has no part, listed or not. Read through `list_tier_team()` and `my_tier_team_role()`, written through `set_tier_team_member()`; `find_tier_team_candidates()` finds accounts by display name.
-- `tier_list_submissions`: one per SUBMIT, read by the team. `base` is what each part it changes held when the editor opened it, `proposed` what each becomes, and `entries` every character it moved or re-badged (`{ key, from, to, before, after, note }`, `from` and `to` indexing the tiers before and after). Votes in `supporters` and `opposers`. Written by `submit_tier_list_change()`, `vote_tier_list_submission()`, `decide_tier_list_submission()` and `withdraw_tier_list_submission()`; written onto the list by `apply_tier_list_submission()`, which nobody may call.
+- `tier_list_submissions`: one per SUBMIT, read by the team. `base` is what each part it changes held when the editor opened it, `proposed` what each becomes, and `entries` every character it moved or re-badged (`{ key, from, to, before, after, note }`, `from` and `to` indexing the tiers before and after), and a tier's `order` in `proposed.tiers` and `base.tiers` when it sets one. Votes in `supporters` and `opposers`. Written by `submit_tier_list_change()`, `vote_tier_list_submission()`, `decide_tier_list_submission()` and `withdraw_tier_list_submission()`; written onto the list by `apply_tier_list_submission()`, which nobody may call.
 - `tier_list_changes`: every move, newest first, with its note. A NULL `from_tier` is newly placed, a NULL `to_tier` removed.
-- `tier_page_settings`: the page's own introduction, and the Free Submit settings.
+- `tier_page_settings`: the Free Submit settings. Its `intro`, the page's own introduction until v1.4, is read by nothing.
 - `page_data.desc_data.tabs`: the older tier list shape, kept in place rather than migrated.
 - `free_submit_tiers` (the scale), `free_submit_votes`, `get_free_submit_rankings()`, `free_submit_eligibility()` and `submit_tier_votes()`.
 - Create Tier List keeps its list in this browser only (`localStorage` `dsl_create_tier_list`).
 
 ## Watch for
 
-- The page opens on the team's list, or the one `?list=` names, and lands on nobody only when there is no team list. There is no combined or averaged list, on purpose.
-- A submission's parts: tiers (their names, colours and order, and each touched character's place and badge), intro, reasoning, game_version and art_style. It applies onto the list as it is then, moving only its own characters, so two about different characters both land. It closes as outdated when anything it touches changed since it began, and every open one an apply makes outdated closes at once. Order within a row is not submitted: an applied move joins the end of its row, and on the team's list the editor keeps a character's place when it is dropped on its own row.
-- Three rules are written in SQL and in JavaScript, and each pair must agree: an entry's key (`tier_list_entry_key` and `tierListEntry`), whether an entry moves its character (`tier_list_entry_moves` and `tierEntryMoves`), and the parts a submission can be outdated by (`tier_submission_clash` and `tierPartWords`).
+- The page opens on the team's list, or the one `?list=` names, and lands on nobody only when there is no team list. A card, or a person's link back to the team's list, opens a list in place and puts it in the address, so the back button returns. There is no combined or averaged list, on purpose.
+- The board's filter dims, never hides, so the tiers keep their shape. Its chips are the archetypes of the characters on the board, from the roster loader (`site_pages.archetype`).
+- A submission's parts: tiers (their names, colours and order, and each touched character's place and badge), intro, reasoning, game_version and art_style. It applies onto the list as it is then, moving only its own characters, so two about different characters both land. It closes as outdated when anything it touches changed since it began, and every open one an apply makes outdated closes at once. A tier's order is a part of its own when the submission sets one (`proposed.tiers[i].order`, with `base.tiers[from].order`), and the tier editor sends one only when its board differs from what applying gives anyway: the tier's characters in their order, one re-badged in its place, then each moved in, in the entries' order. A move into or out of a tier outdates an open reorder of it.
+- Four rules are written in SQL and in JavaScript, and each pair must agree: an entry's key (`tier_list_entry_key` and `tierListEntry`), whether an entry moves its character (`tier_list_entry_moves` and `tierEntryMoves`), the order a tier gets when a submission sets none (`apply_tier_list_submission` and `tierDefaultOrder`), and the parts a submission can be outdated by (`tier_submission_clash` and `tierPartWords`).
 - `save_tier_list()` refuses the team's list, so every change to it went through the team. The site owner can still write the row directly; a submission touching a part that write changed closes as outdated when it would apply.
 - The team's tools decide only what to show: the database checks every vote, decision and change to the team again.
 - The two renderers stay apart: two data models and two permission stories. The Characters hub's tier snapshot draws the team's list, not the old engine's tabs.
 - Tier label fitting is written twice on purpose, in `certified-tier-lists.js` and in `tier-editor.js`, which share no dependency.
 - Tier names, notes and author names are contributor text; a tier's colour lands in a style attribute and is allowlisted.
 - Every character moved in the tier editor needs a note before SAVE, and `tier_list_changes.note` is NOT NULL with a length floor: the editor's gate mirrors the schema.
-- The tier editor's board and preview use the reader page's own classes, so the two must stay alike.
+- The tier editor's board and preview use the reader page's own classes, so the two must stay alike. The board's sizes are raised under `#tier-list-ui`, so the editor keeps its own, and the preview shows the introduction, reasoning and changelog open, for writing, where the page folds them. A drop lands in front of the portrait under the pointer, on a person's list and the team's.
 - The Free Submit limits and their reasons live in its migration (`20260814000001_free_submit_tier_list.sql`). The ballot asks `free_submit_eligibility()` before it is drawn, and the RPC checks everything again.
 - Create Tier List draws its image on a canvas, so every portrait must come from this site (`medias/portraits/`): a cross-origin one taints the canvas.
 - The three features keep their own class prefixes, `ctl-`, `fs-` and `mk-`, so a fix to one cannot reach the others. `.tier-portrait` is shared on purpose, its size scoped by each.

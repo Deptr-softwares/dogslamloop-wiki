@@ -13,7 +13,7 @@ owner.html, the owner's own page: who holds which role and capability, the page 
 - `js/owner/owner-site-meta.js`: Site Metadata and Game Info.
 - `js/owner/owner-hub-text.js`: Dashboard Text.
 - `js/owner/owner-hub-lists.js`: Dashboard Steps.
-- `js/owner/owner-tier-lists.js`: the Tier List page's introduction, who has a list, and the Free Submit Tier List's settings and reset.
+- `js/owner/owner-tier-lists.js`: who has a list, and the Free Submit Tier List's settings and reset.
 - `js/owner/owner-media-report.js`: the broken-media report.
 - `post-editor.html`, `js/owner/post-editor.js` and `style/post-editor.css`: the Post editor.
 - `style/admin.css`: the look, shared with the Overseer (`docs/overseer.md`).
@@ -28,7 +28,7 @@ owner.html, the owner's own page: who holds which role and capability, the page 
 - `page_data`: the hub dashboards' text, and a character's `tab_settings`.
 - `site_settings`: `staff_bypass_submission_cooldown`, read by `check_revision_rate_limit()` on every submission, and `reviewer_self_vote` and `reviewer_self_merge`, read by the Overseer when it opens (`docs/overseer.md`).
 - `page_experts`, through `list_page_experts()`, `assign_page_expert()` and `revoke_page_expert()`.
-- `tier_lists` through `list_tier_lists()`, `assign_tier_list()`, `set_tier_list_status()` and `delete_tier_list()`; `tier_page_settings` (the page's introduction and the Free Submit settings); `reset_free_submit_tier_list()`.
+- `tier_lists` through `list_tier_lists()`, `assign_tier_list()`, `set_tier_list_status()` and `delete_tier_list()`; `tier_page_settings` (the Free Submit settings); `reset_free_submit_tier_list()`.
 - `site_posts`: the blog and hotfix notes.
 - The `wiki-media` bucket, which garbage collection checks against `page_data`, `pending_revisions` and `page_history`.
 
@@ -42,7 +42,6 @@ owner.html, the owner's own page: who holds which role and capability, the page 
 - The broken-media report runs on demand and never in a test or CI: it reads owner content.
 - Dashboard Steps and Site Metadata both save the whole `hubs` column, each from the copy it loaded.
 - A class that sets `display` restates `[hidden]` (`.owner-group`, `.page-row`).
-- The tier page's introduction uses the one Block editor's buffer, so owner.html never opens a second Block editor.
 - A Staff Perk saves only its own column of `site_settings`, so flipping one never resets another, and a perk whose column the database does not have yet is greyed out (`tests/reviewer-own-perks.spec.js`).
 
 ## Decisions

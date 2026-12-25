@@ -25,10 +25,11 @@ Since v1.2 an entry in a certified list's `tiers[].characters` is a page id, a b
 
 ## One reading of the team's submissions
 
-Since v1.4 the team's list changes through submissions, which the database applies (`20261225000001_tier_list_team.sql`) and the tier editor and the team's tools read. Three of their rules are written twice, once in SQL and once in JavaScript (`js/utility/site_data.js`, `js/pages/tier-lists/tier-submission.js`), and each pair must agree:
+Since v1.4 the team's list changes through submissions, which the database applies (`20261225000001_tier_list_team.sql`, and `20261225000002_tier_list_order.sql` for the order within a tier) and the tier editor and the team's tools read. Four of their rules are written twice, once in SQL and once in JavaScript (`js/utility/site_data.js`, `js/pages/tier-lists/tier-submission.js`), and each pair must agree:
 
 - an entry's key: `tier_list_entry_key()` and `tierListEntry`;
 - whether an entry moves its character to another tier, which needs a note and a changelog row: `tier_list_entry_moves()` and `tierEntryMoves`;
+- the order a tier gets when a submission sets none for it: `apply_tier_list_submission()` and `tierDefaultOrder`;
 - the parts a submission is outdated or refused by: `tier_submission_clash()` and `tierPartWords`.
 
 A change to one is a change to both, in the same PR, with the functions probed on a local stack (the `supabase-migration` skill) and `tests/tier-team.spec.js` run again.
