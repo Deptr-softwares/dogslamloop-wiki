@@ -40,6 +40,8 @@ function editorDraftPayload() {
         // page as it is then, keeping what was approved meanwhile.
         basedOn: window.editorBasedOn || null,
         bothChanged: window.editorBothChanged || [],
+        // An undo stays one through a refresh.
+        ...(window.editorUndoOf ? { undoOf: window.editorUndoOf } : {}),
     };
 }
 
@@ -157,8 +159,8 @@ function accountDraftBody(page) {
         frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {},
     };
     const deltas = window.editorDeltasBetween({ desc: page.desc_data || {}, frame: page.frame_data || {} }, cloud, page.pageType);
-    const { timestamp, tabId, moveId, mode, basedOn, bothChanged } = page;
-    return { timestamp, tabId, moveId, mode, basedOn, bothChanged, deltas };
+    const { timestamp, tabId, moveId, mode, basedOn, bothChanged, undoOf } = page;
+    return { timestamp, tabId, moveId, mode, basedOn, bothChanged, ...(undoOf ? { undoOf } : {}), deltas };
 }
 
 /**
