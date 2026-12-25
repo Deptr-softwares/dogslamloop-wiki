@@ -219,6 +219,14 @@ test('a real drag lands a character in front of the one it is let go over, and S
     expect(errors).toEqual([]);
 });
 
+test('a drag let go over its own place leaves it there', async ({ page }) => {
+    await openEditor(page, { list: { ...LIST, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'vessel', 'boomcat'] }, { name: 'B', color: '#ffff00', characters: [] }] } });
+    await dragInFront(page, 'vessel', 'vessel');
+    await page.mouse.up();
+
+    expect(await rowKeys(page, 0)).toEqual(['ten_shadows', 'vessel', 'boomcat']);
+});
+
 test('a drag let go past the last portrait lands at the end of the row', async ({ page }) => {
     await openEditor(page, { list: { ...LIST, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'vessel', 'boomcat'] }, { name: 'B', color: '#ffff00', characters: [] }] } });
     const from = await page.locator('.tier-editor-board [data-char-id="ten_shadows"]').boundingBox();
@@ -1314,6 +1322,21 @@ test.describe('the team list', () => {
         expect(call.base.tiers.some(tier => 'order' in tier)).toBe(false);
         // In the board's order, which is the order the database appends them in.
         expect(call.entries.map(e => e.key)).toEqual(['boomcat', 'vessel']);
+    });
+
+    test('a new tier filled from Unranked carries no order', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.click('#btn-add-tier');
+        await page.locator('.tier-control-name').nth(2).fill('C');
+        await move(page, 'boomcat', '2');
+        await move(page, 'switcher', '2');
+        await page.locator('.tier-move-note').nth(0).fill('Into the new tier.');
+        await page.locator('.tier-move-note').nth(1).fill('This one too.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.proposed.tiers[2]).toEqual({ name: 'C', color: '#888888', from: null });
+        expect(call.entries.map(e => [e.key, e.from, e.to])).toEqual([['boomcat', null, 2], ['switcher', null, 2]]);
     });
 
     test('a refused submit over a tier\'s order names the tier', async ({ page }) => {
