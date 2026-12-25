@@ -9,7 +9,8 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `js/overseer/admin-core.js`: the gate (who gets in, which queues they see), the state the other files share, the message and note boxes, the queue tabs.
 - `js/overseer/admin-queue.js`: the revision queue, its filters, the preview's table of contents and the action buttons.
 - `js/overseer/admin-preview.js`: opening a revision, the QA report, and the four views (PENDING SUBMISSION, LIVE VERSION, DIFF VIEW side by side, CHANGE LIST).
-- `js/overseer/admin-diff.js`: the field-by-field diff, which tabs a revision changed, and the tab strip.
+- `js/utility/change_list.js` and `style/change-list.css`: the CHANGE LIST itself (`changeListWriter`, `drawDeltaChanges`) and the field-by-field diff (`renderStructuredDiff`), shared with History, which draws an edit against the page right before it (`docs/page-data.md`).
+- `js/overseer/admin-diff.js`: which tabs a revision changed, and the tab strip.
 - `js/overseer/admin-modes.js`: character states in the preview.
 - `js/overseer/admin-actions.js`: INTERCEPT & EDIT, approve, reject, OPEN TICKET, REQUEST CHANGES.
 - `js/overseer/admin-tickets.js`: a ticket's vote and chat.
@@ -41,7 +42,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - Whatever opens in the review pane calls `clearReviewPane()` first, so one thing is in it at a time.
 - Everything this page shows was written by someone else: escaped at every `innerHTML`, put in with `textContent`, or carried in a `data-` attribute to a delegated listener (`tests/queue-page-id-escaping.spec.js`, `tests/admin-difftextlcs-xss.spec.js`).
 - A page's kind comes from the page list (`registeredPageType`), never the submission's `page_type`, which is the submitter's word.
-- A new submission scope needs four places: a branch in `renderDeltaDiff` (admin-preview.js), its tab in `calculateTabDiffs` (admin-diff.js) and the merge compiler's scan, and its reading in `deltaPartValue` (`docs/page-data.md`) for approval's check. Missing one, it shows as the raw fallback, marks the wrong tab, or never conflicts and the second ticket overwrites the first (`tests/merged-ticket-diff.spec.js`, `tests/admin-merge-compiler.spec.js`).
+- A new submission scope needs four places: a branch in `drawDeltaChanges` (change_list.js), its tab in `calculateTabDiffs` (admin-diff.js) and the merge compiler's scan, and its reading in `deltaPartValue` (`docs/page-data.md`) for approval's check. Missing one, it shows as the raw fallback, marks the wrong tab, or never conflicts and the second ticket overwrites the first (`tests/merged-ticket-diff.spec.js`, `tests/admin-merge-compiler.spec.js`).
 - A clip's inputs are the page's, so an edit of them has no tab of its own: `tabsShowingClip` (`submission_delta.js`) finds the tabs, and the states, that show the clip, and the preview opens there. Every other scope's tab is `scopeTab`'s answer (`revision_place.js`). Test: `tests/clip-inputs-review.spec.js`.
 - The trusted editor discount is written twice and the two must agree: `updateActionButtons` (admin-queue.js) decides whether MERGE shows, and `renderTicketWorkspace` (admin-tickets.js) prints what it needs.
 - Voting on and merging one's own submission is the buttons' rule, not the database's: `mayVoteOn` (admin-tickets.js) and the own-submission branch of `updateActionButtons` read the two Reviewer perks the gate loads from `site_settings` (`tests/reviewer-own-perks.spec.js`).

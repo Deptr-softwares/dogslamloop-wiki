@@ -7,7 +7,7 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 - `js/utility/site_data.js`: the roster, tier list entries, archived pages, character modes, matchup tiers and the page data fetcher.
 - `js/utility/revision_place.js`: where a change is: the keys both sides of a change derive (a state's delta, a system page's tabs and sections), `revisionPlace`, its place in the tab strip's words, and `submissionEdits`, its changes one by one. The editor, the Overseer and History load it before the delta engine; Recent Changes loads it alone.
 - `js/utility/submission_delta.js`: the delta engine, `applyDeltaToData`, and its reading back, `deltaPartValue`, with `editsChangedMeanwhile`, which says what changed between two versions where an edit goes. Only the editor, the Overseer and History load it.
-- `js/pages/records/history.js`: History, which replays approved revisions through the live page's own renderers.
+- `js/pages/records/history.js`: History, which replays approved revisions through the live page's own renderers. Above an edit with an approval time, its CHANGE LIST (`js/utility/change_list.js`, loaded with the first one) against the page right before it; the Game version choice; and UNDO THIS EDIT, which opens the editor on `?undo=` (`docs/editor.md`).
 
 ## Data
 
@@ -16,6 +16,7 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 - `desc_data.pageConfig`, `pageBanners`, `pageBadges`, `pageIcons` and `clipInputs` belong to the whole page, beside `modeData` and never in it. `shownPageField` (`format_tags.js`) reads any of them for the page on screen: the one in the editor, under review, or being read.
 - A character with states: `frame_data.modes` (the toggle), `frame_data.modeData` and `desc_data.modeData` (each state's own content).
 - `data/portraits.json` (the repo's copies of the portraits) and `data/archived-pages.json`.
+- History's reads of `page_history`, which only staff can read: `get_page_after_revision` (the first snapshot after an edit's `approved_at`, or the live page), `get_page_before_revision` (the newest snapshot before it) and `get_page_as_of` (what was live at a time). `list_game_versions()` gives each game version and its first day, never who added it. An undo carries `qa_metadata.undo_of`, the edit it undoes, which History shows only when it is an edit's id.
 
 ## Watch for
 
@@ -24,6 +25,8 @@ How a page's content is read, and how an approved edit is applied to it. Readers
 - An added entry goes to the end of its list, so a list's order is sent whenever approval would leave it otherwise (`listOrderToSend`), and after the entries, so it can name a new one. Every editor that sends a list's entries one by one asks it: the character scan in `editorDeltasBetween` and a system page's tab order.
 - A delta for one state wraps the plain scope (`mode`, key `<modeId>::<scope>[::<key>]`), so a new scope needs nothing extra for states.
 - System page tabs and sections have no stored id: their keys are derived from titles on both sides, so a rename reads as a delete plus an add.
+- The page right before an edit is the newest snapshot older than its approval, since approval writes the page first and `approved_at` is stamped after. A snapshot is taken only when the page changes, so an approval that changed nothing reads the change before it as its own. Only an edit with an approval time (since 2026-11-09) has one.
+- A game version's page is what was live the day the next version came out, so a version entered with the wrong day shows the wrong page. The newest is the live page.
 
 ## Decisions
 

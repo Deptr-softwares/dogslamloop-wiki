@@ -4,11 +4,11 @@ edit.html: where editors write a page and send it for review. The header and its
 
 ## Files
 
-- `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
+- `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline, and undoing one approved edit (`?undo=`, `undoOnLivePage`).
 - `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch between this editor and the new one (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
-- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager, in this browser and with the account.
+- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager, in this browser and as a cloud draft, kept with the account.
 - `js/editor/core/editor-sync.js`: Sync, the live preview, VIEW DIFF and the change list.
 - `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), the Profile and Playstyle forms, and a Combo List row's fields (`drawComboRowFields`), which the row dialog and the notebook editor share.
 - `js/editor/tabs/editor-system.js`: the system page editor, and the deltas a system or tier list page sends.
@@ -67,6 +67,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
 - A draft kept with the account is saved by page, kind and `version`. When no row answers, another device saved since this one read it, and the editor asks which to keep: nothing is written over until a pick. A visit whose read of the account failed, or gave no list, keeps its drafts in the browser only. Test: `tests/account-drafts.spec.js`.
 - A note is saved by `id` and `version`. When no row answers, another tab changed or deleted it, and what was typed becomes a note of its own. What has not been saved waits in `localStorage` (`dsl_notes_unsaved`), under the account that wrote it.
+- An undo (`?undo=<revision>`, from History's UNDO THIS EDIT) is the page as it is now with the parts that edit changed put back: the deltas that turn the page right after it (`get_page_after_revision`) back into the page right before it (`get_page_before_revision`), laid on the live page. A part a later edit changed again is asked about first, a part already as it was is left out, and the rest is a submission like any other, marked `qa_metadata.undo_of`. The draft keeps the mark (`undoOf`), and the address drops `?undo=` once it is laid out, so a refresh offers the draft. Test: `tests/undo-edit.spec.js`.
 
 ## Decisions
 
