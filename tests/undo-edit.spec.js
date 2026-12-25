@@ -29,10 +29,10 @@ const EDIT = {
     ],
 };
 
-async function openUndo(page, { live = LIVE, before = BEFORE, after = AFTER, edit = EDIT, failBefore = null, url = `/edit.html?page=testchar&type=character&tab=overview&undo=${REV}` } = {}) {
+async function openUndo(page, { live = LIVE, before = BEFORE, after = AFTER, edit = EDIT, failBefore = null, open = [], url = `/edit.html?page=testchar&type=character&tab=overview&undo=${REV}` } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ live, before, after, edit, failBefore, frame }) => {
+    await page.addInitScript(({ live, before, after, edit, failBefore, open, frame }) => {
         if (!sessionStorage.getItem('undo-seeded')) {
             sessionStorage.setItem('undo-seeded', '1');
             localStorage.setItem('dsl_legacy_editor', '1');
@@ -67,7 +67,7 @@ async function openUndo(page, { live = LIVE, before = BEFORE, after = AFTER, edi
                             const c = {
                                 select() { return c; }, eq() { return c; }, in() { return c; }, order() { return c; }, limit() { return c; },
                                 single: async () => ({ data: null, error: { message: 'not found' } }),
-                                then: (resolve) => resolve({ data: [], error: null }),
+                                then: (resolve) => resolve({ data: open, error: null }),
                                 insert: (rows) => {
                                     window.__inserted.push(...[].concat(rows));
                                     return { select: async () => ({ data: [].concat(rows).map(r => ({ id: 'rev-new', status: 'pending', qa_metadata: {}, ...r })), error: null }) };
@@ -89,7 +89,7 @@ async function openUndo(page, { live = LIVE, before = BEFORE, after = AFTER, edi
                 lib.__patched = true;
             },
         });
-    }, { live, before, after, edit, failBefore, frame: FRAME });
+    }, { live, before, after, edit, failBefore, open, frame: FRAME });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     return errors;
 }
@@ -204,5 +204,12 @@ test('the undo is kept with its draft, so a refresh still sends it as the undo',
     await page.locator('#editor-modal-confirm').click();
     await ready(page);
     expect(await page.evaluate(() => window.editorUndoOf)).toBe(REV);
+    expect((await master(page)).overview).toEqual(para('Before overview.'));
+});
+
+test('an open submission on the page does not take the undo\'s place', async ({ page }) => {
+    await openUndo(page, { open: [{ id: 'bbbbbbbb-0000-4000-8000-000000000009', author_id: 'u-1', status: 'pending', created_at: '2026-12-23T10:00:00Z' }] });
+    await ready(page);
+    await expect(ask(page)).toBeHidden();
     expect((await master(page)).overview).toEqual(para('Before overview.'));
 });
