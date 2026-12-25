@@ -1,19 +1,20 @@
 /**
- * The tier editor (tier-editor.html): one person's certified tier list, dragged
- * on the board in the preview, with the tier controls, copies and badges, the
- * introduction and reasoning, and the moves waiting for their notes. Every
- * character moved needs a short note before SAVE, written while the author still
- * knows why.
- * @since v0.14
- * @touches tier_lists, tier_list_changes, save_tier_list(), user_roles,
- *   loadCharacterRoster and tierListEntry (site_data.js), rosterIconPath
- *   (site_lookups.js), initStrategyBlockBuilder, currentStrategyBlocks and
- *   initColorPicker (editor-blocks.js)
+ * The tier editor (tier-editor.html): one tier list, dragged on the board in the
+ * preview, with the tier controls, copies and badges, the introduction and
+ * reasoning, and the moves waiting for their notes. Every character moved needs a
+ * short note, written while the author still knows why. A person's own list SAVEs
+ * straight to it; the team's list SUBMITs what changed to the team's vote.
+ * @since v0.14, changed v1.4
+ * @touches tier_lists, tier_list_changes, save_tier_list(), submit_tier_list_change(),
+ *   my_tier_team_role(), user_roles, loadCharacterRoster, tierListEntry and
+ *   tierEntryMoves (site_data.js), rosterIconPath (site_lookups.js),
+ *   initStrategyBlockBuilder, currentStrategyBlocks and initColorPicker
+ *   (editor-blocks.js)
  * @watch tier_list_changes.note is NOT NULL with a length floor, and the save
  *   gate here mirrors it. A move is a character in another tier than the one it
  *   started in, the tier itself and not its name, so renaming is no move. Its own
- *   drag and drop, not tierlist.js's (another data model). The board and the preview use the reader page's classes, so the two
- *   must stay alike.
+ *   drag and drop, not tierlist.js's (another data model). The board and the
+ *   preview use the reader page's classes, so the two must stay alike.
  * @see docs/tier-lists.md
  */
 
@@ -33,6 +34,11 @@
         activeDoc: 'intro',
         intro: [],
         reasoning: [],
+        team: false,         // the team's list, which takes submissions
+        // The team's list as the editor opened it: where each tier was, each entry as
+        // stored, and the other parts, which a submission is measured against.
+        loadIndex: new WeakMap(),
+        base: null,
     };
 
     const client = () => window.supabaseClient;
@@ -738,10 +744,15 @@
     }
 
     // What stops a save about tier names, or null. The changelog names a move by its
-    // tiers, so a move between two tiers of one name cannot be logged.
+    // tiers, so a move between two tiers of one name cannot be logged; the team's
+    // list needs every tier named, and no two alike.
     function tierNameProblem(moves) {
         const same = moves.find(m => m.from !== null && m.from === m.to);
         if (same) return `${nameOf(same.id)} moves between two tiers named ${same.from}. Rename one first.`;
+        if (!state.team) return null;
+        if (state.tiers.some(tier => !String(tier.name || '').trim())) return 'Every tier needs a name.';
+        const names = state.tiers.map(tier => String(tier.name).trim().toLowerCase());
+        if (new Set(names).size < names.length) return 'Two tiers have the same name.';
         return null;
     }
 
@@ -801,6 +812,9 @@
     function placeCharacter(charId, target) {
         const loc = locate(charId);
         if (!loc) return;
+        // A submission carries no order within a row, so on the team's list a drop on
+        // its own row stays where it was rather than show an order nobody submits.
+        if (state.team && state.tiers[Number(target)] && currentPlacement().get(charId) === state.tiers[Number(target)]) return;
         const raw = loc.raw;
         loc.remove();
         state.loose.delete(charId);
@@ -827,6 +841,11 @@
         intro: "Shown at the top of your list, in place of the page's own introduction. Yours alone; it does not go through the review queue.",
         reasoning: 'The long-form argument for your placements, shown under the changelog. Same editor the rest of the wiki uses.',
     };
+    const TEAM_DOC_HINTS = {
+        intro: "Shown at the top of the team's list. It changes once the team votes it in.",
+        reasoning: "The long-form argument for the team's placements, shown under the changelog. It changes once the team votes it in.",
+    };
+    const docHint = (doc) => (state.team ? TEAM_DOC_HINTS : DOC_HINTS)[doc];
 
     // The Block editor calls updateLivePreview by bare name, and editor-sync.js is not
     // on this page, so it is defined here, as the preview of this page.
@@ -945,7 +964,7 @@
         });
 
         const hint = document.getElementById('tier-doc-hint');
-        if (hint) hint.textContent = DOC_HINTS[doc];
+        if (hint) hint.textContent = docHint(doc);
 
         if (typeof initStrategyBlockBuilder === 'function') {
             initStrategyBlockBuilder('strategy-block-target', state[doc]);
@@ -953,7 +972,104 @@
         renderPreviewDocs();
     }
 
+    // Objects compared with their keys sorted: the database keeps its own key order.
+    const canon = (value) => JSON.stringify(value === undefined ? null : value, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v))
+        ? Object.keys(v).sort().reduce((out, key) => { out[key] = v[key]; return out; }, {})
+        : v);
+    const same = (a, b) => canon(a) === canon(b);
+
+    // What this session changed on the team's list, each part with what it held when
+    // the editor opened it, which the database measures the list against. Every
+    // character moved or re-badged is an entry: from and to index the tiers as they
+    // were and as they are now.
+    function teamSubmission() {
+        flushOpenDoc();
+        const was = state.base;
+        const base = {};
+        const proposed = {};
+
+        const frames = state.tiers.map(tier => ({
+            name: tier.name === undefined ? null : tier.name,
+            color: tier.color === undefined ? null : tier.color,
+            from: state.loadIndex.has(tier) ? state.loadIndex.get(tier) : null,
+        }));
+        const framesChanged = frames.length !== was.frames.length
+            || frames.some((frame, i) => frame.from !== i || frame.name !== was.frames[i].name || frame.color !== was.frames[i].color);
+
+        const now = currentPlacement();
+        const entries = [];
+        new Set([...state.original.keys(), ...now.keys()]).forEach(key => {
+            const fromTier = state.original.get(key) || null;
+            const toTier = now.get(key) || null;
+            const before = was.raw.has(key) ? was.raw.get(key) : null;
+            const loc = toTier ? locate(key) : null;
+            const after = loc ? cleanEntry(loc.raw) : null;
+            const moved = fromTier !== toTier;
+            if (!moved && same(before === null ? null : cleanEntry(before), after)) return;
+            entries.push({
+                key,
+                from: fromTier ? state.loadIndex.get(fromTier) : null,
+                to: toTier ? state.tiers.indexOf(toTier) : null,
+                before,
+                after,
+                note: moved ? (state.notes.get(key) || '').trim() : null,
+            });
+        });
+        if (framesChanged || entries.length) {
+            base.tiers = was.frames;
+            proposed.tiers = frames;
+        }
+
+        if (!same(state.intro, was.intro)) { base.intro = was.intro; proposed.intro = state.intro; }
+        if (!same(state.reasoning, was.reasoning)) { base.reasoning = was.reasoning; proposed.reasoning = state.reasoning; }
+        const versionField = document.getElementById('tier-game-version');
+        const version = versionField ? versionField.value.trim() : was.game_version;
+        if (version !== was.game_version) { base.game_version = was.game_version; proposed.game_version = version; }
+        const art = document.getElementById('tier-art-style') ? currentArtStyle() : was.art_style;
+        if (art !== was.art_style) { base.art_style = was.art_style; proposed.art_style = art; }
+
+        return { base, proposed, entries };
+    }
+
+    // The parts tier_submission_clash() names, so a refusal can say which changed.
+    const CLASH_PART = /^(tiers|intro|reasoning|game_version|art_style|entry:.+)$/;
+
+    async function submit() {
+        const btn = document.getElementById('btn-save-tier-list');
+        const moves = pendingMoves();
+        const missing = moves.filter(m => (state.notes.get(m.id) || '').trim().length < 3);
+        if (missing.length || copyProblem() || tierNameProblem(moves)) { updateSaveState(); return; }
+
+        const { base, proposed, entries } = teamSubmission();
+        if (!Object.keys(base).length) { setStatus('Nothing has changed yet.'); return; }
+
+        if (btn) btn.disabled = true;
+        setStatus('Submitting…');
+        const { error } = await client().rpc('submit_tier_list_change', {
+            target_list_id: state.list.id, base, proposed, entries,
+        });
+        if (error) {
+            if (btn) btn.disabled = false;
+            const part = CLASH_PART.test(error.details || '') ? window.tierPartWords(error.details, nameOf) : null;
+            setStatus(part
+                ? `${part.charAt(0).toUpperCase()}${part.slice(1)} changed since you opened the editor. Reload it to see the change.`
+                : (error.message || 'Could not submit.'), true);
+            return;
+        }
+
+        // The submission waits for the team, so the editor starts again from the list as
+        // it is.
+        const { data: fresh } = await client().from('tier_lists').select('*').eq('id', state.list.id).maybeSingle();
+        if (!fresh) { setStatus('Submitted. Reload the editor to see the list as it is now.'); return; }
+        state.notes.clear();
+        state.gone.clear();
+        state.loose.clear();
+        loadInto(fresh);
+        setStatus('Submitted. The team votes on it on the Tier List page.');
+    }
+
     async function save() {
+        if (state.team) { await submit(); return; }
         const save = document.getElementById('btn-save-tier-list');
         const moves = pendingMoves();
 
@@ -1005,6 +1121,59 @@
         setStatus(data || 'Saved.');
     }
 
+    const copyOf = (value) => JSON.parse(JSON.stringify(value));
+
+    // One list into the editor: at load, and again after a submission, which leaves
+    // the list as it was. The Block editor gets the introduction before the board
+    // draws, since drawing reads the open document back out of it.
+    function loadInto(data) {
+        state.list = data;
+        state.tiers = Array.isArray(data.tiers) ? copyOf(data.tiers) : [];
+        normalizeLoaded();
+        snapshotOriginal();
+
+        state.loadIndex = new WeakMap();
+        state.tiers.forEach((tier, i) => state.loadIndex.set(tier, i));
+        const raw = new Map();
+        state.tiers.forEach(tier => (tier.characters || []).forEach(entry => raw.set(keyOf(entry), copyOf(entry))));
+
+        state.intro = Array.isArray(data.intro) ? copyOf(data.intro) : [];
+        state.reasoning = Array.isArray(data.reasoning) ? copyOf(data.reasoning) : [];
+        state.base = {
+            frames: state.tiers.map(tier => ({
+                name: tier.name === undefined ? null : tier.name,
+                color: tier.color === undefined ? null : tier.color,
+            })),
+            raw,
+            intro: copyOf(state.intro),
+            reasoning: copyOf(state.reasoning),
+            game_version: data.game_version || '',
+            art_style: data.art_style === 'icon' ? 'icon' : 'portrait',
+        };
+
+        // Absent before its migration's release; `|| ''` covers both.
+        const versionField = document.getElementById('tier-game-version');
+        if (versionField) versionField.value = data.game_version || '';
+
+        state.activeDoc = 'intro';
+        document.querySelectorAll('.tier-doc-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.doc === 'intro'));
+        const hint = document.getElementById('tier-doc-hint');
+        if (hint) hint.textContent = docHint('intro');
+        if (typeof initStrategyBlockBuilder === 'function') {
+            initStrategyBlockBuilder('strategy-block-target', state.intro);
+        }
+
+        // Set before the board: portrait() reads it, and set after, every list opened
+        // as portraits. The site's dropdown was built before the list arrived and
+        // re-reads only on change, which also redraws the board.
+        const artField = document.getElementById('tier-art-style');
+        if (artField) {
+            artField.value = data.art_style === 'icon' ? 'icon' : 'portrait';
+            artField.dispatchEvent(new Event('change'));
+        }
+        renderBoard();
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
         if (!client()) { deny('NO CONNECTION'); return; }
 
@@ -1028,39 +1197,43 @@
             return;
         }
 
-        state.list = data;
-        state.tiers = Array.isArray(data.tiers) ? JSON.parse(JSON.stringify(data.tiers)) : [];
-        normalizeLoaded();
-        snapshotOriginal();
+        state.team = !!data.kept_by_team;
 
         // Only decides whether a button is enabled; the RPC checks again.
-        const { data: roleRow } = await client()
-            .from('user_roles').select('*').eq('user_id', session.user.id).maybeSingle();
-        // Mirrors save_tier_list(): the list's author, or the owner.
-        state.canEdit = data.owner_id === session.user.id
-            || (roleRow && window.roleMeets(roleRow.role, 'owner'));
+        if (state.team) {
+            // Mirrors submit_tier_list_change(): anybody on the team.
+            const { data: teamRole } = await client().rpc('my_tier_team_role');
+            state.canEdit = !!teamRole;
+        } else {
+            const { data: roleRow } = await client()
+                .from('user_roles').select('*').eq('user_id', session.user.id).maybeSingle();
+            // Mirrors save_tier_list(): the list's author, or the owner.
+            state.canEdit = data.owner_id === session.user.id
+                || (roleRow && window.roleMeets(roleRow.role, 'owner'));
+        }
 
         const subtitle = document.getElementById('tier-editor-subtitle');
         if (subtitle) {
-            subtitle.textContent = state.canEdit
-                ? `Editing ${data.author_name}'s list`
-                : `${data.author_name}'s list, read only`;
+            const owned = state.team ? `the ${data.author_name}` : `${data.author_name}'s list`;
+            subtitle.textContent = state.canEdit ? `Editing ${owned}` : `${data.author_name}, read only`;
         }
 
         if (!state.canEdit) {
             const status = document.getElementById('tier-editor-status');
-            if (status) status.textContent = 'This list belongs to somebody else.';
+            if (status) {
+                status.textContent = state.team
+                    ? 'Only the tier list team can change this list.'
+                    : 'This list belongs to somebody else.';
+            }
         }
 
-        // Set before the first board: portrait() reads it, and set after, every list
-        // opened as portraits. Absent before its migration's release.
+        const saveLabel = document.getElementById('btn-save-tier-list');
+        if (saveLabel && state.team) saveLabel.textContent = 'SUBMIT';
+
+        // Absent before its migration's release.
         const artField = document.getElementById('tier-art-style');
         if (artField) {
-            artField.value = data.art_style === 'icon' ? 'icon' : 'portrait';
             artField.disabled = !state.canEdit;
-            // The site's dropdown was built before the list arrived and re-reads only on
-            // change. Not bubbling, so only its label changes.
-            artField.dispatchEvent(new Event('change'));
             // Redrawn at once: art is chosen by looking at it.
             artField.addEventListener('change', () => renderBoard());
         }
@@ -1077,22 +1250,10 @@
         const addCopyBtn = document.getElementById('btn-add-copy');
         if (addCopyBtn) addCopyBtn.addEventListener('click', addCopy);
 
-        renderBoard();
-
-        state.intro = Array.isArray(data.intro) ? JSON.parse(JSON.stringify(data.intro)) : [];
-        state.reasoning = Array.isArray(data.reasoning) ? JSON.parse(JSON.stringify(data.reasoning)) : [];
-        state.activeDoc = 'intro';
-
-        // Absent before its migration's release; `|| ''` covers both.
         const versionField = document.getElementById('tier-game-version');
-        if (versionField) {
-            versionField.value = data.game_version || '';
-            versionField.disabled = !state.canEdit;
-        }
+        if (versionField) versionField.disabled = !state.canEdit;
 
-        if (typeof initStrategyBlockBuilder === 'function') {
-            initStrategyBlockBuilder('strategy-block-target', state.intro);
-        }
+        loadInto(data);
 
         // Fetched once: only a save writes to it, and a save reloads.
         const { data: changeRows } = await client()
