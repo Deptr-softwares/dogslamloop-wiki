@@ -83,8 +83,17 @@
         const arrow = () => [' → '];
 
         if (Array.isArray(base.tiers) && Array.isArray(next.tiers)) {
+            const entries = Array.isArray(sub.entries) ? sub.entries : [];
             tierLines(base.tiers, next.tiers).forEach(([lead, parts]) => out.label(lead, parts, arrow));
-            (Array.isArray(sub.entries) ? sub.entries : []).forEach(entry => {
+            // A tier it sets the order of, as it was and as it will be.
+            const rawOf = key => { const entry = entries.find(e => e.key === key); return entry ? (entry.after || entry.before) : null; };
+            const names = keys => keys.map(key => nameOf(key, rawOf(key))).join(', ');
+            next.tiers.forEach(tier => {
+                if (!Array.isArray(tier.order)) return;
+                const was = tier.from === null || tier.from === undefined ? null : (base.tiers[tier.from] || {}).order;
+                out.label(`Order in ${tier.name}:`, Array.isArray(was) ? [names(was), names(tier.order)] : [names(tier.order)], arrow);
+            });
+            entries.forEach(entry => {
                 const who = nameOf(entry.key, entry.after || entry.before);
                 if (window.tierEntryMoves(entry, next.tiers)) {
                     const from = entry.from === null || entry.from === undefined ? null : (base.tiers[entry.from] || {}).name;

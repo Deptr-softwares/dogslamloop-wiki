@@ -128,8 +128,21 @@ async function openEditor(page, { list = LIST, session = { id: 'u-me' }, role = 
 // Moving a character is a data operation; the drag is one way to trigger it.
 // Driven directly here so these tests are about the note rule rather than
 // about pointer-event synthesis.
-const move = (page, charId, target) =>
-    page.evaluate(([c, t]) => window.tierEditorPlace(c, t), [charId, target]);
+const move = (page, charId, target, before = null) =>
+    page.evaluate(([c, t, b]) => window.tierEditorPlace(c, t, b), [charId, target, before]);
+
+const rowKeys = (page, index) => page.locator('.tier-editor-row').nth(index).locator('[data-char-id]')
+    .evaluateAll(nodes => nodes.map(node => node.dataset.charId));
+
+// A real drag with the mouse, held over the left edge of the portrait it should land in
+// front of before it lets go.
+async function dragInFront(page, charId, targetId) {
+    const from = await page.locator(`.tier-editor-board [data-char-id="${charId}"]`).boundingBox();
+    const to = await page.locator(`.tier-editor-board [data-char-id="${targetId}"]`).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 6, to.y + to.height / 2, { steps: 8 });
+}
 
 const saveBtn = (page) => page.locator('#btn-save-tier-list');
 
@@ -181,6 +194,42 @@ test('moving a character back to where it started cancels the move', async ({ pa
     await move(page, 'ten_shadows', '0');
     await expect(page.locator('.tier-move')).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
+});
+
+test('a real drag lands a character in front of the one it is let go over, and SAVE keeps that order', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await openEditor(page, { list: { ...LIST, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'vessel', 'boomcat'] }, { name: 'B', color: '#ffff00', characters: [] }] } });
+
+    await dragInFront(page, 'boomcat', 'ten_shadows');
+    // Shown where it will land before it is let go.
+    await expect(page.locator('.tier-editor-board [data-char-id="ten_shadows"]')).toHaveClass(/tier-drop-before/);
+    await page.mouse.up();
+
+    expect(await rowKeys(page, 0)).toEqual(['boomcat', 'ten_shadows', 'vessel']);
+    await expect(page.locator('.tier-editor-board .tier-drop-before')).toHaveCount(0);
+    // A reorder is no move: nothing waits for a note.
+    await expect(page.locator('.tier-move')).toHaveCount(0);
+    await saveBtn(page).click();
+
+    await expect.poll(() => page.evaluate(() => window.__rpcCalls.filter(c => c.name === 'save_tier_list').length)).toBe(1);
+    const save = await page.evaluate(() => window.__rpcCalls.find(c => c.name === 'save_tier_list'));
+    expect(save.params.p_tiers[0].characters).toEqual(['boomcat', 'ten_shadows', 'vessel']);
+    expect(save.params.p_changes).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('a drag let go past the last portrait lands at the end of the row', async ({ page }) => {
+    await openEditor(page, { list: { ...LIST, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'vessel', 'boomcat'] }, { name: 'B', color: '#ffff00', characters: [] }] } });
+    const from = await page.locator('.tier-editor-board [data-char-id="ten_shadows"]').boundingBox();
+    const last = await page.locator('.tier-editor-board [data-char-id="boomcat"]').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width + 30, last.y + last.height / 2, { steps: 8 });
+    await expect(page.locator('.tier-editor-board .tier-drop-before')).toHaveCount(0);
+    await page.mouse.up();
+
+    expect(await rowKeys(page, 0)).toEqual(['vessel', 'boomcat', 'ten_shadows']);
 });
 
 test('first placements and removals are moves too', async ({ page }) => {
@@ -1171,6 +1220,8 @@ test.describe('the team list', () => {
         expect(call.entries.find(e => e.key === 'vessel')).toEqual({ key: 'vessel', from: 1, to: 1, before: 'vessel',
             after: { id: 'vessel', label: 'Main', color: '#888888' }, note: null });
         expect(call.entries).toHaveLength(2);
+        // The database keeps a badge given in place where it is, so no order is needed.
+        expect(call.proposed.tiers.some(tier => 'order' in tier)).toBe(false);
     });
 
     test('a refused submit says which part changed, and keeps the moves', async ({ page }) => {
@@ -1222,11 +1273,56 @@ test.describe('the team list', () => {
         await expect(page.locator('#tier-save-status')).toHaveText('Two tiers have the same name.');
     });
 
-    test('a drop on its own row keeps its place, since a submission carries no order', async ({ page }) => {
-        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'boomcat'] }, frames[1]] }, teamRole: 'member' });
-        await move(page, 'ten_shadows', '0');
+    test('a reorder inside a tier is submitted with the tier\'s order as it was and as it is', async ({ page }) => {
+        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'boomcat'] }, { ...frames[1], characters: ['vessel'] }] }, teamRole: 'member' });
+        await move(page, 'boomcat', '0', 'ten_shadows');
+        expect(await rowKeys(page, 0)).toEqual(['boomcat', 'ten_shadows']);
+        // Nobody changed tier, so nothing waits for a note.
+        await expect(page.locator('.tier-move')).toHaveCount(0);
+        await saveBtn(page).click();
 
-        expect(await page.locator('.tier-editor-row').first().locator('[data-char-id]').evaluateAll(n => n.map(x => x.dataset.charId))).toEqual(['ten_shadows', 'boomcat']);
+        await expect.poll(() => submitted(page)).toEqual([{
+            target_list_id: 'team-1',
+            base: { tiers: [{ ...frames[0], order: ['ten_shadows', 'boomcat'] }, frames[1]] },
+            proposed: { tiers: [{ ...frames[0], from: 0, order: ['boomcat', 'ten_shadows'] }, { ...frames[1], from: 1 }] },
+            entries: [],
+        }]);
+    });
+
+    test('a move into the middle of a tier carries its order; the tier it left needs none', async ({ page }) => {
+        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'boomcat'] }, { ...frames[1], characters: ['vessel'] }] }, teamRole: 'member' });
+        await move(page, 'vessel', '0', 'boomcat');
+        await page.fill('.tier-move-note', 'Up with the best.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.base.tiers).toEqual([{ ...frames[0], order: ['ten_shadows', 'boomcat'] }, frames[1]]);
+        expect(call.proposed.tiers).toEqual([{ ...frames[0], from: 0, order: ['ten_shadows', 'vessel', 'boomcat'] }, { ...frames[1], from: 1 }]);
+        expect(call.entries).toEqual([{ key: 'vessel', from: 1, to: 0, before: 'vessel', after: 'vessel', note: 'Up with the best.' }]);
+    });
+
+    test('characters dropped at the end of a tier in turn carry no order', async ({ page }) => {
+        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows'] }, { ...frames[1], characters: ['vessel'] }] }, teamRole: 'member' });
+        await move(page, 'boomcat', '0');
+        await move(page, 'vessel', '0');
+        await page.locator('.tier-move-note').nth(0).fill('First in.');
+        await page.locator('.tier-move-note').nth(1).fill('Second in.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.proposed.tiers.some(tier => 'order' in tier)).toBe(false);
+        expect(call.base.tiers.some(tier => 'order' in tier)).toBe(false);
+        // In the board's order, which is the order the database appends them in.
+        expect(call.entries.map(e => e.key)).toEqual(['boomcat', 'vessel']);
+    });
+
+    test('a refused submit over a tier\'s order names the tier', async ({ page }) => {
+        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'boomcat'] }, frames[1]] }, teamRole: 'member', submitResult: {
+            data: null, error: { message: 'Part of the list changed since you opened it.', details: 'order:S' } } });
+        await move(page, 'boomcat', '0', 'ten_shadows');
+        await saveBtn(page).click();
+
+        await expect(page.locator('#tier-save-status')).toHaveText('The order in S changed since you opened the editor. Reload it to see the change.');
     });
 
     test('the hints say the team votes on what is written', async ({ page }) => {

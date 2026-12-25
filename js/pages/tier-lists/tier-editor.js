@@ -7,7 +7,7 @@
  * @since v0.14, changed v1.4
  * @touches tier_lists, tier_list_changes, save_tier_list(), submit_tier_list_change(),
  *   my_tier_team_role(), user_roles, loadCharacterRoster and tierListEntry
- *   (site_data.js), tierPartWords (tier-submission.js), rosterIconPath (site_lookups.js),
+ *   (site_data.js), tierPartWords and tierDefaultOrder (tier-submission.js), rosterIconPath (site_lookups.js),
  *   initStrategyBlockBuilder, currentStrategyBlocks and initColorPicker
  *   (editor-blocks.js)
  * @watch tier_list_changes.note is NOT NULL with a length floor, and the save
@@ -786,8 +786,28 @@
         const under = document.elementFromPoint(e.clientX, e.clientY);
         const zone = under && under.closest('.tier-dropzone, .tier-editor-tray');
 
+        clearDropMarks();
+        if (!zone) return;
+        zone.classList.add('tier-dropzone-hot');
+        const before = dropBefore(zone, e.clientX, e.clientY, state.drag.node);
+        if (before) before.classList.add('tier-drop-before');
+    }
+
+    function clearDropMarks() {
         document.querySelectorAll('.tier-dropzone-hot').forEach(z => z.classList.remove('tier-dropzone-hot'));
-        if (zone) zone.classList.add('tier-dropzone-hot');
+        document.querySelectorAll('.tier-drop-before').forEach(n => n.classList.remove('tier-drop-before'));
+    }
+
+    // The portrait a drop lands in front of: the first after the pointer in reading
+    // order, a row wrapping onto lines, or none for the end of the row. Unranked keeps
+    // the roster's order, so none there.
+    function dropBefore(zone, x, y, dragged) {
+        if (!zone.classList.contains('tier-dropzone')) return null;
+        return [...zone.querySelectorAll(':scope > .tier-portrait')].find(node => {
+            if (node === dragged) return false;
+            const r = node.getBoundingClientRect();
+            return r.top > y || (r.bottom >= y && r.left + r.width / 2 > x);
+        }) || null;
     }
 
     function endDrag(e) {
@@ -799,30 +819,31 @@
 
         const under = document.elementFromPoint(e.clientX, e.clientY);
         const zone = under && under.closest('.tier-dropzone, .tier-editor-tray');
-        document.querySelectorAll('.tier-dropzone-hot').forEach(z => z.classList.remove('tier-dropzone-hot'));
+        const before = zone ? dropBefore(zone, e.clientX, e.clientY, node) : null;
+        clearDropMarks();
 
         state.drag = null;
 
         if (!zone) return;
-        placeCharacter(charId, zone.dataset.tierIndex);
+        placeCharacter(charId, zone.dataset.tierIndex, before ? before.dataset.charId : null);
     }
 
     // The keyboard and test path too: a move is a data operation, and dragging is one
     // way to do it. charId is an entry key, so a badge goes where its entry goes.
-    function placeCharacter(charId, target) {
+    // `before` is the key it lands in front of; none, or one not in that tier, is the end.
+    function placeCharacter(charId, target, before) {
         const loc = locate(charId);
         if (!loc) return;
-        // A submission carries no order within a row, so on the team's list a drop on
-        // its own row stays where it was rather than show an order nobody submits.
-        if (state.team && state.tiers[Number(target)] && currentPlacement().get(charId) === state.tiers[Number(target)]) return;
         const raw = loc.raw;
         loc.remove();
         state.loose.delete(charId);
 
         const index = Number(target);
         if (target !== 'unranked' && Number.isInteger(index) && state.tiers[index]) {
-            state.tiers[index].characters = state.tiers[index].characters || [];
-            state.tiers[index].characters.push(raw);
+            const list = state.tiers[index].characters = state.tiers[index].characters || [];
+            const at = before ? list.findIndex(item => keyOf(item) === before) : -1;
+            if (at === -1) list.push(raw);
+            else list.splice(at, 0, raw);
         } else if (typeof raw === 'object') {
             state.loose.set(charId, raw);
         }
@@ -1015,8 +1036,31 @@
                 note: moved ? (state.notes.get(key) || '').trim() : null,
             });
         });
-        if (framesChanged || entries.length) {
-            base.tiers = was.frames;
+        // In board order, so characters dropped at the end of a tier in turn need no
+        // order of their own. Those taken off the board go last.
+        const position = new Map();
+        state.tiers.forEach((tier, t) => (tier.characters || []).forEach((raw, i) => position.set(keyOf(raw), [t, i])));
+        const end = [Infinity, Infinity];
+        entries.sort((a, b) => {
+            const [ta, ia] = position.get(a.key) || end;
+            const [tb, ib] = position.get(b.key) || end;
+            return ta === tb ? (ia === ib ? 0 : (ia < ib ? -1 : 1)) : (ta < tb ? -1 : 1);
+        });
+
+        // A tier whose order is not the one applying gives anyway carries it, with the
+        // order of the tier it was.
+        const baseFrames = was.frames.map(frame => ({ ...frame }));
+        let ordered = false;
+        frames.forEach((frame, i) => {
+            const wasKeys = frame.from === null ? [] : was.orders[frame.from];
+            const keys = (state.tiers[i].characters || []).map(keyOf).filter(Boolean);
+            if (same(keys, window.tierDefaultOrder(wasKeys, frame.from, entries, i))) return;
+            frame.order = keys;
+            if (frame.from !== null) baseFrames[frame.from].order = wasKeys;
+            ordered = true;
+        });
+        if (framesChanged || entries.length || ordered) {
+            base.tiers = baseFrames;
             proposed.tiers = frames;
         }
 
@@ -1032,7 +1076,7 @@
     }
 
     // The parts tier_submission_clash() names, so a refusal can say which changed.
-    const CLASH_PART = /^(tiers|intro|reasoning|game_version|art_style|entry:.+)$/;
+    const CLASH_PART = /^(tiers|intro|reasoning|game_version|art_style|entry:.+|order:.+)$/;
 
     async function submit() {
         const btn = document.getElementById('btn-save-tier-list');
@@ -1144,6 +1188,7 @@
                 name: tier.name === undefined ? null : tier.name,
                 color: tier.color === undefined ? null : tier.color,
             })),
+            orders: state.tiers.map(tier => (tier.characters || []).map(keyOf).filter(Boolean)),
             raw,
             intro: copyOf(state.intro),
             reasoning: copyOf(state.reasoning),

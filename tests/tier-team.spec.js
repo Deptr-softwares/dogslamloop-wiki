@@ -146,6 +146,23 @@ test('tiers added, renamed, recoloured, removed and reordered are each named', a
     ]);
 });
 
+test('a tier\'s new order reads as it was and as it will be, and a new tier\'s as it will be', async ({ page }) => {
+    await openTeam(page, { open: [submission({
+        base: { tiers: [{ ...frames[0], order: ['ten_shadows', 'vessel'] }, frames[1]] },
+        proposed: { tiers: [{ ...keep[0], order: ['vessel', 'ten_shadows'] }, keep[1], { name: 'New', color: '#888888', from: null, order: ['switcher', 'boomcat'] }] },
+        entries: [
+            { key: 'boomcat', from: 1, to: 2, before: 'boomcat', after: { id: 'boomcat', label: 'Ult', color: '#123456' }, note: 'Into the new tier.' },
+            { key: 'switcher', from: null, to: 2, before: null, after: 'switcher', note: 'New.' },
+        ] })] });
+
+    const lines = await section(page).locator('.tier-team-open .diff-location-label').allTextContents();
+    expect(lines.slice(0, 3)).toEqual([
+        'Added tier: New',
+        'Order in S: Ten Shadows, Vessel → Vessel, Ten Shadows',
+        'Order in New: Switcher, Boomcat [Ult]',
+    ]);
+});
+
 test('a badge changed in place reads as a badge change, with no note', async ({ page }) => {
     await openTeam(page, { open: [submission({ entries: [
         { key: 'boomcat', from: 1, to: 1, before: 'boomcat', after: { id: 'boomcat', label: 'Ult', color: '#123456' }, note: null }] })] });
@@ -280,11 +297,12 @@ test('a closed submission says how it closed, and what changed first when outdat
         submission({ id: 'sub-2', status: 'outdated', outdated_part: 'entry:boomcat', closed_at: new Date().toISOString() }),
         submission({ id: 'sub-3', status: 'applied', forced: true, closed_at: new Date().toISOString() }),
         submission({ id: 'sub-4', status: 'outdated', outdated_part: 'intro', closed_at: new Date().toISOString() }),
+        submission({ id: 'sub-5', status: 'outdated', outdated_part: 'order:S', closed_at: new Date().toISOString() }),
     ] });
 
     await expect(section(page).locator('.tier-team-open')).toContainText('Nothing waiting for a vote.');
     const statuses = await section(page).locator('.tier-team-closed .tier-sub-status').allTextContents();
-    expect(statuses).toEqual(['Outdated: Boomcat\'s place changed first', 'Applied by a maintainer', 'Outdated: the introduction changed first']);
+    expect(statuses).toEqual(['Outdated: Boomcat\'s place changed first', 'Applied by a maintainer', 'Outdated: the introduction changed first', 'Outdated: the order in S changed first']);
     // Folded until asked for.
     const first = section(page).locator('.tier-team-closed .tier-sub').first();
     await expect(first.locator('.diff-location-label')).toHaveCount(0);
