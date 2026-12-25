@@ -1060,3 +1060,17 @@ test('the link button asks in the site prompt, on a page with no editor confirm 
     expect(native, 'never the box the browser draws').toEqual([]);
     expect(errors).toEqual([]);
 });
+
+test('a move between two tiers of one name is caught, not saved unlogged', async ({ page }) => {
+    // The diff once keyed on tier names, so a character moved between two tiers that
+    // shared one was no move at all: it saved with no note and no changelog row.
+    await openEditor(page);
+    await page.locator('.tier-control-name').nth(1).fill('S');
+
+    await move(page, 'ten_shadows', '1');
+
+    await expect(page.locator('.tier-move')).toHaveCount(1);
+    await page.fill('.tier-move-note', 'Moved within S.');
+    await expect(saveBtn(page)).toBeDisabled();
+    await expect(page.locator('#tier-save-status')).toHaveText('Ten Shadows moves between two tiers named S. Rename one first.');
+});

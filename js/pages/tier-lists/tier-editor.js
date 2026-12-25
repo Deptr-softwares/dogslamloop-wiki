@@ -10,8 +10,9 @@
  *   (site_lookups.js), initStrategyBlockBuilder, currentStrategyBlocks and
  *   initColorPicker (editor-blocks.js)
  * @watch tier_list_changes.note is NOT NULL with a length floor, and the save
- *   gate here mirrors it. Its own drag and drop, not tierlist.js's (another data
- *   model). The board and the preview use the reader page's classes, so the two
+ *   gate here mirrors it. A move is a character in another tier than the one it
+ *   started in, the tier itself and not its name, so renaming is no move. Its own
+ *   drag and drop, not tierlist.js's (another data model). The board and the preview use the reader page's classes, so the two
  *   must stay alike.
  * @see docs/tier-lists.md
  */
@@ -21,7 +22,7 @@
         list: null,          // the row being edited
         tiers: [],           // working copy: [{ name, color, characters: [entry] }]
         roster: new Map(),   // page_id -> { name, url, image }
-        original: new Map(), // entry key -> tier name at load, for the diff
+        original: new Map(), // entry key -> the tier it was in at load, for the diff
         notes: new Map(),    // entry key -> note typed for its pending move
         // Unplaced entries that carry more than a page_id: copies and badged
         // characters. Any other unplaced character is its page_id, from the roster.
@@ -128,37 +129,36 @@
         state.tiers.forEach(tier => {
             (tier.characters || []).forEach(raw => {
                 const key = keyOf(raw);
-                if (key) state.original.set(key, tier.name);
+                if (key) state.original.set(key, tier);
             });
         });
     }
 
+    // Entry key -> the tier holding it now.
     function currentPlacement() {
         const map = new Map();
         state.tiers.forEach(tier => {
             (tier.characters || []).forEach(raw => {
                 const key = keyOf(raw);
-                if (key) map.set(key, tier.name);
+                if (key) map.set(key, tier);
             });
         });
         return map;
     }
 
-    // Everyone whose tier differs from where they started, first placements and
-    // removals included.
+    // Everyone in another tier than the one they started in, first placements and
+    // removals included. from and to are the tiers' names as they read now.
     function pendingMoves() {
         const now = currentPlacement();
         const moves = [];
-        const seen = new Set();
 
         now.forEach((toTier, id) => {
-            seen.add(id);
             const fromTier = state.original.get(id) || null;
-            if (fromTier !== toTier) moves.push({ id, from: fromTier, to: toTier });
+            if (fromTier !== toTier) moves.push({ id, from: fromTier ? fromTier.name : null, to: toTier.name });
         });
 
         state.original.forEach((fromTier, id) => {
-            if (!seen.has(id)) moves.push({ id, from: fromTier, to: null });
+            if (!now.has(id)) moves.push({ id, from: fromTier.name, to: null });
         });
 
         return moves;
@@ -357,12 +357,8 @@
             name.maxLength = 24;
             name.setAttribute('aria-label', 'Tier name');
             name.addEventListener('input', () => {
-                // Renaming a tier is not a move: the diff keys on the tier name.
-                const oldName = tier.name;
+                // Renaming a tier is not a move: the diff keys on the tier itself.
                 tier.name = name.value;
-                state.original.forEach((value, id) => {
-                    if (value === oldName) state.original.set(id, tier.name);
-                });
 
                 // Not renderBoard(), which would rebuild the input being typed in and lose the
                 // caret: only the board's label changes.
@@ -708,7 +704,7 @@
 
         const moves = pendingMoves();
         const missing = moves.filter(m => (state.notes.get(m.id) || '').trim().length < 3);
-        const blocked = copyProblem();
+        const blocked = copyProblem() || tierNameProblem(moves);
 
         save.disabled = !state.canEdit || missing.length > 0 || !!blocked;
 
@@ -738,6 +734,14 @@
         });
         if (unlabeled.length) return 'Every copy needs a badge.';
         if (waiting.length) return `Place or delete every copy before saving: ${nameOf(waiting[0])} is in Unranked.`;
+        return null;
+    }
+
+    // What stops a save about tier names, or null. The changelog names a move by its
+    // tiers, so a move between two tiers of one name cannot be logged.
+    function tierNameProblem(moves) {
+        const same = moves.find(m => m.from !== null && m.from === m.to);
+        if (same) return `${nameOf(same.id)} moves between two tiers named ${same.from}. Rename one first.`;
         return null;
     }
 
