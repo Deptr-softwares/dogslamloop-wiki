@@ -1,13 +1,15 @@
 /**
- * Certified Tier Lists, the Tier List page: one tier list per assigned person,
- * credited by name. A reader picks a name and nothing loads until then, so there is
- * no unattributed list to mistake for the wiki's own opinion. Each list's
- * placements are fetched when its name is clicked.
- * @since v0.14
- * @touches tier_lists, tier_list_changes, tier_page_settings, loadCharacterRoster
- *   (site_data.js)
+ * The Tier List page: the Dogslamloop Tier List, which the tier list team keeps, and
+ * beside it one tier list per assigned person, credited by name. The page opens on
+ * the team's list, or the one ?list= names. Each list's placements are fetched when
+ * it is shown. For a signed-in member of the team, the team's tools load from
+ * tier-team.js.
+ * @since v0.14, changed v1.4
+ * @touches tier_lists, tier_list_changes, tier_page_settings, my_tier_team_role(),
+ *   loadCharacterRoster (site_data.js), tier-team.js (initTierTeam)
  * @watch kept apart from tierlist.js, which renders the older desc_data.tabs shape
- *   still in page_data: two data models and two permission stories
+ *   still in page_data: two data models and two permission stories. Each list shown
+ *   fires tier-list-shown on document, which tier-team.js listens for.
  * @see docs/tier-lists.md
  */
 
@@ -18,6 +20,7 @@
         activeSlug: null,
         loaded: new Map(),   // slug -> full row
         entryByKey: new Map(), // the open list's entries by key
+        teamSlug: null,      // the team's list, when there is one
     };
 
     const client = () => window.supabaseClient;
@@ -165,7 +168,7 @@
     }
 
     // The page's introduction, hidden while a person's list is open: the introduction
-    // above a list should be theirs.
+    // above a list should be theirs. The team's list is the site's own, so it keeps it.
     function setPageIntroVisible(visible) {
         const section = document.getElementById('tier-page-intro');
         if (section) section.classList.toggle('hidden', !visible);
@@ -282,7 +285,7 @@
             state.loaded.set(slug, row);
         }
 
-        setPageIntroVisible(false);
+        setPageIntroVisible(!!row.kept_by_team);
 
         ui.innerHTML = '';
 
@@ -350,6 +353,33 @@
 
         await renderChangelogAndReasoning(row);
         refreshContents();
+        document.dispatchEvent(new CustomEvent('tier-list-shown', { detail: { row } }));
+    }
+
+    // What tier-team.js draws with: the roster's names, and a list shown again from
+    // the database after the team changes it.
+    window.tierListPage = {
+        roster: () => state.roster,
+        moveLabel,
+        reload: async (slug) => {
+            state.loaded.delete(slug);
+            await showList(slug);
+        },
+    };
+
+    // The team's tools load only for its members, so other readers download none of
+    // them. Deliberately silent when the role cannot be read: the list above is
+    // already drawn, and the tools are extra.
+    async function offerTeamTools() {
+        const team = state.lists.find(l => l.kept_by_team);
+        if (!team || typeof window.loadSiteFile !== 'function') return;
+        const { data: sessionData } = await client().auth.getSession();
+        const session = sessionData ? sessionData.session : null;
+        if (!session) return;
+        const { data: role, error } = await client().rpc('my_tier_team_role');
+        if (error || !role) return;
+        await window.loadSiteFile('js/pages/tier-lists/tier-team.js');
+        window.initTierTeam({ role, userId: session.user.id, list: team, shown: state.loaded.get(state.activeSlug) || null });
     }
 
     // Long tier names fit on one line, one size for every tier, since the labels are a
@@ -530,7 +560,7 @@
         // and are fetched per list on click.
         const { data, error } = await client()
             .from('tier_lists')
-            .select('id, slug, author_name, blurb, updated_at, status')
+            .select('id, slug, author_name, blurb, updated_at, status, kept_by_team')
             .eq('status', 'published')
             .order('updated_at', { ascending: false });
 
@@ -547,9 +577,11 @@
             return;
         }
 
-        state.lists = data || [];
+        // The team's list first: it is the one the page opens on.
+        state.lists = (data || []).slice().sort((a, b) => Number(!!b.kept_by_team) - Number(!!a.kept_by_team));
+        const team = state.lists.find(l => l.kept_by_team);
+        state.teamSlug = team ? team.slug : null;
         renderPicker();
-        renderNobodySelected();
 
         const nav = document.getElementById('tier-tabs-container');
         if (nav && nav.dataset.wired !== 'true') {
@@ -561,9 +593,14 @@
             });
         }
 
-        // A shared link opens on the list it names. Read after the picker is
-        // built so the chip is already there to mark active.
+        // A shared link opens on the list it names, and otherwise the page opens on the
+        // team's. Read after the picker is built so the chip is already there to mark
+        // active.
         const requested = new URLSearchParams(window.location.search).get('list');
         if (requested && state.lists.some(l => l.slug === requested)) await showList(requested);
+        else if (state.teamSlug) await showList(state.teamSlug);
+        else renderNobodySelected();
+
+        offerTeamTools().catch(e => console.warn('The tier list team tools did not load:', e.message));
     };
 })();

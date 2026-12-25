@@ -4,8 +4,8 @@
  * Computed from the data, so there is nothing to author.
  * @since v0.11
  * @touches data/navigation.json, site_pages, page_completeness, approved_revisions,
- *   page_data (the tier list's, the Terminologies page's, every page's matchups),
- *   data/archived-pages.json
+ *   tier_lists (the team's), page_data (the Terminologies page's, every page's
+ *   matchups), data/archived-pages.json, tierListEntry (site_data.js)
  * @watch nothing is fetched twice; a failure says so rather than leaving an empty
  *   box; archived pages are filtered out (isEntryPointHidden), since these reads do
  *   not come from navigation.json alone
@@ -175,7 +175,7 @@ window.buildRecentCharacterEdits = async function(containerId, limit = 6) {
     }
 };
 
-/** The community tier list, compactly, from the tier list's own page_data. */
+/** The Dogslamloop Tier List, which the tier list team keeps, compactly. */
 window.buildTierSnapshot = async function(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -184,27 +184,25 @@ window.buildTierSnapshot = async function(containerId) {
         const [characters, archived, { data, error }] = await Promise.all([
             liveCharacters(),
             window.fetchArchivedPages ? window.fetchArchivedPages() : {},
-            window.supabaseClient.from('page_data').select('desc_data').eq('page_id', 'tierlist').maybeSingle(),
+            window.supabaseClient.from('tier_lists').select('tiers')
+                .eq('kept_by_team', true).eq('status', 'published').maybeSingle(),
         ]);
 
         if (error) throw error;
 
-        const tabs = ((data || {}).desc_data || {}).tabs || [];
-        const tiers = (tabs[0] || {}).tiers || [];
+        const tiers = Array.isArray((data || {}).tiers) ? data.tiers : [];
         if (tiers.length === 0) {
             container.innerHTML = `<p class="wiki-section-empty">No tier list has been published yet.</p>`;
             return;
         }
 
-        // The tier list stores nav_ids; the roster is keyed by page_id.
-        const byNavId = {};
-        Object.entries(characters).forEach(([pageId, info]) => { byNavId[info.navId] = { ...info, pageId }; });
-
+        // A copy reads by its badge, as on the Tier List page ("Vessel [Ult]").
         container.innerHTML = tiers.map(tier => {
-            const names = (tier.characters || [])
-                .map(navId => byNavId[navId])
-                .filter(Boolean)
-                .filter(c => !window.isEntryPointHidden(archived, c.pageId));
+            const names = (Array.isArray(tier.characters) ? tier.characters : [])
+                .map(raw => window.tierListEntry(raw))
+                .filter(entry => entry && characters[entry.id])
+                .filter(entry => !window.isEntryPointHidden(archived, entry.id))
+                .map(entry => ({ ...characters[entry.id], name: entry.label ? `${characters[entry.id].name} [${entry.label}]` : characters[entry.id].name }));
 
             if (names.length === 0) return '';
             return `

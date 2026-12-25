@@ -235,8 +235,9 @@ const PAGE_SCRIPTS = {
     // page_render.js and format_tags.js draw the hub's own text, which is Blocks.
     hub: [...SITE, ...SHELL, BANNERS, 'dashboards/hub_roster.js', ...RENDER, 'dashboards/hub_content.js', 'dashboards/dashboards.js', ANALYTICS],
     // page_render.js draws each list's introduction and reasoning, which are
-    // Blocks. It has no DOMContentLoaded handler, so it boots nothing here.
-    'tier-lists': [...SITE, ...SHELL, BANNERS, ...RENDER, 'pages/tier-lists/tierlist.js', 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
+    // Blocks. It has no DOMContentLoaded handler, so it boots nothing here. The
+    // team's tools (tier-team.js) load on use, for a member of the team.
+    'tier-lists': [...SITE, ...SHELL, BANNERS, ...RENDER, 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
     // A hotfix note draws its full Block content.
     'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
@@ -405,7 +406,7 @@ const PAGE_SCRIPTS = {
 const BLOCKS = 'Blocks.css'; // the kinds that load page_render.js
 const DASHBOARDS = 'dashboards.css'; // the kinds that load hub_roster.js
 const POSTS = 'posts.css'; // the kinds that load posts.js
-const TIERLIST = 'tierlist.css'; // tierlist.js, tier-editor.js and the tier list tools
+const TIERLIST = 'tierlist.css'; // tierlist.js, the certified lists' portraits, tier-editor.js and the tier list tools
 const SPLIT_FROM_LAYOUT = [BLOCKS, DASHBOARDS, POSTS, TIERLIST, 'search-page.css', 'post-editor.css'];
 const layout = (...split) => ['Layout.css', ...split];
 const readerStyles = (...split) => ['Common.css', ...layout(...split), 'Cards.css', 'Buttons.css', 'Badges.css', 'ColorCoding.css', 'Alerts.css', 'Modals.css', 'Forms.css'];
