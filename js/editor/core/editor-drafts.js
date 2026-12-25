@@ -98,7 +98,7 @@ const ACCOUNT_DRAFT_LIMIT = 512 * 1024;
 // The open page's rows as this tab last saw them: a save names that version, so one from
 // a device that has not seen the last save changes nothing and asks instead.
 // `sent` is what each kind last sent from here, so the same again goes nowhere.
-const accountDrafts = { pageId: null, versions: { auto: null, saved: null }, sent: { auto: null, saved: null }, pending: null, timer: null, asking: false, toldTooBig: false };
+const accountDrafts = { pageId: null, versions: { auto: null, saved: null }, sent: { auto: null, saved: null }, queue: { auto: null, saved: null }, pending: null, timer: null, asking: false, toldTooBig: false };
 
 const draftsTable = () => window.supabaseClient.from('editor_drafts');
 
@@ -198,6 +198,14 @@ async function sendAccountDraft(kind, page, again = false) {
     return changedOnAnotherDevice(kind, page, again);
 }
 
+// One send at a time a kind: two at once would name the same version, and the second be
+// taken for another device's save.
+function queueAccountDraft(kind, page) {
+    const run = (accountDrafts.queue[kind] || Promise.resolve()).then(() => sendAccountDraft(kind, page));
+    accountDrafts.queue[kind] = run.catch(() => {});
+    return run;
+}
+
 function tooBigForAccount() {
     if (!accountDrafts.toldTooBig) {
         accountDrafts.toldTooBig = true;
@@ -255,7 +263,7 @@ function flushAccountSave() {
     if (!page) return;
     accountDrafts.pending = null;
     // Quiet on purpose: this browser has the draft, and the next change sends it again.
-    sendAccountDraft('auto', page).then(r => { if (r.error) console.warn('[Drafts] Could not keep the auto-save with the account:', r.error.message); });
+    queueAccountDraft('auto', page).then(r => { if (r.error) console.warn('[Drafts] Could not keep the auto-save with the account:', r.error.message); });
 }
 
 // Leaving the page, or only its tab: a save still waiting goes now.
@@ -347,7 +355,7 @@ window.saveWorkspace = async function () {
         window.editorAlert('Could not save: this browser\'s storage is full. Discard old drafts in Drafts first.');
         return false;
     }
-    const sent = await sendAccountDraft('saved', page);
+    const sent = await queueAccountDraft('saved', page);
     if (sent.error) window.editorAlert(`Saved in this browser, but not with your account (${sent.error.message}).`);
     window.editorSound?.('saved');
     const btn = document.getElementById('btn-save');

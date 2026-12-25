@@ -21,7 +21,7 @@ const LIVE = { desc: { ...BASE.desc, strategy: para('Their strategy.') }, frame:
 // The account's table, as PostgREST answers it: own rows only, a version per save, one row a
 // page and kind. `fail` answers every call with an error.
 function accountStore() {
-    const db = { rows: [], calls: [], fail: null, clock: Date.parse('2026-12-24T10:00:00Z') };
+    const db = { rows: [], calls: [], fail: null, delay: 0, clock: Date.parse('2026-12-24T10:00:00Z') };
     const pick = (row, cols) => {
         if (!cols || cols === '*') return { ...row };
         const out = {};
@@ -32,8 +32,10 @@ function accountStore() {
         });
         return out;
     };
-    db.handle = (user, q) => {
+    db.handle = async (user, q) => {
         db.calls.push({ user, op: q.op, filters: q.filters, payload: q.payload });
+        // A slow network: each write answers `delay` ms after it arrived, in the order they came.
+        if (db.delay && q.op !== 'select') await new Promise(res => setTimeout(res, db.delay));
         if (db.fail) return { data: null, error: { code: 'XX000', message: db.fail } };
         const hit = row => row.user_id === user && Object.entries(q.filters).every(([k, v]) => String(row[k]) === String(v));
         const now = new Date(db.clock += 1000).toISOString();
@@ -188,6 +190,20 @@ test('the same draft again sends nothing, so no version goes up for nothing', as
     await page.waitForTimeout(3800);
     expect(draftCalls(db, 'update')).toEqual([]);
     expect(db.rows[0].version).toBe(1);
+});
+
+test('a save still on its way is not taken for another device\'s', async ({ page }) => {
+    const db = accountStore();
+    await openEditor(page, db);
+    db.delay = 4500;
+    await field(page).fill('First.');
+    await expect.poll(() => draftCalls(db, 'insert').length, { timeout: 8000 }).toBe(1);
+    // The second is due while the first is still on its way.
+    await field(page).fill('Second.');
+    await expect.poll(() => JSON.stringify(db.rows.map(r => r.body.deltas)), { timeout: 15000 }).toContain('Second.');
+    await expect(page.locator('#editor-custom-modal')).toBeHidden();
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0].version).toBe(2);
 });
 
 test('Save sends at once, as its own row beside the auto-save', async ({ page }) => {
