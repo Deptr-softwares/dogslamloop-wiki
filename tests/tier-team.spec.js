@@ -95,7 +95,7 @@ async function openTeam(page, { role = 'member', open = [submission()], closed =
         });
     }, { role, open, closed, roster, found, rpcResult, lists, ME });
     await page.goto(PAGE, { waitUntil: 'networkidle' });
-    await page.waitForSelector('#tier-list-ui .ctl-author');
+    await page.waitForSelector('#tier-list-ui .ctl-row');
 }
 
 const section = (page) => page.locator('#tier-team-section');

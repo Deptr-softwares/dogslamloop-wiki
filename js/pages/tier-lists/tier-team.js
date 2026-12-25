@@ -311,7 +311,7 @@
             section.appendChild(el('div', 'tier-team-found'));
         }
 
-        const anchor = document.getElementById('changelog-section') || document.getElementById('tier-list-ui');
+        const anchor = document.getElementById('tier-people-section') || document.getElementById('tier-board-section');
         anchor.after(section);
         return section;
     }

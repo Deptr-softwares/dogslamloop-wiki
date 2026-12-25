@@ -859,12 +859,12 @@
     // Two documents, one Block editor: its buffer is single, so switching flushes the
     // open one before loading the other, as editor-tabs.js does between tabs.
     const DOC_HINTS = {
-        intro: "Shown at the top of your list, in place of the page's own introduction. Yours alone; it does not go through the review queue.",
-        reasoning: 'The long-form argument for your placements, shown under the changelog. Same editor the rest of the wiki uses.',
+        intro: 'Shown at the top of your list, folded. Yours alone; it does not go through the review queue.',
+        reasoning: 'The long-form argument for your placements, folded at the top of your list. Same editor the rest of the wiki uses.',
     };
     const TEAM_DOC_HINTS = {
         intro: "Shown at the top of the team's list. It changes once the team votes it in.",
-        reasoning: "The long-form argument for the team's placements, shown under the changelog. It changes once the team votes it in.",
+        reasoning: "The long-form argument for the team's placements, folded at the top of the list. It changes once the team votes it in.",
     };
     const docHint = (doc) => (state.team ? TEAM_DOC_HINTS : DOC_HINTS)[doc];
 

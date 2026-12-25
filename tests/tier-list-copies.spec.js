@@ -453,7 +453,7 @@ test('the reader shows every copy with its badge, and each one\'s own last move 
 
 test('the changelog names a copy by its badge', async ({ page }) => {
     await openReader(page, { changes: CHANGES });
-    await expect(page.locator('.ctl-changelog .ctl-change-char')).toHaveText(['Vessel [Ult]', 'Vessel [Base]']);
+    await expect(page.locator('.ctl-fold-changelog .ctl-change-char')).toHaveText(['Vessel [Ult]', 'Vessel [Base]']);
 });
 
 test('a hand-made entry cannot break the page: bad colours, long labels, bad ids', async ({ page }) => {

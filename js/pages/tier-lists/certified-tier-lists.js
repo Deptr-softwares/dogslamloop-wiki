@@ -1,12 +1,15 @@
 /**
  * The Tier List page: the Dogslamloop Tier List, which the tier list team keeps, and
- * beside it one tier list per assigned person, credited by name. The page opens on
- * the team's list, or the one ?list= names. Every published list is read whole at
- * once, so switching between them asks for nothing more. For a signed-in member of
- * the team, the team's tools load from tier-team.js.
+ * under it one tier list per assigned person, credited by name. The page opens on the
+ * team's list, or the one ?list= names, and a person's card opens theirs in place.
+ * Every published list is read whole at once, so switching between them asks for
+ * nothing more. Above the board sit the list's introduction, reasoning and changelog,
+ * folded, and a filter that dims whoever does not match. For a signed-in member of the
+ * team, the team's tools load from tier-team.js.
  * @since v0.14, changed v1.4
- * @touches tier_lists, tier_list_changes, tier_page_settings, my_tier_team_role(),
- *   loadCharacterRoster (site_data.js), tier-team.js (initTierTeam)
+ * @touches tier_lists, tier_list_changes, my_tier_team_role(), loadCharacterRoster
+ *   (site_data.js), tier-team.js (initTierTeam), the Accordion Block's classes
+ *   (Blocks.css)
  * @watch kept apart from tierlist.js, which renders the older desc_data.tabs shape
  *   still in page_data: two data models and two permission stories. Each list shown
  *   fires tier-list-shown on document, which tier-team.js listens for.
@@ -16,14 +19,16 @@
 (function () {
     const state = {
         lists: [],
-        roster: new Map(),   // page_id -> { name, url, image }
+        roster: new Map(),   // page_id -> { name, url, image, archetype }
         activeSlug: null,
         loaded: new Map(),   // slug -> full row
         entryByKey: new Map(), // the open list's entries by key
         teamSlug: null,      // the team's list, when there is one
+        filter: { text: '', archetype: '' },
     };
 
     const client = () => window.supabaseClient;
+    const rootPath = () => (typeof window.getRootPath === 'function' ? window.getRootPath() : '../../');
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -58,13 +63,12 @@
         const entry = window.tierListEntry(raw);
         if (!entry) return null;
         const pageId = entry.id;
-        const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../../';
         const meta = state.roster.get(pageId) || { name: String(pageId).replace(/_/g, ' ') };
         const useIcon = style === 'icon';
 
         const wrap = el('a', 'tier-portrait');
         if (useIcon) wrap.classList.add('tier-portrait-icon');
-        wrap.href = meta.url ? rootPath + meta.url : '#';
+        wrap.href = meta.url ? rootPath() + meta.url : '#';
         wrap.dataset.tip = meta.name;
         // So the changelog can find this portrait once it has loaded, by key, so each copy
         // carries its own last move.
@@ -100,9 +104,9 @@
         if (iconPath) img.addEventListener('load', () => wrap.classList.add('is-icon-loaded'));
 
         img.src = iconPath
-            ? rootPath + iconPath
+            ? rootPath() + iconPath
             : (meta.image
-                ? rootPath + meta.image
+                ? rootPath() + meta.image
                 : `https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/${encodeURIComponent(String(meta.name).replace(/[^a-zA-Z0-9]/g, ''))}Portrait.webp`);
         wrap.appendChild(img);
 
@@ -167,94 +171,216 @@
         });
     }
 
-    // The page's introduction, hidden while a person's list is open: the introduction
-    // above a list should be theirs. The team's list is the site's own, so it keeps it.
-    function setPageIntroVisible(visible) {
-        const section = document.getElementById('tier-page-intro');
-        if (section) section.classList.toggle('hidden', !visible);
-    }
-
     // The sidebar's contents, after every change to what is showing.
     function refreshContents() {
         if (typeof window.refreshTOC === 'function') window.refreshTOC();
     }
 
-    // The introduction lives only in tier_page_settings. The page ships "Loading...",
-    // and this always replaces it: the introduction, nothing, or a line when it cannot
-    // be read.
-    async function loadPageIntro() {
-        const body = document.getElementById('tier-page-intro-body');
-        if (!body) return;
-        const failed = () => {
-            body.innerHTML = '<p class="loading-msg">Could not load this text. Try reloading the page.</p>';
-        };
-        if (typeof window.generateHTMLForBlocks !== 'function') { failed(); return; }
-
-        try {
-            const { data, error } = await client()
-                .from('tier_page_settings').select('intro').maybeSingle();
-            if (error) { failed(); return; }
-            if (!data || !Array.isArray(data.intro) || !data.intro.length) { body.innerHTML = ''; return; }
-            body.innerHTML = window.generateHTMLForBlocks(data.intro);
-            if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-        } catch (e) {
-            failed();
-        } finally {
-            refreshContents();
-        }
+    // The page's heading names the list showing: the team's by its own name, a person's
+    // as theirs.
+    function setHeading(row) {
+        const title = document.getElementById('system-main-title');
+        if (!title) return;
+        if (!row) title.textContent = 'Tier Lists';
+        else title.textContent = row.kept_by_team ? row.author_name : `${row.author_name}'s Tier List`;
     }
 
-    function renderPicker() {
-        const nav = document.getElementById('tier-tabs-container');
-        if (!nav) return;
+    // Under the heading: the way back to the team's list from a person's, what they say
+    // about theirs, and how current it is.
+    function renderHead(row) {
+        const head = document.getElementById('tier-list-head');
+        if (!head) return;
+        head.innerHTML = '';
+        if (!row) return;
 
-        nav.innerHTML = '';
-        nav.style.display = 'flex';
-        nav.removeAttribute('role');
+        const team = state.teamSlug ? state.loaded.get(state.teamSlug) : null;
+        if (!row.kept_by_team && team) {
+            const back = el('a', 'btn-ghost ctl-back', `← ${team.author_name}`);
+            back.href = window.location.pathname;
+            back.dataset.listSlug = team.slug;
+            head.appendChild(back);
+        }
+        if (row.blurb) head.appendChild(el('p', 'ctl-blurb', row.blurb));
 
-        if (!state.lists.length) {
-            nav.appendChild(el('p', 'loading-msg', 'No tier lists have been published yet.'));
-            return;
+        const stamp = el('div', 'ctl-stamp');
+        stamp.appendChild(el('span', 'ctl-updated', timeAgo(row.updated_at)));
+        // The game version beside "updated 3 weeks ago": a reader deciding whether a
+        // ranking holds needs the patch it was written against. Absent when the author has
+        // not said.
+        if (row.game_version) stamp.appendChild(el('span', 'ctl-game-version', row.game_version));
+        head.appendChild(stamp);
+    }
+
+    // One fold in the Accordion Block's look, closed, so the board is what a reader
+    // meets first.
+    function fold(kind, title) {
+        const wrap = el('div', `wiki-accordion-wrapper ctl-fold ctl-fold-${kind}`);
+        const details = el('details', 'manga-accordion');
+        const summary = el('summary', 'wiki-accordion-summary');
+        summary.appendChild(el('span', null, title));
+        const arrow = el('span', 'accordion-arrow', '▼');
+        arrow.setAttribute('aria-hidden', 'true');
+        summary.appendChild(arrow);
+        const body = el('div', `wiki-accordion-body ctl-${kind}-body`);
+        details.append(summary, body);
+        wrap.appendChild(details);
+        return { wrap, body };
+    }
+
+    // The introduction and the reasoning, each folded when it has anything in it, and
+    // the changelog, always.
+    async function renderFolds(row) {
+        const host = document.getElementById('tier-list-folds');
+        if (!host) return;
+        host.innerHTML = '';
+        if (!row) return;
+
+        [['intro', 'Introduction', row.intro], ['reasoning', 'Reasoning', row.reasoning]].forEach(([kind, title, blocks]) => {
+            if (!Array.isArray(blocks) || !blocks.length || typeof window.generateHTMLForBlocks !== 'function') return;
+            const { wrap, body } = fold(kind, title);
+            // The site's own Block renderer, over content only the list's author or the
+            // team's vote can write: every wiki page's path for the same data.
+            body.innerHTML = window.generateHTMLForBlocks(blocks);
+            host.appendChild(wrap);
+        });
+        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
+
+        const { wrap, body } = fold('changelog', 'Changelog');
+        host.appendChild(wrap);
+
+        // One query for the whole board's tooltips, newest first, of its own since the
+        // changelog went to pages, so a character whose last move is on page 3 still gets
+        // one.
+        const { data: recent } = await client()
+            .from('tier_list_changes')
+            .select('character_id, from_tier, to_tier, note, author_name, created_at')
+            .eq('list_id', row.id)
+            .order('created_at', { ascending: false })
+            .limit(100);
+        attachPortraitChangeTooltips(recent);
+
+        await drawChangelogPage(body, row.id, 0);
+    }
+
+    // A name search and one chip per archetype on the board. Whoever does not match is
+    // dimmed, not hidden, so the tiers keep their shape.
+    function renderFilter() {
+        const host = document.getElementById('tier-list-filter');
+        if (!host) return;
+        const ids = new Set([...state.entryByKey.values()].map(entry => entry.id));
+        host.hidden = !ids.size;
+        if (!ids.size) return;
+
+        if (!host.dataset.built) {
+            host.dataset.built = 'true';
+            const search = el('input', 'editor-input ctl-search');
+            search.type = 'search';
+            search.placeholder = 'Search characters...';
+            search.setAttribute('aria-label', 'Search characters');
+            search.addEventListener('input', () => { state.filter.text = search.value; applyFilter(); });
+            const chips = el('div', 'ctl-chips');
+            chips.setAttribute('role', 'group');
+            chips.setAttribute('aria-label', 'Archetype');
+            chips.addEventListener('click', (e) => {
+                const chip = e.target.closest('[data-archetype]');
+                if (!chip) return;
+                state.filter.archetype = chip.dataset.archetype;
+                renderFilter();
+            });
+            host.append(search, chips);
         }
 
-        nav.setAttribute('role', 'tablist');
-        nav.setAttribute('aria-label', 'Tier lists');
-        state.lists.forEach(list => {
-            const btn = el('button', 'btn-manga btn-manga-slanted ctl-author-btn');
-            btn.type = 'button';
-            if (list.slug === state.activeSlug) btn.classList.add('active');
-            // data- attribute plus one delegated listener: author names are
-            // user-supplied and must never reach an inline handler.
-            btn.dataset.listSlug = list.slug;
-
+        const kinds = [...new Set([...ids].map(id => (state.roster.get(id) || {}).archetype).filter(Boolean))].sort();
+        if (!kinds.includes(state.filter.archetype)) state.filter.archetype = '';
+        const chips = host.querySelector('.ctl-chips');
+        chips.innerHTML = '';
+        ['', ...kinds].forEach(kind => {
+            const chip = el('button', 'filter-toggle btn-manga btn-manga-slanted ctl-chip');
+            chip.type = 'button';
+            chip.dataset.archetype = kind;
             const content = el('div', 'btn-manga-content');
-            content.appendChild(el('span', 'btn-manga-text', list.author_name));
-            // Gives a returning reader a reason to pick one list out of
-            // several, which is the whole job of this row.
-            content.appendChild(el('span', 'ctl-author-updated', timeAgo(list.updated_at)));
-            btn.appendChild(content);
+            content.appendChild(el('span', 'btn-manga-text', kind || 'All'));
+            chip.appendChild(content);
+            const on = kind === state.filter.archetype;
+            chip.classList.toggle('active', on);
+            chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+            chips.appendChild(chip);
+        });
+        applyFilter();
+    }
 
-            nav.appendChild(btn);
+    function applyFilter() {
+        const text = state.filter.text.trim().toLowerCase();
+        document.querySelectorAll('#tier-list-ui [data-ctl-char]').forEach(node => {
+            const key = node.dataset.ctlChar;
+            const entry = state.entryByKey.get(key);
+            const meta = entry ? state.roster.get(entry.id) : null;
+            const named = !text || labelledName(key).toLowerCase().includes(text);
+            const kind = !state.filter.archetype || !!(meta && meta.archetype === state.filter.archetype);
+            node.classList.toggle('ctl-dimmed', !(named && kind));
         });
     }
 
-    // The state a reader arrives in, and it is deliberate rather than empty.
+    // Each person's list as a card under the board: whose, how current, and the first
+    // few of their top tier. The team's list is the page itself, so it has none.
+    function renderPeople() {
+        const section = document.getElementById('tier-people-section');
+        const host = document.getElementById('tier-people');
+        if (!section || !host) return;
+        const people = state.lists.filter(list => !list.kept_by_team);
+        section.classList.toggle('hidden', !people.length);
+        host.innerHTML = '';
+
+        people.forEach(list => {
+            // A link, so it opens in a new tab like one; a plain click opens it in place.
+            const card = el('a', 'ctl-person');
+            card.href = `?list=${encodeURIComponent(list.slug)}`;
+            card.dataset.listSlug = list.slug;
+            if (list.slug === state.activeSlug) {
+                card.classList.add('active');
+                card.setAttribute('aria-current', 'true');
+            }
+            card.appendChild(el('span', 'ctl-person-name', list.author_name));
+            card.appendChild(el('span', 'ctl-author-updated', timeAgo(list.updated_at)));
+
+            const top = (Array.isArray(list.tiers) ? list.tiers : [])
+                .find(tier => Array.isArray(tier.characters) && tier.characters.length);
+            const icons = el('span', 'ctl-person-top');
+            (top ? top.characters : []).map(raw => window.tierListEntry(raw)).filter(Boolean).slice(0, 4).forEach(entry => {
+                const path = typeof window.rosterIconPath === 'function' ? window.rosterIconPath(entry.id) : null;
+                if (!path) return;
+                const img = el('img', 'ctl-person-icon');
+                img.alt = '';
+                img.loading = 'lazy';
+                img.addEventListener('error', () => img.remove());
+                img.src = rootPath() + path;
+                icons.appendChild(img);
+            });
+            if (icons.children.length) card.appendChild(icons);
+            host.appendChild(card);
+        });
+    }
+
+    // With no team list to land on, nobody's list is passed off as the site's: the
+    // reader picks one.
     function renderNobodySelected() {
         const ui = document.getElementById('tier-list-ui');
         if (!ui) return;
 
-        setPageIntroVisible(true);
+        state.activeSlug = null;
+        state.entryByKey = new Map();
+        setHeading(null);
+        renderHead(null);
+        renderFolds(null);
+        renderFilter();
+        renderPeople();
 
         ui.innerHTML = '';
         const box = el('div', 'ctl-nobody');
-        box.appendChild(el('p', 'ctl-nobody-title', 'Pick someone to read their list.'));
+        box.appendChild(el('p', 'ctl-nobody-title', state.lists.length
+            ? 'Pick someone to read their list.'
+            : 'No tier lists have been published yet.'));
         ui.appendChild(box);
-
-        const log = document.getElementById('changelog-container');
-        if (log) log.innerHTML = '';
-
-        const section = document.getElementById('changelog-section');
-        if (section) section.classList.add('hidden');
         refreshContents();
     }
 
@@ -263,7 +389,7 @@
         if (!ui) return;
 
         state.activeSlug = slug;
-        renderPicker();
+        renderPeople();
 
         ui.innerHTML = '';
         ui.appendChild(el('p', 'loading-msg loading-msg-busy', 'Loading…'));
@@ -285,45 +411,16 @@
             state.loaded.set(slug, row);
         }
 
-        setPageIntroVisible(!!row.kept_by_team);
-
+        setHeading(row);
+        renderHead(row);
         ui.innerHTML = '';
-
-        const header = el('div', 'ctl-header');
-        header.appendChild(el('h2', 'ctl-author', row.author_name));
-        if (row.blurb) header.appendChild(el('p', 'ctl-blurb', row.blurb));
-
-        const stamp = el('div', 'ctl-stamp');
-        stamp.appendChild(el('span', 'ctl-updated', timeAgo(row.updated_at)));
-        // The game version beside "updated 3 weeks ago": a reader deciding whether a
-        // ranking holds needs the patch it was written against. Absent when the author has
-        // not said.
-        if (row.game_version) {
-            stamp.appendChild(el('span', 'ctl-game-version', row.game_version));
-        }
-        header.appendChild(stamp);
-        ui.appendChild(header);
-
-        // Their introduction, above the tiers, written by them alone: a signed tier list is
-        // opinion, so it never passes through the review queue.
-        const intro = Array.isArray(row.intro) ? row.intro : [];
-        if (intro.length && typeof window.generateHTMLForBlocks === 'function') {
-            const box = el('section', 'ctl-intro');
-            box.appendChild(el('h3', 'ctl-subheading', 'Tier List Introduction'));
-            const body = el('div', 'ctl-intro-body');
-            body.innerHTML = window.generateHTMLForBlocks(intro);
-            box.appendChild(body);
-            ui.appendChild(box);
-            if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-        }
 
         const tiers = Array.isArray(row.tiers) ? row.tiers : [];
         if (!tiers.length) {
             ui.appendChild(el('p', 'empty-tab-msg', 'This list has not been filled in yet.'));
         }
 
-        const labels = [];
-        // Every entry on this list by its key, for the changelog's names.
+        // Every entry on this list by its key, for the changelog's names and the filter.
         state.entryByKey = new Map();
         tiers.forEach(tier => {
             const rowEl = el('div', 'ctl-row');
@@ -331,7 +428,6 @@
             const label = el('div', 'ctl-label', tier.name || '');
             if (tier.color) label.style.backgroundColor = tier.color;
             rowEl.appendChild(label);
-            labels.push(label);
 
             const chars = el('div', 'ctl-chars');
             (Array.isArray(tier.characters) ? tier.characters : []).forEach(raw => {
@@ -350,10 +446,50 @@
         });
 
         fitTierLabels();
+        renderFilter();
 
-        await renderChangelogAndReasoning(row);
+        await renderFolds(row);
         refreshContents();
         document.dispatchEvent(new CustomEvent('tier-list-shown', { detail: { row } }));
+    }
+
+    // The list a link or the address names, the team's without one, or nobody.
+    function landOn(requested) {
+        if (requested && state.lists.some(l => l.slug === requested)) return showList(requested);
+        if (state.teamSlug) return showList(state.teamSlug);
+        renderNobodySelected();
+        return Promise.resolve();
+    }
+
+    // A list opened in place puts its link in the address, so a reload, a shared link
+    // and the back button all land on what was showing.
+    function openList(slug) {
+        const url = slug === state.teamSlug
+            ? window.location.pathname
+            : `${window.location.pathname}?list=${encodeURIComponent(slug)}`;
+        history.pushState({ list: slug }, '', url);
+        window.scrollTo({ top: 0, behavior: window.scrollMotion() });
+        return showList(slug);
+    }
+
+    // The cards and the way back are links: a plain click opens the list in place, and a
+    // click meant for a new tab is left to the browser.
+    function wireListLinks() {
+        ['tier-list-head', 'tier-people'].forEach(id => {
+            const host = document.getElementById(id);
+            if (!host || host.dataset.wired === 'true') return;
+            host.dataset.wired = 'true';
+            host.addEventListener('click', (e) => {
+                const link = e.target.closest('[data-list-slug]');
+                if (!link || !host.contains(link)) return;
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                openList(link.dataset.listSlug);
+            });
+        });
+        window.addEventListener('popstate', () => {
+            landOn(new URLSearchParams(window.location.search).get('list'));
+        });
     }
 
     // What tier-team.js draws with: the roster's names, and a list shown again from
@@ -441,47 +577,6 @@
         ctlRefitTimer = setTimeout(fitTierLabels, 120);
     });
 
-    async function renderChangelogAndReasoning(row) {
-        const container = document.getElementById('changelog-container');
-        const section = document.getElementById('changelog-section');
-        if (!container) return;
-
-        if (section) section.classList.remove('hidden');
-        container.innerHTML = '';
-
-        // Reasoning first: it is the argument, and the changelog is the
-        // record of acting on it.
-        const reasoning = Array.isArray(row.reasoning) ? row.reasoning : [];
-        if (reasoning.length && typeof window.generateHTMLForBlocks === 'function') {
-            const box = el('div', 'ctl-reasoning');
-            box.appendChild(el('h3', 'ctl-subheading', 'Reasoning'));
-            const body = el('div', 'ctl-reasoning-body');
-            // The one innerHTML here, and it is the site's own block renderer
-            // over content only an assigned author can write - the same path
-            // every wiki page already uses for the same data.
-            body.innerHTML = window.generateHTMLForBlocks(reasoning);
-            box.appendChild(body);
-            container.appendChild(box);
-            if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-        }
-
-        // One query for the whole board's tooltips, newest first, of its own since the
-        // changelog went to pages, so a character whose last move is on page 3 still gets
-        // one.
-        const { data: recent } = await client()
-            .from('tier_list_changes')
-            .select('character_id, from_tier, to_tier, note, author_name, created_at')
-            .eq('list_id', row.id)
-            .order('created_at', { ascending: false })
-            .limit(100);
-        attachPortraitChangeTooltips(recent);
-
-        const box = el('div', 'ctl-changelog');
-        box.appendChild(el('h3', 'ctl-subheading', 'Changelog'));
-        container.appendChild(box);
-        await drawChangelogPage(box, row.id, 0);
-    }
-
     // The changelog, 20 moves a page, newest first.
     const CHANGELOG_PAGE_SIZE = 20;
 
@@ -548,11 +643,7 @@
 
     window.loadCertifiedTierLists = async function () {
         const ui = document.getElementById('tier-list-ui');
-        if (!ui) return;
-        // First, before anything can return: the introduction ships
-        // "Loading..." and has to be replaced whatever happens below.
-        loadPageIntro();
-        if (!client()) return;
+        if (!ui || !client()) return;
 
         await loadRoster();
 
@@ -565,8 +656,6 @@
             .order('updated_at', { ascending: false });
 
         if (error) {
-            const nav = document.getElementById('tier-tabs-container');
-            if (nav) nav.innerHTML = '';
             ui.innerHTML = '';
             // The normal state between writing a migration and the release
             // that applies it.
@@ -577,30 +666,13 @@
             return;
         }
 
-        // The team's list first: it is the one the page opens on.
-        state.lists = (data || []).slice().sort((a, b) => Number(!!b.kept_by_team) - Number(!!a.kept_by_team));
+        state.lists = data || [];
         state.lists.forEach(l => state.loaded.set(l.slug, l));
         const team = state.lists.find(l => l.kept_by_team);
         state.teamSlug = team ? team.slug : null;
-        renderPicker();
+        wireListLinks();
 
-        const nav = document.getElementById('tier-tabs-container');
-        if (nav && nav.dataset.wired !== 'true') {
-            nav.dataset.wired = 'true';
-            nav.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-list-slug]');
-                if (!btn || !nav.contains(btn)) return;
-                showList(btn.dataset.listSlug);
-            });
-        }
-
-        // A shared link opens on the list it names, and otherwise the page opens on the
-        // team's. Read after the picker is built so the chip is already there to mark
-        // active.
-        const requested = new URLSearchParams(window.location.search).get('list');
-        if (requested && state.lists.some(l => l.slug === requested)) await showList(requested);
-        else if (state.teamSlug) await showList(state.teamSlug);
-        else renderNobodySelected();
+        await landOn(new URLSearchParams(window.location.search).get('list'));
 
         offerTeamTools().catch(e => console.warn('The tier list team tools did not load:', e.message));
     };

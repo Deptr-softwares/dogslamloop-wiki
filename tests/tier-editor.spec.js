@@ -407,7 +407,7 @@ test('switching documents changes what the hint describes', async ({ page }) => 
     await page.click('#btn-doc-reasoning');
     await expect(page.locator('#btn-doc-reasoning')).toHaveClass(/active/);
     await expect(page.locator('#btn-doc-intro')).not.toHaveClass(/active/);
-    await expect(page.locator('#tier-doc-hint')).toContainText('under the changelog');
+    await expect(page.locator('#tier-doc-hint')).toContainText('folded at the top of your list');
 });
 
 test('saving sends both documents, whichever one is open', async ({ page }) => {
