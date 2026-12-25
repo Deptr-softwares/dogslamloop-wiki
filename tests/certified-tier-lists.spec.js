@@ -1,12 +1,11 @@
-// The Certified Tier List, as N per-person lists (v0.14 item 3).
+// The Tier List page: the Dogslamloop Tier List, kept by the tier list team, and
+// beside it one list per assigned person, credited by name (v0.14 item 3).
 //
-// The page held 22 tabs - one Overall plus 21 "vs <character>" - and now holds
-// one list per assigned individual, credited by name.
-//
-// The claim this page exists to make: frame data is measurable and a tier list
-// is opinion, and an unattributed ranking quietly presents the second as the
-// first. Most of what follows tests that the page keeps making it - a reader
-// lands on nobody, every list is named, and no combined ranking is offered.
+// The page held 22 tabs - one Overall plus 21 "vs <character>" - and then one list
+// per assigned individual, landing on nobody. Since v1.4 it lands on the team's
+// list (the owner reversed "a reader lands on nobody", 2026-12-25), and every
+// personal list is still one click or one ?list= away. With no team list, it lands
+// on nobody as before. No combined or averaged ranking is offered either way.
 //
 // Not reachable from a browser, and probed live instead: per-row ownership
 // (the assignee edits their own list and nobody else's), and the note-per-move
@@ -53,6 +52,7 @@ async function mockLists(page, { lists = [], changes = [], listError = null, int
                                 eq(col, val) { q[col] = val; return chain; },
                                 order() { return chain; },
                                 maybeSingle: async () => {
+                                    window.__listReads = (window.__listReads || 0) + 1;
                                     if (listError) return { data: null, error: listError };
                                     return { data: lists.find(l => l.slug === q.slug) || null, error: null };
                                 },
@@ -115,14 +115,20 @@ async function mockLists(page, { lists = [], changes = [], listError = null, int
     }, { lists, changes, listError, intro, introError, introDelay });
 }
 
+// The Dogslamloop Tier List, which belongs to nobody.
+const teamList = (over = {}) => list({
+    id: 'id-team', slug: 'dogslamloop', author_name: 'Dogslamloop Tier List', blurb: null,
+    kept_by_team: true, owner_id: null, ...over,
+});
+
 async function open(page, url = PAGE) {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForSelector('#tier-list-ui');
 }
 
-test('a reader lands on nobody', async ({ page }) => {
-    // The feature, not a loading state. There is no unattributed default to
-    // mistake for the wiki's own opinion.
+test('with no team list, a reader lands on nobody', async ({ page }) => {
+    // Not a loading state: with no list of the site's own, no person's list is
+    // passed off as one.
     await mockLists(page, { lists: [list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page);
 
@@ -132,7 +138,7 @@ test('a reader lands on nobody', async ({ page }) => {
     await expect(page.locator('.ctl-author-btn.active')).toHaveCount(0);
 });
 
-test('the page offers no combined or default ranking', async ({ page }) => {
+test('the page offers no combined or averaged ranking', async ({ page }) => {
     // Averaging opinions into an official one is exactly what this design
     // rejects, so nothing on the page should offer it.
     await mockLists(page, { lists: [list(), list({ slug: 'b', author_name: 'voidwalker' })] });
@@ -142,6 +148,72 @@ test('the page offers no combined or default ranking', async ({ page }) => {
     expect(buttons).toHaveLength(2);
     const combined = buttons.filter(t => /overall|combined|average|consensus|official/i.test(t));
     expect(combined, 'every entry is a person').toEqual([]);
+});
+
+test('a reader lands on the team list, first in the picker', async ({ page }) => {
+    await mockLists(page, { lists: [list(), teamList(), list({ slug: 'guest', author_name: 'frameperfect' })] });
+    await open(page);
+
+    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(page.locator('.ctl-row')).toHaveCount(3);
+    await expect(page.locator('.ctl-author-btn').first()).toHaveAttribute('data-list-slug', 'dogslamloop');
+    await expect(page.locator('.ctl-author-btn.active')).toHaveAttribute('data-list-slug', 'dogslamloop');
+    await expect(page.locator('.ctl-nobody')).toHaveCount(0);
+    expect(await page.locator('.ctl-author-btn').allTextContents()).toHaveLength(3);
+});
+
+test('a shared ?list= link still opens a personal list over the team list', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list({ slug: 'guest', author_name: 'frameperfect' })] });
+    await open(page, `${PAGE}?list=guest`);
+
+    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
+    await page.click('[data-list-slug="dogslamloop"]');
+    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+});
+
+test('the page introduction stays with the team list, and gives way to a person', async ({ page }) => {
+    await mockLists(page, {
+        lists: [teamList({ intro: [{ type: 'paragraph', content: 'Kept by the team.' }] }), list()],
+        intro: [{ type: 'paragraph', content: 'How these lists work.' }],
+    });
+    await open(page);
+
+    await expect(page.locator('#tier-page-intro'), 'the team list is the site\'s own').toBeVisible();
+    await expect(page.locator('.ctl-intro')).toContainText('Kept by the team.');
+    await page.click('[data-list-slug="owner"]');
+    await expect(page.locator('#tier-page-intro')).toBeHidden();
+    await page.click('[data-list-slug="dogslamloop"]');
+    await expect(page.locator('#tier-page-intro')).toBeVisible();
+});
+
+test('an empty team list says it has not been filled in', async ({ page }) => {
+    await mockLists(page, { lists: [teamList({ tiers: [] }), list()] });
+    await open(page);
+
+    await expect(page.locator('.empty-tab-msg')).toHaveText('This list has not been filled in yet.');
+});
+
+test('every list arrives with the picker, so switching asks for nothing more', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
+    await open(page);
+    await page.click('[data-list-slug="guest"]');
+    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
+    await page.click('[data-list-slug="dogslamloop"]');
+    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+
+    expect(await page.evaluate(() => window.__listReads || 0)).toBe(0);
+});
+
+test('signed out, the team tools never load', async ({ page }) => {
+    const asked = [];
+    page.on('request', r => { if (/tier-team\.(js|css)/.test(r.url())) asked.push(r.url()); });
+    await mockLists(page, { lists: [teamList()] });
+    await open(page);
+
+    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(page.locator('#tier-team-section')).toHaveCount(0);
+    await expect(page.locator('#btn-edit-team-list')).toHaveCount(0);
+    expect(asked).toEqual([]);
 });
 
 test('clicking a name loads that person\'s list', async ({ page }) => {

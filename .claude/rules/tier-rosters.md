@@ -4,6 +4,8 @@ paths:
   - "js/pages/tools/free_submit_tier_list.js"
   - "js/pages/tools/create_tier_list.js"
   - "js/pages/tier-lists/tier-editor.js"
+  - "js/pages/tier-lists/tier-team.js"
+  - "js/pages/tier-lists/tier-submission.js"
 ---
 
 # One roster loader
@@ -20,3 +22,13 @@ Since v1.2 an entry in a certified list's `tiers[].characters` is a page id, a b
 
 - Never treat an entry as a plain page id, and never read a label or colour off one directly. `save_tier_list` stores tiers as sent, so `tierListEntry` is also the check: an entry with no string id is dropped, a label is cut to 12 characters, and a colour that is not `#rgb`/`#rrggbb` never reaches a style.
 - Moves, notes and `tier_list_changes.character_id` use the entry's key, so each copy is logged on its own.
+
+## One reading of the team's submissions
+
+Since v1.4 the team's list changes through submissions, which the database applies (`20261225000001_tier_list_team.sql`) and the tier editor and the team's tools read. Three of their rules are written twice, once in SQL and once in JavaScript (`js/utility/site_data.js`, `js/pages/tier-lists/tier-submission.js`), and each pair must agree:
+
+- an entry's key: `tier_list_entry_key()` and `tierListEntry`;
+- whether an entry moves its character to another tier, which needs a note and a changelog row: `tier_list_entry_moves()` and `tierEntryMoves`;
+- the parts a submission is outdated or refused by: `tier_submission_clash()` and `tierPartWords`.
+
+A change to one is a change to both, in the same PR, with the functions probed on a local stack (the `supabase-migration` skill) and `tests/tier-team.spec.js` run again.

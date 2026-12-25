@@ -1,21 +1,26 @@
 # Tier lists
 
-The Tier List page, where each assigned person keeps a tier list under their own name, and the older tier list engine the editor and the Overseer's preview still use. Readers pick a person to read their list; the list's author edits it in the tier editor. Two tool pages sit beside them: the Free Submit Tier List, the community's own ranking, and Create Tier List, where any visitor ranks the roster and copies it as an image.
+The Tier List page, where the tier list team keeps the Dogslamloop Tier List and each assigned person keeps a tier list under their own name, and the older tier list engine the editor, the Overseer's preview and History still use. The page opens on the team's list, and every personal list is a click away. A person edits their own list in the tier editor and saves it straight away; the team changes its list through submissions it votes on, in its own queue on the page, apart from the site's review queue. Two tool pages sit beside them: the Free Submit Tier List, the community's own ranking, and Create Tier List, where any visitor ranks the roster and copies it as an image.
 
 ## Files
 
-- `js/pages/tier-lists/certified-tier-lists.js`: the Tier List page: the picker, one person's list, its changelog and the portrait tooltips.
-- `js/pages/tier-lists/tierlist.js`: the original engine for a page's `desc_data.tabs` (an Overall tab and "vs" tabs), and its drag-and-drop builder.
+- `js/pages/tier-lists/certified-tier-lists.js`: the Tier List page: the picker, one list, its changelog and the portrait tooltips, and loading the team's tools for a member.
+- `js/pages/tier-lists/tier-team.js` and `style/tier-team.css`: the team's tools under its list: Open Submissions, Recently Closed and The Team. Loaded on use, for a signed-in member only, with `change_list.js`, `diff-markers.js` and `change-list.css`.
+- `js/pages/tier-lists/tierlist.js`: the original engine for a page's `desc_data.tabs` (an Overall tab and "vs" tabs), and its drag-and-drop builder. The editor, the Overseer's preview and History load it; the Tier List page does not.
 - `style/tierlist.css`: that engine's rows and builder, and the tier portraits every list shares, loaded by the pages that load `tierlist.js` or `tier-editor.js`, and by every tool page.
-- `tier-editor.html`, `js/pages/tier-lists/tier-editor.js` and `style/tier-editor.css`: the editor for a certified list.
+- `tier-editor.html`, `js/pages/tier-lists/tier-editor.js` and `style/tier-editor.css`: the editor for a certified list, which SAVEs a person's list and SUBMITs to the team's.
 - `js/pages/tools/free_submit_tier_list.js` and `style/tools/free_submit_tier_list.css`: the Free Submit Tier List.
 - `js/pages/tools/create_tier_list.js` and `style/tools/create_tier_list.css`: Create Tier List.
 - `js/utility/site_data.js`: the roster loader and `tierListEntry`, shared by every list and the editor (`docs/page-data.md`).
+- `js/pages/tier-lists/tier-submission.js`: `tierEntryMoves` and `tierPartWords`, which the tier editor and the team's tools both read in a submission.
+- `js/dashboards/dashboards.js`: the Characters hub's tier snapshot, which draws the team's list (`docs/home.md`).
 - `js/owner/owner-tier-lists.js`: who has a list, the page's introduction and the Free Submit settings (`docs/owner-tools.md`).
 
 ## Data
 
-- `tier_lists`: one row per person's list: its tiers, introduction, reasoning, art style and game version, written through `save_tier_list()`.
+- `tier_lists`: one row per list: its tiers, introduction, reasoning, art style and game version. A person's is written through `save_tier_list()`. The team's has `kept_by_team`, no owner and the slug `dogslamloop`, and is written only when one of its submissions applies.
+- `tier_list_team`: who is on the team, and `is_maintainer` for a Trusted Tier List Maintainer. The site owner is always a maintainer, listed or not; a banned account has no part, listed or not. Read through `list_tier_team()` and `my_tier_team_role()`, written through `set_tier_team_member()`; `find_tier_team_candidates()` finds accounts by display name.
+- `tier_list_submissions`: one per SUBMIT, read by the team. `base` is what each part it changes held when the editor opened it, `proposed` what each becomes, and `entries` every character it moved or re-badged (`{ key, from, to, before, after, note }`, `from` and `to` indexing the tiers before and after). Votes in `supporters` and `opposers`. Written by `submit_tier_list_change()`, `vote_tier_list_submission()`, `decide_tier_list_submission()` and `withdraw_tier_list_submission()`; written onto the list by `apply_tier_list_submission()`, which nobody may call.
 - `tier_list_changes`: every move, newest first, with its note. A NULL `from_tier` is newly placed, a NULL `to_tier` removed.
 - `tier_page_settings`: the page's own introduction, and the Free Submit settings.
 - `page_data.desc_data.tabs`: the older tier list shape, kept in place rather than migrated.
@@ -24,8 +29,12 @@ The Tier List page, where each assigned person keeps a tier list under their own
 
 ## Watch for
 
-- Nothing loads until a name is picked: there is no combined or unattributed list, on purpose.
-- The two renderers stay apart: two data models and two permission stories.
+- The page opens on the team's list, or the one `?list=` names, and lands on nobody only when there is no team list. There is no combined or averaged list, on purpose.
+- A submission's parts: tiers (their names, colours and order, and each touched character's place and badge), intro, reasoning, game_version and art_style. It applies onto the list as it is then, moving only its own characters, so two about different characters both land. It closes as outdated when anything it touches changed since it began, and every open one an apply makes outdated closes at once. Order within a row is not submitted: an applied move joins the end of its row, and on the team's list the editor keeps a character's place when it is dropped on its own row.
+- Three rules are written in SQL and in JavaScript, and each pair must agree: an entry's key (`tier_list_entry_key` and `tierListEntry`), whether an entry moves its character (`tier_list_entry_moves` and `tierEntryMoves`), and the parts a submission can be outdated by (`tier_submission_clash` and `tierPartWords`).
+- `save_tier_list()` refuses the team's list, so every change to it went through the team. The site owner can still write the row directly; a submission touching a part that write changed closes as outdated when it would apply.
+- The team's tools decide only what to show: the database checks every vote, decision and change to the team again.
+- The two renderers stay apart: two data models and two permission stories. The Characters hub's tier snapshot draws the team's list, not the old engine's tabs.
 - Tier label fitting is written twice on purpose, in `certified-tier-lists.js` and in `tier-editor.js`, which share no dependency.
 - Tier names, notes and author names are contributor text; a tier's colour lands in a style attribute and is allowlisted.
 - Every character moved in the tier editor needs a note before SAVE, and `tier_list_changes.note` is NOT NULL with a length floor: the editor's gate mirrors the schema.
@@ -38,6 +47,16 @@ The Tier List page, where each assigned person keeps a tier list under their own
 
 Newest first. One entry per decision.
 
+- **2026-12-25, v1.4, #373.** The Tier List page opens on the Dogslamloop Tier List, kept by the tier list team, with the personal lists beside it (owner, 2026-12-21: "a master or dogslamloop certified tier list is basically needed now", reversing #81's "a reader lands on nobody", and the pick "Stay, master on top"). With no team list it lands on nobody as before. The page's own introduction stays above the team's list, the site's own, and gives way to a person's. Claude's call, the introduction.
+- **2026-12-25, v1.4, #373.** The Tier List page reads every published list whole in one request, so it draws the list it opens on, and every list a reader picks, without another trip to the database (13.6 KB gzipped on production on 2026-12-25, against 0.5 KB for the picker alone and a trip per list): the trips are what makes the site slow to reach. It also reads before the release, when production has no `kept_by_team` to name. Turned down: the picker's columns and each list on click, the design since v0.14. The Characters hub reads the published lists with no owner, which is the team's and any personal list whose owner's account is gone. Claude's calls.
+- **2026-12-25, v1.4, #373.** The team is its own, outside the site's roles: members, and Trusted Tier List Maintainers, who approve or reject any submission without the votes, their own included, and add and remove members and name maintainers (the owner, 2026-12-25: "master tier list team exist in their own smaller "edit submission" ecosystem separated from the actual site", and the pick "Maintainers do both", over Claude's recommendation that only the owner names maintainers). The site owner is always a maintainer, listed or not, and cannot be removed; a banned account has no part, listed or not. A maintainer finds accounts by display name, never by address. Claude's calls, the owner and the ban.
+- **2026-12-25, v1.4, #373.** One SUBMIT in the tier editor is one submission, everything changed in that session (the pick "One SUBMIT, one submission"). It applies at a net +2 and closes at -2, its author's vote the first (the pick "A vote, at +2"), the scores the site's own submissions and badge votes need. Its author can withdraw it. A person's own list still SAVEs straight to itself.
+- **2026-12-25, v1.4, #373.** A submission carries only the parts it changed, each with what it held when the editor opened it, and every character it moved or re-badged, and applies onto the list as it is then: submissions about different characters both land. Anything it touches changed since it began closes it as outdated, never written over (the pick "It closes as outdated"), and every open submission an apply makes outdated closes at once. The submit itself is refused when a part changed since the editor opened it. Claude's calls: the tiers' names, colours and order are one part, so renaming or reordering tiers makes every open board submission outdated, and order within a row is not submitted (a move joins the end of its row, and on the team's list a drop on a character's own row keeps its place). Turned down: the whole board as one part, which would make every two board submissions clash.
+- **2026-12-25, v1.4, #373.** The team's queue is on the Tier List page under its list, for the team only, as the site's queue is for staff, and draws each submission with History's change list. Its tools load only for a signed-in member. Claude's calls; an earlier one, that every reader sees what is proposed, was dropped.
+- **2026-12-25, v1.4, #373.** save_tier_list() refuses the team's list, so every change to it went through the team. Claude's call.
+- **2026-12-25, v1.4, #373.** The Characters hub's Community Tier List draws the team's list. It drew the first of the 22 retired tabs in page_data, which nothing has edited from the Tier List page since 2026-08-14. Claude's call, under the owner's leave to rework the tier list code (2026-12-25: "you are free to changes thing around and rework parts that you thinks would be best for the site").
+- **2026-12-25, v1.4, #373.** The tier editor finds a move by the tier a character is in, not the tier's name. Since v0.14 a move between two tiers of one name saved with no note and no changelog row. Claude's call.
+- **2026-12-25, v1.4, #373.** tierlist.js no longer loads on the Tier List page, which calls none of it. The old engine still draws the retired page_data row for the editor, the Overseer's preview and History; retiring it and the tierlist page type is left for its own batch. Claude's call.
 - **2026-11-20, v1.2, #288.** The tier editor saves a document's whole Block list, not only the Section Box or Dropdown open in it.
 - **2026-11-19, v1.2, #286.** A list may hold a character more than once, each copy told apart by a badge, and each copy is moved, noted and logged on its own (owner, 2026-11-19).
 - **2026-11-19, v1.2, #286.** In the tier editor, copies are made any number at a time, each with a badge (a label and a colour), and the original may wear one too (the owner's picks, 2026-11-19). A new copy waits in Unranked, and SAVE waits until every copy is placed, since only the tiers are saved.

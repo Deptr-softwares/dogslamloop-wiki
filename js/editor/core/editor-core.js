@@ -629,8 +629,8 @@ async function undoOnLivePage(revId, pageId, pageType, live) {
         if (again.includes(e)) {
             const words = window.partOfPage(e.scope, e.key, live, e.payload).words;
             const putBack = await window.customConfirm(
-                `A later edit changed ${words} again.\n\nDo you want to put back the version from before this edit, or keep the later one?`,
-                'PUT IT BACK', false, 'KEEP THE LATER ONE');
+                `Someone's edits to ${words} got approved while you were editing.\n\nDo you want to put back the version from before this edit, or keep the changed one?`,
+                'PUT IT BACK', false, 'KEEP THE CHANGED ONE');
             if (!putBack) continue;
         }
         kept.push(e);
@@ -1016,7 +1016,7 @@ async function bootEditor() {
                     await window.loadSiteFile('js/utility/change_words.js');
                     const undone = await undoOnLivePage(undoId, pageId, pageType, { desc: cloudAsIs, frame: baseCloudFrame });
                     if (!undone) window.editorAlert('This edit cannot be undone, because the page as it was before it is not known.');
-                    else if (undone.nothing === 'same') window.editorAlert('Every part of this edit is already as it was before it, so there is nothing to undo.');
+                    else if (undone.nothing === 'same') window.editorAlert('This page is the same before and after this edit (how? I honestly don\'t know), so there is nothing to undo.');
                     else if (!undone.nothing) {
                         descData = undone.desc;
                         frameData = undone.frame;

@@ -56,9 +56,10 @@ const LIST = {
 // listDelay holds the list back the way a real network does. Without it the
 // mocked list arrives before the site's dropdowns are built (100ms after
 // DOMContentLoaded), which is the one ordering production never has.
-async function openEditor(page, { list = LIST, session = { id: 'u-me' }, role = null, saveError = null, listDelay = 0 } = {}) {
-    await page.addInitScript(({ list, session, role, saveError, listDelay }) => {
+async function openEditor(page, { list = LIST, session = { id: 'u-me' }, role = null, saveError = null, listDelay = 0, teamRole = null, submitResult = null } = {}) {
+    await page.addInitScript(({ list, session, role, saveError, listDelay, teamRole, submitResult }) => {
         window.__rpcCalls = [];
+        window.__listReads = 0;
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -78,6 +79,7 @@ async function openEditor(page, { list = LIST, session = { id: 'u-me' }, role = 
                                 select() { return chain; }, eq() { return chain; },
                                 maybeSingle: async () => {
                                     if (listDelay) await new Promise(r => setTimeout(r, listDelay));
+                                    window.__listReads += 1;
                                     return { data: list, error: null };
                                 },
                                 then(r) { return r({ data: list ? [list] : [], error: null }); },
@@ -106,13 +108,15 @@ async function openEditor(page, { list = LIST, session = { id: 'u-me' }, role = 
                         if (name === 'save_tier_list') {
                             return saveError ? { data: null, error: saveError } : { data: 'Saved. 1 change recorded.', error: null };
                         }
+                        if (name === 'my_tier_team_role') return { data: teamRole, error: null };
+                        if (name === 'submit_tier_list_change') return submitResult || { data: 'sub-1', error: null };
                         return { data: null, error: null };
                     };
                     return client;
                 };
             },
         });
-    }, { list, session, role, saveError, listDelay });
+    }, { list, session, role, saveError, listDelay, teamRole, submitResult });
 
     await page.goto(PAGE, { waitUntil: 'networkidle' });
     // Either outcome is a valid load: the board, or the denial screen that
@@ -1059,4 +1063,174 @@ test('the link button asks in the site prompt, on a page with no editor confirm 
     await expect(field).toHaveValue(/\[url=\/systems\/hud\/\]guide\[\/url\]/);
     expect(native, 'never the box the browser draws').toEqual([]);
     expect(errors).toEqual([]);
+});
+
+test('a move between two tiers of one name is caught, not saved unlogged', async ({ page }) => {
+    // The diff once keyed on tier names, so a character moved between two tiers that
+    // shared one was no move at all: it saved with no note and no changelog row.
+    await openEditor(page);
+    await page.locator('.tier-control-name').nth(1).fill('S');
+
+    await move(page, 'ten_shadows', '1');
+
+    await expect(page.locator('.tier-move')).toHaveCount(1);
+    await page.fill('.tier-move-note', 'Moved within S.');
+    await expect(saveBtn(page)).toBeDisabled();
+    await expect(page.locator('#tier-save-status')).toHaveText('Ten Shadows moves between two tiers named S. Rename one first.');
+});
+
+// The Dogslamloop Tier List: the team's, which changes through its submissions.
+const TEAM = {
+    ...LIST, id: 'team-1', slug: 'dogslamloop', owner_id: null, author_name: 'Dogslamloop Tier List',
+    kept_by_team: true, intro: [{ type: 'paragraph', content: 'Kept by the team.' }], reasoning: [], game_version: 'v1.80', art_style: 'portrait',
+};
+const submitted = (page) => page.evaluate(() => window.__rpcCalls.filter(c => c.name === 'submit_tier_list_change').map(c => c.params));
+const frames = [{ name: 'S', color: '#ff0000' }, { name: 'B', color: '#ffff00' }];
+
+test.describe('the team list', () => {
+    test('SAVE reads SUBMIT, and a move goes to the team as one entry, never a save', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await expect(saveBtn(page)).toHaveText('SUBMIT');
+        await expect(page.locator('#tier-editor-subtitle')).toHaveText('Editing the Dogslamloop Tier List');
+
+        await move(page, 'ten_shadows', '1');
+        await page.fill('.tier-move-note', 'Domain nerf landed.');
+        await saveBtn(page).click();
+
+        await expect.poll(() => submitted(page)).toEqual([{
+            target_list_id: 'team-1',
+            base: { tiers: frames },
+            proposed: { tiers: [{ ...frames[0], from: 0 }, { ...frames[1], from: 1 }] },
+            entries: [{ key: 'ten_shadows', from: 0, to: 1, before: 'ten_shadows', after: 'ten_shadows', note: 'Domain nerf landed.' }],
+        }]);
+        expect(await page.evaluate(() => window.__rpcCalls.some(c => c.name === 'save_tier_list'))).toBe(false);
+    });
+
+    test('only what changed is sent: an introduction alone carries no tiers', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.evaluate(() => { currentStrategyBlocks[0].content = 'Kept by the whole team.'; });
+        await saveBtn(page).click();
+
+        await expect.poll(() => submitted(page)).toEqual([{
+            target_list_id: 'team-1',
+            base: { intro: [{ type: 'paragraph', content: 'Kept by the team.' }] },
+            proposed: { intro: [{ type: 'paragraph', content: 'Kept by the whole team.' }] },
+            entries: [],
+        }]);
+    });
+
+    test('a renamed tier and a new game version, and nobody moved', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.locator('.tier-control-name').first().fill('S+');
+        await page.fill('#tier-game-version', 'v1.81');
+        await saveBtn(page).click();
+
+        await expect.poll(() => submitted(page)).toEqual([{
+            target_list_id: 'team-1',
+            base: { tiers: frames, game_version: 'v1.80' },
+            proposed: { tiers: [{ name: 'S+', color: '#ff0000', from: 0 }, { ...frames[1], from: 1 }], game_version: 'v1.81' },
+            entries: [],
+        }]);
+    });
+
+    test('a new copy placed is an entry from nowhere, with its badge and note', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.evaluate(() => {
+            const select = document.getElementById('tier-copy-character');
+            select.value = 'vessel';
+            select.dispatchEvent(new Event('change'));
+        });
+        await page.fill('#tier-copy-label', 'Ult');
+        await page.click('#btn-add-copy');
+        const key = await page.evaluate(() => [...document.querySelectorAll('#tier-editor-tray [data-char-id]')].map(n => n.dataset.charId).find(k => k.startsWith('vessel#')));
+        await move(page, key, '0');
+        await page.fill('.tier-move-note', 'Its ultimate is its own character.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.entries).toEqual([{ key, from: null, to: 0, before: null,
+            after: { id: 'vessel', copy: key.split('#')[1], label: 'Ult', color: '#888888' }, note: 'Its ultimate is its own character.' }]);
+    });
+
+    test('a badge given to a character in place is an entry with no note', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.evaluate(() => {
+            const select = document.getElementById('tier-copy-character');
+            select.value = 'vessel';
+            select.dispatchEvent(new Event('change'));
+        });
+        await page.fill('#tier-copy-label', 'Ult');
+        await page.click('#btn-add-copy');
+        await page.locator('.tier-copy-row[data-copy-key="vessel"] .tier-copy-label-input').fill('Main');
+        const key = await page.evaluate(() => [...document.querySelectorAll('#tier-editor-tray [data-char-id]')].map(n => n.dataset.charId).find(k => k.startsWith('vessel#')));
+        await move(page, key, '0');
+        await page.fill('.tier-move-note', 'Its ultimate is its own character.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.entries.find(e => e.key === 'vessel')).toEqual({ key: 'vessel', from: 1, to: 1, before: 'vessel',
+            after: { id: 'vessel', label: 'Main', color: '#888888' }, note: null });
+        expect(call.entries).toHaveLength(2);
+    });
+
+    test('a refused submit says which part changed, and keeps the moves', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member', submitResult: {
+            data: null, error: { message: 'Part of the list changed since you opened it.', details: 'entry:ten_shadows' } } });
+        await move(page, 'ten_shadows', '1');
+        await page.fill('.tier-move-note', 'Domain nerf landed.');
+        await saveBtn(page).click();
+
+        await expect(page.locator('#tier-save-status')).toHaveText("Ten Shadows's place changed since you opened the editor. Reload it to see the change.");
+        await expect(page.locator('.tier-move')).toHaveCount(1);
+        await expect(saveBtn(page)).toBeEnabled();
+    });
+
+    test('after a submit the editor starts again from the list as it is', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        const reads = await page.evaluate(() => window.__listReads);
+        await move(page, 'ten_shadows', '1');
+        await page.fill('.tier-move-note', 'Domain nerf landed.');
+        await saveBtn(page).click();
+
+        await expect(page.locator('#tier-save-status')).toHaveText('Submitted. The team votes on it on the Tier List page.');
+        await expect(page.locator('.tier-move')).toHaveCount(0);
+        await expect(page.locator('.tier-editor-row').first().locator('[data-char-id="ten_shadows"]')).toHaveCount(1);
+        expect(await page.evaluate(() => window.__listReads)).toBeGreaterThan(reads);
+    });
+
+    test('nothing changed, nothing sent', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await saveBtn(page).click();
+
+        await expect(page.locator('#tier-save-status')).toHaveText('Nothing has changed yet.');
+        expect(await submitted(page)).toEqual([]);
+    });
+
+    test('somebody off the team reads it, read only', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: null, role: 'admin' });
+        await expect(saveBtn(page)).toBeDisabled();
+        await expect(page.locator('#tier-editor-subtitle')).toHaveText('Dogslamloop Tier List, read only');
+        await expect(page.locator('#tier-editor-status')).toHaveText('Only the tier list team can change this list.');
+    });
+
+    test('two tiers of one name stop a submission', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.click('#btn-add-tier');
+        await page.locator('.tier-control-name').nth(2).fill('s');
+
+        await expect(saveBtn(page)).toBeDisabled();
+        await expect(page.locator('#tier-save-status')).toHaveText('Two tiers have the same name.');
+    });
+
+    test('a drop on its own row keeps its place, since a submission carries no order', async ({ page }) => {
+        await openEditor(page, { list: { ...TEAM, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows', 'boomcat'] }, frames[1]] }, teamRole: 'member' });
+        await move(page, 'ten_shadows', '0');
+
+        expect(await page.locator('.tier-editor-row').first().locator('[data-char-id]').evaluateAll(n => n.map(x => x.dataset.charId))).toEqual(['ten_shadows', 'boomcat']);
+    });
+
+    test('the hints say the team votes on what is written', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await expect(page.locator('#tier-doc-hint')).toHaveText("Shown at the top of the team's list. It changes once the team votes it in.");
+    });
 });
