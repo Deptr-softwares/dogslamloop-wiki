@@ -4,11 +4,11 @@ edit.html: where editors write a page and send it for review. The header and its
 
 ## Files
 
-- `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline.
+- `js/editor/core/editor-core.js`: start-up, the header and splitter, Cancel, the QA modal and the Submit pipeline, and undoing one approved edit (`?undo=`, `undoOnLivePage`).
 - `js/editor/core/editor-config.js`: the Config panel (Editor, Actions, Page), and on its Editor tab the switch between this editor and the new one (`docs/notebook-editor.md`).
 - `js/editor/core/editor-modes.js`: character states in the editor.
 - `js/editor/core/editor-dialogs.js`: the editor's message and confirm boxes.
-- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager, in this browser and with the account.
+- `js/editor/core/editor-drafts.js`: the auto-save, Save, and the Draft Manager, in this browser and as a cloud draft, kept with the account.
 - `js/editor/core/editor-sync.js`: Sync, the live preview, VIEW DIFF and the change list.
 - `js/editor/tabs/editor-tabs.js`: a character page's tabs: the major tab strip, each tab's sub-navigation (Overview, moves, Matchups, the keyed sections, Combos and Techs), the Profile and Playstyle forms, and a Combo List row's fields (`drawComboRowFields`), which the row dialog and the notebook editor share.
 - `js/editor/tabs/editor-system.js`: the system page editor, and the deltas a system or tier list page sends.
@@ -67,11 +67,14 @@ edit.html: where editors write a page and send it for review. The header and its
 - A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
 - A draft kept with the account is saved by page, kind and `version`. When no row answers, another device saved since this one read it, and the editor asks which to keep: nothing is written over until a pick. A visit whose read of the account failed, or gave no list, keeps its drafts in the browser only. Test: `tests/account-drafts.spec.js`.
 - A note is saved by `id` and `version`. When no row answers, another tab changed or deleted it, and what was typed becomes a note of its own. What has not been saved waits in `localStorage` (`dsl_notes_unsaved`), under the account that wrote it.
+- An undo (`?undo=<revision>`, from History's UNDO THIS EDIT) is the page as it is now with the parts that edit changed put back: the deltas that turn the page right after it (`get_page_after_revision`) back into the page right before it (`get_page_before_revision`), laid on the live page. A part a later edit changed again is asked about first, a part already as it was is left out, and the rest is a submission like any other, marked `qa_metadata.undo_of`. The draft keeps the mark (`undoOf`), and the address drops `?undo=` once it is laid out, so a refresh offers the draft. Test: `tests/undo-edit.spec.js`.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-25, v1.4, #372.** Undo one edit, from History's UNDO THIS EDIT, in this batch (the owner's pick, "In this batch"; Claude had recommended a batch of its own). It goes through the queue ("Through the queue"), for anyone who can submit to the page ("Anyone who can submit"; Claude had recommended review staff), and a part changed since is asked about one at a time ("Ask, part by part"). RESTORE stays the staff's whole-page tool. The parts are what turns the page right after the edit back into the page right before it, so an approval that kept some live parts undoes only what it merged. Claude's calls: the changelog starts "Undo of #ABCD1234", and the draft keeps the undo through a refresh.
+- **2026-12-25, v1.4, #372.** The cloud draft messages in the owner's wording, and "cloud draft" as the screen's name for a draft kept with the account. An error comes first in brackets, then on its own line what it means, in the Drafts list too.
 - **2026-12-25, v1.4, #371.** Drafts are kept with the account as well as the browser: "A lots editors have been demanding for it" (owner, 2026-12-24). The picks: "Both, after a pause" (the auto-save and Save), "Auto-save + Save" a page with no limit on pages, "Ask which to keep" for two devices, and "Until discarded". The account keeps what was changed against the version the draft began from, never the whole page, and opening a page offers the newer of the two copies, laid on the page as it is now. A save names the version it read, so a device that has not seen the last save asks: OPEN THAT VERSION or KEEP MINE, and nothing is written over before a pick. Claude's calls: the changes rather than the page (a character page is 63 KB on median, 233 KB at most), 512 KB a draft, 3 seconds, private like the notepad, only for pages in the registry; signed out, the Playground and a submission being updated keep browser drafts only; a visit whose read of the account fails keeps its drafts in the browser.
 - **2026-12-25, v1.4, #371.** A draft is not sent to the account again with nothing new, and the saves of one kind go one at a time. The same changes sent twice raised the version for nothing, so another device was asked about a change that was not there (found end to end, after Save); two saves at once named the same version, and the second was taken for another device's (found reading the diff). Claude's fix.
 - **2026-12-25, v1.4, #371.** The boxes and alerts batch 15 added say it in the owner's words, sent with #370's merge. One or many ("this part", "these parts") follows how many parts are named, and an error comes first, on its own line.

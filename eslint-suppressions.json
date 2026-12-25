@@ -144,7 +144,7 @@
   },
   "js/overseer/admin-preview.js": {
     "no-unsanitized/property": {
-      "count": 6
+      "count": 1
     }
   },
   "js/overseer/admin-queue.js": {
@@ -303,6 +303,11 @@
   "js/utility/account_boxes.js": {
     "no-unsanitized/property": {
       "count": 3
+    }
+  },
+  "js/utility/change_list.js": {
+    "no-unsanitized/property": {
+      "count": 1
     }
   },
   "js/utility/diff-markers.js": {

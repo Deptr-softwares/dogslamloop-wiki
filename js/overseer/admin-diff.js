@@ -1,7 +1,7 @@
 /**
- * What a revision changed: the field-by-field diff of objects, which tabs it
- * touched (marked in the strip), and the strip itself, including a system or tier
- * list page's own tabs. The inline text diff is diff-markers.js.
+ * Which tabs a revision touched (marked in the strip), and the strip itself, including a
+ * system or tier list page's own tabs. The change list is change_list.js, the inline text
+ * diff diff-markers.js.
  * @since v0.4, as part of admin.js
  * @touches window.currentLive* and currentPending*, window.changedTabs,
  *   unwrapModeDelta, getCharacterTabIds, getKeyedSectionByScope and
@@ -10,120 +10,6 @@
  *   new scope needs its tab here, or its change marks the wrong tab.
  * @see docs/overseer.md
  */
-
-// Field names as a reviewer reads them. Listed: the ones de-camelCasing gets
-// wrong; the rest follow the general rule, so a new field needs no entry.
-const DIFF_FIELD_LABELS = {
-    oneliner: 'Summary',
-    worksOn: 'Works On',
-    damageType: 'Damage Type',
-    startup: 'Startup',
-    active: 'Active',
-    recovery: 'Recovery',
-    blockAdv: 'Block Advantage',
-    hitAdv: 'Hit Advantage',
-    ver: 'Game Version',
-    src: 'File',
-    alt: 'Alt Text',
-    url: 'Link',
-    tier: 'Tier',
-    opponent: 'Opponent',
-    topic: 'Topic',
-    starter: 'Starter',
-    // Editor-only, and named so: joining a folder moves the Block, so it is shown.
-    folder: 'Editor Folder',
-    folderColor: 'Editor Folder Color',
-    notations: 'Notation Styles',
-};
-
-window.humanFieldName = function(key) {
-    if (DIFF_FIELD_LABELS[key]) return DIFF_FIELD_LABELS[key];
-    return String(key)
-        .replace(/[_-]+/g, ' ')
-        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-        .replace(/^\w/, c => c.toUpperCase());
-};
-
-window.renderStructuredDiff = function(oldObj, newObj) {
-
-    // A value a reviewer can read: a list of objects as one line each, never one
-    // line of braces.
-    const formatValue = (val) => {
-        if (val === undefined || val === null) return '';
-        if (Array.isArray(val)) {
-            if (!val.length) return '(empty)';
-            if (val.every(v => v === null || typeof v !== 'object')) {
-                return val.map(v => String(v)).join(', ');
-            }
-            return val.map((v, i) => {
-                const name = v && (v.name || v.label || v.combo || v.title || v[Object.keys(v)[0]]);
-                return `${i + 1}. ${name === undefined ? '(item)' : String(name)}`;
-            }).join('\n');
-        }
-        if (typeof val === 'object') {
-            return Object.keys(val)
-                .map(k => `${window.humanFieldName(k)}: ${val[k] === null || typeof val[k] === 'object' ? formatValue(val[k]) : String(val[k])}`)
-                .join('\n');
-        }
-        return String(val);
-    };
-
-    // Escaped first, so the <br> is the only markup left.
-    const show = (val) => window.escapeHtml(formatValue(val)).replace(/\n/g, '<br>');
-
-    const renderFields = (oldO, newO, depth) => {
-        const safeOld = oldO && typeof oldO === 'object' ? oldO : {};
-        const safeNew = newO && typeof newO === 'object' ? newO : {};
-        const allKeys = [...new Set([...Object.keys(safeOld), ...Object.keys(safeNew)])];
-
-        // Accolades are stored as ids; a reviewer reads their names, in the card's order.
-        const readable = (key, val) => (key === 'accolades' && Array.isArray(val) && typeof window.orderedAccolades === 'function'
-            ? window.orderedAccolades(val).map(a => a.name) : val);
-
-        let rowsHtml = '';
-        allKeys.forEach(key => {
-            const oldVal = readable(key, safeOld[key]);
-            const newVal = readable(key, safeNew[key]);
-            if (JSON.stringify(oldVal) === JSON.stringify(newVal)) return;
-
-            const bothPlainObjects = oldVal && newVal && typeof oldVal === 'object' && typeof newVal === 'object'
-                && !Array.isArray(oldVal) && !Array.isArray(newVal);
-            // Lists of objects compare position by position, so one changed field shows as
-            // that field, and a list that is new or gone shows all each thing holds.
-            const [oldList, newList] = [oldVal, newVal].map(v => (v === undefined ? [] : v));
-            const bothObjectArrays = Array.isArray(oldList) && Array.isArray(newList) && (depth || 0) < 3
-                && [...oldList, ...newList].some(v => v && typeof v === 'object')
-                && [...oldList, ...newList].every(v => v === null || typeof v === 'object');
-
-            let valueHtml;
-            if (bothPlainObjects) {
-                valueHtml = `<div class="diff-field-nested">${renderFields(oldVal, newVal, (depth || 0) + 1)}</div>`;
-            } else if (bothObjectArrays) {
-                let inner = '';
-                for (let i = 0; i < Math.max(oldList.length, newList.length); i++) {
-                    if (JSON.stringify(oldList[i]) === JSON.stringify(newList[i])) continue;
-                    const label = i + 1;
-                    if (oldList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Added #${label}</span> <ins class="diff-add">${show(newList[i])}</ins></div>`;
-                    else if (newList[i] === undefined) inner += `<div class="diff-field-row"><span class="diff-field-key">Removed #${label}</span> <del class="diff-del">${show(oldList[i])}</del></div>`;
-                    else inner += `<div class="diff-field-row"><span class="diff-field-key">#${label}</span><div class="diff-field-nested">${renderFields(oldList[i], newList[i], (depth || 0) + 1)}</div></div>`;
-                }
-                valueHtml = `<div class="diff-field-nested">${inner}</div>`;
-            } else if (oldVal === undefined) {
-                valueHtml = `<ins class="diff-add">${show(newVal)}</ins>`;
-            } else if (newVal === undefined) {
-                valueHtml = `<del class="diff-del">${show(oldVal)}</del>`;
-            } else {
-                valueHtml = `<del class="diff-del">${show(oldVal)}</del> <ins class="diff-add">${show(newVal)}</ins>`;
-            }
-
-            rowsHtml += `<div class="diff-field-row"><span class="diff-field-key">${window.escapeHtml(window.humanFieldName(key))}:</span> ${valueHtml}</div>`;
-        });
-
-        return rowsHtml || `<div class="diff-field-row diff-field-unchanged">No field-level changes detected.</div>`;
-    };
-
-    return `<div class="diff-structured">${renderFields(oldObj, newObj, 0)}</div>`;
-};
 
 function getTabData(tab, mode) {
     const isFrame = window.FRAME_MOVE_CATEGORIES.includes(tab);

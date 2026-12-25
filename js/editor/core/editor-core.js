@@ -597,6 +597,50 @@ async function draftOnLivePage(draft, pageId, pageType, live, blank) {
 }
 
 /**
+ * Undo one approved edit: the page as it is now, with the parts that edit changed put back as
+ * they were right before it. A part a later edit changed again is asked about first, one at a
+ * time; a part already as it was is left out.
+ * @since v1.4
+ * @param {Object} live { desc, frame }: the page now, whole
+ * @returns {Promise<{ desc, frame }|{ nothing: string }|null>} null when the page before the
+ *   edit is not known; nothing 'same' when every part is as it was, 'kept' when every one
+ *   asked about was kept
+ * @watch the parts are what turns the page right after the edit back into the page right
+ *   before it (editorDeltasBetween), so an approval that merged parts undoes what it merged
+ */
+async function undoOnLivePage(revId, pageId, pageType, live) {
+    const client = window.supabaseClient;
+    const [edit, before, after] = await Promise.all([
+        client.from('approved_revisions').select('id, page_id').eq('id', revId).maybeSingle(),
+        client.rpc('get_page_before_revision', { target_revision_id: revId }),
+        client.rpc('get_page_after_revision', { target_revision_id: revId }),
+    ]);
+    const failed = [edit, before, after].find(answer => answer.error);
+    if (failed) throw new Error(failed.error.message || 'the request failed');
+    if (!edit.data || edit.data.page_id !== pageId || !before.data || !after.data) return null;
+
+    const was = { desc: before.data.desc_data || {}, frame: before.data.frame_data || {} };
+    const then = { desc: after.data.desc_data || {}, frame: after.data.frame_data || {} };
+    const back = window.editorDeltasBetween(was, then, pageType).filter(e => window.editChangesPage(e, live));
+    if (!back.length) return { nothing: 'same' };
+    const again = window.editsChangedMeanwhile(back, then, live);
+    const kept = [];
+    for (const e of back) {
+        if (again.includes(e)) {
+            const words = window.partOfPage(e.scope, e.key, live, e.payload).words;
+            const putBack = await window.customConfirm(
+                `A later edit changed ${words} again.\n\nDo you want to put back the version from before this edit, or keep the later one?`,
+                'PUT IT BACK', false, 'KEEP THE LATER ONE');
+            if (!putBack) continue;
+        }
+        kept.push(e);
+    }
+    if (!kept.length) return { nothing: 'kept' };
+    const { newDesc, newFrame } = window.applyDeltaToData(live.desc, live.frame, 'multi', 'batch', kept);
+    return { desc: newDesc, frame: newFrame };
+}
+
+/**
  * Before Submit's box: the parts this edit changes that somebody else changed too since it
  * began, and those found when its draft was restored, named in a box the editor can send
  * past. The reviewer sees both versions. A page that cannot be read lets the edit go, as
@@ -880,6 +924,8 @@ async function bootEditor() {
             // Which version that is, sent with the edit so approval can tell what changed since.
             window.editorBasedOn = (cloudData && cloudData.updated_at) || null;
             window.editorBothChanged = [];
+            // The approved edit this one undoes, from ?undo= or the draft that began as one.
+            window.editorUndoOf = null;
 
             // The account's drafts of this page, read beside the open-submission check.
             const accountRead = typeof window.readAccountDrafts === 'function'
@@ -887,13 +933,14 @@ async function bootEditor() {
                 : Promise.resolve({ auto: null, saved: null });
 
             const forceLoadDraft = urlParams.get('loadDraft') === 'true';
+            const undoId = urlParams.get('undo');
             const specificDraftKey = urlParams.get('draftKey');
 
             // An open submission on this page: the editor asks whether to continue it
             // (through ?editTicket=, like EDIT on My Submissions), since a new one would
             // repeat its content. Silent on failure on purpose: it is an offer, and a failed
             // query must not stand between someone and the editor.
-            if (!window.editorPlayground && !editTicketId && !forceLoadDraft && !specificDraftKey && window.currentGlobalUserId) {
+            if (!window.editorPlayground && !editTicketId && !undoId && !forceLoadDraft && !specificDraftKey && window.currentGlobalUserId) {
                 try {
                     const { data: open } = await window.supabaseClient
                         .from('pending_revisions')
@@ -934,7 +981,7 @@ async function bootEditor() {
             let useDraft = false;
 
             const account = await accountRead;
-            if (account.failed) window.editorAlert(`Could not read the drafts kept with your account (${account.failed.message || account.failed}). This browser's drafts still work.`);
+            if (account.failed) window.editorAlert(`(${account.failed.message || account.failed})\nCould not read your cloud drafts.`);
 
             // The handshake. The Playground keeps one draft of its own and never asks about
             // the page's.
@@ -964,6 +1011,27 @@ async function bootEditor() {
                 useDraft = true; // skips the local draft logic
                 console.log(`[Editor] Intercept Mode Active: Loaded Ticket ${editTicketId}`);
             }
+            else if (undoId) {
+                try {
+                    await window.loadSiteFile('js/utility/change_words.js');
+                    const undone = await undoOnLivePage(undoId, pageId, pageType, { desc: cloudAsIs, frame: baseCloudFrame });
+                    if (!undone) window.editorAlert('This edit cannot be undone, because the page as it was before it is not known.');
+                    else if (undone.nothing === 'same') window.editorAlert('Every part of this edit is already as it was before it, so there is nothing to undo.');
+                    else if (!undone.nothing) {
+                        descData = undone.desc;
+                        frameData = undone.frame;
+                        useDraft = true;
+                        window.editorUndoOf = undoId;
+                    }
+                } catch (e) {
+                    console.error('[Editor] The edit could not be undone:', e);
+                    window.editorAlert(`(${e.message || e})\nCould not load this edit to undo it.`);
+                }
+                // A refresh from here is the editor's own, offering the draft this becomes.
+                const next = new URL(window.location.href);
+                next.searchParams.delete('undo');
+                history.replaceState(history.state, '', next.toString());
+            }
             else {
                 let draft = null;
                 let fromAccount = false;
@@ -971,7 +1039,7 @@ async function bootEditor() {
                     const row = account[accountKind];
                     draft = row && row.body && Array.isArray(row.body.deltas) ? row.body : null;
                     fromAccount = !!draft;
-                    if (!draft && !account.failed) window.editorAlert('That draft is no longer kept with your account, so the live page is open.');
+                    if (!draft && !account.failed) window.editorAlert('You are now editing the live page, because that draft was removed from your account.');
                 } else if (rawDraft) {
                     try {
                         draft = JSON.parse(rawDraft);
@@ -996,11 +1064,13 @@ async function bootEditor() {
                         // the queue.
                         const submittedAt = typeof window.draftSubmittedAt === 'function'
                             ? window.draftSubmittedAt(pageId, draft.timestamp) : 0;
-                        const where = fromAccount ? 'A draft kept with your account' : 'A local draft';
+                        const found = fromAccount
+                            ? 'There is a cloud draft for this character that was already submitted by you.'
+                            : 'A local draft was found for this character.';
                         const restore = await window.customConfirm(submittedAt
-                            ? `${where} was found for this character.\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
+                            ? `${found}\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
                             : fromAccount
-                                ? `A draft kept with your account was found for this character (saved ${new Date(Number(draft.timestamp) || Date.parse(account.auto.saved_at)).toLocaleString()}).\n\nDo you want to restore it, or load the live cloud version?`
+                                ? `There is a cloud draft for this character that was saved at ${new Date(Number(draft.timestamp) || Date.parse(account.auto.saved_at)).toLocaleString()}.\n\nDo you want to restore the draft, or load just the live page?`
                                 : `An unsaved local draft was found for this character.\n\nDo you want to restore your local progress, or load the live cloud version?`, "RESTORE DRAFT", false);
                         if (restore) useDraft = true;
                     }
@@ -1012,10 +1082,11 @@ async function bootEditor() {
                             descData = restored.desc || baseCloudDesc;
                             frameData = restored.frame || baseCloudFrame;
                             window.editorBothChanged = restored.bothChanged;
+                            window.editorUndoOf = typeof draft.undoOf === 'string' ? draft.undoOf : null;
                             console.log(`[Editor] Restored ${fromAccount ? 'the account\'s' : 'a local'} draft: ${targetKey}`);
                         } catch (e) {
                             console.warn('[Editor] A draft could not be opened:', e);
-                            if (fromAccount) window.editorAlert(`Could not open the draft kept with your account (${e.message || e}), so the live page is open.`);
+                            if (fromAccount) window.editorAlert(`(${e.message || e})\nCould not open your cloud draft.`);
                             else localStorage.removeItem(targetKey);
                             useDraft = false;
                         }
@@ -1051,6 +1122,9 @@ async function bootEditor() {
         if (window.interceptedTicketData) {
             titleEl.innerHTML = `<span class="editor-intercept-label">Intercepting Submission</span>`;
             subTitleEl.textContent = `Reviewing and editing submission by ${window.interceptedTicketData.author_name}`;
+        } else if (window.editorUndoOf) {
+            titleEl.textContent = 'Undoing an Edit';
+            subTitleEl.textContent = `${pageDisplay} / Revision #${window.editorUndoOf.slice(0, 8).toUpperCase()}`;
         } else if (moveId) {
             titleEl.textContent = `Editing Move`;
             subTitleEl.textContent = `${pageDisplay} / ${tabId} / ${moveId}`;
@@ -1211,6 +1285,7 @@ async function bootEditor() {
                         <button id="btn-qa-confirm" class="btn-sys btn-sys-blue">${isIntercept ? 'UPDATE SUBMISSION' : 'CONFIRM & UPLOAD'}</button>
                     </div>
                 `;
+                if (window.editorUndoOf) overlay.querySelector('#qa-changelog').value = `Undo of #${window.editorUndoOf.slice(0, 8).toUpperCase()}`;
 
                 const framesHere = offers.frameData && currentForm === 'technical';
                 if (offers.version || framesHere) {
@@ -1298,7 +1373,7 @@ async function bootEditor() {
             if (permissionRow) {
                 const { data: roleData } = await window.supabaseClient.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle();
                 const userRole = (roleData?.role || 'guest').trim().toLowerCase();
-                const requiredRole = (permissionRow.required_role || 'trusted_editor').trim().toLowerCase();
+                const requiredRole = window.pageRequiredRole(permissionRow);
 
                 // Rank, never role names: a page asking for trusted_editor admits everyone
                 // above it. Without site_utils.js, only the owner passes: the safe way to be wrong.
@@ -1407,6 +1482,7 @@ async function bootEditor() {
                 qa_metadata: {
                     changelog: qaResult.changelog, confidence: qaResult.confidence, evidence: qaResult.evidence,
                     ...(bothChanged.length ? { both_changed: bothChanged } : {}),
+                    ...(window.editorUndoOf ? { undo_of: window.editorUndoOf } : {}),
                 }
             });
             const buildPayload = (targetScope, targetKey, deltaPayload) => {
@@ -1549,7 +1625,7 @@ window.warnIfBelowPageRole = async function(pageId) {
     ]);
     if (!permissionRow) return true;
 
-    const requiredRole = (permissionRow.required_role || 'trusted_editor').trim().toLowerCase();
+    const requiredRole = window.pageRequiredRole(permissionRow);
     if (window.roleMeets(roleData?.role, requiredRole)) return true;
 
     const ROLE_NAMES = { trusted_editor: 'Trusted Editor', reviewer: 'Reviewer', admin: 'Administrator' };

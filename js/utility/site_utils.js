@@ -762,6 +762,15 @@ window.rolesMeet = function (roles, requiredRole) {
 };
 
 /**
+ * The role a page asks of whoever submits to it, from its page_permissions row: null with no
+ * row, a Trusted Editor when the row names none.
+ * @since v1.4
+ */
+window.pageRequiredRole = function (permissionRow) {
+    return permissionRow ? (permissionRow.required_role || 'trusted_editor').trim().toLowerCase() : null;
+};
+
+/**
  * Opens a box (a dialog.site-dialog) over the page. The browser's own modal dialog
  * closes it on Escape, keeps the page behind from being clicked and gives focus back
  * to what opened it; this adds the scroll lock's room for the scrollbar, and with

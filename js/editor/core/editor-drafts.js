@@ -40,6 +40,8 @@ function editorDraftPayload() {
         // page as it is then, keeping what was approved meanwhile.
         basedOn: window.editorBasedOn || null,
         bothChanged: window.editorBothChanged || [],
+        // An undo stays one through a refresh.
+        ...(window.editorUndoOf ? { undoOf: window.editorUndoOf } : {}),
     };
 }
 
@@ -157,8 +159,8 @@ function accountDraftBody(page) {
         frame: window.originalCloudMasterFrame || window.originalCloudFrameData || {},
     };
     const deltas = window.editorDeltasBetween({ desc: page.desc_data || {}, frame: page.frame_data || {} }, cloud, page.pageType);
-    const { timestamp, tabId, moveId, mode, basedOn, bothChanged } = page;
-    return { timestamp, tabId, moveId, mode, basedOn, bothChanged, deltas };
+    const { timestamp, tabId, moveId, mode, basedOn, bothChanged, undoOf } = page;
+    return { timestamp, tabId, moveId, mode, basedOn, bothChanged, ...(undoOf ? { undoOf } : {}), deltas };
 }
 
 /**
@@ -209,7 +211,7 @@ function queueAccountDraft(kind, page) {
 function tooBigForAccount() {
     if (!accountDrafts.toldTooBig) {
         accountDrafts.toldTooBig = true;
-        window.editorAlert('This draft is over 512 KB, so its newest changes are kept in this browser only.');
+        window.editorAlert('The limit for a cloud draft is 512 KB, so this draft will be saved in the browser instead.');
     }
     return { tooBig: true };
 }
@@ -233,8 +235,8 @@ async function changedOnAnotherDevice(kind, page, again) {
     }
     accountDrafts.asking = true;
     const pick = await window.customConfirm(
-        `Your ${kind === 'saved' ? 'saved version' : 'draft'} of this page was changed on another device at ${new Date(row.saved_at).toLocaleString()}.\n\nOpen that version, or keep yours over it?`,
-        'OPEN THAT VERSION', false, null, 'KEEP MINE');
+        `Your draft of this page was changed on another device at ${new Date(row.saved_at).toLocaleString()} while it was open here.\n\nDo you want to open that version, or keep the one here?`,
+        'OPEN THAT VERSION', false, null, 'KEEP THIS ONE');
     accountDrafts.asking = false;
     if (pick === 'alt') {
         accountDrafts.versions[kind] = row.version;
@@ -356,7 +358,7 @@ window.saveWorkspace = async function () {
         return false;
     }
     const sent = await queueAccountDraft('saved', page);
-    if (sent.error) window.editorAlert(`Saved in this browser, but not with your account (${sent.error.message}).`);
+    if (sent.error) window.editorAlert(`(${sent.error.message})\nThis draft was saved locally in this browser instead of in the cloud with your account, due to the error above.`);
     window.editorSound?.('saved');
     const btn = document.getElementById('btn-save');
     if (btn) {
@@ -419,7 +421,7 @@ function withAccountDrafts(rows, account) {
 function drawDraftList(drafts, note) {
     const container = document.getElementById('draft-list-container');
     if (drafts.length === 0) {
-        container.innerHTML = '<div class="draft-empty-msg">No drafts found. Your workspace is clean!</div>';
+        container.innerHTML = '<div class="draft-empty-msg">No drafts found.</div>';
     } else {
         let html = '';
         drafts.forEach(draft => {
@@ -465,7 +467,8 @@ function drawDraftList(drafts, note) {
     if (note) {
         const line = document.createElement('div');
         line.className = 'draft-empty-msg';
-        line.textContent = note;
+        // The error on its own line above what it means.
+        note.split('\n').forEach((text, i) => { if (i) line.append(document.createElement('br')); line.append(text); });
         container.append(line);
     }
     draftManagerRows = drafts;
@@ -497,7 +500,7 @@ async function addAccountDrafts() {
             rememberSubmitted(sent.data);
         }
     } catch (e) {
-        drawDraftList(browserDraftRows(), `Could not read the drafts kept with your account (${e.message || e}).`);
+        drawDraftList(browserDraftRows(), `(${e.message || e})\nCould not read your cloud drafts.`);
         return;
     }
     drawDraftList(withAccountDrafts(browserDraftRows(), kept));
@@ -552,7 +555,7 @@ window.deleteDraft = async function(row) {
             error = { message: e.message || String(e) };
         }
         if (error) {
-            window.editorAlert(`Could not discard the draft kept with your account (${error.message}).`);
+            window.editorAlert(`(${error.message})\nCould not discard this cloud draft.`);
         } else if (row.charId === accountDrafts.pageId) {
             // This page's next save makes the row again.
             accountDrafts.versions[row.kind.kind] = null;

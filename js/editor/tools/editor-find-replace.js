@@ -88,7 +88,7 @@
         const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.field === field);
         if (fixed) return fixed.label;
         if (FIELD_LABELS[field]) return FIELD_LABELS[field];
-        // humanFieldName is in admin-diff.js, which the editor does not load.
+        // humanFieldName is in change_list.js, which the editor does not load.
         if (typeof window.humanFieldName === 'function') return window.humanFieldName(field);
         return String(field)
             .replace(/[_-]+/g, ' ')

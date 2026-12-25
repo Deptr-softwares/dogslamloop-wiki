@@ -1,13 +1,17 @@
 /**
  * History (history.html): the approved-revision ledger for one page
- * (?page=<page_id>), newest first, one revision per page load (?rev=<id>). A
- * revision approved since approvals were timestamped shows the whole page as it was
- * right after it; an older one shows what it changed, and says so.
- * @since v0.4
- * @touches approved_revisions, get_page_after_revision, and the live page's own
- *   code: applyDeltaToData, revisionPlace, buildPageSkeleton, bootCharacterContent,
- *   fetchCloudCharacterData (answered with the historical content),
- *   applyCharacterTheme
+ * (?page=<page_id>), newest first, one revision per page load (?rev=<id>), or the page
+ * as it was for a game version (?version=<version>). A revision approved since
+ * approvals were timestamped shows the whole page as it was right after it, what it
+ * changed above it, and UNDO THIS EDIT to whoever can submit to the page; an older one
+ * shows what it changed, and says so.
+ * @since v0.4, changed v1.4
+ * @touches approved_revisions, get_page_after_revision, get_page_before_revision,
+ *   list_game_versions, get_page_as_of, page_permissions and user_roles, and the live
+ *   page's own code: applyDeltaToData, revisionPlace, buildPageSkeleton,
+ *   bootCharacterContent, fetchCloudCharacterData (answered with the historical
+ *   content), applyCharacterTheme; changeListWriter and drawDeltaChanges
+ *   (change_list.js, loaded with an edit's change list)
  * @watch it owns no renderer: a revision is rebuilt into the shape the live
  *   renderers expect and drawn by them, so History cannot drift from the live page.
  *   Revision fields are contributor text, escaped.
@@ -16,6 +20,10 @@
 
 window.historyRevisions = [];
 window.currentHistoryIndex = 0;
+
+// What draws an edit's change list, loaded with the first one.
+const CHANGE_LIST_FILES = ['js/utility/diff-markers.js', 'js/utility/change_list.js', 'style/change-list.css'];
+const REVISION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The page's display name, for the route the live renderers read (see
 // drawCharacterPage).
@@ -76,6 +84,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    // Asked beside the ledger, so the choice costs no wait of its own.
+    const versionsRead = Promise.resolve(window.supabaseClient.rpc('list_game_versions')).catch(error => ({ data: null, error }));
+
     const { data: revs, error } = await window.supabaseClient
         .from('approved_revisions')
         .select('*')
@@ -94,6 +105,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     window.historyRevisions = revs;
+
+    const version = urlParams.get('version');
+    const versions = versionsRead.then(answer => versionsSince(answer, revs));
+    versions.then(list => drawVersionPick(pageId, list, version));
+    if (version) {
+        renderGameVersion(pageId, await versions, version);
+        return;
+    }
 
     // One revision per page load, picked by ?rev=<id>: the live renderers draw into
     // fixed ids and keep caches, so a second revision would draw over the first.
@@ -128,7 +147,7 @@ window.renderRevision = async function(index) {
                     <div style="font-size: 0.75rem; color: var(--accent-text); font-family: var(--text-mono); margin-top: 0.25rem;">${dateStr}</div>
                     <div class="history-revision-id" style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--text-mono); margin-top: 0.25rem;">Revision #${window.escapeHtml(rev.id.substring(0,8).toUpperCase())}</div>
                 </div>
-                <div style="text-align: right; font-size: 0.75rem; font-family: var(--text-mono); color: var(--text-muted);">
+                <div class="history-people" style="text-align: right; font-size: 0.75rem; font-family: var(--text-mono); color: var(--text-muted);">
                     <div style="margin-bottom: 0.25rem;">Author: <strong style="color: var(--text-white); font-size: 0.85rem;">${window.escapeHtml(rev.author_name)}</strong></div>
                     <div>Approved By: <strong style="color: var(--green-text); font-size: 0.85rem;">${window.escapeHtml(reviewer)}</strong></div>
                 </div>
@@ -145,35 +164,18 @@ window.renderRevision = async function(index) {
     // submitter's word): it picks the renderer below.
     window.currentEditorPageType = (await window.registeredPageType(rev.page_id)) || 'character';
     window.activePreviewCharId = rev.page_id;
+    markUndo(rev, metaCard);
+    if (rev.approved_at) offerUndo(rev, metaCard);
 
     const mainArea = document.getElementById('history-content-area');
     mainArea.innerHTML = `<p class="loading-msg loading-msg-busy">Loading this version...</p>`;
+    const changesRead = changesBefore(rev);
 
     if (window.currentEditorPageType === 'tierlist') {
-        // tierlist.js reads its data from currentEditorDescData, as it always
-        // has here.
         let tierDesc = rev.desc_data || {};
         if (rev.is_delta) tierDesc = window.applyDeltaToData({}, {}, rev.target_scope, rev.target_key, rev.delta_payload).newDesc;
-        window.currentEditorDescData = cleanPaths(tierDesc);
-
-        // loadTierList finds its containers by fixed ids, so they are built straight into
-        // History's own container.
-        mainArea.innerHTML = `
-            <nav id="tier-tabs-container" class="character-nav" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue); align-items: center;">
-                <p class="loading-msg loading-msg-busy" style="margin:0;">Loading tabs...</p>
-            </nav>
-            <div class="tier-list-container" id="tier-list-ui">
-                <p class="loading-msg loading-msg-busy">Loading tier list data...</p>
-            </div>
-            <h2 class="section-title mb-4" style="text-transform: uppercase; margin-top: 2rem;">Reasoning & Changelogs</h2>
-            <div id="changelog-container" style="display: flex; flex-direction: column; gap: 1rem;"></div>
-        `;
-
-        if (typeof window.loadTierList === 'function') {
-            await window.loadTierList();
-        } else {
-            mainArea.innerHTML = '<div class="empty-tab-msg">Tier list renderer failed to load.</div>';
-        }
+        await drawChanges(rev, await changesRead, mainArea);
+        await drawTierListVersion(tierDesc, mainArea);
         return;
     }
 
@@ -181,7 +183,8 @@ window.renderRevision = async function(index) {
     // database keeps of every live change. One approved before approvals were
     // timestamped has only its delta, and the page says so. A full overwrite is a whole
     // page already.
-    const whole = await wholePageAfter(rev);
+    const [whole, before] = await Promise.all([wholePageAfter(rev), changesRead]);
+    await drawChanges(rev, before, mainArea);
     const partial = !whole && rev.is_delta;
 
     let renderDesc;
@@ -198,7 +201,39 @@ window.renderRevision = async function(index) {
         renderFrame = rev.frame_data || {};
     }
     if (window.currentEditorPageType === 'system') metaCard.querySelector('.history-place').textContent = window.revisionPlace(rev, renderDesc);
-    servePageAs(rev.page_id, cleanPaths(renderDesc), cleanPaths(renderFrame));
+    await drawPageVersion(rev.page_id, renderDesc, renderFrame, partial);
+};
+
+// A tier list as one version had it. tierlist.js reads its data from
+// currentEditorDescData, as it always has here.
+async function drawTierListVersion(tierDesc, mainArea) {
+    window.currentEditorDescData = cleanPaths(tierDesc);
+
+    // loadTierList finds its containers by fixed ids, so they are built straight into
+    // History's own container.
+    mainArea.innerHTML = `
+        <nav id="tier-tabs-container" class="character-nav" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue); align-items: center;">
+            <p class="loading-msg loading-msg-busy" style="margin:0;">Loading tabs...</p>
+        </nav>
+        <div class="tier-list-container" id="tier-list-ui">
+            <p class="loading-msg loading-msg-busy">Loading tier list data...</p>
+        </div>
+        <h2 class="section-title mb-4" style="text-transform: uppercase; margin-top: 2rem;">Reasoning & Changelogs</h2>
+        <div id="changelog-container" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+    `;
+
+    if (typeof window.loadTierList === 'function') {
+        await window.loadTierList();
+    } else {
+        mainArea.innerHTML = '<div class="empty-tab-msg">Tier list renderer failed to load.</div>';
+    }
+}
+
+// One version of a page, drawn by the live page's own code. `partial`: an old revision's
+// delta alone, which leaves out what it did not touch.
+async function drawPageVersion(pageId, renderDesc, renderFrame, partial) {
+    const mainArea = document.getElementById('history-content-area');
+    servePageAs(pageId, cleanPaths(renderDesc), cleanPaths(renderFrame));
 
     mainArea.innerHTML = '';
     if (partial) mainArea.appendChild(partialNote());
@@ -212,11 +247,11 @@ window.renderRevision = async function(index) {
         }
 
         // Read by format_tags.js for the page's own colour words.
-        window.PAGE_ROUTE = { pageId: rev.page_id, pageType: 'system', title: historyPageName };
+        window.PAGE_ROUTE = { pageId, pageType: 'system', title: historyPageName };
 
         // page_render.js builds a system page's tabs itself.
         if (typeof window.loadPageDescriptions === 'function') {
-            await window.loadPageDescriptions(rev.page_id, 'system');
+            await window.loadPageDescriptions(pageId, 'system');
 
             // Its tab strip moves into History's container.
             const sysNav = document.getElementById('system-dynamic-nav');
@@ -233,7 +268,7 @@ window.renderRevision = async function(index) {
             });
         }
     } else {
-        await drawCharacterPage(rev.page_id, mainArea);
+        await drawCharacterPage(pageId, mainArea);
     }
 
     if (partial) {
@@ -243,7 +278,185 @@ window.renderRevision = async function(index) {
     }
 
     setTimeout(() => { if (typeof window.refreshTOC === 'function') window.refreshTOC(); }, 300);
-};
+}
+
+// The page right before an edit, read with what draws its change list. Null for an edit
+// with no approval time, or one sent as a whole page.
+function changesBefore(rev) {
+    if (!rev.approved_at || !rev.is_delta || !window.supabaseClient) return Promise.resolve(null);
+    const page = Promise.resolve(window.supabaseClient.rpc('get_page_before_revision', { target_revision_id: rev.id }));
+    return Promise.all([page, ...CHANGE_LIST_FILES.map(window.loadSiteFile)])
+        .then(([{ data, error }]) => (error ? { error } : data && { page: data }), error => ({ error }));
+}
+
+// What the edit changed, part by part, above the page: the Overseer's own list, laid
+// against the page right before it.
+async function drawChanges(rev, before, mainArea) {
+    if (!before) return;
+    const section = document.createElement('section');
+    section.id = 'history-changes';
+    mainArea.before(section);
+    try {
+        if (before.error) throw before.error;
+        section.innerHTML = '<h2 class="section-title diff-view-title">CHANGE LIST</h2>';
+        const out = window.changeListWriter(section);
+        window.drawDeltaChanges(out, rev, { desc: before.page.desc_data || {}, frame: before.page.frame_data || {} }, window.currentEditorPageType);
+        out.finish();
+    } catch (e) {
+        console.error('[History] Could not draw what this edit changed:', e);
+        section.replaceChildren(historyNote('history-changes-error', `(${e.message || e})\nCould not load what this edit changed.`));
+    }
+}
+
+// The versions a reader can pick, oldest first: each still current when the page's first
+// edit here was made, and every one after. None when the lookup fails, which leaves the
+// choice out and says so in the console.
+function versionsSince({ data, error }, revs) {
+    if (error || !Array.isArray(data)) {
+        if (error) console.warn('[History] Could not read the game versions, so there is no Game version choice.', error.message);
+        return [];
+    }
+    const first = Math.min(...revs.map(r => Date.parse(r.created_at)));
+    return data.filter((v, i) => i === data.length - 1 || Date.parse(data[i + 1].released_at) > first);
+}
+
+// The Game version choice, newest first, over the card. Picking one is a page load, as a
+// revision is.
+function drawVersionPick(pageId, versions, current) {
+    if (!versions.length) return;
+    const pick = document.createElement('div');
+    pick.className = 'history-version-pick';
+    pick.style.cssText = 'display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-family: var(--text-mono); font-size: 0.85rem;';
+    const label = document.createElement('label');
+    label.htmlFor = 'history-version';
+    label.textContent = 'Game version';
+    const select = document.createElement('select');
+    select.id = 'history-version';
+    select.className = 'filter-select editor-select';
+    select.append(new Option('Every edit', ''), ...[...versions].reverse().map(v => new Option(v.version, v.version)));
+    select.value = versions.some(v => v.version === current) ? current : '';
+    select.addEventListener('change', () => {
+        const next = new URLSearchParams({ page: pageId });
+        if (select.value) next.set('version', select.value);
+        window.location.href = `history.html?${next}`;
+    });
+    pick.append(label, select);
+    document.getElementById('history-meta-card').before(pick);
+    if (typeof window.initializeMangaSelects === 'function') window.initializeMangaSelects();
+}
+
+// The page as it was for a game version: what was live the day the next one came out, or
+// the live page for the newest.
+async function renderGameVersion(pageId, versions, wanted) {
+    const metaCard = document.getElementById('history-meta-card');
+    const mainArea = document.getElementById('history-content-area');
+    const at = versions.findIndex(v => v.version === wanted);
+    const next = versions[at + 1];
+    const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    const card = document.createElement('div');
+    card.className = 'wiki-section';
+    card.style.cssText = 'border-left: 4px solid var(--accent-blue); padding: 1.5rem; background: var(--bg-secondary); border-radius: 4px; box-shadow: 4px 4px 0px var(--manga-shadow);';
+    const title = document.createElement('h3');
+    title.style.cssText = 'margin: 0; color: var(--text-white); font-family: var(--font-label), sans-serif; font-size: 1.2rem;';
+    card.appendChild(title);
+    metaCard.replaceChildren(card);
+    mainArea.replaceChildren();
+    if (at < 0) {
+        title.textContent = `There is no game version named ${wanted}.`;
+        return;
+    }
+    title.textContent = next ? `As it was for ${wanted}` : `As it is now, for ${wanted}`;
+    if (next) {
+        const until = document.createElement('div');
+        until.style.cssText = 'font-size: 0.75rem; color: var(--accent-text); font-family: var(--text-mono); margin-top: 0.25rem;';
+        until.textContent = `Until ${day(next.released_at)}, when ${next.version} came out`;
+        card.appendChild(until);
+    }
+
+    window.currentEditorPageType = (await window.registeredPageType(pageId)) || 'character';
+    window.activePreviewCharId = pageId;
+    mainArea.innerHTML = `<p class="loading-msg loading-msg-busy">Loading this version...</p>`;
+    let page;
+    if (next) {
+        const { data, error } = await window.supabaseClient.rpc('get_page_as_of', { p_page_id: pageId, p_at: next.released_at });
+        if (error || !data) {
+            mainArea.replaceChildren(historyNote('history-version-error', error ? `(${error.message})\nCould not load this version.` : 'This page has no version from then.'));
+            return;
+        }
+        page = { desc: data.desc_data || {}, frame: data.frame_data || {} };
+    } else {
+        const live = await window.fetchCloudCharacterData(pageId);
+        page = { desc: (live && live.desc_data) || {}, frame: (live && live.frame_data) || {} };
+    }
+    if (window.currentEditorPageType === 'tierlist') await drawTierListVersion(page.desc, mainArea);
+    else await drawPageVersion(pageId, page.desc, page.frame, false);
+}
+
+// An undo says which edit it undoes, linked when that edit is in this ledger. Only an
+// edit's id is shown: the mark is the submitter's.
+function markUndo(rev, metaCard) {
+    const undoOf = (rev.qa_metadata || {}).undo_of;
+    if (typeof undoOf !== 'string' || !REVISION_ID.test(undoOf)) return;
+    const line = document.createElement('div');
+    line.className = 'history-undo-of';
+    line.style.cssText = 'font-size: 0.7rem; color: var(--text-muted); font-family: var(--text-mono); margin-top: 0.25rem;';
+    const name = `Revision #${undoOf.slice(0, 8).toUpperCase()}`;
+    if (window.historyRevisions.some(r => r.id === undoOf)) {
+        const link = document.createElement('a');
+        link.href = `history.html?page=${encodeURIComponent(rev.page_id)}&rev=${encodeURIComponent(undoOf)}`;
+        link.textContent = name;
+        line.append('Undo of ', link);
+    } else {
+        line.append(`Undo of ${name}`);
+    }
+    metaCard.querySelector('.history-revision-id').after(line);
+}
+
+// UNDO THIS EDIT, once it is known the reader can submit here. The editor puts the
+// edit's parts back (?undo=) on the tab its first part is on.
+async function offerUndo(rev, metaCard) {
+    try {
+        if (!(await canSubmitHere(rev.page_id))) return;
+    } catch (e) {
+        console.warn('[History] Could not tell whether this account can submit here, so UNDO THIS EDIT is left out.', e);
+        return;
+    }
+    const pageType = window.currentEditorPageType;
+    const params = new URLSearchParams({ page: rev.page_id, type: pageType });
+    const first = window.submissionEdits(rev)[0];
+    const place = first && window.unwrapModeDelta(first.scope, first.key);
+    const tab = pageType === 'character' && place ? window.scopeTab(place.scope, place.key) : null;
+    if (tab) params.set('tab', tab);
+    params.set('undo', rev.id);
+    const button = document.createElement('a');
+    button.id = 'history-undo';
+    button.className = 'btn-sys btn-sys-regular';
+    button.style.cssText = 'display: inline-block; margin-top: 0.75rem;';
+    button.href = `edit.html?${params}`;
+    button.textContent = 'UNDO THIS EDIT';
+    metaCard.querySelector('.history-people').appendChild(button);
+}
+
+// The editor's rule for who may submit to a page: signed in, not banned, the page not
+// locked, and the role the page asks for. The database decides at Submit.
+async function canSubmitHere(pageId) {
+    const { data: { session } } = await window.supabaseClient.auth.getSession();
+    if (!session) return false;
+    const nav = await window.fetchNavigationData();
+    const entry = nav && Object.values(nav).flat().find(e => e.cms_config && e.cms_config.pageId === pageId);
+    if (entry && entry.cms_config.editRole === 'locked') return false;
+    const [permission, role] = await Promise.all([
+        window.supabaseClient.from('page_permissions').select('required_role').eq('page_id', pageId).maybeSingle(),
+        window.supabaseClient.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle(),
+    ]);
+    const failed = permission.error || role.error;
+    if (failed) throw new Error(failed.message);
+    const roleName = role.data ? role.data.role : null;
+    if (roleName === 'viewer') return false;
+    const required = window.pageRequiredRole(permission.data);
+    return !required || window.roleMeets(roleName, required);
+}
 
 // The link to another revision of this page, or a disabled button at either
 // end. A link rather than an in-place redraw: see the boot above.
@@ -327,10 +540,15 @@ async function drawCharacterPage(pageId, mainArea) {
 const PARTIAL_NOTE = 'This is an old edit with a different data structure, so the site can only show what was changed within it instead of a full page.';
 
 function partialNote() {
+    return historyNote('history-partial-note', PARTIAL_NOTE);
+}
+
+// A line History says about what it shows, each line of `text` on its own.
+function historyNote(className, text) {
     const note = document.createElement('p');
-    note.className = 'history-partial-note';
+    note.className = className;
     note.style.cssText = 'color: var(--text-muted); font-family: var(--text-mono); font-size: 0.85rem; border: 1px dashed var(--border-color); padding: 0.75rem 1rem; margin-bottom: 1.5rem;';
-    note.textContent = PARTIAL_NOTE;
+    text.split('\n').forEach((line, i) => { if (i) note.append(document.createElement('br')); note.append(line); });
     return note;
 }
 

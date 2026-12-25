@@ -357,6 +357,7 @@ const PAGE_SCRIPTS = {
         'overseer/admin-queue.js',
         'utility/diff-markers.js',
         'utility/side-by-side.js',
+        'utility/change_list.js',
         'overseer/admin-diff.js',
         'overseer/admin-modes.js',
         'overseer/admin-preview.js',
@@ -432,10 +433,10 @@ const PAGE_STYLES = {
     search: ['Common.css', 'Buttons.css', 'Badges.css', ...layout('search-page.css'), 'Cards.css', 'Modals.css', 'Forms.css'],
     policy: [...readerStyles()],
     submissions: ['Common.css', 'Buttons.css', 'Modals.css', 'Forms.css', 'Badges.css', ...layout(), 'Cards.css', 'Submissions.css'],
-    editor: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css'],
+    editor: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'change-list.css'],
     'post-editor': [...COMPONENT_STYLES, ...layout(BLOCKS, POSTS, 'post-editor.css'), 'editor.css', 'admin.css'],
     'tier-editor': [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'certified-tier-lists.css', 'tier-editor.css'],
-    overseer: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'admin.css'],
+    overseer: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'change-list.css', 'admin.css'],
     owner: [...COMPONENT_STYLES, ...layout(), 'editor.css', 'admin.css'],
 };
 
