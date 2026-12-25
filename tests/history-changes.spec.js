@@ -34,7 +34,7 @@ const rev = (over) => ({
 });
 
 async function openHistory(page, { revisions = [rev()], before = BEFORE, beforeError = null, after = AFTER, versions = [], asOf = {},
-    session = null, role = null, permission = null, locked = false, query = '' } = {}) {
+    session = null, role = null, permission = null, permissionRow = undefined, locked = false, query = '' } = {}) {
     if (locked) {
         await page.route('**/data/navigation.json*', async route => {
             const res = await route.fetch();
@@ -43,7 +43,7 @@ async function openHistory(page, { revisions = [rev()], before = BEFORE, beforeE
             await route.fulfill({ response: res, json: nav });
         });
     }
-    await page.addInitScript(({ revisions, before, beforeError, after, versions, asOf, session, role, permission, live }) => {
+    await page.addInitScript(({ revisions, before, beforeError, after, versions, asOf, session, role, permission, permissionRow, live }) => {
         window.__rpcCalls = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -69,7 +69,7 @@ async function openHistory(page, { revisions = [rev()], before = BEFORE, beforeE
                         if (table === 'approved_revisions') return thenable({ data: revisions.map(r => ({ ...r })), error: null });
                         if (table === 'page_data') return thenable({ data: JSON.parse(JSON.stringify(live)), error: null });
                         if (table === 'user_roles') return thenable({ data: role ? { role } : null, error: null });
-                        if (table === 'page_permissions') return thenable({ data: permission ? { required_role: permission } : null, error: null });
+                        if (table === 'page_permissions') return thenable({ data: permissionRow !== undefined ? permissionRow : (permission ? { required_role: permission } : null), error: null });
                         return thenable({ data: [], error: null });
                     };
                     client.rpc = async (name, args) => {
@@ -84,7 +84,7 @@ async function openHistory(page, { revisions = [rev()], before = BEFORE, beforeE
                 };
             },
         });
-    }, { revisions, before, beforeError, after, versions, asOf, session, role, permission, live: LIVE });
+    }, { revisions, before, beforeError, after, versions, asOf, session, role, permission, permissionRow, live: LIVE });
     await page.goto(`/history.html?page=${PAGE}${query}`, { waitUntil: 'networkidle' });
 }
 
@@ -152,6 +152,16 @@ test('contributor text in the list is shown as text', async ({ page }) => {
     await expect(changes(page).locator('ins.diff-add')).toContainText('<img src=x onerror=alert(1)>', { timeout: 15000 });
     await expect(changes(page).locator('img')).toHaveCount(0);
     expect(errors).toEqual([]);
+});
+
+test('an order change lists which entries moved, one a line', async ({ page }) => {
+    await openHistory(page, {
+        revisions: [rev({ target_scope: 'order', target_key: 'desc.counterplay', delta_payload: ['Reversals', 'Spacing'] })],
+        before: { ...BEFORE, desc_data: { counterplay: [{ topic: 'Spacing', content: [] }, { topic: 'Reversals', content: [] }] } },
+    });
+    const moved = changes(page).locator('.diff-location-label', { hasText: 'Moved:' });
+    await expect(moved).toBeVisible({ timeout: 15000 });
+    expect(await moved.evaluate(el => el.innerText)).toBe('MOVED: Reversals: 2 → 1\nSpacing: 1 → 2');
 });
 
 test('an edit from before approvals were timed has no list, and nothing is asked', async ({ page }) => {
@@ -260,6 +270,13 @@ for (const [name, opts] of [
         await expect(page.locator('#history-undo')).toHaveCount(0);
     });
 }
+
+test('a restricted page that names no role asks for a Trusted Editor', async ({ page }) => {
+    await openHistory(page, { session: 'u-1', permissionRow: { required_role: null } });
+    await expect(page.locator('#tab-overview')).toContainText('New overview words', { timeout: 15000 });
+    await page.waitForTimeout(500);
+    await expect(page.locator('#history-undo')).toHaveCount(0);
+});
 
 test('a trusted editor can undo on a page for trusted editors', async ({ page }) => {
     await openHistory(page, { session: 'u-1', role: 'trusted_editor', permission: 'trusted_editor' });
