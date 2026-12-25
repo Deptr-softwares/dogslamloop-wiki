@@ -95,7 +95,7 @@ async function openTeam(page, { role = 'member', open = [submission()], closed =
         });
     }, { role, open, closed, roster, found, rpcResult, lists, ME });
     await page.goto(PAGE, { waitUntil: 'networkidle' });
-    await page.waitForSelector('#tier-list-ui .ctl-author');
+    await page.waitForSelector('#tier-list-ui .ctl-row');
 }
 
 const section = (page) => page.locator('#tier-team-section');
@@ -143,6 +143,23 @@ test('tiers added, renamed, recoloured, removed and reordered are each named', a
         'Tier order: S, A, C → A+, S, New',
         // Index 2 is C before and New after: another tier, so a move.
         'Vessel: C → New',
+    ]);
+});
+
+test('a tier\'s new order reads as it was and as it will be, and a new tier\'s as it will be', async ({ page }) => {
+    await openTeam(page, { open: [submission({
+        base: { tiers: [{ ...frames[0], order: ['ten_shadows', 'vessel'] }, frames[1]] },
+        proposed: { tiers: [{ ...keep[0], order: ['vessel', 'ten_shadows'] }, keep[1], { name: 'New', color: '#888888', from: null, order: ['switcher', 'boomcat'] }] },
+        entries: [
+            { key: 'boomcat', from: 1, to: 2, before: 'boomcat', after: { id: 'boomcat', label: 'Ult', color: '#123456' }, note: 'Into the new tier.' },
+            { key: 'switcher', from: null, to: 2, before: null, after: 'switcher', note: 'New.' },
+        ] })] });
+
+    const lines = await section(page).locator('.tier-team-open .diff-location-label').allTextContents();
+    expect(lines.slice(0, 3)).toEqual([
+        'Added tier: New',
+        'Order in S: Ten Shadows, Vessel → Vessel, Ten Shadows',
+        'Order in New: Switcher, Boomcat [Ult]',
     ]);
 });
 
@@ -260,6 +277,16 @@ test('a maintainer finds an account by its display name and adds it', async ({ p
         { name: 'set_tier_team_member', params: { target_user_id: 'u-new', team_role: 'member' } }]);
 });
 
+test('the tools sit after the personal lists, outside the board', async ({ page }) => {
+    await openTeam(page);
+    await expect(section(page)).toBeVisible();
+    const place = await page.evaluate(() => {
+        const team = document.getElementById('tier-team-section');
+        return { previous: team.previousElementSibling && team.previousElementSibling.id, inBoard: !!team.closest('#tier-board-section') };
+    });
+    expect(place).toEqual({ previous: 'tier-people-section', inBoard: false });
+});
+
 test('the tools follow the team list: hidden on a person\'s list, back on the team\'s', async ({ page }) => {
     await openTeam(page);
     const edit = page.locator('#btn-edit-team-list');
@@ -280,11 +307,12 @@ test('a closed submission says how it closed, and what changed first when outdat
         submission({ id: 'sub-2', status: 'outdated', outdated_part: 'entry:boomcat', closed_at: new Date().toISOString() }),
         submission({ id: 'sub-3', status: 'applied', forced: true, closed_at: new Date().toISOString() }),
         submission({ id: 'sub-4', status: 'outdated', outdated_part: 'intro', closed_at: new Date().toISOString() }),
+        submission({ id: 'sub-5', status: 'outdated', outdated_part: 'order:S', closed_at: new Date().toISOString() }),
     ] });
 
     await expect(section(page).locator('.tier-team-open')).toContainText('Nothing waiting for a vote.');
     const statuses = await section(page).locator('.tier-team-closed .tier-sub-status').allTextContents();
-    expect(statuses).toEqual(['Outdated: Boomcat\'s place changed first', 'Applied by a maintainer', 'Outdated: the introduction changed first']);
+    expect(statuses).toEqual(['Outdated: Boomcat\'s place changed first', 'Applied by a maintainer', 'Outdated: the introduction changed first', 'Outdated: the order in S changed first']);
     // Folded until asked for.
     const first = section(page).locator('.tier-team-closed .tier-sub').first();
     await expect(first.locator('.diff-location-label')).toHaveCount(0);

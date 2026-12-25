@@ -9,7 +9,7 @@
  */
 
 /**
- * page_id -> { name, url, image, hidden }, for every tier list on the site, a
+ * page_id -> { name, url, image, archetype, hidden }, for every tier list on the site, a
  * fresh Map each call over cached requests. The portrait is the same-origin copy
  * from data/portraits.json: a cross-origin image taints the canvas a tier list
  * image export draws on.
@@ -37,6 +37,7 @@ async function loadCharacterRoster() {
                 name: entry.name,
                 url: entry.url,
                 image: portraits[pageId] || entry.image,
+                archetype: entry.archetype || '',
                 // Private server only. Kept, not dropped: a certified list may
                 // rank a hidden character, so each list decides.
                 hidden: !!entry.isHidden,

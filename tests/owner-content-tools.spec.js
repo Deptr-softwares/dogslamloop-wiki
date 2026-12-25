@@ -29,8 +29,8 @@ const TIER_LISTS = [
     { id: 'tl-2', slug: 'old', author_name: 'Retired', email: 'gone@site.test', blurb: null, status: 'archived', updated_at: '2026-08-01T00:00:00Z' },
 ];
 
-async function openOwner(page, group = 'content', { tierIntro = null, tierLists = TIER_LISTS } = {}) {
-    await page.addInitScript(({ faq, tierLists, tierIntro }) => {
+async function openOwner(page, group = 'content', { tierLists = TIER_LISTS } = {}) {
+    await page.addInitScript(({ faq, tierLists }) => {
         window.__writes = [];
         window.__rpcCalls = [];
         const rows = { site_faq: faq };
@@ -58,10 +58,7 @@ async function openOwner(page, group = 'content', { tierIntro = null, tierLists 
                                 order() { return chain; },
                                 limit() { return chain; },
                                 eq(col, val) { state.eq = [col, val]; return chain; },
-                                maybeSingle: async () => ({
-                                    data: table === 'tier_page_settings' && tierIntro ? { intro: tierIntro } : null,
-                                    error: null,
-                                }),
+                                maybeSingle: async () => ({ data: null, error: null }),
                                 single: async () => ({ data: null, error: null }),
                                 insert(payload) {
                                     window.__writes.push({ table, op: 'insert', payload });
@@ -97,7 +94,7 @@ async function openOwner(page, group = 'content', { tierIntro = null, tierLists 
                 }
             },
         });
-    }, { faq: FAQ, tierLists, tierIntro });
+    }, { faq: FAQ, tierLists });
 
     await page.goto('/owner.html', { waitUntil: 'networkidle' });
 
@@ -222,25 +219,13 @@ test('cancelling the confirmation changes nothing', async ({ page }) => {
     expect(calls).toBe(0);
 });
 
-test('saving the page introduction from inside a Section Box saves all of it', async ({ page }) => {
-    // The page editor's bug (tests/editor-nested-flush.spec.js) in this
-    // tool's save: inside a box, getActiveBlocks() is the box's list, and it
-    // was written to tier_page_settings as the whole introduction.
-    const p = (content) => ({ type: 'paragraph', content });
-    await openOwner(page, 'tierlists', { tierIntro: [
-        p('Before the box.'),
-        { type: 'sectionedbox', title: 'Box', intro: [], sections: [{ title: 'Inside', content: [p('inside text')] }] },
-        p('After the box.'),
-    ] });
-
-    await page.locator('#tier-page-intro-editor [data-sbox-edit="0"]').click();
-    await page.locator('#tier-page-intro-editor textarea[data-field="content-array"]').fill('inside text, edited');
-    await page.click('#btn-save-tier-page-intro');
-    await expect(page.locator('#tier-page-intro-results')).toContainText('Saved.');
-
-    const [w] = await writes(page, 'tier_page_settings', 'update');
-    const intro = w.payload.intro.map(b => (b.type === 'sectionedbox' ? `box[${b.sections[0].content[0].content}]` : b.content));
-    expect(intro).toEqual(['Before the box.', 'box[inside text, edited]', 'After the box.']);
+test('the Tier Lists tools have no page introduction any more', async ({ page }) => {
+    // The Tier List page shows only the open list's own introduction (owner,
+    // 2026-12-25), so its box here went with it.
+    await openOwner(page, 'tierlists');
+    await expect(page.locator('#tier-assign-roster .personnel-row').first()).toBeVisible();
+    await expect(page.locator('#tool-tier-page-intro, #tier-page-intro-editor, #btn-save-tier-page-intro')).toHaveCount(0);
+    expect(await page.evaluate(() => typeof window.loadTierPageIntro)).toBe('undefined');
 });
 
 // --- THE SQL HALF ---

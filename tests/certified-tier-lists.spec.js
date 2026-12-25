@@ -1,11 +1,13 @@
 // The Tier List page: the Dogslamloop Tier List, kept by the tier list team, and
-// beside it one list per assigned person, credited by name (v0.14 item 3).
+// under it one list per assigned person, credited by name (v0.14 item 3).
 //
 // The page held 22 tabs - one Overall plus 21 "vs <character>" - and then one list
 // per assigned individual, landing on nobody. Since v1.4 it lands on the team's
 // list (the owner reversed "a reader lands on nobody", 2026-12-25), and every
-// personal list is still one click or one ?list= away. With no team list, it lands
-// on nobody as before. No combined or averaged ranking is offered either way.
+// personal list is a card under the board, or a ?list= link, away. With no team
+// list, it lands on nobody as before. No combined or averaged ranking is offered
+// either way. The list's introduction, reasoning and changelog are folded above
+// the board, which sits in one box with a filter over it.
 //
 // Not reachable from a browser, and probed live instead: per-row ownership
 // (the assignee edits their own list and nobody else's), and the note-per-move
@@ -30,8 +32,8 @@ const list = (over = {}) => ({
     ...over,
 });
 
-async function mockLists(page, { lists = [], changes = [], listError = null, intro = null, introError = null, introDelay = 0 } = {}) {
-    await page.addInitScript(({ lists, changes, listError, intro, introError, introDelay }) => {
+async function mockLists(page, { lists = [], changes = [], listError = null } = {}) {
+    await page.addInitScript(({ lists, changes, listError }) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -63,16 +65,13 @@ async function mockLists(page, { lists = [], changes = [], listError = null, int
                             };
                             return chain;
                         }
-                        // The page's own introduction (v1.0 Part 3 tests).
+                        // Where the page's own introduction lived until v1.4: counted, so a
+                        // test can say nothing asks for it.
                         if (table === 'tier_page_settings') {
+                            window.__introReads = (window.__introReads || 0) + 1;
                             const chain = {
                                 select() { return chain; },
-                                maybeSingle: async () => {
-                                    if (introDelay) await new Promise(r => setTimeout(r, introDelay));
-                                    return introError
-                                        ? { data: null, error: introError }
-                                        : { data: intro ? { intro } : null, error: null };
-                                },
+                                maybeSingle: async () => ({ data: null, error: null }),
                             };
                             return chain;
                         }
@@ -112,7 +111,7 @@ async function mockLists(page, { lists = [], changes = [], listError = null, int
                 };
             },
         });
-    }, { lists, changes, listError, intro, introError, introDelay });
+    }, { lists, changes, listError });
 }
 
 // The Dogslamloop Tier List, which belongs to nobody.
@@ -126,6 +125,22 @@ async function open(page, url = PAGE) {
     await page.waitForSelector('#tier-list-ui');
 }
 
+const heading = (page) => page.locator('#system-main-title');
+const cards = (page) => page.locator('#tier-people .ctl-person');
+const openFold = (page, kind) => page.click(`.ctl-fold-${kind} summary`);
+
+// The roster's archetypes are the owner's to change, so the filter's tests set them.
+async function withArchetypes(page, archetypes) {
+    await page.route('**/data/navigation.json*', async (route) => {
+        const nav = await (await route.fetch()).json();
+        (nav.Characters || []).forEach(entry => {
+            const id = entry.cms_config && entry.cms_config.pageId;
+            if (id && id in archetypes) entry.archetype = archetypes[id];
+        });
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(nav) });
+    });
+}
+
 test('with no team list, a reader lands on nobody', async ({ page }) => {
     // Not a loading state: with no list of the site's own, no person's list is
     // passed off as one.
@@ -135,7 +150,9 @@ test('with no team list, a reader lands on nobody', async ({ page }) => {
     await expect(page.locator('.ctl-nobody')).toBeVisible();
     await expect(page.locator('.ctl-nobody-title')).toContainText('Pick someone');
     await expect(page.locator('.ctl-row'), 'no placements rendered until a name is clicked').toHaveCount(0);
-    await expect(page.locator('.ctl-author-btn.active')).toHaveCount(0);
+    await expect(heading(page)).toHaveText('Tier Lists');
+    await expect(cards(page)).toHaveCount(2);
+    await expect(page.locator('.ctl-person.active')).toHaveCount(0);
 });
 
 test('the page offers no combined or averaged ranking', async ({ page }) => {
@@ -144,46 +161,89 @@ test('the page offers no combined or averaged ranking', async ({ page }) => {
     await mockLists(page, { lists: [list(), list({ slug: 'b', author_name: 'voidwalker' })] });
     await open(page);
 
-    const buttons = await page.locator('.ctl-author-btn').allTextContents();
-    expect(buttons).toHaveLength(2);
-    const combined = buttons.filter(t => /overall|combined|average|consensus|official/i.test(t));
+    const names = await page.locator('#tier-people .ctl-person-name').allTextContents();
+    expect(names).toEqual(['Air Putrifier', 'voidwalker']);
+    const combined = names.filter(t => /overall|combined|average|consensus|official/i.test(t));
     expect(combined, 'every entry is a person').toEqual([]);
 });
 
-test('a reader lands on the team list, first in the picker', async ({ page }) => {
+test('a reader lands on the team list, with every person\'s list a card under the board', async ({ page }) => {
     await mockLists(page, { lists: [list(), teamList(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page);
 
-    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
     await expect(page.locator('.ctl-row')).toHaveCount(3);
-    await expect(page.locator('.ctl-author-btn').first()).toHaveAttribute('data-list-slug', 'dogslamloop');
-    await expect(page.locator('.ctl-author-btn.active')).toHaveAttribute('data-list-slug', 'dogslamloop');
     await expect(page.locator('.ctl-nobody')).toHaveCount(0);
-    expect(await page.locator('.ctl-author-btn').allTextContents()).toHaveLength(3);
+    // The team's list is the page itself, so it has no card of its own.
+    expect(await cards(page).evaluateAll(n => n.map(c => c.dataset.listSlug))).toEqual(['owner', 'guest']);
+    await expect(page.locator('.ctl-person.active')).toHaveCount(0);
+    const below = await page.evaluate(() => {
+        const board = document.getElementById('tier-board-section');
+        const people = document.getElementById('tier-people-section');
+        return !!(board.compareDocumentPosition(people) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(below, 'the personal lists come after the board').toBe(true);
 });
 
-test('a shared ?list= link still opens a personal list over the team list', async ({ page }) => {
+test('a shared ?list= link still opens a personal list over the team list, with a way back', async ({ page }) => {
     await mockLists(page, { lists: [teamList(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page, `${PAGE}?list=guest`);
 
-    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
-    await page.click('[data-list-slug="dogslamloop"]');
-    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(heading(page)).toHaveText("frameperfect's Tier List");
+    const back = page.locator('#tier-list-head .ctl-back');
+    await expect(back).toHaveText('← Dogslamloop Tier List');
+    await back.click();
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
+    await expect(back).toHaveCount(0);
+    // The team's list is the page itself, so its address names no list.
+    expect(new URL(page.url()).search).toBe('');
 });
 
-test('the page introduction stays with the team list, and gives way to a person', async ({ page }) => {
-    await mockLists(page, {
-        lists: [teamList({ intro: [{ type: 'paragraph', content: 'Kept by the team.' }] }), list()],
-        intro: [{ type: 'paragraph', content: 'How these lists work.' }],
-    });
+test('a card opens its list in place, puts it in the address, and the back button returns', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list({ slug: 'guest', author_name: 'frameperfect' })] });
+    await open(page);
+    await page.evaluate(() => { window.__samePage = true; });
+
+    await page.click('#tier-people [data-list-slug="guest"]');
+    await expect(heading(page)).toHaveText("frameperfect's Tier List");
+    await expect(page.locator('[data-list-slug="guest"]')).toHaveClass(/active/);
+    expect(new URL(page.url()).search).toBe('?list=guest');
+
+    await page.goBack();
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
+    expect(new URL(page.url()).search).toBe('');
+    expect(await page.evaluate(() => window.__samePage), 'no reload on the way').toBe(true);
+});
+
+test('a card shows when its list was updated and the first of its top tier', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list({ tiers: [{ name: 'S', color: '#f00', characters: [] }, { name: 'A', color: '#0f0', characters: ['ten_shadows', 'crow_charmer'] }] })] });
     await open(page);
 
-    await expect(page.locator('#tier-page-intro'), 'the team list is the site\'s own').toBeVisible();
-    await expect(page.locator('.ctl-intro')).toContainText('Kept by the team.');
-    await page.click('[data-list-slug="owner"]');
-    await expect(page.locator('#tier-page-intro')).toBeHidden();
-    await page.click('[data-list-slug="dogslamloop"]');
-    await expect(page.locator('#tier-page-intro')).toBeVisible();
+    const card = page.locator('#tier-people [data-list-slug="owner"]');
+    await expect(card.locator('.ctl-author-updated')).toHaveText('updated 2 days ago');
+    const srcs = await card.locator('.ctl-person-icon').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    expect(srcs).toHaveLength(2);
+    expect(srcs[0]).toContain('medias/images/TenShadowsIcon.webp');
+    expect(srcs[1]).toContain('medias/images/CrowCharmerIcon.webp');
+});
+
+test('with no personal lists, their section is not drawn', async ({ page }) => {
+    await mockLists(page, { lists: [teamList()] });
+    await open(page);
+
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
+    await expect(page.locator('#tier-people-section')).toBeHidden();
+});
+
+test('the page asks nothing of the old page introduction, and serves none', async ({ page, request }) => {
+    await mockLists(page, { lists: [teamList(), list()] });
+    await open(page);
+    await expect(page.locator('.ctl-row').first()).toBeVisible();
+
+    expect(await page.evaluate(() => window.__introReads || 0)).toBe(0);
+    await expect(page.locator('#tier-page-intro')).toHaveCount(0);
+    const html = await (await request.get(PAGE)).text();
+    expect(html).not.toContain('tier-page-intro');
 });
 
 test('an empty team list says it has not been filled in', async ({ page }) => {
@@ -191,15 +251,27 @@ test('an empty team list says it has not been filled in', async ({ page }) => {
     await open(page);
 
     await expect(page.locator('.empty-tab-msg')).toHaveText('This list has not been filled in yet.');
+    await expect(page.locator('#tier-list-filter'), 'nothing to filter').toBeHidden();
 });
 
-test('every list arrives with the picker, so switching asks for nothing more', async ({ page }) => {
+test('the filter goes away over a list with nobody on it', async ({ page }) => {
+    await mockLists(page, { lists: [teamList(), list({ slug: 'empty', author_name: 'nobody yet', tiers: [] })] });
+    await open(page);
+    await expect(page.locator('#tier-list-filter .ctl-search')).toBeVisible();
+
+    await page.click('#tier-people [data-list-slug="empty"]');
+    await expect(page.locator('.empty-tab-msg')).toHaveText('This list has not been filled in yet.');
+    await expect(page.locator('#tier-list-filter')).toBeHidden();
+    await expect(page.locator('#tier-list-filter .ctl-search')).toBeHidden();
+});
+
+test('every list arrives at once, so switching asks for nothing more', async ({ page }) => {
     await mockLists(page, { lists: [teamList(), list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page);
     await page.click('[data-list-slug="guest"]');
-    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
+    await expect(heading(page)).toHaveText("frameperfect's Tier List");
     await page.click('[data-list-slug="dogslamloop"]');
-    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
 
     expect(await page.evaluate(() => window.__listReads || 0)).toBe(0);
 });
@@ -210,7 +282,7 @@ test('signed out, the team tools never load', async ({ page }) => {
     await mockLists(page, { lists: [teamList()] });
     await open(page);
 
-    await expect(page.locator('.ctl-author')).toHaveText('Dogslamloop Tier List');
+    await expect(heading(page)).toHaveText('Dogslamloop Tier List');
     await expect(page.locator('#tier-team-section')).toHaveCount(0);
     await expect(page.locator('#btn-edit-team-list')).toHaveCount(0);
     expect(asked).toEqual([]);
@@ -222,11 +294,121 @@ test('clicking a name loads that person\'s list', async ({ page }) => {
 
     await page.click('[data-list-slug="owner"]');
 
-    await expect(page.locator('.ctl-author')).toHaveText('Air Putrifier');
+    await expect(heading(page)).toHaveText("Air Putrifier's Tier List");
+    await expect(page.locator('#tier-list-head .ctl-blurb')).toHaveText('The original certified ranking.');
     await expect(page.locator('.ctl-row')).toHaveCount(3);
     await expect(page.locator('.ctl-label').first()).toHaveText('S');
-    await expect(page.locator('.ctl-author-btn.active')).toHaveCount(1);
+    await expect(page.locator('.ctl-person.active')).toHaveCount(1);
     await expect(page.locator('.ctl-nobody')).toHaveCount(0);
+    // No team list to go back to.
+    await expect(page.locator('.ctl-back')).toHaveCount(0);
+});
+
+// --- ONE BOX, A BIGGER BOARD, FOLDS AND A FILTER (v1.4) --------------------
+//
+// Owner, 2026-12-25: the list "looks small for what's supposed to be the big list",
+// in two boxes; the introduction, reasoning and changelog collapse at the top; "a
+// simpler filter".
+
+test('the board sits in one box: nothing inside its section draws another, in either look', async ({ page }) => {
+    await mockLists(page, { lists: [teamList()] });
+    await open(page);
+
+    for (const classic of [false, true]) {
+        await page.evaluate(on => document.documentElement.classList.toggle('look-classic', on), classic);
+        const box = await page.locator('#tier-list-ui').evaluate(el => {
+            const cs = getComputedStyle(el);
+            return { border: cs.borderTopWidth, shadow: cs.boxShadow, inSection: !!el.closest('.wiki-section') };
+        });
+        expect(box, classic ? 'Classic' : 'Default').toEqual({ border: '0px', shadow: 'none', inSection: true });
+    }
+});
+
+test('a tile is 104px on a computer and stays 60px on a phone', async ({ page }) => {
+    await mockLists(page, { lists: [teamList()] });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(page);
+    const tile = page.locator('#tier-list-ui .tier-portrait').first();
+    expect(await tile.evaluate(el => getComputedStyle(el).width)).toBe('104px');
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect(await tile.evaluate(el => getComputedStyle(el).width)).toBe('60px');
+});
+
+test('the introduction, reasoning and changelog are folded above the board, closed', async ({ page }) => {
+    await mockLists(page, {
+        lists: [teamList({ intro: [{ type: 'paragraph', content: 'Kept by the team.' }], reasoning: [{ type: 'paragraph', content: 'Why it is so.' }] })],
+    });
+    await open(page);
+
+    const folds = page.locator('#tier-list-folds .ctl-fold');
+    await expect(folds.locator('summary')).toHaveText(['Introduction▼', 'Reasoning▼', 'Changelog▼']);
+    expect(await folds.locator('details').evaluateAll(d => d.map(x => x.open))).toEqual([false, false, false]);
+    const above = await page.evaluate(() => {
+        const folds = document.getElementById('tier-list-folds');
+        const row = document.querySelector('.ctl-row');
+        return !!(folds.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(above).toBe(true);
+
+    await expect(page.getByText('Kept by the team.')).toBeHidden();
+    await openFold(page, 'intro');
+    await expect(page.getByText('Kept by the team.')).toBeVisible();
+    await openFold(page, 'changelog');
+    await expect(page.locator('.ctl-changelog-body')).toContainText('No moves recorded yet.');
+});
+
+test('typing a name dims everyone else, and clearing it brings them back', async ({ page }) => {
+    await mockLists(page, { lists: [teamList()] });
+    await open(page);
+    const opacity = (id) => page.locator(`[data-ctl-char="${id}"]`).evaluate(el => getComputedStyle(el).opacity);
+
+    await page.fill('#tier-list-filter .ctl-search', 'ten');
+    await expect.poll(() => opacity('ten_shadows')).toBe('1');
+    await expect.poll(() => opacity('puppet_master')).toBe('0.18');
+    await expect.poll(() => opacity('true_cannon')).toBe('0.18');
+
+    await page.fill('#tier-list-filter .ctl-search', '');
+    await expect.poll(() => opacity('puppet_master')).toBe('1');
+});
+
+test('an archetype chip dims everyone of another, and All brings them back', async ({ page }) => {
+    await withArchetypes(page, { ten_shadows: 'Oppressor', puppet_master: 'Balance', true_cannon: 'Oppressor' });
+    await mockLists(page, { lists: [teamList()] });
+    await open(page);
+    const opacity = (id) => page.locator(`[data-ctl-char="${id}"]`).evaluate(el => getComputedStyle(el).opacity);
+    const chips = page.locator('#tier-list-filter .ctl-chip');
+
+    // One chip per archetype on the board, after All.
+    await expect(chips).toHaveText(['All', 'Balance', 'Oppressor']);
+    await chips.filter({ hasText: 'Oppressor' }).click();
+    await expect(chips.filter({ hasText: 'Oppressor' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => opacity('puppet_master')).toBe('0.18');
+    await expect.poll(() => opacity('ten_shadows')).toBe('1');
+    await expect.poll(() => opacity('true_cannon')).toBe('1');
+
+    await chips.filter({ hasText: 'All' }).click();
+    await expect.poll(() => opacity('puppet_master')).toBe('1');
+});
+
+test('the filter stays on through a change of list, and resets an archetype the new one lacks', async ({ page }) => {
+    await withArchetypes(page, { ten_shadows: 'Oppressor', puppet_master: 'Balance', true_cannon: 'Oppressor', vessel: 'M1 Merchant' });
+    await mockLists(page, { lists: [teamList(), list({ tiers: [{ name: 'S', color: '#f00', characters: ['vessel', 'ten_shadows'] }] })] });
+    await open(page);
+    const chips = page.locator('#tier-list-filter .ctl-chip');
+
+    await chips.filter({ hasText: 'Balance' }).click();
+    await page.click('#tier-people [data-list-slug="owner"]');
+    await expect(chips).toHaveText(['All', 'M1 Merchant', 'Oppressor']);
+    await expect(chips.filter({ hasText: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('#tier-list-ui .ctl-dimmed').count()).toBe(0);
+
+    // A name typed in stays, and holds on the next list too.
+    await page.fill('#tier-list-filter .ctl-search', 'ves');
+    await page.click('[data-list-slug="dogslamloop"]');
+    await page.click('#tier-people [data-list-slug="owner"]');
+    await expect(page.locator('[data-ctl-char="vessel"]')).not.toHaveClass(/ctl-dimmed/);
+    await expect(page.locator('[data-ctl-char="ten_shadows"]')).toHaveClass(/ctl-dimmed/);
 });
 
 test('portraits resolve from page_id, the key the migration rewrote them to', async ({ page }) => {
@@ -315,6 +497,7 @@ test('the changelog shows 20 moves a page, newest first, and every page is reach
     await mockLists(page, { lists: [list()], changes });
     await open(page);
     await page.click('[data-list-slug="owner"]');
+    await openFold(page, 'changelog');
 
     const notes = page.locator('.ctl-change .ctl-change-note');
     await expect(notes).toHaveCount(20);
@@ -343,7 +526,7 @@ test('the changelog shows 20 moves a page, newest first, and every page is reach
     expect(errors).toEqual([]);
 });
 
-test('the picker says when each list was last updated', async ({ page }) => {
+test('each card says when its list was last updated', async ({ page }) => {
     // What gives a returning reader a reason to pick one out of several.
     await mockLists(page, {
         lists: [
@@ -361,7 +544,7 @@ test('a shared ?list= link opens on that person', async ({ page }) => {
     await mockLists(page, { lists: [list(), list({ slug: 'guest', author_name: 'frameperfect' })] });
     await open(page, `${PAGE}?list=guest`);
 
-    await expect(page.locator('.ctl-author')).toHaveText('frameperfect');
+    await expect(heading(page)).toHaveText("frameperfect's Tier List");
     await expect(page.locator('[data-list-slug="guest"]')).toHaveClass(/active/);
 });
 
@@ -383,9 +566,11 @@ test('author names and notes are never parsed as markup', async ({ page }) => {
     const result = await page.evaluate(() => ({
         pwned: !!window.__pwned,
         pwned2: !!window.__pwned2,
-        imgs: document.querySelectorAll('#tier-list-ui img:not(.tier-portrait-img)').length,
-        bolds: document.querySelectorAll('#tier-list-ui b, #changelog-container b').length,
-        scripts: document.querySelectorAll('#changelog-container script').length,
+        imgs: document.querySelectorAll('#tier-list-ui img:not(.tier-portrait-img), #tier-people img:not(.ctl-person-icon), #system-main-title img, #tier-list-head img').length,
+        bolds: document.querySelectorAll('#tier-list-ui b, #tier-list-folds b, #tier-list-head b').length,
+        scripts: document.querySelectorAll('#tier-list-folds script').length,
+        title: document.getElementById('system-main-title').textContent,
+        card: document.querySelector('#tier-people .ctl-person-name').textContent,
     }));
 
     expect(result.pwned).toBe(false);
@@ -393,6 +578,9 @@ test('author names and notes are never parsed as markup', async ({ page }) => {
     expect(result.imgs).toBe(0);
     expect(result.bolds).toBe(0);
     expect(result.scripts).toBe(0);
+    // Kept as text, not dropped.
+    expect(result.title).toBe('<img src=x onerror="window.__pwned=1">evil\'s Tier List');
+    expect(result.card).toBe('<img src=x onerror="window.__pwned=1">evil');
 });
 
 test('a missing migration says so rather than rendering a broken page', async ({ page }) => {
@@ -407,33 +595,12 @@ test('a missing migration says so rather than rendering a broken page', async ({
     expect(pageErrors).toEqual([]);
 });
 
-test('the served page carries no hand-written introduction', async ({ request }) => {
-    // This test used to hold the page TO its hand-written introduction. The
-    // owner rewrote the stored one and had the old copy removed (v1.0 Part 3,
-    // 2026-10-08), so the served markup holds only a loading line.
-    const html = await (await request.get(PAGE)).text();
-    const body = /<div id="tier-page-intro-body">([\s\S]*?)<\/div>/.exec(html);
-    expect(body, 'the introduction container').not.toBeNull();
-    expect(body[1].replace(/<[^>]+>/g, '').trim()).toBe('Loading...');
-});
-
-// --- INTRODUCTIONS (v0.14 owner tools) -----------------------------------
+// --- THE LIST'S OWN INTRODUCTION AND REASONING ------------------------------
 //
-// Two introductions exist and only one is ever on screen: the page's own,
-// shown before anybody is picked, and the author's, shown in its place once
-// somebody is. That swap is the feature - two stacked would make every list
-// read as a subsection of the owner's page, which is the opposite of what
-// attributing them was for.
+// One introduction, the list's own, folded at the top (owner, 2026-12-25: the
+// page's own introduction and its owner tool are gone).
 
-test('the page introduction shows while nobody is picked', async ({ page }) => {
-    await mockLists(page, { lists: [list()] });
-    await open(page);
-
-    await expect(page.locator('#tier-page-intro')).toBeVisible();
-    await expect(page.locator('.ctl-intro')).toHaveCount(0);
-});
-
-test('picking a person swaps the page introduction for theirs', async ({ page }) => {
+test('a person\'s introduction is folded above their board, and opens on a click', async ({ page }) => {
     await mockLists(page, {
         lists: [list({ intro: [{ type: 'paragraph', content: 'I play zoners and rate them kindly.' }] })],
     });
@@ -441,17 +608,15 @@ test('picking a person swaps the page introduction for theirs', async ({ page })
 
     await page.click('[data-list-slug="owner"]');
 
-    await expect(page.locator('#tier-page-intro'), 'the page speaks until somebody else does').toBeHidden();
-    const intro = page.locator('.ctl-intro');
-    await expect(intro).toBeVisible();
-    await expect(intro).toContainText('Tier List Introduction');
-    await expect(intro).toContainText('zoners');
+    const intro = page.locator('.ctl-fold-intro');
+    await expect(intro.locator('summary')).toHaveText('Introduction▼');
+    await expect(intro.locator('.ctl-intro-body')).toBeHidden();
+    await openFold(page, 'intro');
+    await expect(intro.locator('.ctl-intro-body')).toContainText('zoners');
 });
 
 test('the introduction sits above the tiers, not below them', async ({ page }) => {
-    // A reader should meet the author before the ranking, and the reasoning
-    // only after it - otherwise the argument arrives before the thing it is
-    // about.
+    // A reader should meet the author before the ranking.
     await mockLists(page, {
         lists: [list({ intro: [{ type: 'paragraph', content: 'who I am' }] })],
     });
@@ -459,7 +624,7 @@ test('the introduction sits above the tiers, not below them', async ({ page }) =
     await page.click('[data-list-slug="owner"]');
 
     const order = await page.evaluate(() => {
-        const intro = document.querySelector('.ctl-intro');
+        const intro = document.querySelector('.ctl-fold-intro');
         const firstRow = document.querySelector('.ctl-row');
         return !!(intro && firstRow
             && (intro.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -467,70 +632,36 @@ test('the introduction sits above the tiers, not below them', async ({ page }) =
     expect(order).toBe(true);
 });
 
-test('going back to nobody brings the page introduction back', async ({ page }) => {
-    await mockLists(page, {
-        lists: [list({ intro: [{ type: 'paragraph', content: 'mine' }] })],
-    });
-    await open(page, `${PAGE}?list=owner`);
-
-    await expect(page.locator('#tier-page-intro')).toBeHidden();
-
-    // Reloading without the parameter is how a reader gets back to the picker.
-    await page.goto(PAGE, { waitUntil: 'networkidle' });
-    await expect(page.locator('#tier-page-intro')).toBeVisible();
-});
-
-// The sidebar's "On this page" (v1.1 batch 10). Nothing on this page asked for
-// it before, so it said "Loading contents..." for good. It follows what is
-// showing: a heading in a section the page has hidden is not listed.
+// The sidebar's "On this page" (v1.1 batch 10). It follows what is showing: a
+// heading in a closed fold is listed, and the jump opens the fold.
 const tocLinks = (page) => page.locator('#dynamic-toc a');
 
-test('the contents list the page introduction while nobody is picked', async ({ page }) => {
+test('the contents list the open list\'s headings, and a jump opens their fold', async ({ page }) => {
     await mockLists(page, {
-        lists: [list()],
-        intro: [{ type: 'heading', content: 'How These Lists Work', size: 'h2' }],
+        lists: [teamList({ intro: [{ type: 'heading', content: 'How These Lists Work', size: 'h2' }] }),
+            list({ reasoning: [{ type: 'heading', content: 'Why Zoners Win', size: 'h3' }] })],
     });
     await open(page);
-
     await expect(page.locator('#dynamic-toc')).not.toContainText('Loading contents');
-    await expect(tocLinks(page)).toHaveText(['How These Lists Work']);
-});
-
-test('an introduction that arrives after the lists still reaches the contents', async ({ page }) => {
-    await mockLists(page, {
-        lists: [list()],
-        intro: [{ type: 'heading', content: 'How These Lists Work', size: 'h2' }],
-        introDelay: 2500,
-    });
-    await open(page);
-    await expect(page.locator('.ctl-nobody')).toBeVisible();
-
-    await expect(tocLinks(page)).toHaveText(['How These Lists Work'], { timeout: 10000 });
-});
-
-test('picking a person swaps the contents to their list', async ({ page }) => {
-    await mockLists(page, {
-        lists: [list({ reasoning: [{ type: 'heading', content: 'Why Zoners Win', size: 'h3' }] })],
-        intro: [{ type: 'heading', content: 'How These Lists Work', size: 'h2' }],
-    });
-    await open(page);
-    await expect(tocLinks(page)).toHaveText(['How These Lists Work']);
+    await expect(tocLinks(page)).toHaveText(['How These Lists Work', 'Personal Tier Lists']);
 
     await page.click('[data-list-slug="owner"]');
-
-    await expect(tocLinks(page)).toHaveText(['Reasoning & Changelogs', 'Why Zoners Win']);
+    await expect(tocLinks(page)).toHaveText(['Why Zoners Win', 'Personal Tier Lists']);
     await tocLinks(page).filter({ hasText: 'Why Zoners Win' }).click();
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('#sec-why-zoners-win');
+    await expect(page.locator('.ctl-fold-reasoning details')).toHaveAttribute('open', '');
 });
 
-test('a list with no introduction simply has none', async ({ page }) => {
-    // Nobody is obliged to write one, and an empty bordered box would read as
-    // something failing to load.
-    await mockLists(page, { lists: [list({ intro: [] })] });
+test('a list with no introduction or reasoning simply has none', async ({ page }) => {
+    // Nobody is obliged to write one, and an empty fold would read as something
+    // failing to load.
+    await mockLists(page, { lists: [list({ intro: [], reasoning: [] })] });
     await open(page);
     await page.click('[data-list-slug="owner"]');
 
-    await expect(page.locator('.ctl-intro')).toHaveCount(0);
+    await expect(page.locator('.ctl-fold-intro')).toHaveCount(0);
+    await expect(page.locator('.ctl-fold-reasoning')).toHaveCount(0);
+    await expect(page.locator('.ctl-fold-changelog')).toHaveCount(1);
     await expect(page.locator('.ctl-row')).toHaveCount(3);
 });
 
@@ -554,8 +685,9 @@ test('the reasoning actually renders, which it could not before', async ({ page 
     });
     await open(page);
     await page.click('[data-list-slug="owner"]');
+    await openFold(page, 'reasoning');
 
-    const reasoning = page.locator('.ctl-reasoning');
+    const reasoning = page.locator('.ctl-fold-reasoning .ctl-reasoning-body');
     await expect(reasoning).toBeVisible();
     await expect(reasoning).toContainText('On the top tier');
     await expect(reasoning).toContainText('wins neutral for free');
@@ -941,39 +1073,6 @@ test('nothing in a change note becomes markup in the tooltip', async ({ page }) 
     expect(out.fired).toBe(false);
     expect(out.injected).toBe(0);
     expect(out.note, 'it survives escaped rather than being dropped').toContain('<img');
-});
-
-// --- THE PAGE INTRODUCTION'S ONLY COPY (v1.0 Part 3) ---
-//
-// The page used to ship the seeded introduction as a fallback, which showed
-// until the stored one arrived, and stayed if it never did. The owner rewrote
-// theirs and had the old one removed (2026-10-08). "Every list here belongs"
-// is a phrase from it.
-const OLD_INTRO = 'Every list here belongs';
-
-test('the introduction is the stored one, and never the old copy', async ({ page }) => {
-    await mockLists(page, { lists: [list()], intro: [{ type: 'paragraph', content: 'Stored introduction words.' }] });
-    await open(page);
-
-    const body = page.locator('#tier-page-intro-body');
-    await expect(body).toContainText('Stored introduction words.');
-    await expect(body).not.toContainText('Loading...');
-    await expect(body).not.toContainText(OLD_INTRO);
-});
-
-test('a failed read of the introduction says so', async ({ page }) => {
-    await mockLists(page, { lists: [list()], introError: { message: 'offline' } });
-    await open(page);
-
-    await expect(page.locator('#tier-page-intro-body')).toContainText('Could not load this text.');
-    await expect(page.locator('#tier-page-intro-body')).not.toContainText(OLD_INTRO);
-});
-
-test('no stored introduction leaves the band empty, not loading', async ({ page }) => {
-    await mockLists(page, { lists: [list()] });
-    await open(page);
-
-    await expect(page.locator('#tier-page-intro-body')).toHaveText('');
 });
 
 test('the Character Dashboard tier box has no "Community opinion" line', async ({ page }) => {

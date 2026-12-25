@@ -34,6 +34,8 @@ What each thing is called on screen, in the code and in the data, where those di
 | Dogslamloop Tier List: the tier list the team keeps, which the Tier List page opens on | the team's list | a `tier_lists` row with `kept_by_team`, `?list=dogslamloop` | `certified-tier-lists.js`, `tier-editor.js` |
 | Tier List Team, a member, a Trusted Tier List Maintainer | the team, `my_tier_team_role()` (`member`, `maintainer`) | `tier_list_team` (`is_maintainer`) | `tier-team.js` |
 | A submission to the team's list: SUBMIT in the tier editor, Open Submissions on the Tier List page | a team submission: `base`, `proposed`, `entries` | `tier_list_submissions` | `tier-editor.js`, `tier-team.js` |
+| Personal Tier Lists: a card for each person's list, under the board | a person's list; `.ctl-person` | a `tier_lists` row with an owner, `?list=<slug>` | `certified-tier-lists.js` |
+| The Tier List page's folds: Introduction, Reasoning, Changelog | `.ctl-fold`, in the Accordion Block's classes | the list's `intro`, `reasoning` and its `tier_list_changes` | `certified-tier-lists.js` |
 | CHANGE LIST: what an edit changed, part by part, in the Overseer and on History | `changeListWriter`, `drawDeltaChanges` | a submission's deltas against the page it was laid on | `change_list.js`, `change-list.css` |
 | Game version (History's choice): the page as it was for a version | `list_game_versions`, `get_page_as_of` | `game_updates` | `history.js` |
 | UNDO THIS EDIT (History), an undo in the queue | `undoOnLivePage` (`editor-core.js`), `editorUndoOf` | `qa_metadata.undo_of` on the undo, `get_page_before_revision` | `history.js`, `editor-core.js` |
