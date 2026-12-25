@@ -97,7 +97,8 @@ const ACCOUNT_SAVE_AFTER = 3000;
 const ACCOUNT_DRAFT_LIMIT = 512 * 1024;
 // The open page's rows as this tab last saw them: a save names that version, so one from
 // a device that has not seen the last save changes nothing and asks instead.
-const accountDrafts = { pageId: null, versions: { auto: null, saved: null }, pending: null, timer: null, asking: false, toldTooBig: false };
+// `sent` is what each kind last sent from here, so the same again goes nowhere.
+const accountDrafts = { pageId: null, versions: { auto: null, saved: null }, sent: { auto: null, saved: null }, pending: null, timer: null, asking: false, toldTooBig: false };
 
 const draftsTable = () => window.supabaseClient.from('editor_drafts');
 
@@ -126,6 +127,7 @@ function accountDraftsOn() {
 window.readAccountDrafts = async function (pageId) {
     accountDrafts.pageId = null;
     accountDrafts.versions = { auto: null, saved: null };
+    accountDrafts.sent = { auto: null, saved: null };
     const rows = { auto: null, saved: null };
     if (!window.currentGlobalUserId || !window.supabaseClient || window.editorPlayground || window.activeEditTicketId) return rows;
     // A failed read of the newest submission only loses the "already submitted" warning,
@@ -167,6 +169,10 @@ async function sendAccountDraft(kind, page, again = false) {
     if (!accountDraftsOn() || accountDrafts.asking) return { skipped: true };
     const pageId = accountDrafts.pageId;
     const body = accountDraftBody(page);
+    // Nothing new since this device last sent it: a version would go up for nothing, and
+    // another device be asked about a change that is not there.
+    const same = JSON.stringify({ ...body, timestamp: 0 });
+    if (accountDrafts.sent[kind] === same) return { skipped: true };
     if (new TextEncoder().encode(JSON.stringify(body)).length > ACCOUNT_DRAFT_LIMIT) return tooBigForAccount();
     const version = accountDrafts.versions[kind];
     let data, error;
@@ -180,6 +186,7 @@ async function sendAccountDraft(kind, page, again = false) {
     }
     if (data) {
         accountDrafts.versions[kind] = data.version;
+        accountDrafts.sent[kind] = same;
         return { saved: true };
     }
     // A new row always comes back, or an error does.
@@ -223,6 +230,7 @@ async function changedOnAnotherDevice(kind, page, again) {
     accountDrafts.asking = false;
     if (pick === 'alt') {
         accountDrafts.versions[kind] = row.version;
+        accountDrafts.sent[kind] = null;
         return sendAccountDraft(kind, page);
     }
     if (pick === true) {
@@ -540,6 +548,7 @@ window.deleteDraft = async function(row) {
         } else if (row.charId === accountDrafts.pageId) {
             // This page's next save makes the row again.
             accountDrafts.versions[row.kind.kind] = null;
+            accountDrafts.sent[row.kind.kind] = null;
         }
     }
     window.openDraftManager();

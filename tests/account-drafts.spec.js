@@ -178,6 +178,18 @@ test('a change reaches the account a moment after it, as only what changed and w
     expect(errors).toEqual([]);
 });
 
+test('the same draft again sends nothing, so no version goes up for nothing', async ({ page }) => {
+    const db = accountStore();
+    await openEditor(page, db);
+    await field(page).fill('Once.');
+    await expect.poll(() => db.rows.length, { timeout: 8000 }).toBe(1);
+    // Sync writes the auto-save again with nothing changed, as Save and switching editors do.
+    await page.evaluate(() => window.saveLocalDraft());
+    await page.waitForTimeout(3800);
+    expect(draftCalls(db, 'update')).toEqual([]);
+    expect(db.rows[0].version).toBe(1);
+});
+
 test('Save sends at once, as its own row beside the auto-save', async ({ page }) => {
     const db = accountStore();
     await openEditor(page, db);
