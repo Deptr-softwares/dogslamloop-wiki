@@ -1152,6 +1152,27 @@ test.describe('the team list', () => {
             after: { id: 'vessel', copy: key.split('#')[1], label: 'Ult', color: '#888888' }, note: 'Its ultimate is its own character.' }]);
     });
 
+    test('a badge given to a character in place is an entry with no note', async ({ page }) => {
+        await openEditor(page, { list: TEAM, teamRole: 'member' });
+        await page.evaluate(() => {
+            const select = document.getElementById('tier-copy-character');
+            select.value = 'vessel';
+            select.dispatchEvent(new Event('change'));
+        });
+        await page.fill('#tier-copy-label', 'Ult');
+        await page.click('#btn-add-copy');
+        await page.locator('.tier-copy-row[data-copy-key="vessel"] .tier-copy-label-input').fill('Main');
+        const key = await page.evaluate(() => [...document.querySelectorAll('#tier-editor-tray [data-char-id]')].map(n => n.dataset.charId).find(k => k.startsWith('vessel#')));
+        await move(page, key, '0');
+        await page.fill('.tier-move-note', 'Its ultimate is its own character.');
+        await saveBtn(page).click();
+
+        const [call] = await submitted(page);
+        expect(call.entries.find(e => e.key === 'vessel')).toEqual({ key: 'vessel', from: 1, to: 1, before: 'vessel',
+            after: { id: 'vessel', label: 'Main', color: '#888888' }, note: null });
+        expect(call.entries).toHaveLength(2);
+    });
+
     test('a refused submit says which part changed, and keeps the moves', async ({ page }) => {
         await openEditor(page, { list: TEAM, teamRole: 'member', submitResult: {
             data: null, error: { message: 'Part of the list changed since you opened it.', details: 'entry:ten_shadows' } } });
