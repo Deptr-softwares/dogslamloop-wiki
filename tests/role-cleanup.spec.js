@@ -62,6 +62,8 @@ test('a blocked user is told before filling in the submission form', async ({ pa
                   maybeSingle: async () => ({ data: { role: 'viewer' }, error: null }),
                 };
               }
+              // The account's drafts: none, rather than production asked with a made-up token.
+              if (table === 'editor_drafts') return { select() { return this; }, eq: async () => ({ data: [], error: null }) };
               return origFrom(table);
             };
             return client;
@@ -119,6 +121,8 @@ test('an ordinary signed-in user with no role is unaffected', async ({ page }) =
                   maybeSingle: async () => ({ data: null, error: null }),
                 };
               }
+              // The account's drafts: none, rather than production asked with a made-up token.
+              if (table === 'editor_drafts') return { select() { return this; }, eq: async () => ({ data: [], error: null }) };
               return origFrom(table);
             };
             return client;

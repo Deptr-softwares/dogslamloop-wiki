@@ -558,34 +558,41 @@ window.editorPageFieldChanges = function (own = window.editorMasterDescData || {
  * changed keeps the draft's version and is remembered, for Submit to name. Never rejects: a
  * draft that cannot be laid on the page opens as it was saved, and the editor is told.
  * @since v1.4
+ * @param {Object} draft one of this browser's (the whole page) or the account's (its
+ *   changes, `deltas`)
  * @param {Object|null} live { desc, frame } as loaded; null for a page with no row yet
+ * @param {Object} blank { desc, frame } the editor opens a page with no row on
  * @returns {Promise<{ desc, frame, bothChanged }>}
  * @watch a draft from before this has no basedOn, so it is measured from the time it was
  *   saved: what was approved after that is kept, and what came before is not known
  */
-async function draftOnLivePage(draft, pageId, pageType, live) {
-    const saved = {
-        desc: draft.desc_data || null,
-        frame: draft.frame_data || null,
-        bothChanged: Array.isArray(draft.bothChanged) ? draft.bothChanged : [],
+async function draftOnLivePage(draft, pageId, pageType, live, blank) {
+    const known = Array.isArray(draft.bothChanged) ? draft.bothChanged : [];
+    const changes = Array.isArray(draft.deltas) ? draft.deltas : null;
+    // The account keeps only the changes, so "as saved" is those changes on the page.
+    const asSaved = () => {
+        if (!changes) return { desc: draft.desc_data || null, frame: draft.frame_data || null, bothChanged: known };
+        const page = live || blank;
+        const { newDesc, newFrame } = window.applyDeltaToData(page.desc, page.frame, 'multi', 'batch', changes);
+        return { desc: newDesc, frame: newFrame, bothChanged: known };
     };
     const since = draft.basedOn || (Number(draft.timestamp) ? new Date(Number(draft.timestamp)).toISOString() : null);
-    if (!live || !saved.desc || !since || since === window.editorBasedOn) return saved;
+    if (!live || !(changes || draft.desc_data) || !since || since === window.editorBasedOn) return asSaved();
     try {
         const { data, error } = await window.supabaseClient.rpc('get_page_as_of', { p_page_id: pageId, p_at: since });
         if (error) throw new Error(error.message || 'the request failed');
         // Nothing has changed since: the draft is already measured against the live page.
-        if (!data || data.source === 'live') return saved;
+        if (!data || data.source === 'live') return asSaved();
         const base = { desc: data.desc_data || {}, frame: data.frame_data || {} };
-        const mine = window.editorDeltasBetween({ desc: saved.desc, frame: saved.frame || {} }, base, pageType);
+        const mine = changes || window.editorDeltasBetween({ desc: draft.desc_data, frame: draft.frame_data || {} }, base, pageType);
         const { newDesc, newFrame } = window.applyDeltaToData(live.desc, live.frame, 'multi', 'batch', mine);
         const both = window.editsChangedMeanwhile(mine, base, live).map(({ scope, key }) => ({ scope, key }));
-        const known = saved.bothChanged.filter(k => !both.some(b => b.scope === k.scope && b.key === k.key));
-        return { desc: newDesc, frame: newFrame, bothChanged: known.concat(both) };
+        const kept = known.filter(k => !both.some(b => b.scope === k.scope && b.key === k.key));
+        return { desc: newDesc, frame: newFrame, bothChanged: kept.concat(both) };
     } catch (e) {
         console.error('[Editor] The draft could not be laid on the page as it is now:', e);
         window.editorAlert(`(${e.message || e})\nThere has been an error preventing the check system from reading the page as it was when this draft began. There could be potential issues if you upload this edit.`);
-        return saved;
+        return asSaved();
     }
 }
 
@@ -874,6 +881,11 @@ async function bootEditor() {
             window.editorBasedOn = (cloudData && cloudData.updated_at) || null;
             window.editorBothChanged = [];
 
+            // The account's drafts of this page, read beside the open-submission check.
+            const accountRead = typeof window.readAccountDrafts === 'function'
+                ? window.readAccountDrafts(pageId).catch(e => ({ failed: e }))
+                : Promise.resolve({ auto: null, saved: null });
+
             const forceLoadDraft = urlParams.get('loadDraft') === 'true';
             const specificDraftKey = urlParams.get('draftKey');
 
@@ -916,8 +928,13 @@ async function bootEditor() {
             const defaultDraftKey = `wiki_draft_${pageId}`;
 
             const targetKey = specificDraftKey || defaultDraftKey;
-            const rawDraft = localStorage.getItem(targetKey);
+            // One kept with the account is named by its kind, one in this browser by its key.
+            const accountKind = typeof window.accountDraftKind === 'function' ? window.accountDraftKind(targetKey) : null;
+            const rawDraft = accountKind ? null : localStorage.getItem(targetKey);
             let useDraft = false;
+
+            const account = await accountRead;
+            if (account.failed) window.editorAlert(`Could not read the drafts kept with your account (${account.failed.message || account.failed}). This browser's drafts still work.`);
 
             // The handshake. The Playground keeps one draft of its own and never asks about
             // the page's.
@@ -946,34 +963,63 @@ async function bootEditor() {
                 }
                 useDraft = true; // skips the local draft logic
                 console.log(`[Editor] Intercept Mode Active: Loaded Ticket ${editTicketId}`);
-            } 
-            else if (rawDraft) {
-                try {
-                    const parsedDraft = JSON.parse(rawDraft);
+            }
+            else {
+                let draft = null;
+                let fromAccount = false;
+                if (accountKind) {
+                    const row = account[accountKind];
+                    draft = row && row.body && Array.isArray(row.body.deltas) ? row.body : null;
+                    fromAccount = !!draft;
+                    if (!draft && !account.failed) window.editorAlert('That draft is no longer kept with your account, so the live page is open.');
+                } else if (rawDraft) {
+                    try {
+                        draft = JSON.parse(rawDraft);
+                    } catch (e) {
+                        console.warn("Corrupt local draft found. Discarding.");
+                        localStorage.removeItem(targetKey);
+                    }
+                }
+                // Opening the page: the newer of this browser's auto-save and the account's.
+                const kept = account.auto && account.auto.body;
+                if (!forceLoadDraft && !specificDraftKey && kept && Array.isArray(kept.deltas)
+                    && (!draft || (Number(kept.timestamp) || 0) > (Number(draft.timestamp) || 0))) {
+                    draft = kept;
+                    fromAccount = true;
+                }
+
+                if (draft) {
                     if (forceLoadDraft) {
                         useDraft = true;
                     } else {
-                        // A draft saved before this browser submitted the page holds changes already in
+                        // A draft saved before the page was submitted holds changes already in
                         // the queue.
                         const submittedAt = typeof window.draftSubmittedAt === 'function'
-                            ? window.draftSubmittedAt(pageId, parsedDraft.timestamp) : 0;
+                            ? window.draftSubmittedAt(pageId, draft.timestamp) : 0;
+                        const where = fromAccount ? 'A draft kept with your account' : 'A local draft';
                         const restore = await window.customConfirm(submittedAt
-                            ? `A local draft was found for this character.\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
-                            : `An unsaved local draft was found for this character.\n\nDo you want to restore your local progress, or load the live cloud version?`, "RESTORE DRAFT", false);
+                            ? `${where} was found for this character.\n\n${window.duplicateDraftWarning(submittedAt)}\n\nDo you want to restore it anyway, or load the live cloud version?`
+                            : fromAccount
+                                ? `A draft kept with your account was found for this character (saved ${new Date(Number(draft.timestamp) || Date.parse(account.auto.saved_at)).toLocaleString()}).\n\nDo you want to restore it, or load the live cloud version?`
+                                : `An unsaved local draft was found for this character.\n\nDo you want to restore your local progress, or load the live cloud version?`, "RESTORE DRAFT", false);
                         if (restore) useDraft = true;
                     }
 
                     if (useDraft) {
-                        const restored = await draftOnLivePage(parsedDraft, pageId, pageType,
-                            cloudData ? { desc: cloudAsIs, frame: baseCloudFrame } : null);
-                        descData = restored.desc || baseCloudDesc;
-                        frameData = restored.frame || baseCloudFrame;
-                        window.editorBothChanged = restored.bothChanged;
-                        console.log(`[Editor] Restored local draft: ${targetKey}`);
+                        try {
+                            const restored = await draftOnLivePage(draft, pageId, pageType,
+                                cloudData ? { desc: cloudAsIs, frame: baseCloudFrame } : null, { desc: cloudAsIs, frame: baseCloudFrame });
+                            descData = restored.desc || baseCloudDesc;
+                            frameData = restored.frame || baseCloudFrame;
+                            window.editorBothChanged = restored.bothChanged;
+                            console.log(`[Editor] Restored ${fromAccount ? 'the account\'s' : 'a local'} draft: ${targetKey}`);
+                        } catch (e) {
+                            console.warn('[Editor] A draft could not be opened:', e);
+                            if (fromAccount) window.editorAlert(`Could not open the draft kept with your account (${e.message || e}), so the live page is open.`);
+                            else localStorage.removeItem(targetKey);
+                            useDraft = false;
+                        }
                     }
-                } catch (e) {
-                    console.warn("Corrupt local draft found. Discarding.");
-                    localStorage.removeItem(targetKey);
                 }
             }
 
