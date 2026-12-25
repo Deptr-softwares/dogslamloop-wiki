@@ -277,6 +277,16 @@ test('a maintainer finds an account by its display name and adds it', async ({ p
         { name: 'set_tier_team_member', params: { target_user_id: 'u-new', team_role: 'member' } }]);
 });
 
+test('the tools sit after the personal lists, outside the board', async ({ page }) => {
+    await openTeam(page);
+    await expect(section(page)).toBeVisible();
+    const place = await page.evaluate(() => {
+        const team = document.getElementById('tier-team-section');
+        return { previous: team.previousElementSibling && team.previousElementSibling.id, inBoard: !!team.closest('#tier-board-section') };
+    });
+    expect(place).toEqual({ previous: 'tier-people-section', inBoard: false });
+});
+
 test('the tools follow the team list: hidden on a person\'s list, back on the team\'s', async ({ page }) => {
     await openTeam(page);
     const edit = page.locator('#btn-edit-team-list');

@@ -195,6 +195,8 @@ test('a shared ?list= link still opens a personal list over the team list, with 
     await back.click();
     await expect(heading(page)).toHaveText('Dogslamloop Tier List');
     await expect(back).toHaveCount(0);
+    // The team's list is the page itself, so its address names no list.
+    expect(new URL(page.url()).search).toBe('');
 });
 
 test('a card opens its list in place, puts it in the address, and the back button returns', async ({ page }) => {
@@ -389,6 +391,13 @@ test('the filter stays on through a change of list, and resets an archetype the 
     await expect(chips).toHaveText(['All', 'M1 Merchant', 'Oppressor']);
     await expect(chips.filter({ hasText: 'All' })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.locator('#tier-list-ui .ctl-dimmed').count()).toBe(0);
+
+    // A name typed in stays, and holds on the next list too.
+    await page.fill('#tier-list-filter .ctl-search', 'ves');
+    await page.click('[data-list-slug="dogslamloop"]');
+    await page.click('#tier-people [data-list-slug="owner"]');
+    await expect(page.locator('[data-ctl-char="vessel"]')).not.toHaveClass(/ctl-dimmed/);
+    await expect(page.locator('[data-ctl-char="ten_shadows"]')).toHaveClass(/ctl-dimmed/);
 });
 
 test('portraits resolve from page_id, the key the migration rewrote them to', async ({ page }) => {
