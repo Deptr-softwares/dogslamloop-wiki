@@ -4,8 +4,8 @@
  * tool, system).
  * @since v0.9
  * @touches setupTabs, followTabStrip, loadMoveSection, initCharacterModes, loadPageDescriptions,
- *   loadPageAlerts, discussionPageRow, initPageDiscussions (loaded by loadSiteFile as
- *   the thread nears), renderGalleryPage, renderToolPage
+ *   loadPageAlerts, discussionPageRow (page_banners.js), loadDiscussionNear (discussion-loader.js),
+ *   renderGalleryPage, renderToolPage
  * @watch it stays the last script on a stub, so site_lookups.js's DOMContentLoaded
  *   handler (the character theme) runs first. The character and system branches
  *   differ on purpose: a character page fires its fetches together and maps the
@@ -100,34 +100,10 @@ window.showDiscussionCount = async function (pageId) {
     label.textContent = typeof count === 'number' && count > 0 ? String(count) : '';
 };
 
-const DISCUSSION_FILES = ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js'];
-const POST_LINK = /^#post-[A-Za-z0-9-]{1,64}$/;
-
-// The thread's scripts load when the reader is about a screen from it, or at once
-// for a link to a post. The count and the jump button work from the start.
+// The count and the jump button work from the start; the thread loads as it nears.
 function bootDiscussion(pageId) {
     const section = document.getElementById('discussion-section');
     if (!section) return;
-
-    let started = false;
-    const onHash = () => { if (POST_LINK.test(window.location.hash)) start(); };
-    function start() {
-        if (started) return;
-        started = true;
-        window.removeEventListener('hashchange', onHash);
-        DISCUSSION_FILES.reduce((loaded, file) => loaded.then(() => window.loadSiteFile(file)), Promise.resolve())
-            .then(() => window.initPageDiscussions(pageId, { heading: window.discussionPageRow() }))
-            .catch(error => {
-                console.error('[Discussion] Could not load the thread:', error);
-                const title = document.createElement('h2');
-                title.className = 'section-title discussion-title';
-                title.textContent = 'Discussion';
-                const message = document.createElement('p');
-                message.className = 'discussion-error';
-                message.textContent = 'Could not load the discussion. Try refreshing.';
-                section.replaceChildren(title, window.discussionPageRow(), message);
-            });
-    }
 
     const jump = document.getElementById('btn-jump-discussion');
     if (jump) {
@@ -137,18 +113,7 @@ function bootDiscussion(pageId) {
         });
     }
     window.showDiscussionCount(pageId);
-
-    if (POST_LINK.test(window.location.hash) || !('IntersectionObserver' in window)) {
-        start();
-        return;
-    }
-    window.addEventListener('hashchange', onHash);
-    const near = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        near.disconnect();
-        start();
-    }, { rootMargin: '100% 0px' });
-    near.observe(section);
+    window.loadDiscussionNear(pageId, { heading: window.discussionPageRow() });
 }
 
 /**

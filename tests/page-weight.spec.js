@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..');
 
 // KB gzipped, per page: { js, css }.
 const BUDGET = {
-    'a character page': { js: 209, css: 54 },
+    'a character page': { js: 210, css: 54 },
     'a system page': { js: 191, css: 46 },
     'a gallery page': { js: 194, css: 46 },
     'a tool page': { js: 193, css: 49 },
@@ -47,7 +47,7 @@ const BUDGET = {
     'style-shop.html': { js: 142, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 202, css: 51 },
-    'systems/tierlist/index.html': { js: 193, css: 52 },
+    'systems/tierlist/index.html': { js: 194, css: 52 },
     'systems/updatelog/index.html': { js: 189, css: 47 },
     'terms.html': { js: 131, css: 35 },
     'tier-editor.html': { js: 264, css: 81 },

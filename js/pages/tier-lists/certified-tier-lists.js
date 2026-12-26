@@ -4,12 +4,13 @@
  * team's list, or the one ?list= names, and a person's card opens theirs in place.
  * Every published list is read whole at once, so switching between them asks for
  * nothing more. Above the board sit the list's introduction, reasoning and changelog,
- * folded, and a filter that dims whoever does not match. For a signed-in member of the
- * team, the team's tools load from tier-team.js.
+ * folded, and a filter that dims whoever does not match. At the bottom, the team's list
+ * has a discussion. For a signed-in member of the team, the team's tools load from
+ * tier-team.js.
  * @since v0.14, changed v1.4
  * @touches tier_lists, tier_list_changes, my_tier_team_role(), loadCharacterRoster
  *   (site_data.js), tier-team.js (initTierTeam), the Accordion Block's classes
- *   (Blocks.css)
+ *   (Blocks.css), loadDiscussionNear (discussion-loader.js)
  * @watch kept apart from tierlist.js, which renders the older desc_data.tabs shape
  *   still in page_data: two data models and two permission stories. Each list shown
  *   fires tier-list-shown on document, which tier-team.js listens for.
@@ -361,6 +362,12 @@
         });
     }
 
+    // The thread is the team's list's: a person's list has none.
+    function showThread(row) {
+        const section = document.getElementById('discussion-section');
+        if (section) section.classList.toggle('hidden', !(row && row.kept_by_team));
+    }
+
     // With no team list to land on, nobody's list is passed off as the site's: the
     // reader picks one.
     function renderNobodySelected() {
@@ -369,6 +376,7 @@
 
         state.activeSlug = null;
         state.entryByKey = new Map();
+        showThread(null);
         setHeading(null);
         renderHead(null);
         renderFolds(null);
@@ -405,12 +413,14 @@
             if (error || !data) {
                 ui.innerHTML = '';
                 ui.appendChild(el('p', 'empty-tab-msg', 'That list could not be loaded.'));
+                showThread(null);
                 return;
             }
             row = data;
             state.loaded.set(slug, row);
         }
 
+        showThread(row);
         setHeading(row);
         renderHead(row);
         ui.innerHTML = '';
@@ -673,6 +683,11 @@
         wireListLinks();
 
         await landOn(new URLSearchParams(window.location.search).get('list'));
+
+        // Under the page's registry id, whose address reply notices link to.
+        if (state.teamSlug) {
+            window.loadDiscussionNear('tierlist', { stylesheet: true, placeholder: 'Start a discussion about the tier list…' });
+        }
 
         offerTeamTools().catch(e => console.warn('The tier list team tools did not load:', e.message));
     };
