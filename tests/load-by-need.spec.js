@@ -81,16 +81,18 @@ test('only the pages that name where an edit was, or apply one, load its keys an
     loadsExactlyWhereCalled('js/utility/revision_place.js');
 });
 
-test('only the Forum loads the discussion with its page; a character page loads it from page_boot.js', () => {
+test('only the Forum loads the discussion with its page; a character page and the Tier List page load it from discussion-loader.js', () => {
     const thread = /^js\/(utility\/(emoji|user_badges)|pages\/community\/discussions)\.js$/;
     const eager = pages().filter(page => page.files.some(file => thread.test(file))).map(page => page.name);
     expect(eager).toEqual(['forum.html']);
 
-    const boot = read('js/pages/core/page_boot.js');
-    for (const file of ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js']) {
-        expect(boot, `page_boot.js loads ${file}`).toContain(`'${file}'`);
+    const loader = read('js/pages/community/discussion-loader.js');
+    for (const file of ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js', 'style/discussions.css']) {
+        expect(loader, `discussion-loader.js loads ${file}`).toContain(`'${file}'`);
         expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
     }
+    // The Tier List page asks for the thread's stylesheet with the thread, not with the page.
+    expect(read('systems/tierlist/index.html')).not.toContain('discussions.css');
 });
 
 test('no page loads the account boxes with its tags; site_account.js loads them on first open', () => {

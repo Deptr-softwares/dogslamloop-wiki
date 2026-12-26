@@ -1,11 +1,12 @@
 # Discussions, the Forum and posts
 
-Where readers write: a character page's discussion thread, the Forum, and the blog and hotfix notes staff post. Readers post and read; moderators hide, remove and restore; the Discord relay mirrors threads and Forum posts both ways.
+Where readers write: a character page's discussion thread, the Tier List page's, the Forum, and the blog and hotfix notes staff post. Readers post and read; moderators hide, remove and restore; the Discord relay mirrors threads and Forum posts both ways.
 
 ## Files
 
 - `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, editing, reporting and moderation. The Forum's conversations use it too.
-- `js/pages/core/page_boot.js`: on a character page, loads `emoji.js` and `discussions.js` as the thread nears the screen, and runs the jump-to-discussion button and its count.
+- `js/pages/community/discussion-loader.js`: `loadDiscussionNear`, which loads a thread's scripts (and on the Tier List page its stylesheet) as the thread nears the screen, on a character page and the Tier List page.
+- `js/pages/core/page_boot.js`: on a character page, the jump-to-discussion button and its count, and the call that loads the thread.
 - `js/pages/community/page-report.js`: Report issue's box, loaded the first time its button under the discussion's heading is pressed (`discussionPageRow`, `page_banners.js`).
 - `js/pages/community/forum.js`: the Forum's list, one post's title and category, the new-post form and moderation of a whole post.
 - `js/pages/community/style-shop.js`, `style/style-shop.css`: the style shop's cards and form, and the style a Forum post carries. `js/utility/presets.js` takes a look from this device, checks one from a stranger and tries it on, with a bar on every page until it is kept or put back.
@@ -14,7 +15,7 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 
 ## Data
 
-- `page_discussions`: every post and reply, keyed by `page_id` (a character's page id, or `forum:<id>` for a Forum post). `page_discussion_edits`: what a post said before, readable by moderators alone.
+- `page_discussions`: every post and reply, keyed by `page_id` (a character's page id, `tierlist` for the Tier List page, or `forum:<id>` for a Forum post). `page_discussion_edits`: what a post said before, readable by moderators alone.
 - `forum_threads`, `forum_thread_edits`: Forum posts and their earlier titles.
 - `shared_styles`: the look a Forum post in Style carries (its settings and stylesheet, and whether it is live, waiting or refused). Written only through `share_style`, `update_my_style` and `review_style`; `list_styles` reads the shop's cards and the Overseer's queue.
 - `site_posts`: blog posts and hotfix notes, as Block lists.
@@ -28,12 +29,15 @@ Where readers write: a character page's discussion thread, the Forum, and the bl
 - Only a reader's browser calls KLIPY, and only when a post is made or from the GIF picker (CLAUDE.md, Stack).
 - The custom emojis are named exactly as on the Discord server, and the relay's `CUSTOM_EMOJI` lists the same ones.
 - A thread that fails to load never blocks its page.
-- On a character page the thread's scripts load about a screen before the reader reaches it, at once for a `#post-` link or a press of the jump button, so anything that must run at load (the jump button's count) lives in `page_boot.js`, not `discussions.js`. The Forum loads them with the page. Test: `tests/discussion-on-approach.spec.js`.
+- On a character page and the Tier List page the thread's scripts load about a screen before the reader reaches it, at once for a `#post-` link or a press of the jump button, so anything that must run at load (the jump button's count) lives in `page_boot.js`, not `discussions.js`. The Forum loads them with the page. Tests: `tests/discussion-on-approach.spec.js`, `tests/tier-list-discussion.spec.js`.
+- A reply or moderation notice links to a thread through its page's `site_pages.url`, and names it by its page id in capitals, so a page with a thread needs a registry row.
+- The relay opens Discord threads only for live character pages in the Characters category (`discord_relay_missing_threads`), so any other page's thread stays on the site.
 
 ## Decisions
 
 Newest first. One entry per decision.
 
+- **2026-12-26, v1.4, #375.** The Tier List page has a thread, the Dogslamloop Tier List's (`docs/tier-lists.md`), loaded as the reader nears it by the same code as a character page's, which moved from `page_boot.js` into `discussion-loader.js` so the two pages share one copy. Not `page_banners.js`: that file is on seven pages with no thread, and each would have carried it.
 - **2026-12-24, v1.4, #370.** The Report issue box's reasons gain Missing content, and its words are the owner's. Signed out: "There is a limit on anonymous reports. I would like you to sign in to report instead, if possible." The database's refusals: "Say what is wrong. 500-character limit.", "This page has received too many anonymous reports already. Please sign in to send yours." and "A lot of reports just came in. Please wait for a few minutes, or try signing in and reporting instead." (migration 20261224000001).
 - **2026-12-24, v1.4, #369.** A character page has REPORT ISSUE under its discussion's heading. The owner: "a \"report issue\" button next to the discussion on every pages > a way for reader to report issues to reviewers, so readers who don't want to edit can still easily contribute", and "They don't need to sign in to report an issue, however anonymous report can get spammy, so reviewers can have an option to filter out anon reports and readers who want to actually report issues get a recommendation to sign in". Their pick: "A reason and a note" (Outdated, Wrong, Broken media or link, Other). Claude's calls: a box rather than a form in the thread, since it is about the page; the existing reports table, with a page as its target (`report_page_issue`, migration 20261224000000); one open report a person on a page, and signed out at most 5 open on a page and 20 on the site in 10 minutes; the reporter is not told the outcome. System pages have no discussion, so no button yet.
 - **2026-12-24, v1.4, #368.** A look goes by link and by file, from COPY LINK, SAVE A FILE and OPEN A FILE beside SHARE MY STYLE (the owner's pick, "On the Style Shop"). A link is `style-shop.html?style=` with the look's settings as base64url JSON, 42 to 386 characters. A stylesheet is too big for an address (1,300 to 3,200 characters for 2 to 9 KB), so a look with one gets a link of the rest and a line saying so (the owner's pick, "Link the rest, say so"); a shop style's Forum post is still its full link. The shop tries a linked look on once, with the bar, and takes it out of the address. SAVE A FILE saves the whole look as `my-style.json`, marked `{ "dogslamloop": "style" }`, and OPEN A FILE tries one on as TRY IT does, through `readPreset`, asking first about pictures from another website. Claude's calls: only the shop reads a link, so no other page got heavier; a link carries no name, so the bar names nobody; a browser that refuses the clipboard shows the link in a box to copy by hand.

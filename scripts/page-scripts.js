@@ -170,6 +170,8 @@ const ANALYTICS = { src: 'others/analytics.js', defer: true };
 // and page_boot.js comes last, so site_lookups.js's character theme has run.
 const ROUTED = [...TABS, 'pages/core/page_router.js', SUPABASE, ...PARTS, ...SHELL];
 const BOOT = ['pages/core/page_boot.js', ANALYTICS];
+// Loads a page's discussion as the reader nears it, on the pages that have one.
+const THREAD = 'pages/community/discussion-loader.js';
 
 // Stands for a tool page's own script, js/pages/tools/<pageId>.js, when it has one.
 const OWN = { own: true };
@@ -179,7 +181,7 @@ const deferred = list => list.map(entry => (typeof entry === 'string' ? { src: e
 const PAGE_SCRIPTS = {
     // The four kinds scripts/generate-pages.js writes (GENERATED_PAGE_TYPES).
     // A character page's discussion (emoji.js, user_badges.js, discussions.js) is loaded by
-    // page_boot.js as the thread nears the screen.
+    // discussion-loader.js as the thread nears the screen.
     character: [
         ...ROUTED, BANNERS,
         'pages/core/skill_card.js',
@@ -187,6 +189,7 @@ const PAGE_SCRIPTS = {
         PROFILE,
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
+        THREAD,
         ...BOOT,
     ],
     system: [...ROUTED, BANNERS, ...RENDER, ...BOOT],
@@ -207,6 +210,7 @@ const PAGE_SCRIPTS = {
         'pages/types/gallery.js',
         'pages/types/tool_page.js',
         'pages/core/format_tags.js',
+        THREAD,
         'pages/core/page_boot.js',
         'pages/core/page_rescue.js',
         ANALYTICS,
@@ -237,7 +241,7 @@ const PAGE_SCRIPTS = {
     // page_render.js draws each list's introduction and reasoning, which are
     // Blocks. It has no DOMContentLoaded handler, so it boots nothing here. The
     // team's tools (tier-team.js) load on use, for a member of the team.
-    'tier-lists': [...SITE, ...SHELL, BANNERS, ...RENDER, 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
+    'tier-lists': [...SITE, ...SHELL, BANNERS, ...RENDER, THREAD, 'pages/tier-lists/certified-tier-lists.js', ANALYTICS],
     // A hotfix note draws its full Block content.
     'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
