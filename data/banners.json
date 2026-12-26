@@ -41,7 +41,13 @@
     "image": "medias/banners/cursed_partners.webp",
     "overview": "Cursed Partners main gimmicks are fast dash moves with supreme block pressure, along with good defense via Outburst (Parry) and Rika Haymaker, allowing him to...",
     "archetype": "Balance",
-    "difficulty": "Moderate"
+    "difficulty": "Moderate",
+    "modes": {
+      "ultimate": {
+        "archetype": "Puppet In n' Out",
+        "difficulty": "Easy"
+      }
+    }
   },
   "defense_attorney": {
     "image": "medias/banners/defense_attorney.webp",

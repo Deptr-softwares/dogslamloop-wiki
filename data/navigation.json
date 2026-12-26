@@ -579,7 +579,6 @@
       "id": "tierlist",
       "name": "Tier List",
       "url": "systems/tierlist/index.html",
-      "isSubjective": true,
       "cms_config": {
         "pageType": "tierlist",
         "pageId": "tierlist",
