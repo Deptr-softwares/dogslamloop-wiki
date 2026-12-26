@@ -182,7 +182,9 @@ test('with no team list there is no thread, even for a link to a post', async ({
     const asked = await setUp(page, { lists: [PERSON] });
     await page.goto(`${PAGE}#post-p1`, { waitUntil: 'networkidle' });
     await expect(page.locator('#tier-list-ui .ctl-nobody')).toBeVisible();
-    await expect(section(page)).toBeHidden();
+    // Not displayed at all: an empty section shown would still put the page's gap
+    // between sections under the cards.
+    expect(await displayed(page)).toBe(false);
     await toBottom(page);
     await page.waitForTimeout(300);
     expect(asked).toEqual([]);

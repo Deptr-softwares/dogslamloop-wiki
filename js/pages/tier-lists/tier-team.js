@@ -364,9 +364,5 @@
         state.section = buildSection();
         document.addEventListener('tier-list-shown', (e) => { show(e.detail.row); });
         await show(shown);
-        // An inbox notice links here, to a section the browser could not find on load.
-        if (state.shown && window.location.hash === `#${state.section.id}`) {
-            state.section.scrollIntoView({ behavior: window.scrollMotion(), block: 'start' });
-        }
     };
 })();

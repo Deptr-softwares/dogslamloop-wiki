@@ -288,7 +288,8 @@ test('the tools sit after the personal lists, outside the board', async ({ page 
 });
 
 test('an inbox notice\'s link to the team\'s queue scrolls to it once it is drawn', async ({ page }) => {
-    // Far below the first screen, as on a list with every character placed.
+    // The section is drawn after load; page_shell.js waits for a link's target. Far
+    // below the first screen here, as on a list with every character placed.
     await page.addInitScript(() => {
         document.addEventListener('DOMContentLoaded', () => {
             const style = document.createElement('style');
