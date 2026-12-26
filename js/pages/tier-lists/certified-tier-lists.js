@@ -362,7 +362,7 @@
         });
     }
 
-    // The thread is the team's list's: a person's list has none.
+    // The thread is the team's list's: a person's list has none. It starts hidden.
     function showThread(row) {
         const section = document.getElementById('discussion-section');
         if (section) section.classList.toggle('hidden', !(row && row.kept_by_team));
@@ -376,7 +376,6 @@
 
         state.activeSlug = null;
         state.entryByKey = new Map();
-        showThread(null);
         setHeading(null);
         renderHead(null);
         renderFolds(null);
@@ -413,7 +412,6 @@
             if (error || !data) {
                 ui.innerHTML = '';
                 ui.appendChild(el('p', 'empty-tab-msg', 'That list could not be loaded.'));
-                showThread(null);
                 return;
             }
             row = data;
