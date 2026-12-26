@@ -44,7 +44,7 @@ const ROSTER = [
     { user_id: 'u-other', display_name: 'Seed Member', is_maintainer: false, site_owner: false, banned: false },
 ];
 
-async function openTeam(page, { role = 'member', open = [submission()], closed = [], roster = ROSTER, found = [], rpcResult = {}, lists = [TEAM, PERSON] } = {}) {
+async function openTeam(page, { role = 'member', open = [submission()], closed = [], roster = ROSTER, found = [], rpcResult = {}, lists = [TEAM, PERSON], url = PAGE } = {}) {
     await page.addInitScript(({ role, open, closed, roster, found, rpcResult, lists, ME }) => {
         window.__rpc = [];
         window.__listReads = 0;
@@ -94,7 +94,7 @@ async function openTeam(page, { role = 'member', open = [submission()], closed =
             },
         });
     }, { role, open, closed, roster, found, rpcResult, lists, ME });
-    await page.goto(PAGE, { waitUntil: 'networkidle' });
+    await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForSelector('#tier-list-ui .ctl-row');
 }
 
@@ -285,6 +285,22 @@ test('the tools sit after the personal lists, outside the board', async ({ page 
         return { previous: team.previousElementSibling && team.previousElementSibling.id, inBoard: !!team.closest('#tier-board-section') };
     });
     expect(place).toEqual({ previous: 'tier-people-section', inBoard: false });
+});
+
+test('an inbox notice\'s link to the team\'s queue scrolls to it once it is drawn', async ({ page }) => {
+    // Far below the first screen, as on a list with every character placed.
+    await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.textContent = '#tier-people-section { margin-bottom: 4000px; }';
+            document.head.appendChild(style);
+        });
+    });
+    await openTeam(page, { url: `${PAGE}#tier-team-section` });
+    await expect(section(page)).toBeVisible();
+    await expect.poll(() => section(page).evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeLessThan(200);
+    const top = await section(page).evaluate(el => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThan(-5);
 });
 
 test('the tools follow the team list: hidden on a person\'s list, back on the team\'s', async ({ page }) => {
