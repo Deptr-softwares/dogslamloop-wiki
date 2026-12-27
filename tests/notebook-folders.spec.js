@@ -14,7 +14,7 @@ const GREEN = '#22c55e';
 const para = (content, folder, folderColor) => ({ type: 'paragraph', content, align: 'left', ...(folder ? { folder } : {}), ...(folderColor ? { folderColor } : {}) });
 const BLOCKS = [
     para('Loose one.'), para('Alpha one.', 'Alpha'), para('Alpha two.', 'Alpha'), para('Loose two.'),
-    para('Beta one.', 'Beta', GREEN), para('Beta two.', 'Beta', GREEN), para('Loose three.'),
+    para('Beta one.', 'Beta', GREEN), para('Beta two.', 'Beta', GREEN), para('Beta three.', 'Beta', GREEN), para('Loose three.'),
 ];
 
 async function openNotebook(page) {
@@ -96,12 +96,12 @@ test('a new name is written on every Block of the folder, one step of Undo, and 
     await nameField(page).fill('Corner routes');
     await page.keyboard.press('Enter');
     await expect(openRow(page)).toHaveCount(0);
-    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Corner routes]', 'Alpha two [Corner routes]', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Loose three']);
+    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Corner routes]', 'Alpha two [Corner routes]', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose three']);
     await expect(row(page, 'Corner routes').locator('.nb-folder-name')).toHaveText('Corner routes');
     // Shown before, so shown still.
     await expect(cell(page, 1)).toBeVisible();
     await page.locator('#btn-undo').click();
-    expect((await blocks(page)).map(b => b.folder || '')).toEqual(['', 'Alpha', 'Alpha', '', 'Beta', 'Beta', '']);
+    expect((await blocks(page)).map(b => b.folder || '')).toEqual(['', 'Alpha', 'Alpha', '', 'Beta', 'Beta', 'Beta', '']);
     await expect(page.locator('#btn-undo')).toBeDisabled();
 
     await row(page, 'Alpha').click();
@@ -109,7 +109,7 @@ test('a new name is written on every Block of the folder, one step of Undo, and 
     await page.keyboard.press('Enter');
     await expect(page.locator('#editor-alert-msg')).toContainText('This section already has a folder called "Beta". Pick a different name.');
     await page.locator('#editor-alert-ok').click();
-    expect((await blocks(page)).map(b => b.folder || '')).toEqual(['', 'Alpha', 'Alpha', '', 'Beta', 'Beta', '']);
+    expect((await blocks(page)).map(b => b.folder || '')).toEqual(['', 'Alpha', 'Alpha', '', 'Beta', 'Beta', 'Beta', '']);
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(errors).toEqual([]);
 });
@@ -135,6 +135,8 @@ test('a folder\'s colour is picked from its swatch, onto every Block of it, and 
     }, picked);
     await expect.poll(() => edge('Alpha')).toBe(drawn);
     expect(drawn).not.toBe(plain);
+    // And its swatch, open still.
+    expect(await openRow(page).locator('.nb-folder-swatch').evaluate(el => getComputedStyle(el).backgroundColor)).toBe(drawn);
     await page.locator('#btn-undo').click();
     expect((await blocks(page)).slice(1, 3).map(b => b.folderColor || null)).toEqual([null, null]);
 
@@ -142,7 +144,7 @@ test('a folder\'s colour is picked from its swatch, onto every Block of it, and 
     await row(page, 'Beta').click();
     await openRow(page).locator('[data-folder-color]').click();
     await openRow(page).locator('.swatch-popup [data-swatch-none]').click();
-    expect((await blocks(page)).slice(4, 6).map(b => b.folderColor || null)).toEqual([null, null]);
+    expect((await blocks(page)).slice(4, 7).map(b => b.folderColor || null)).toEqual([null, null, null]);
     expect(errors).toEqual([]);
 });
 
@@ -150,16 +152,16 @@ test('up and down move a folder whole, past the Block or the folder next to it',
     const errors = await openNotebook(page);
     await row(page, 'Alpha').click();
     await folderTool(page, 'down').click();
-    expect(await words(page)).toEqual(['Loose one', 'Loose two', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Beta one [Beta]', 'Beta two [Beta]', 'Loose three']);
+    expect(await words(page)).toEqual(['Loose one', 'Loose two', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose three']);
     await expect(folderTool(page, 'down')).toBeFocused();
     await folderTool(page, 'down').click();
-    expect(await words(page)).toEqual(['Loose one', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose three']);
+    expect(await words(page)).toEqual(['Loose one', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose three']);
     // Still open, after the folder it went past.
     await expect(openRow(page)).toHaveAttribute('data-nb-folder', 'Alpha');
     await folderTool(page, 'up').click();
     await folderTool(page, 'up').click();
     await folderTool(page, 'up').click();
-    expect(await words(page)).toEqual(['Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose one', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Loose three']);
+    expect(await words(page)).toEqual(['Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose one', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose three']);
     // At the top, nothing more.
     await folderTool(page, 'up').click();
     expect((await words(page))[0]).toBe('Alpha one [Alpha]');
@@ -181,11 +183,23 @@ test('a folder dragged by its handle moves with its Blocks, which are out of sig
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 12, { steps: 3 });
     await expect(cell(page, 4)).toBeHidden();
     await expect(cell(page, 5)).toBeHidden();
+    await expect(cell(page, 6)).toBeHidden();
     await page.mouse.move(target.x + 20, target.y + 4, { steps: 8 });
     await page.mouse.up();
-    expect(await words(page)).toEqual(['Beta one [Beta]', 'Beta two [Beta]', 'Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Loose three']);
+    expect(await words(page)).toEqual(['Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Loose three']);
     await expect(cell(page, 0)).toBeVisible();
     await expect(openRow(page)).toHaveAttribute('data-nb-folder', 'Beta');
+
+    // Down, below the last Block, read once the list is one line a row.
+    await row(page, 'Alpha').click();
+    const from = await folderTool(page, 'drag').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 12, { steps: 3 });
+    const last = await cell(page, 7).boundingBox();
+    await page.mouse.move(last.x + 20, last.y + last.height - 2, { steps: 8 });
+    await page.mouse.up();
+    expect(await words(page)).toEqual(['Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose one', 'Loose two', 'Loose three', 'Alpha one [Alpha]', 'Alpha two [Alpha]']);
     expect(errors).toEqual([]);
 });
 
@@ -196,10 +210,10 @@ test('Copy, then Paste, bring a folder back as one of its own, with a new name w
     expect(await page.evaluate(() => window.copiedWikiBlocks.map(b => b.content))).toEqual(['Alpha one.', 'Alpha two.']);
     // Nothing on the page changes.
     await expect(page.locator('#btn-undo')).toBeDisabled();
-    await cell(page, 6).click();
+    await cell(page, 7).click();
     await page.locator('.nb-cell.nb-open [data-nb-add]').click();
     await page.getByRole('menuitem', { name: 'Paste 2 Blocks' }).click();
-    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Loose three', 'Alpha one [Alpha 2]', 'Alpha two [Alpha 2]']);
+    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Beta one [Beta]', 'Beta two [Beta]', 'Beta three [Beta]', 'Loose three', 'Alpha one [Alpha 2]', 'Alpha two [Alpha 2]']);
     await expect(page.locator(`#system-guide-sec-0 .nb-folder`)).toHaveCount(3);
     await expect(row(page, 'Alpha 2').locator('.nb-folder-count')).toHaveText('2 blocks');
     expect(errors).toEqual([]);
@@ -209,8 +223,8 @@ test('Ungroup keeps the Blocks where they are, with no folder, and Undo brings i
     const errors = await openNotebook(page);
     await row(page, 'Beta').click();
     await folderTool(page, 'ungroup').click();
-    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Beta one', 'Beta two', 'Loose three']);
-    expect((await blocks(page)).slice(4, 6).map(b => b.folderColor || null)).toEqual([null, null]);
+    expect(await words(page)).toEqual(['Loose one', 'Alpha one [Alpha]', 'Alpha two [Alpha]', 'Loose two', 'Beta one', 'Beta two', 'Beta three', 'Loose three']);
+    expect((await blocks(page)).slice(4, 7).map(b => b.folderColor || null)).toEqual([null, null, null]);
     await expect(row(page, 'Beta')).toHaveCount(0);
     await expect(cell(page, 4)).toBeVisible();
     await page.locator('#btn-undo').click();
@@ -234,7 +248,7 @@ test('a pasted folder joins the one it is pasted into, and keeps its name where 
         return { into: names(into), elsewhere: names(elsewhere) };
     }, BLOCKS);
     expect(pasted).toEqual({
-        into: ['', 'Alpha', 'Alpha', 'Alpha', '', 'Beta', 'Beta', ''],
+        into: ['', 'Alpha', 'Alpha', 'Alpha', '', 'Beta', 'Beta', 'Beta', ''],
         elsewhere: ['', 'Alpha', 'Alpha'],
     });
 });
