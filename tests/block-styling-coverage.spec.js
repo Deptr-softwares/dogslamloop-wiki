@@ -55,6 +55,12 @@ test('every authored block class is styled by a stylesheet all page types load',
     const src = fs.readFileSync(path.join(ROOT, 'js', 'pages', 'core', 'page_render.js'), 'utf8');
     const body = src.slice(src.indexOf('window.BLOCK_RENDERERS ='));
 
+    // A sheet the renderer loads itself when it draws a player (window.loadSiteFile) is
+    // there on every page type it draws on, so it counts as one they all load.
+    const onDemand = [...new Set((src.match(/'style\/[A-Za-z_-]+\.css'/g) || []).map(m => m.slice(7, -1)))];
+    expect(onDemand, 'the renderer loads no player sheet: the players moved').toContain('video-player.css');
+    universal.push(...onDemand);
+
     // A class attribute holding a template, `sbox-tab${i === 0 ? ' is-active' : ''}`,
     // has the template taken out before it is split. Split whole, it gave
     // `sbox-tab${i` (dropped for its `$`, so .sbox-tab was never audited) and
