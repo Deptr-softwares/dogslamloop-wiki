@@ -327,3 +327,23 @@ test('on a short phone COPY LINK still shows and the picture keeps its size', as
     expect(copy.y + copy.height, 'COPY LINK shows without scrolling the preview').toBeLessThanOrEqual(preview.y + preview.height + 1);
     expect(copy.y, 'COPY LINK is inside the preview, not above it').toBeGreaterThanOrEqual(preview.y);
 });
+
+test('an audio file is listed as AUDIO, under its own filter, and previews as a player', async ({ page }) => {
+    await openLibrary(page, { files: ['Boom.mp3', 'Clip.webm', 'Pic.webp'] });
+    await expect(row(page, 'Boom.mp3').locator('.media-row-type')).toHaveText('AUDIO');
+    const filter = (value) => page.evaluate((value) => {
+        const select = document.getElementById('media-filter-select');
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+    await filter('audio');
+    await expect.poll(() => names(page)).toEqual(['Boom.mp3']);
+    await filter('video');
+    await expect.poll(() => names(page)).toEqual(['Clip.webm']);
+    await filter('image');
+    await expect.poll(() => names(page)).toEqual(['Pic.webp']);
+    await filter('all');
+    await row(page, 'Boom.mp3').click();
+    await expect(page.locator('#media-lib-preview audio.media-lib-preview-media')).toHaveAttribute('src', 'https://example.test/Boom.mp3');
+    await expect(page.locator('#media-lib-preview img, #media-lib-preview video')).toHaveCount(0);
+});
