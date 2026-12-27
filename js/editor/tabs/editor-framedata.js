@@ -5,7 +5,8 @@
  * @since v0.4, as part of editor.js
  * @touches page_data.frame_data (the move in place), FRAME_ESTIMATES, phaseWeight
  *   and phaseSeconds (skill_card.js), ACCOLADES (site_lookups.js), measureMediaSource
- *   (editor-media.js), saveLocalDraft (editor-drafts.js)
+ *   (editor-media.js), saveLocalDraft (editor-drafts.js), localStorage
+ *   dsl_frame_counter_track (the Frame Counter's COPY, frame_counter.js)
  * @watch initDawEditor is one closure on purpose: its family of window.*Daw*
  *   functions share its local variables (moveData, the active path, the selected
  *   phase). Every stored string is contributor text written into innerHTML, so it
@@ -26,6 +27,10 @@ function saveFrameDraftSoon() {
     }, 400);
 }
 const draftSavingContainers = new WeakSet();
+
+// Where the Frame Counter's COPY leaves a track for PASTE TRACK (frame_counter.js).
+const FRAME_COUNTER_TRACK = 'dsl_frame_counter_track';
+const PASTE_TRACK_BUTTON = '<button type="button" class="btn-sys btn-sys-blue" data-daw-paste-track data-tip="The track copied in the Frame Counter">PASTE TRACK</button>';
 
 const DAW_TRACK_COLOR_CLASSES = ['text-red-400', 'text-red-600', 'text-blue-400', 'text-green-400', 'text-green-500', 'text-purple-400', 'text-orange-400', 'text-cyan-400', 'text-gray-400'];
 
@@ -482,6 +487,7 @@ function initDawEditor(containerId, moveData, options = {}) {
                         <div class="daw-container-header-actions">
                             <button onclick="window.deleteDawVariant()" class="btn-sys btn-sys-red" data-tip="Delete this Micro Variant completely">✖ DELETE</button>
                             <button onclick="window.addDawTrack()" class="btn-sys btn-sys-blue">+ Add Track</button>
+                            ${PASTE_TRACK_BUTTON}
                         </div>
                     </div>
                     <!-- This timeline's own media (owner, 2026-11-16): the
@@ -524,6 +530,7 @@ function initDawEditor(containerId, moveData, options = {}) {
                     <div class="daw-branch-actions-row">
                         <button onclick="window.initDawLeaf()" class="btn-sys btn-sys-blue daw-narrow-btn">Initialize Timeline</button>
                         <button onclick="window.initDawBranch()" class="btn-sys btn-sys-regular daw-narrow-btn">Create Sub-Micro Variants</button>
+                        ${PASTE_TRACK_BUTTON}
                         <button onclick="window.deleteDawVariant()" class="btn-sys btn-sys-red">Delete Micro Variant</button>
                     </div>
                 </div>
@@ -577,6 +584,7 @@ function initDawEditor(containerId, moveData, options = {}) {
             btn.addEventListener('click', () => window.setDawPath(JSON.parse(btn.dataset.dawPath))));
         container.querySelectorAll('[data-daw-add-variant]').forEach(btn =>
             btn.addEventListener('click', () => window.addDawVariant(JSON.parse(btn.dataset.dawAddVariant))));
+        container.querySelectorAll('[data-daw-paste-track]').forEach(btn => btn.addEventListener('click', pasteTrack));
 
         container.querySelectorAll('.meta-inp').forEach(inp => {
             inp.addEventListener('input', (e) => {
@@ -837,6 +845,36 @@ function initDawEditor(containerId, moveData, options = {}) {
             renderDaw();
         }
     };
+
+    // The Frame Counter's COPY leaves its counted track on the device. It replaces the
+    // Micro Variant's tracks, each keeping its words, and keeps the variant's scale when
+    // the track fits it.
+    async function pasteTrack() {
+        let copied = null;
+        try { copied = JSON.parse(localStorage.getItem(FRAME_COUNTER_TRACK) || 'null'); } catch (e) { copied = null; }
+        const known = new Set([...Object.keys(window.FRAME_COLORS || {}), 'bg-transparent']);
+        const bars = (copied && Array.isArray(copied.bars) ? copied.bars : []).map(bar => ((bar && Array.isArray(bar.phases)) ? bar.phases : [])
+            .filter(p => p && known.has(p.styleClass) && Number.isInteger(p.duration) && p.duration > 0)
+            .map(p => ({ duration: p.duration, styleClass: p.styleClass, label: String(p.label || '') })))
+            .filter(phases => phases.length);
+        if (!bars.length) {
+            window.editorAlert('Copy a track in the Frame Counter first.');
+            return;
+        }
+        const node = getCurrentDawNode();
+        const old = node.bars || [];
+        const counted = old.some(bar => (bar.phases || []).length);
+        if (counted && !(await window.confirmDelete("Replace this Micro Variant's tracks with the copied one?", 'REPLACE'))) return;
+        node.bars = bars.map((phases, i) => {
+            const words = old[i] || { headerInfo: `Track ${i + 1}` };
+            const kept = Object.fromEntries(['headerInfo', 'headerClass', 'footerInfo'].filter(k => words[k] !== undefined).map(k => [k, words[k]]));
+            return { type: 'single', ...kept, phases };
+        });
+        const length = Math.max(...bars.map(phases => phases.reduce((sum, p) => sum + p.duration, 0)));
+        if (!counted || !(node.totalScale >= length)) node.totalScale = Math.ceil(length / 10) * 10;
+        selectedBarIdx = null; selectedPhaseIdx = null;
+        renderDaw();
+    }
 
     window.addDawTrack = function() {
         let node = getCurrentDawNode();

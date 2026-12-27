@@ -96,7 +96,8 @@ test('new variants wrap onto new lines, and the workspace never scrolls sideways
     await page.locator('[data-daw-add-variant]').first().click();
   }
   await expect(page.locator('.daw-variant-wrapper .sub-tab', { hasText: 'New Micro Variant' })).toHaveCount(6);
-  await expect(page.locator('.daw-branch-actions-row button')).toHaveCount(3);
+  // Initialize Timeline, Create Sub-Micro Variants, PASTE TRACK, Delete Micro Variant.
+  await expect(page.locator('.daw-branch-actions-row button')).toHaveCount(4);
 
   const g = await geometry(page);
   expect(g.scrolled, 'nothing around the rows is scrolled sideways').toEqual([]);
