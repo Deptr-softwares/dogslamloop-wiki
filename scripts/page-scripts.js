@@ -319,6 +319,8 @@ const PAGE_SCRIPTS = {
         'editor/tools/editor-find-replace.js',
         'editor/tools/editor-writing-checks.js',
         'editor/tools/editor-notices.js',
+        // The tour itself, which the editor's tutorial fills from the Writing Guide.
+        'utility/site_tour.js',
         'editor/tools/editor-tutorial.js',
     ],
     // posts.js supplies renderPostBody, so the preview is the blog page's own
@@ -439,7 +441,7 @@ const PAGE_STYLES = {
     search: ['Common.css', 'Buttons.css', 'Badges.css', ...layout('search-page.css'), 'Cards.css', 'Modals.css', 'Forms.css'],
     policy: [...readerStyles()],
     submissions: ['Common.css', 'Buttons.css', 'Modals.css', 'Forms.css', 'Badges.css', ...layout(), 'Cards.css', 'Submissions.css'],
-    editor: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'change-list.css'],
+    editor: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'change-list.css', 'site-tour.css'],
     'post-editor': [...COMPONENT_STYLES, ...layout(BLOCKS, POSTS, 'post-editor.css'), 'editor.css', 'admin.css'],
     'tier-editor': [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'certified-tier-lists.css', 'tier-editor.css'],
     overseer: [...COMPONENT_STYLES, 'FrameData.css', ...layout(BLOCKS, TIERLIST), 'editor.css', 'change-list.css', 'admin.css'],

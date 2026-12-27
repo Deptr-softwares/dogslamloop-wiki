@@ -33,6 +33,7 @@
 }
 
 .fc-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.fc-tour-btn { margin-left: auto; }
 .fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .fc-file-note,
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }

@@ -4,8 +4,8 @@
  * GOT IT on the editor's notice, and from the MoS modal's REWATCH TUTORIAL.
  * @since v0.19
  * @touches page_data for writing_guide (both read it, one fetch),
- *   localStorage dsl_editor_tutorial_seen, applyInternalStyling (format_tags.js),
- *   stripStyleShortcodes (character_tabs.js)
+ *   localStorage dsl_editor_tutorial_seen, the tour in site_tour.js (tourSteps,
+ *   startTour, pauseTour, resumeTour), stripStyleShortcodes (character_tabs.js)
  * @watch no word of the script is in this file: the steps come from the Writing
  *   Guide's "How to use the editor?" section, one per h3 heading, in the guide's
  *   order, so a heading added there is a step here. Images are skipped. A step
@@ -44,8 +44,6 @@
     const notebookOn = () => !!window.editorConfig && window.editorConfig.newEditor();
 
     let steps = [];
-    let at = 0;
-    let overlay = null;
 
     function hasSeen() {
         try { return window.localStorage.getItem(SEEN_KEY) === '1'; }
@@ -63,41 +61,7 @@
     const blockText = (b) => (Array.isArray(b.content) ? b.content.join(' ') : String(b.content || ''));
 
     /** The guide's section, cut into steps at its own h3 headings. */
-    function buildSteps(section, spotlights = SPOTLIGHTS) {
-        const out = [];
-        let current = null;
-
-        for (const block of (section.blocks || [])) {
-            if (!block || typeof block !== 'object') continue;
-
-            if (block.type === 'heading' && (block.size === 'h3' || !block.size)) {
-                const title = stripCodes(blockText(block));
-                if (!title) continue;
-                current = { title, selector: spotlights[title.toLowerCase()] || null, body: [] };
-                out.push(current);
-                continue;
-            }
-            if (!current) continue;
-
-            // An h4 stays inside its step: "The QA" is part of the Workspace Header.
-            if (block.type === 'heading') {
-                current.body.push(`<h4 class="tutorial-subheading">${window.escapeHtml(stripCodes(blockText(block)))}</h4>`);
-            } else if (block.type === 'paragraph') {
-                const text = blockText(block);
-                if (text.trim()) current.body.push(`<p class="strategy-paragraph">${window.escapeHtml(text)}</p>`);
-            } else if (block.type === 'list') {
-                const items = (block.items || []).filter(i => String(i || '').trim());
-                if (items.length) {
-                    current.body.push(`<ul class="wiki-block-list">${
-                        items.map(i => `<li>${window.escapeHtml(i)}</li>`).join('')}</ul>`);
-                }
-            }
-            // Images, videos and dividers: the screenshots are of the editor the tour
-            // stands in front of.
-        }
-
-        return out.filter(s => s.body.length);
-    }
+    const buildSteps = (section, spotlights = SPOTLIGHTS) => window.tourSteps(section.blocks, spotlights);
 
     // One fetch for the tour and the MoS, kept for the page's life.
     let guideTabs = null;
@@ -137,90 +101,12 @@
         return steps;
     }
 
-    /** Moves the cut-out over the step's target, or hides it when there is none. */
-    function positionSpotlight() {
-        const step = steps[at];
-        const hole = overlay.querySelector('.tutorial-hole');
-        // The first one drawn: offsetParent is null for display:none (the tab strip on a
-        // system page, a cell on a tab not shown).
-        const target = step.selector
-            ? Array.from(document.querySelectorAll(step.selector)).find(el => el.offsetParent !== null) || null
-            : null;
-
-        if (!target) {
-            hole.classList.add('hidden');
-            overlay.classList.add('is-centred');
-            return;
-        }
-
-        const r = target.getBoundingClientRect();
-        const pad = 6;
-        hole.classList.remove('hidden');
-        overlay.classList.remove('is-centred');
-        hole.style.top = `${r.top - pad}px`;
-        hole.style.left = `${r.left - pad}px`;
-        hole.style.width = `${r.width + pad * 2}px`;
-        hole.style.height = `${r.height + pad * 2}px`;
-
-        target.scrollIntoView({ block: 'nearest', behavior: window.scrollMotion() });
-    }
-
-    function render() {
-        const step = steps[at];
-        const box = overlay.querySelector('.tutorial-box');
-
-        box.innerHTML = `
-            <div class="tutorial-progress">Step ${at + 1} of ${steps.length}</div>
-            <h3 class="tutorial-title">${window.escapeHtml(step.title)}</h3>
-            <div class="tutorial-body">${step.body.join('')}</div>
-            <div class="tutorial-actions">
-                <button type="button" class="btn-sys btn-sys-regular" data-tutorial="skip">SKIP</button>
-                <div class="tutorial-actions-right">
-                    <button type="button" class="btn-sys btn-sys-regular" data-tutorial="back"${at === 0 ? ' disabled' : ''}>BACK</button>
-                    <button type="button" class="btn-sys btn-sys-green" data-tutorial="next">${
-                        at === steps.length - 1 ? 'DONE' : 'NEXT'}</button>
-                </div>
-            </div>`;
-
-        // The guide's text carries tags, and this surface must not show them raw.
-        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-
-        positionSpotlight();
-        const next = box.querySelector('[data-tutorial="next"]');
-        if (next && typeof next.focus === 'function') next.focus();
-    }
-
-    function close() {
-        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        overlay = null;
-        window.removeEventListener('resize', positionSpotlight);
-        window.removeEventListener('scroll', positionSpotlight, true);
-        document.removeEventListener('keydown', onKeydown);
-    }
-
-    function onKeydown(e) {
-        if (!overlay) return;
-        // A box over the tour has the keys: its Escape closes the box alone.
-        if (document.querySelector('dialog[open]')) return;
-        if (e.key === 'Escape') { close(); return; }
-        if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-    }
-
-    function step(delta) {
-        const nextAt = at + delta;
-        if (nextAt < 0) return;
-        if (nextAt >= steps.length) { close(); return; }
-        at = nextAt;
-        render();
-    }
-
     /**
      * Opens the tour; `force` replays it for someone who has seen it (REWATCH).
      * Resolves true when it opened.
      */
     window.startEditorTutorial = async function (opts = {}) {
-        if (overlay) return false;
+        if (window.tourOpen()) return false;
         if (!opts.force && hasSeen()) return false;
 
         try {
@@ -238,40 +124,8 @@
             return false;
         }
 
-        at = 0;
         markSeen();
-
-        overlay = document.createElement('div');
-        overlay.className = 'tutorial-overlay';
-        overlay.id = 'editor-tutorial';
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Editor tutorial');
-        overlay.innerHTML = '<div class="tutorial-hole hidden"></div><div class="tutorial-box"></div>';
-
-        // Opens paused if a notice is up: the tour waits on its fetch, so it can arrive
-        // on top of a notice opened meanwhile.
-        if (document.querySelector('dialog.site-dialog[open]')) overlay.classList.add('is-paused');
-
-        document.body.appendChild(overlay);
-
-        // Delegated: the box is redrawn per step.
-        overlay.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-tutorial]');
-            if (!action) return;
-            const what = action.getAttribute('data-tutorial');
-            if (what === 'skip') close();
-            if (what === 'back') step(-1);
-            if (what === 'next') step(1);
-        });
-
-        window.addEventListener('resize', positionSpotlight);
-        // Capture: the editor's panes scroll, not the window, and the cut-out would drift.
-        window.addEventListener('scroll', positionSpotlight, true);
-        document.addEventListener('keydown', onKeydown);
-
-        render();
-        return true;
+        return window.startTour(steps, { id: 'editor-tutorial', label: 'Editor tutorial' });
     };
 
     /** The MoS modal's REWATCH TUTORIAL. */
@@ -284,19 +138,8 @@
      * a notice's GOT IT lands. True if it paused something, so the caller owes a
      * resume.
      */
-    window.pauseEditorTutorial = function () {
-        if (!overlay || overlay.classList.contains('is-paused')) return false;
-        overlay.classList.add('is-paused');
-        return true;
-    };
-
-    window.resumeEditorTutorial = function () {
-        if (!overlay) return false;
-        overlay.classList.remove('is-paused');
-        // The page may have moved behind the modal.
-        positionSpotlight();
-        return true;
-    };
+    window.pauseEditorTutorial = () => window.pauseTour();
+    window.resumeEditorTutorial = () => window.resumeTour();
 
 
     // The Manual of Style: a red MoS button opens the Writing Guide's "Universal

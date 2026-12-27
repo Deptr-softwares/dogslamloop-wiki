@@ -64,13 +64,15 @@ window.drawToolPageBlocks = function(box, list) {
  * The tool into its box: its own renderer when it has one, or the launch link. The
  * notebook editor draws it again after its settings change.
  * @since v1.3
+ * @param {{intro?: object[], notes?: object[]}} [page] the page's own Blocks, for a tool
+ *   that reads them (the Frame Counter's tour)
  * @watch a tool that throws gets the link and a line saying so, never a blank box
  */
-window.drawToolMount = async function(mount, pageId, config) {
+window.drawToolMount = async function(mount, pageId, config, page = {}) {
     const tool = window.WIKI_TOOLS[pageId];
     if (typeof tool === 'function') {
         try {
-            await tool(mount, { pageId, config });
+            await tool(mount, { pageId, config, page });
         } catch (err) {
             // A tool throwing must not take the page's prose down with it -
             // the intro above often explains what the tool is for.
@@ -121,5 +123,6 @@ window.renderToolPage = async function(pageId, host = null) {
     window.drawToolPageBlocks(document.getElementById('tool-intro'), blocks('intro'));
     window.drawToolPageBlocks(document.getElementById('tool-notes'), blocks('notes'));
 
-    await window.drawToolMount(document.getElementById('tool-mount'), pageId, (data && data.tool) || {});
+    await window.drawToolMount(document.getElementById('tool-mount'), pageId, (data && data.tool) || {},
+        { intro: blocks('intro'), notes: blocks('notes') });
 };

@@ -6,11 +6,13 @@ A tool page (Community, `tools/frame-counter/`) where anyone counts a move's fra
 
 - `js/pages/tools/frame_counter.js`: the whole tool. It registers with `registerWikiTool` (`docs/page-shell.md`), and the generator gives the page this script and its sheet.
 - `style/tools/frame_counter.css`: its look. The player is the site's video player (`video_player.js`, `video-player.css`).
+- `js/utility/site_tour.js` and `style/site-tour.css`: the tour, the editor's own (`docs/editor.md`), loaded when TUTORIAL is pressed.
 - `tests/fixtures/frame-counter-60fps.webm` and `frame-counter-dropped.webm`: the test recordings, made by `tests/fixtures/frame-counter-clips.make.js`.
 
 ## Data
 
 - Nothing reaches Supabase. A recording is opened as a `blob:` address and never leaves the browser.
+- The page's own notes and intro Blocks (`page_data.desc_data.notes`, `intro`): the tour's steps.
 - `localStorage` `dsl_frame_counter`: the phases of each track and the passes.
 - `localStorage` `dsl_frame_counter_track`: what COPY left for PASTE TRACK, `{ bars: [{ phases: [{ duration, styleClass, label }] }], length, passes }`, in the Skill Card's own phase shape.
 
@@ -24,7 +26,8 @@ A tool page (Community, `tools/frame-counter/`) where anyone counts a move's fra
 - A failed `blob:` is not a dead link, so `page_render.js` leaves it out of the missing-media notice; the tool says the file will not play.
 - Firefox showed the next frame on the last frame of each Cluster of a WebM that starts a Cluster at every keyframe. The fixtures are one Cluster, as ffmpeg writes a short clip. A longer real WebM has a Cluster every few seconds, and was not tried.
 - The frame drop check calls a frame the same as the one before when fewer than 8 of its 14,400 pixels at 160x90 changed by more than 24 of 255. On the fixtures a doubled frame changes none and a moving one 405; real recordings were not tried.
-- `tests/frame-counter.spec.js` drives every part on the fixtures.
+- The tour's steps are the h3 headings under an h2 heading "How to use the Frame Counter?" in the page's intro or notes, up to the next h2, so they are written on the page itself and not in the Writing Guide. With no such heading there is no TUTORIAL button. A step spotlights a part of the tool when its heading is one of: Open a recording, The player, Difference view, Zoom, Phases, Marks, Passes, Copy; any other heading is drawn in the middle.
+- `tests/frame-counter.spec.js` drives every part on the fixtures, `frame-counter-paste.spec.js` PASTE TRACK, and `frame-counter-tour.spec.js` the tour.
 
 ## Decisions
 

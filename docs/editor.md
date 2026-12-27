@@ -18,7 +18,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-playground.js`: the Editor Playground.
 - `js/pages/tools/editor_playground.js`: the Playground's own page in the Tools menu, which opens it.
 - `js/editor/tools/editor-notices.js`: the first-visit notices.
-- `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
+- `js/editor/tools/editor-tutorial.js`: the editor's tour (its steps from the Writing Guide) and the Manual of Style.
+- `js/utility/site_tour.js` and `style/site-tour.css`: the tour itself, the dim, the cut-out and the box, which the Frame Counter's tour uses too (`docs/frame-counter.md`).
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
 - `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button, and the House Style box. Loaded when Config or the box opens.

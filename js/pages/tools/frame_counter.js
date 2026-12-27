@@ -8,7 +8,9 @@
  *   clipFrame, clipLength and showClipFrame (video_player.js); FRAME_COLORS and
  *   FRAME_COLOR_LABELS (site_lookups.js); siteConfirm and showToast (site_utils.js);
  *   localStorage dsl_frame_counter (the phases and passes) and dsl_frame_counter_track
- *   (the copied track, read by PASTE TRACK in editor-framedata.js)
+ *   (the copied track, read by PASTE TRACK in editor-framedata.js); the tour
+ *   (site_tour.js, site-tour.css), loaded when TUTORIAL is pressed, and its steps from
+ *   the page's own Blocks
  * @watch counts are in the game's 60 frames a second, as video_player.js counts, whatever
  *   the recording's own rate. A pass is a list of marks, one at the first frame of each
  *   phase and one at the frame after the last; the counts are the gaps between them.
@@ -49,6 +51,17 @@
         { on: true, phases: ['bg-tick-targetstun'] },
     ];
     const TRACK_NAMES = ['Move track', 'Opponent track'];
+    // A tour step's heading, lowercased, to the part of the tool it points at.
+    const TOUR_SPOTLIGHTS = {
+        'open a recording': '.fc-open',
+        'the player': '.fc-player',
+        'difference view': '.fc-switches',
+        'zoom': '.fc-switches',
+        'phases': '.fc-phases',
+        'marks': '.fc-marks',
+        'passes': '.fc-passes',
+        'copy': '.fc-copy-row',
+    };
 
     const state = {
         tracks: defaultTracks(),
@@ -637,9 +650,40 @@
         keys[e.code]();
     }
 
+    // --- The tour ---
+
+    const blockWords = (b) => window.stripStyleShortcodes(Array.isArray(b.content) ? b.content.join(' ') : String(b.content || '')).trim();
+    const headingSize = (b) => Number(String(b.size || 'h3').slice(1)) || 3;
+
+    /**
+     * The Blocks of the page's own "How to use the Frame Counter?" section, in its intro
+     * or its notes: up to the next heading as big as its own. Empty when there is none.
+     */
+    function tourBlocks(page) {
+        for (const list of [page.intro, page.notes]) {
+            const blocks = Array.isArray(list) ? list.filter(b => b && typeof b === 'object') : [];
+            const at = blocks.findIndex(b => b.type === 'heading' && /how to use the frame counter/i.test(blockWords(b)));
+            if (at < 0) continue;
+            const end = blocks.findIndex((b, i) => i > at && b.type === 'heading' && headingSize(b) <= headingSize(blocks[at]));
+            return blocks.slice(at + 1, end < 0 ? undefined : end);
+        }
+        return [];
+    }
+
+    async function startTour(blocks) {
+        try {
+            await Promise.all(['js/utility/site_tour.js', 'style/site-tour.css'].map(window.loadSiteFile));
+        } catch (e) {
+            console.error('[Frame Counter] The tutorial did not load:', e);
+            parts.fileNote.textContent = 'The tutorial could not be loaded. Try refreshing.';
+            return;
+        }
+        window.startTour(window.tourSteps(blocks, TOUR_SPOTLIGHTS), { id: 'frame-counter-tour', label: 'Frame Counter tutorial' });
+    }
+
     // --- Building it ---
 
-    async function build(mount) {
+    async function build(mount, { page = {} } = {}) {
         load();
         resetMarks();
         root = el('div', 'fc-tool');
@@ -656,6 +700,11 @@
         parts.fileNote = el('span', 'fc-file-note');
         parts.fileNote.setAttribute('role', 'status');
         open.append(pick, fileInput, parts.fileName, parts.fileNote);
+        // Only once the page has a section to read it from, with a step in it.
+        const tour = tourBlocks(page);
+        if (tour.some(b => b.type === 'heading' && headingSize(b) === 3)) {
+            open.appendChild(button('btn-sys btn-sys-regular fc-tour-btn', 'TUTORIAL', () => startTour(tour)));
+        }
 
         const player = el('div', 'wiki-player fc-player');
         player.setAttribute('data-wiki-player', '');
