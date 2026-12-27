@@ -166,7 +166,7 @@ test('a character Overview is drawn by the reader, and every tab is edited here'
 
     // Every tab has its button, as on a reader's page, and none is view only
     // (tests/notebook-gallery.spec.js has the Gallery).
-    await expect(tabButtons(page)).toHaveText(['Overview', 'M1s', 'Skills', 'Innate', 'Combos', 'Starter Guide', 'Matchups', 'Counterplay', 'Gallery', 'Changelog']);
+    await expect(tabButtons(page)).toHaveText(['Overview', 'M1s', 'Skills', 'Innate', 'Combos', 'Starter Guide', 'Matchups', 'Counterplay', 'Changelog', 'Gallery']);
     await expect(shownTabButton(page)).toHaveText('Overview');
     await pickTab(page, 'Gallery');
     await expect(shownTabButton(page)).toHaveText('Gallery');

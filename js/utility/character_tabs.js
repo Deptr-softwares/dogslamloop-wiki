@@ -55,6 +55,12 @@
             editable: true, frameMoves: true, modeScoped: true,
         },
         {
+            id: 'ultimateAtk', label: 'Ultimate',
+            panelClass: 'vessel-content',
+            injected: true, baseOnlyTab: true,
+            editable: true, frameMoves: true, modeScoped: false,
+        },
+        {
             id: 'combos', label: 'Combos',
             panelClass: 'tab-content',
             editable: true, frameMoves: false, modeScoped: true,
@@ -121,10 +127,24 @@
             },
         },
         {
-            id: 'ultimateAtk', label: 'Ultimate',
+            // What each version of the game changed about a character, with a Read First
+            // (FIXED_BLOCK_SECTIONS). modeScoped false: one history for every state.
+            id: 'changelog', label: 'Changelog',
             panelClass: 'vessel-content',
-            injected: true, baseOnlyTab: true,
-            editable: true, frameMoves: true, modeScoped: false,
+            editable: true, frameMoves: false, modeScoped: false,
+            keyed: {
+                // The game version, as free text. Not `version`: an order delta finds an
+                // entry by the few field names submission_delta.js knows.
+                keyField: 'title', scope: 'changelog', entryLabel: 'Changelog Card',
+                keyLabel: 'Title', placeholder: 'V1.01', entryNoun: 'Card',
+                // The entry's field holding a change list (CHANGE_LIST).
+                changesField: 'changes',
+                // A new card goes first, as the latest version is read first, and starts
+                // with no title, so the editors show the placeholder.
+                newestFirst: true,
+                emptyMessage: 'No changelog has been written for this character yet.',
+                emptyEntryMessage: 'No details recorded for this version yet.',
+            },
         },
         {
             id: 'gallery', label: 'Gallery',
@@ -150,26 +170,6 @@
                 unitNoun: 'Gallery Item',
                 emptyMessage: 'No media has been added for this character yet.',
                 emptyEntryMessage: 'Nothing recorded for this item yet.',
-            },
-        },
-        {
-            // What each version of the game changed about a character, with a Read First
-            // (FIXED_BLOCK_SECTIONS). modeScoped false: one history for every state.
-            id: 'changelog', label: 'Changelog',
-            panelClass: 'vessel-content',
-            editable: true, frameMoves: false, modeScoped: false,
-            keyed: {
-                // The game version, as free text. Not `version`: an order delta finds an
-                // entry by the few field names submission_delta.js knows.
-                keyField: 'title', scope: 'changelog', entryLabel: 'Changelog Card',
-                keyLabel: 'Title', placeholder: 'V1.01', entryNoun: 'Card',
-                // The entry's field holding a change list (CHANGE_LIST).
-                changesField: 'changes',
-                // A new card goes first, as the latest version is read first, and starts
-                // with no title, so the editors show the placeholder.
-                newestFirst: true,
-                emptyMessage: 'No changelog has been written for this character yet.',
-                emptyEntryMessage: 'No details recorded for this version yet.',
             },
         },
     ];
@@ -235,6 +235,17 @@
             if (t.optional && !o.includeOptional && !enabledOptionalTabs.includes(t.id)) return false;
             return true;
         });
+    };
+
+    /**
+     * Where a strip puts a tab it adds at runtime (the Ultimate tab): after the
+     * nearest tab before it in the list that the strip has, as `has(id)` says. Null
+     * when there is none, so it goes first.
+     */
+    window.characterTabBefore = function (tabId, has) {
+        const ids = window.CHARACTER_TABS.map(t => t.id);
+        for (let i = ids.indexOf(tabId) - 1; i >= 0; i--) if (has(ids[i])) return ids[i];
+        return null;
     };
 
     /** getCharacterTabs' filters, ids only. */
