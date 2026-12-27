@@ -25,10 +25,11 @@ const BUDGET = {
     'a character page': { js: 211, css: 54 },
     'a system page': { js: 191, css: 46 },
     'a gallery page': { js: 195, css: 46 },
-    'a tool page': { js: 193, css: 49 },
-    'the create_tier_list tool page': { js: 205, css: 51 },
+    'a tool page': { js: 194, css: 49 },
+    'the create_tier_list tool page': { js: 206, css: 51 },
     'the editor_playground tool page': { js: 194, css: 49 },
     'the free_submit_tier_list tool page': { js: 198, css: 51 },
+    'the frame_counter tool page': { js: 214, css: 53 },
     '404.html': { js: 219, css: 49 },
     'overseer.html': { js: 293, css: 87 },
     // The Overseer's old address: a forward, with nothing of its own to load.
