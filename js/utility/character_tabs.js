@@ -595,8 +595,6 @@
         // Structure and enums.
         'type', 'align', 'size', 'style', 'intent', 'layout', 'width', 'alignment',
         'padding', 'controls', 'difficulty', 'status', 'tier', 'importance',
-        // An Audio Block's waveform and length, worked out from its file.
-        'peaks', 'duration',
         // A colour: renaming "Red" would make the bar's value invalid, and no bar.
         'sideBar',
         // Links and media.
