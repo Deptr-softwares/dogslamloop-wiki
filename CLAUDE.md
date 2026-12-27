@@ -36,7 +36,7 @@ npm run lock-migrations   # re-record migration checksums (only when re-locking 
 npm run generate          # rewrite page stubs from navigation.json
 npm run refresh-previews  # pull portrait URLs from Supabase
 npm run refresh-portraits # mirror those portraits into medias/portraits/
-npm run refresh-banners   # mirror character banners into medias/banners/ + Overview lines into data/banners.json
+npm run refresh-banners   # mirror character banners into medias/banners/ + their words into data/banners.json
 npm run refresh-stills    # first frame + size of every video the pages show, into medias/stills/
 npm run refresh-registry  # rewrite navigation.json from site_pages
 npm run refresh-content   # rewrite faq.json + collaborators_data.json + site_meta.json
@@ -54,7 +54,7 @@ Edit the source and regenerate; `regenerate.yml` overwrites hand-edits.
 | `data/navigation.json` | `site_pages` table |
 | `data/page-previews.json` | `page_data.desc_data.profile.image` |
 | `data/portraits.json` + `medias/portraits/*` | mirrored from the URLs in `page-previews.json`; a portrait that is not really a WebP, or is over 200 KB, is shrunk to a WebP at most 512px (the original in Storage is untouched) |
-| `data/banners.json` + `medias/banners/*` | each character's banner (`page_data.desc_data.profile.banner`, the Profile tab's Banner card), mirrored like a portrait but at most 960px, and the first paragraph of their Overview cut at a word under 160 characters, via `scripts/fetch-banners.js`. The roster's hover popup and each character's Discord preview read it. A banner it cannot mirror keeps its last good copy |
+| `data/banners.json` + `medias/banners/*` | each character's banner (`page_data.desc_data.profile.banner`, the Profile tab's Banner card), mirrored like a portrait but at most 960px, the first paragraph of their Overview cut at a word under 160 characters, and the Profile card's Archetype and Difficulty, via `scripts/fetch-banners.js`. A banner that moves (GIF, WebM, animated WebP) becomes an animated WebP under 400 KB with a `.still.webp` beside it, remade only when its file's ETag changes. An awakening state's own are under its character's `modes` (`<page>--<state>.webp`). The roster's hover popup and each character's Discord preview read it. A banner it cannot mirror keeps its last good copy |
 | `data/video-stills.json` + `medias/stills/*` | the first frame (a WebP at most 640px) and the size of every wiki-media video `page_data` links to, via `scripts/fetch-video-stills.js`. Only a new or changed video is fetched, and only its first 512 KB unless that cannot be decoded. Pages show the still until the video plays (`js/pages/core/page_render.js`) |
 | `data/faq.json` | `site_faq` table |
 | `data/site_meta.json` | `site_meta` table. **The version string lives here**, so a release bump is an owner-tools edit plus `npm run refresh-content` |
@@ -80,8 +80,8 @@ Decided by where the tool lives (owner, 2026-08-15). A page that **wraps an exte
 | Rank | Role | Can |
 |---|---|---|
 | 5 | `owner` | Everything, and **the owner tools are theirs alone**: personnel, capabilities, page registry, FAQ, collaborators, site meta and settings, the blog, tier-list assignment |
-| 4 | `admin` | Everything on `overseer.html`, including **media deletion**, plus **force approve/reject and self-approve** (bypassing the vote). **No owner-tool access** |
-| 3 | `reviewer` | The queue: approve once supported, reject once opposed, open tickets, request changes, intercept. Moderation, and direct writes to live page data |
+| 4 | `admin` | Everything on `overseer.html`, including **media deletion**, plus **force approve/reject and self-approve** (bypassing the vote), the same for badge votes, and the Game Updates list. **No owner-tool access** |
+| 3 | `reviewer` | The queue: approve once supported, reject once opposed, open tickets, request changes, intercept. Finding accounts by display name, voting on badges. Moderation, and direct writes to live page data |
 | 2 | `trusted_editor` | Submit to pages restricted to `trusted_editor` |
 | (none) | *(signed in, no role)* | Submit to unrestricted pages |
 | 1 | `viewer` | Soft ban: signed in, can read, **cannot submit** |
@@ -161,7 +161,7 @@ On a draft the owner hands over: grammar and spelling only, keep their wording, 
 
 - **NEVER use an em-dash (`—`).** The owner banned it outright, 2026-09-21: *"I strictly ban the usage of the Em-dash"*. Every file and every message: site pages, commit messages, PR bodies, code comments, replies. A colon, full stop, comma or brackets always cover it. En-dashes only in numeric ranges (`#190–#199`). Older text still has them; don't sweep it in unrelated work.
 - **In a policy, licence or reference document, state the rule and stop.** No clause explaining why (owner, 2026-09-21: *"you don't need to include reasoning next to a statement... No, just no."*). A privacy policy still says what data is **for**: that is content, not justification.
-- **Text readers see is written in the owner's voice**, read off their own pages: the `writing-site-text` skill. "Never write 'you'" is a changelog rule, not a site rule.
+- **Text readers see is written in the owner's voice**, read off their own pages: the `writing-site-text` skill. In a changelog, "you" means the reader, never the owner.
 - **Media the wiki shows lives in Supabase Storage, never on Discord's CDN.** Discord attachment links expire (all four on Sky Bender were dead by 2026-09-28), and tests never fetch real media, so a dead link is invisible to them.
 
 ## Rules that load with their files

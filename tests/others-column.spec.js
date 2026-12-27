@@ -74,19 +74,18 @@ test('every page lands under its own sub-group', async ({ page }) => {
   await expect(column.locator('.update-badge')).toHaveCount(0);
 });
 
-test('the WIP badge is still in the left sidebar', async ({ page }) => {
-  // The paired positive. Removing it from the column must not quietly remove
-  // it from the one place the owner asked to keep it - the sidebar is where a
-  // reader picks from the full list and needs the warning.
+test('a WIP page is listed in the left sidebar without a tag', async ({ page }) => {
+  // Its banner says it is WIP; the list only names it. NAV marks Roulette isWip, so
+  // this cannot pass by the fixture having no WIP page in it.
   await mockNav(page, NAV);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   const sidebar = page.locator('#global-sidebar-nav');
-  // The groups render collapsed, so the badge is in the DOM but not on screen
-  // until somebody opens the group. Open it, the way a reader would - a badge
-  // that exists inside a container nobody can expand is not a warning.
+  // The groups render collapsed: open it the way a reader would.
   await sidebar.locator('.sidebar-group-header', { hasText: 'Gamemodes' }).click();
-  await expect(sidebar.locator('.badge-wip').first()).toBeVisible();
+  const roulette = sidebar.locator('a', { hasText: 'Roulette' });
+  await expect(roulette).toBeVisible();
+  await expect(roulette.locator('.update-badge')).toHaveCount(0);
 });
 
 test('a single-group column renders no heading', async ({ page }) => {

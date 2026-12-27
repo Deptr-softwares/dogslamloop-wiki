@@ -94,11 +94,13 @@ test('the box asks for a clip from the wiki\'s Storage, and the page\'s policy l
         document.addEventListener('securitypolicyviolation', e => window.__refused.push(`${e.effectiveDirective} ${e.blockedURI}`));
     });
     const asked = [];
-    await page.route(clip, (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'video/webm', body: '' }); });
+    await page.route(clip, (route) => { asked.push(route.request().resourceType()); return route.fulfill({ status: 200, contentType: 'video/webm', body: '' }); });
 
-    await names(page).first().click();
+    // From the keyboard: a mouse would be left over the clip, and hovering plays one too.
+    await names(page).first().press('Enter');
     await expect(page.locator('#home-emote-dialog')).toBeVisible();
-    await expect.poll(() => asked.length, { message: 'the clip is requested' }).toBeGreaterThan(0);
+    // By the video itself: opening the box plays its clip, with no hover or tap.
+    await expect.poll(() => asked, { message: 'the clip is requested' }).toContain('media');
     expect(await page.evaluate(() => window.__refused)).toEqual([]);
 });
 
@@ -113,6 +115,35 @@ test('an emote\'s name is text, never markup', async ({ page }) => {
 test('emotes that cannot be loaded say so', async ({ page }) => {
     await openHome(page, { fail: true });
     await expect(page.locator('#home-emote-list')).toHaveText('The emotes could not be loaded. Try refreshing.');
+});
+
+// Two live names carry [noauto], so their words are not colored. The page draws the
+// tags, so a name sorts and is found without them.
+test('format tags in a name are never shown, sorted or searched by', async ({ page }) => {
+    const errors = await openHome(page, { items: [
+        { name: '[noauto]Puppet[/noauto]', src: '', note: 'A [b]long[/b] note', tags: [] },
+        { name: 'Zebra', src: '', note: '', tags: [] },
+        { name: 'Apple', src: '', note: '', tags: [] },
+        { name: '[color=#ff0000]Bass[/color] da da', src: '', note: '', tags: [] },
+    ] });
+    await expect(names(page)).toHaveText(['Apple', 'Bass da da', 'Puppet', 'Zebra']);
+
+    const search = page.locator('#home-emote-search');
+    for (const tag of ['noauto', 'color=', '[b]']) {
+        await search.fill(tag);
+        await expect(page.locator('#home-emote-list'), tag).toHaveText('No emote matches that search.');
+    }
+    // Words a tag splits are found as they read.
+    await search.fill('a long note');
+    await expect(names(page)).toHaveText(['Puppet']);
+
+    await names(page).first().click();
+    const box = page.locator('#home-emote-dialog');
+    await expect(box.locator('h3')).toHaveText('Puppet');
+    await expect(box.locator('.gallery-card-name')).toHaveText('Puppet');
+    await expect(box.locator('.gallery-card-note')).toHaveText('A long note');
+    await expect(box.locator('.gallery-card-note :is(b, strong)')).toHaveText('long');
+    expect(errors).toEqual([]);
 });
 
 test('a number in a name sorts as a number', async ({ page }) => {

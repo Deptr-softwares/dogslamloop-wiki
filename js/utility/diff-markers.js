@@ -2,8 +2,8 @@
  * The inline text diff and each Block type's diff, shared by the review queue and
  * the editor's diff mode, so the two screens cannot disagree about what a change is.
  * @since v0.20
- * @touches escapeHtml (site_utils.js), the block renderer and diffComboNotations
- *   (page_render.js)
+ * @touches escapeHtml (site_utils.js), the block renderer (page_render.js), CHANGE_LIST
+ *   and changeLines (character_tabs.js)
  * @watch the text stays raw and the change boundaries are control-character
  *   markers: the renderer escapes the text once, as it does all content, the
  *   markers pass through escapeHtml untouched, and resolveDiffMarkers then swaps
@@ -117,6 +117,30 @@
         return finalHtml;
     };
 
+    /**
+     * Every notation style's label and steps, diffed by position like the route
+     * beside them. The review queue (admin-preview.js) and the editor's diff
+     * (editor-sync.js) both call it, so the two cannot disagree.
+     * @since v0.20
+     */
+    window.diffComboNotations = function (oldList, newList) {
+        const before = Array.isArray(oldList) ? oldList : [];
+        const after = Array.isArray(newList) ? newList : [];
+        const out = [];
+        for (let i = 0; i < Math.max(before.length, after.length); i++) {
+            const o = before[i] || {};
+            const n = after[i] || {};
+            const oSteps = Array.isArray(o.sequence) ? o.sequence : [];
+            const nSteps = Array.isArray(n.sequence) ? n.sequence : [];
+            const steps = [];
+            for (let k = 0; k < Math.max(oSteps.length, nSteps.length); k++) {
+                steps[k] = window.diffTextLCS(oSteps[k] || '', nSteps[k] || '');
+            }
+            out.push({ label: window.diffTextLCS(o.label || '', n.label || ''), sequence: steps });
+        }
+        return out;
+    };
+
     const text = (oldStr, newStr) => window.diffTextLCS(oldStr || '', newStr || '');
     // Position by position, into the copy's own list when it has one.
     const lines = (into, oldList, newList) => {
@@ -171,6 +195,7 @@
         // An address is not text: a media Block's caption is diffed with every type's.
         image: null,
         video: null,
+        audio: null,
         youtube: null,
         callout: (b, oldB, newB) => {
             contentText(b, oldB, newB);
@@ -256,5 +281,98 @@
             diffedBlocks.push(b);
         }
         return diffedBlocks;
+    };
+
+    // A change list as Blocks, so its lines are diffed as any list's: each heading with
+    // its lines under it, all three once there is a line, as the page draws them.
+    const changeListBlocks = (changes) => {
+        const lists = window.CHANGE_LIST.map(c => ({ label: c.label, items: window.changeLines(changes, c.field) }));
+        if (!lists.some(l => l.items.length)) return [];
+        return lists.flatMap(l => [{ type: 'heading', content: l.label }, { type: 'list', items: l.items }]);
+    };
+
+    /**
+     * A clip's inputs before and after as two lists of lines for diffBlocks, in the order
+     * of the clip. A press only one side has stands across from an empty line, since a
+     * list is compared line by line: one added at the start would mark every line after it.
+     * @since v1.4
+     * @returns {Array} [before, after], each Blocks
+     */
+    window.clipInputBlocks = function (before, after) {
+        const line = ([key, start, end]) => `[noauto]${key}: frame ${start}, held ${end - start} frames[/noauto]`;
+        const [old, now] = [before, after].map(list => (Array.isArray(list) ? list.filter(Array.isArray) : []));
+        const rows = [...new Set(old.concat(now).sort((a, b) => a[1] - b[1]).map(line))];
+        return [old, now].map((list) => {
+            const has = new Set(list.map(line));
+            return [{ type: 'list', items: rows.map(row => (has.has(row) ? row : '')) }];
+        });
+    };
+
+    const listOf = (items) => (items.length ? [{ type: 'list', items }] : []);
+    // [noauto], so a hex like #f00 is not read as a frame count.
+    const plainText = (text) => `[noauto]${text}[/noauto]`;
+
+    // Each whole-page field (PAGE_FIELDS, character_tabs.js) in the parts a reviewer reads.
+    const PAGE_FIELD_PARTS = {
+        pageConfig: (config) => [
+            ['Auto-Color Words', listOf(((config && Array.isArray(config.words)) ? config.words : [])
+                .filter(w => w && w.word)
+                .map(w => `${w.word}: ${plainText((w.colors || []).join(' → '))}`))],
+            ['House Style', window.houseStyleBlocks(config && config.houseStyle)],
+        ],
+        pageBanners: (list) => [
+            ['Page Banners', listOf(window.pageBannersOf(list).map(b => plainText(b.kind === 'custom'
+                ? `${b.icon} ${b.title} (custom, ${b.tone}): ${b.text}`.trim()
+                : `${b.icon} ${b.title} (ready-made)`)))],
+        ],
+        // Each icon as text draws it, then its name and its address: a new picture under an
+        // old name has to show.
+        pageIcons: (list) => [['Custom Icons', listOf((Array.isArray(list) ? list : []).filter(icon => icon && icon.name)
+            .map(icon => `[icon=${icon.name}] ${plainText(`${icon.name}: ${icon.src}`)}`))]],
+        pageBadges: (badges) => {
+            const { quality, completeness } = window.pageBadgesOf(badges);
+            return [['Page Badges', listOf(badges ? [
+                `Quality: ${quality ? quality.name : 'None'}`,
+                `Completeness: ${completeness ? completeness.name : 'None'}`,
+            ] : [])]];
+        },
+        pageInfo: (info) => [['Page Info', listOf(info ? [
+            `Written for: ${plainText(info.writtenFor || 'None')}`,
+            `Frame data checked: ${plainText(info.frameDataChecked || 'None')}`,
+        ] : [])]],
+    };
+
+    /**
+     * A whole-page field before and after, in the parts a reviewer compares. VIEW DIFF's
+     * change list (editor-sync.js) and the Overseer's (admin-preview.js) both read it here.
+     * @since v1.4
+     * @returns {Array} { label, before, after } of each part, its sides Blocks
+     */
+    window.pageFieldParts = function (field, before, after) {
+        const now = PAGE_FIELD_PARTS[field](after);
+        return PAGE_FIELD_PARTS[field](before).map(([label, blocks], i) => ({ label, before: blocks, after: now[i][1] }));
+    };
+
+    /**
+     * Everything an entry of a keyed section (character_tabs.js) holds, in the parts a
+     * reviewer compares: its name and dropdown, its change list, and its Blocks or rows.
+     * VIEW DIFF's change list (editor-sync.js) and the Overseer's (admin-preview.js)
+     * both read an entry through this, so a change to any part shows in both.
+     * @since v1.4
+     * @param {Object} [entry] nothing for a side that has no such entry
+     * @returns {Array} { label, kind, data } of each: kind is 'fields', 'blocks', 'rows'
+     *   or 'whole', and both sides of an entry give the same parts in the same order
+     */
+    window.keyedEntryParts = function (section, entry) {
+        const e = entry || {};
+        if (section.wholeEntryDiff) return [{ label: '', kind: 'whole', data: entry || null }];
+        const fields = { [section.keyField]: e[section.keyField] };
+        if (section.metaField) fields[section.metaField] = e[section.metaField];
+        const parts = [{ label: 'Metadata', kind: 'fields', data: fields }];
+        if (section.changesField) parts.push({ label: 'Change List', kind: 'blocks', data: changeListBlocks(e[section.changesField]) });
+        parts.push(section.rowsField
+            ? { label: 'Rows', kind: 'rows', data: e[section.rowsField] || [] }
+            : { label: 'Notes', kind: 'blocks', data: e.content || [] });
+        return parts;
     };
 })();

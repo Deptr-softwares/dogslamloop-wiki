@@ -1,0 +1,55 @@
+/* The Overseer's Users tab: people, badge votes and game updates in the queue column, and
+   somebody's card in the review pane. Loaded with the tab (USERS_TAB_FILES,
+   js/overseer/admin-core.js), so nobody else's page carries it. Since v1.4.
+   Touches: admin.css's ticket and queue classes, which the tab reuses. */
+
+@layer site {
+/* One thing in the pane. */
+body.user-pane-open .admin-main-pane > .site-body { display: none !important; }
+
+/* People and open votes as cards, the game updates and their form. */
+.user-search { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
+.user-card {
+    display: flex; flex-direction: column; gap: 0.25rem; width: 100%; box-sizing: border-box;
+    margin-bottom: 0.5rem; padding: 0.6rem 0.75rem; text-align: left; cursor: pointer;
+    background: var(--theme-bg-main, hsl(0, 0%, 3%)); border: 1px solid var(--grey-22); color: var(--text-white);
+}
+.user-card:hover, .user-card:focus-visible { border-color: var(--accent-blue); }
+.user-card strong { font-size: 0.8rem; overflow-wrap: anywhere; }
+.user-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.user-card-vote { flex-direction: row; align-items: center; gap: 0.75rem; }
+.user-card-words { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.user-card-meta { display: block; margin: 0; font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); }
+.users-tab-header { margin-top: 1.75rem; }
+.game-update-form { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.75rem 0; }
+.game-update-form label { font-family: var(--text-mono); font-size: 0.65rem; color: var(--text-muted); }
+.game-update-form .editor-input { display: block; width: 100%; box-sizing: border-box; margin-top: 0.25rem; }
+.game-update { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--grey-22); font-size: 0.8rem; color: var(--text-white); }
+.game-update .btn-sys { font-size: 0.6rem; padding: 0.3rem 0.6rem; }
+
+/* Somebody's card in the review pane, and the votes about them under it. */
+.user-pane { width: 100%; max-width: 1000px; margin: 0 auto; box-sizing: border-box; }
+@media (max-width: 900px) { .user-pane { padding: 1rem; } }
+.user-pane-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.user-pane-head h3 { margin: 0; font-size: 1.3rem; color: var(--text-white); overflow-wrap: anywhere; }
+.user-pane-head .btn-sys { margin-left: auto; }
+.user-pane-about { font-family: var(--text-mono); font-size: 0.7rem; color: var(--text-muted); }
+.user-pane-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; }
+.user-pane-box, .badge-proposal:not(:empty) {
+    margin-bottom: 1rem; padding: 0.9rem 1.1rem; font-family: var(--text-mono); font-size: 0.75rem;
+    color: var(--text-primary); background: var(--bg-secondary); border: 2px solid var(--border-color);
+}
+.user-pane-box h4, .badge-proposal h4 { margin: 0 0 0.75rem 0; font-size: 0.75rem; color: var(--text-white); }
+.user-pane-box p { margin: 0; }
+.user-pane-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.user-pane-list li { display: flex; justify-content: space-between; gap: 1rem; }
+.user-pane-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 0.9rem 1.25rem; }
+.user-pane-badges .btn-sys { margin-left: auto; font-size: 0.6rem; padding: 0.3rem 0.6rem; }
+.badge-vote-actions { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.badge-proposal-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0.75rem; }
+.badge-proposal-kind { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.badge-proposal-kind:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.badge-proposal .editor-input, .badge-proposal-page:not(:empty) { margin: 0.9rem 0; }
+.badge-proposal .editor-input { width: 100%; box-sizing: border-box; }
+.badge-proposal .ticket-vote-actions-row { max-width: 320px; }
+}

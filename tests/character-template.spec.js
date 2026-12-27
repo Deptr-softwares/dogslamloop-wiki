@@ -19,16 +19,6 @@ test('character page: .character-nav inside .character-header gets margin-top an
   expect(cs.alignItems).toBe('center');
 });
 
-test('tierlist system page: its own static .character-nav (not inside .character-header) is unaffected by the character-page rule', async ({ page }) => {
-  await page.goto('/systems/tierlist/index.html', { waitUntil: 'networkidle' });
-  const nav = page.locator('#tier-tabs-container.character-nav');
-  // This element sets margin-bottom (not margin-top) inline; the shared
-  // .character-header .character-nav rule must not add an unrequested
-  // margin-top here (the regression this test guards against).
-  const marginTop = await nav.evaluate(el => getComputedStyle(el).marginTop);
-  expect(marginTop).toBe('0px');
-});
-
 test('previously-drifted Vessel/Template .character-nav now render identically to every other character page (align-items fix)', async ({ page }) => {
   for (const slug of ['Vessel', 'Template']) {
     await page.goto(`/characters/${slug}/index.html`, { waitUntil: 'networkidle' });

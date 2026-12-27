@@ -183,19 +183,13 @@ test('the ordering does not drop or duplicate a category', async ({ page }) => {
 // --- THE WIP BADGE ---
 
 test('no WIP badge in the navigation columns', async ({ page }) => {
-    // Owner, 2026-09-03: "kinda off and not fitting. The WIP tag being on the
-    // left sidebar navigation is good enough." The live site has WIP pages in
-    // Others, so this is asserted against real data rather than a fixture that
-    // happens to contain none.
+    // Owner, 2026-09-03: "kinda off and not fitting." A WIP page says so with its
+    // banner, and the left sidebar no longer tags it either: tests/wip-marks.spec.js
+    // holds the positive half, on fixtures.
     await openHome(page);
     for (const id of HOME_GRIDS) {
         expect(await page.locator(`${id} .update-badge`).count(), `${id} has no badges`).toBe(0);
     }
-    // Paired positive: the sidebar still has them, so this cannot pass by the
-    // isWip flag having been lost everywhere.
-    const sidebar = page.locator('#global-sidebar-nav');
-    expect(await sidebar.locator('.badge-wip').count(),
-        'the sidebar still warns').toBeGreaterThan(0);
 });
 
 // --- THE PAGE THAT MUST NOT HAVE CHANGED ---

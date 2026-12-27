@@ -12,41 +12,37 @@
  * @see docs/shared-code.md
  */
 
-// Site Settings: a reader's own settings, per device, in one JSON object shaped
-// like the editor's Config, so a new setting is one more key. Nothing reaches the
+// Site Settings: a reader's own, per device, in one JSON object; nothing reaches the
 // account or the database. window.applySiteSettings, in every page's <head>
 // (scripts/page-scripts.js), has already applied them before the first paint; this
-// store checks each value and applies again after a change. html.reduce-motion is
-// the one switch every "less motion" rule reads: on when the device asks for it or
-// the reader ticked "Turn off animations".
+// store checks each value and applies again after a change. What each key means is in
+// docs/shared-code.md.
 (function () {
     const STORE_KEY = 'dsl_site_settings';
-    // look: 'default' or 'classic' (v1.2). html.look-classic switches off every
-    // sheet's Dogslamloop part, on every page (docs/looks.md).
-    // fontTitle, fontLabel, fontBody: '' (the look's own) or a key of FACES.
-    // countVisits: whether js/others/analytics.js loads Umami on this device.
-    // theme: '' (Dark, each look's own colours) or a key of THEMES.
-    // characterColors: a character page in its character's colour (applyCharacterTheme).
-    // accent: '' (the theme's own) or a key of SWATCHES.accent, and so on for each.
-    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', characterColors: true, accent: '', background: '', textColor: '' });
+    const DEFAULTS = Object.freeze({ motionOff: false, look: 'default', fontTitle: '', fontLabel: '', fontBody: '', countVisits: true, theme: '', colors: '', characterColors: true, accent: '', background: '', textColor: '', ownCss: false, ownCssName: '', editorTheme: 'site', editorAccent: 'site', editorBackground: 'site', editorColors: '' });
     // The faces each font can take, by key: the page reads a face's families from
     // --face-<key> (style/Common.css). Named here once, for the store and the box.
     const FACES = Object.freeze({ 'finger-paint': 'Finger Paint', 'wild-words': 'CC Wild Words', serif: 'Serif', sans: 'Sans-serif', mono: 'Monospace' });
-    // The themes, by key, in the box's order: the page draws a theme from its
-    // html[data-theme] rules (style/Common.css), which name the same keys and the light ones.
-    const THEMES = Object.freeze({ '': 'Dark', shadow: 'Shadow', light: 'Light', 'brown-paper': 'Brown Paper', 'light-blue': 'Light Blue' });
-    const LIGHT_THEMES = Object.freeze(['light', 'brown-paper', 'light-blue']);
+    // The themes, by key, in the box's order. A new one is its sheet,
+    // style/themes/<key>.css, and a line here (docs/looks.md); `light` is its tray.
+    const THEMES = Object.freeze({
+        '': { name: 'Dark' },
+        shadow: { name: 'Shadow' },
+        light: { name: 'Light', light: true },
+        'brown-paper': { name: 'Brown Paper', light: true },
+        'light-blue': { name: 'Light Blue', light: true },
+    });
     // The swatches each colour setting offers, by key, in the box's order: the page draws
     // each from its [data-<setting>] rules (style/Common.css), which name the same keys.
     const SWATCHES = Object.freeze({
-        accent: Object.freeze({ red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', teal: 'Teal', purple: 'Purple', pink: 'Pink' }),
-        background: Object.freeze({ crimson: 'Crimson', amber: 'Amber', moss: 'Moss', teal: 'Teal', navy: 'Navy', violet: 'Violet', rose: 'Rose' }),
-        textColor: Object.freeze({ warm: 'Warm', cool: 'Cool', mint: 'Mint', lavender: 'Lavender', rose: 'Rose', sand: 'Sand', 'soft-grey': 'Soft grey' }),
+        accent: ['red', 'orange', 'yellow', 'green', 'teal', 'purple', 'pink'],
+        background: ['crimson', 'amber', 'moss', 'teal', 'navy', 'violet', 'rose'],
+        textColor: ['warm', 'cool', 'mint', 'lavender', 'rose', 'sand', 'soft-grey'],
     });
     // The values a setting may hold, where it is a choice.
     const faceKeys = ['', ...Object.keys(FACES)];
-    const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...Object.keys(keys)]]));
-    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: Object.keys(THEMES), ...swatchKeys });
+    const swatchKeys = Object.fromEntries(Object.entries(SWATCHES).map(([setting, keys]) => [setting, ['', ...keys]]));
+    const CHOICES = Object.freeze({ look: ['default', 'classic'], fontTitle: faceKeys, fontLabel: faceKeys, fontBody: faceKeys, theme: [...Object.keys(THEMES), 'custom'], ...swatchKeys, editorTheme: ['site', ...Object.keys(THEMES), 'custom-editor'], editorAccent: ['site', ...swatchKeys.accent], editorBackground: ['site', ...swatchKeys.background] });
 
     function readStore() {
         try {
@@ -96,7 +92,7 @@
     if (deviceReduce && typeof deviceReduce.addEventListener === 'function') deviceReduce.addEventListener('change', apply);
     apply();
 
-    window.siteSettings = { get, set, DEFAULTS, FACES, THEMES, LIGHT_THEMES, SWATCHES };
+    window.siteSettings = { get, set, valid, DEFAULTS, FACES, THEMES, SWATCHES };
 
     // For a scroll a script starts. CSS's scroll-behavior does not reach
     // scrollTo or scrollIntoView, so until this a device asking for less
@@ -136,16 +132,23 @@ document.addEventListener('click', e => {
 
 /**
  * Opens the Site Settings box (the button beside the account button). The box is
- * js/utility/site_settings.js and style/site-settings.css, loaded together the first
- * time it opens. A failure says so rather than doing nothing.
+ * js/utility/site_settings.js, site_styles.js and style/site-settings.css, loaded
+ * together the first time it opens. A failure says so rather than doing nothing.
  */
 window.openSiteSettings = function () {
-    const files = ['style/site-settings.css', 'js/utility/site_settings.js'];
+    const files = ['style/site-settings.css', 'js/utility/site_styles.js', 'js/utility/site_settings.js'];
     return Promise.all(files.map(window.loadSiteFile)).then(() => window.showSiteSettings(), error => {
         console.error('[Settings] Could not load Site Settings:', error);
         window.showSystemAlert('Could not open Site settings. Try refreshing.');
     });
 };
+
+/** What a shared style needs, loaded on use: its check, its colors and its bar. */
+window.loadPresets = () => Promise.all(['style/style-shop.css', 'js/utility/site_styles.js', 'js/utility/own_css.js', 'js/utility/presets.js'].map(window.loadSiteFile));
+// A style being tried shows its bar on every page until it is kept or put back.
+try {
+    if (/^(?!.*"kept":true).+/s.test(localStorage.getItem('dsl_style_before') || '')) window.addEventListener('load', () => window.loadPresets().then(() => window.showStyleBar()).catch(e => console.error('[Styles] Could not load the bar:', e)));
+} catch (e) { /* storage blocked: no style is being tried */ }
 
 const fetchPromiseCache = {};
 
@@ -759,6 +762,15 @@ window.rolesMeet = function (roles, requiredRole) {
 };
 
 /**
+ * The role a page asks of whoever submits to it, from its page_permissions row: null with no
+ * row, a Trusted Editor when the row names none.
+ * @since v1.4
+ */
+window.pageRequiredRole = function (permissionRow) {
+    return permissionRow ? (permissionRow.required_role || 'trusted_editor').trim().toLowerCase() : null;
+};
+
+/**
  * Opens a box (a dialog.site-dialog) over the page. The browser's own modal dialog
  * closes it on Escape, keeps the page behind from being clicked and gives focus back
  * to what opened it; this adds the scroll lock's room for the scrollbar, and with
@@ -993,19 +1005,12 @@ function placeToasts() {
  * A short message in the top right corner that goes by itself: hovering it or
  * focusing in it keeps it, and its close button takes it away. Newest on top, three
  * at most. Over an open box it shows inside the box, so it can still be clicked.
- *   head      the small line above the message ('DONE')
- *   tone      'done' (green), 'badge' or 'gold'
- *   lead      a node drawn before the words (a badge)
- *   note      a muted line under the message
- *   action    { label, onClick }: a button that closes the toast, then runs onClick
- *   duration  milliseconds before it goes (5000)
- *   className more classes on the toast
  * @since v1.3
  * @watch errors and warnings stay boxes (showSystemAlert, editorAlert, adminAlert):
  *   a toast is for a message that only says something worked
  */
-window.showToast = function (message, opts = {}) {
-    const { head = 'DONE', tone = 'done', lead = null, note = '', action = null, duration = 5000, className = '' } = opts;
+window.showToast = function (message) {
+    const head = 'DONE';
     if (!document.body) return null;
     if (!toastShelf) {
         toastShelf = document.createElement('div');
@@ -1018,9 +1023,8 @@ window.showToast = function (message, opts = {}) {
     }
 
     const toast = document.createElement('div');
-    toast.className = `site-toast toast-${tone} is-new ${className}`.trim();
+    toast.className = 'site-toast is-new';
     toast.addEventListener('animationend', () => toast.classList.remove('is-new'), { once: true });
-    if (lead) toast.appendChild(lead);
 
     const words = document.createElement('div');
     words.className = 'site-toast-text';
@@ -1031,12 +1035,6 @@ window.showToast = function (message, opts = {}) {
     msgEl.className = 'site-toast-msg';
     msgEl.textContent = message;
     words.append(headEl, msgEl);
-    if (note) {
-        const noteEl = document.createElement('span');
-        noteEl.className = 'site-toast-note';
-        noteEl.textContent = note;
-        words.appendChild(noteEl);
-    }
     toast.appendChild(words);
 
     let timer = null;
@@ -1050,7 +1048,7 @@ window.showToast = function (message, opts = {}) {
     };
     const arm = () => {
         clearTimeout(timer);
-        if (!hovered && !focused) timer = setTimeout(dismiss, duration);
+        if (!hovered && !focused) timer = setTimeout(dismiss, 5000);
     };
     toast.addEventListener('pointerenter', () => { hovered = true; clearTimeout(timer); });
     toast.addEventListener('pointerleave', () => { hovered = false; arm(); });
@@ -1061,14 +1059,6 @@ window.showToast = function (message, opts = {}) {
         arm();
     });
 
-    if (action) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'btn-sys btn-sys-regular site-toast-action';
-        button.textContent = action.label;
-        button.addEventListener('click', () => { dismiss(); action.onClick(); });
-        toast.appendChild(button);
-    }
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'site-toast-close';

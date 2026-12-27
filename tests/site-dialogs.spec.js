@@ -102,8 +102,16 @@ for (const q of QUESTIONS) {
             probe.style.color = 'var(--accent-blue)';
             document.body.appendChild(probe);
             const blue = getComputedStyle(probe).color;
+            // The tone's text shade, as the box itself resolves it.
+            d.appendChild(probe);
+            probe.style.cssText = 'color: var(--dialog-tone-text); transition: none';
+            const shade = getComputedStyle(probe).color;
             probe.remove();
+            const face = d.appendChild(Object.assign(document.createElement('i'), { style: 'font-family: var(--font-title), sans-serif' }));
+            const titleFace = getComputedStyle(face).fontFamily;
+            face.remove();
             return {
+                titleFace,
                 modal: d.matches(':modal'),
                 width: Math.round(d.getBoundingClientRect().width),
                 topWidth: s.borderTopWidth,
@@ -112,7 +120,7 @@ for (const q of QUESTIONS) {
                 titleFont: getComputedStyle(title).fontFamily,
                 bodyAlign: getComputedStyle(d.querySelector('.dialog-body')).textAlign,
                 focusInside: d.contains(document.activeElement),
-                blue,
+                blue, shade,
             };
         });
         const tone = q.tone === BLUE ? look.blue : q.tone;
@@ -120,8 +128,9 @@ for (const q of QUESTIONS) {
         expect(look.width, 'a question or message is 400 wide').toBe(400);
         expect(look.topWidth).toBe('3px');
         expect(look.topColour, 'the top bar in its tone').toBe(tone);
-        expect(look.titleColour, 'the title in its tone').toBe(tone);
-        expect(look.titleFont, 'the staff look: a monospace title').toMatch(/monospace/);
+        expect(look.titleColour, 'the title in its tone\'s text shade').toBe(look.shade);
+        expect(look.titleFont, 'the title in the site\'s title font').toBe(look.titleFace);
+        expect(look.titleFont, 'which is Finger Paint in the Default look').toContain('Finger-Paint');
         expect(look.bodyAlign, 'its text centred').toBe('center');
         expect(look.focusInside, 'focus moved into it').toBe(true);
 
@@ -355,7 +364,11 @@ async function checkBox(page, id, { width, tone, light, ownLook = false }) {
     const seen = await box.evaluate(d => {
         const s = getComputedStyle(d);
         const title = d.querySelector('.dialog-header h3');
+        const face = d.appendChild(Object.assign(document.createElement('i'), { style: 'font-family: var(--font-title), sans-serif' }));
+        const titleFace = getComputedStyle(face).fontFamily;
+        face.remove();
         return {
+            titleFace,
             modal: d.matches(':modal'),
             width: Math.round(d.getBoundingClientRect().width),
             top: s.borderTopColor,
@@ -367,7 +380,7 @@ async function checkBox(page, id, { width, tone, light, ownLook = false }) {
     expect(seen.width, `${id} is ${width} wide`).toBe(width);
     if (tone) expect(seen.top, `${id} in its tone`).toBe(tone);
     if (!ownLook) {
-        expect(seen.titleFont, `${id} has the staff title`).toMatch(/monospace/);
+        expect(seen.titleFont, `${id} has the title font`).toBe(seen.titleFace);
         expect(seen.titleCase).toBe('uppercase');
     }
     await page.mouse.click(6, 6);
@@ -500,13 +513,18 @@ for (const t of TOOLS) {
         await t.open(page);
         await expect(page.locator(`#${t.id}`)).toBeVisible();
         expect(await page.locator(`#${t.id}`).evaluate(d => d.contains(document.activeElement)), 'focus moved into it').toBe(true);
-        // The title in the box's tone, as on every question box: no page rule for
-        // the old box's title may win over the dialog's.
+        // The title in its tone's text shade, as on every question box: no page rule
+        // for the old box's title may win over the dialog's.
         const colours = await page.locator(`#${t.id}`).evaluate(d => ({
-            top: getComputedStyle(d).borderTopColor,
+            tone: (() => {
+                const i = d.appendChild(Object.assign(document.createElement('i'), { style: 'color: var(--dialog-tone-text); transition: none' }));
+                const c = getComputedStyle(i).color;
+                i.remove();
+                return c;
+            })(),
             title: getComputedStyle(d.querySelector('.dialog-header h3')).color,
         }));
-        expect(colours.title, 'the title in the box\'s tone').toBe(colours.top);
+        expect(colours.title, 'the title in the box\'s tone').toBe(colours.tone);
         await checkBox(page, t.id, { width: t.width, tone: t.tone, light: t.light });
         if (!t.light) {
             await page.keyboard.press('Escape');
@@ -623,11 +641,29 @@ test('a tooltip shown from inside a box draws on top of it', async ({ page }) =>
     expect(errors).toEqual([]);
 });
 
+test('the House Style box scrolls as one: its body has no scroll of its own to pin the header', async ({ page }) => {
+    const errors = await load(page, EDITOR);
+    await page.waitForFunction(() => window.currentEditorDescData);
+    await page.evaluate(async () => {
+        await window.openHouseStyle();
+        const tall = document.createElement('div');
+        tall.style.height = '2000px';
+        document.querySelector('#editor-house-style-modal .mos-body').appendChild(tall);
+    });
+    const seen = await page.locator('#editor-house-style-modal').evaluate(d => {
+        const body = d.querySelector('.mos-body');
+        return { box: d.scrollHeight - d.clientHeight, body: body.scrollHeight - body.clientHeight };
+    });
+    expect(seen.box, 'the box scrolls').toBeGreaterThan(0);
+    expect(seen.body, 'its body does not').toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+});
+
 test('a bound tooltip (a callout, a Frame Track phase) inside a box draws on top of it too', async ({ page }) => {
     const errors = await load(page, EDITOR);
     await page.waitForFunction(() => window.currentEditorDescData);
-    await page.evaluate(() => {
-        window.openHouseStyle();
+    await page.evaluate(async () => {
+        await window.openHouseStyle();
         const btn = document.createElement('button');
         btn.id = 'test-callout';
         btn.textContent = 'Startup';

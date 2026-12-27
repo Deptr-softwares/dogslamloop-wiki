@@ -132,6 +132,7 @@ if (typeof window.setReorderRefresh === 'function') {
 // Switching draws the preview even under Preview only on Sync, and VIEW DIFF
 // follows the tab, as on a character page.
 window.switchSystemTab = function(idx) {
+    window.editorSound?.('tab');
     window.currentSystemTabIdx = idx; window.currentSystemSecIdx = 0;
     window.renderSystemEditor(document.getElementById('interactive-builder'));
     window.drawLivePreviewNow();

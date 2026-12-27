@@ -13,6 +13,7 @@
 // card and was approved; another wrote strategies from a copy loaded before that,
 // and approving them wrote the old card back over the icons.
 const { test, expect } = require('@playwright/test');
+const { shownTabButton } = require('./helpers/notebook');
 
 const NEW_PAGE = 'brand-new-test-page';
 const sec = (title, text) => ({ sectionTitle: title, layout: 'full', blocks: [{ type: 'paragraph', content: text || title }] });
@@ -150,7 +151,7 @@ test('the first submission on an empty page sends its tab, named as the author n
 
   // The tab the editor offers to write in is the editor's, not the page's.
   expect(await page.evaluate(() => window.originalCloudDescData)).toEqual({});
-  await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Overview');
+  await expect(shownTabButton(page)).toHaveText('Overview');
 
   await page.locator('#nb-tab-edit').click();
   await page.locator('.nb-bar-panel [data-nb-field="tab-name"]').fill('Public Items');
@@ -185,7 +186,7 @@ test('a ticket with no tab of its own still opens on a tab to write in', async (
   await serveTicket(page, [{ scope: 'pageConfig', key: 'full', payload: { houseStyle: 'Bold the item names.' } }]);
   const errors = await openNotebook(page, '&editTicket=ticket-1');
 
-  await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Overview');
+  await expect(shownTabButton(page)).toHaveText('Overview');
   const desc = await page.evaluate(() => window.currentEditorDescData);
   expect(desc.tabs.map(t => t.tabLabel)).toEqual(['Overview']);
   expect(desc.pageConfig).toEqual({ houseStyle: 'Bold the item names.' });
@@ -254,10 +255,10 @@ test('a card edit and a strategy edit from the same copy both survive, in either
     const copy = (o) => JSON.parse(JSON.stringify(o));
     // What Submit sends from a copy of the page as both people loaded it.
     const send = async (editFrame, editDesc) => {
-      window.originalCloudFrameData = copy(liveFrame);
-      window.originalCloudDescData = copy(liveDesc);
-      window.currentEditorFrameData = editFrame;
-      window.currentEditorDescData = editDesc;
+      window.originalCloudFrameData = window.originalCloudMasterFrame = copy(liveFrame);
+      window.originalCloudDescData = window.originalCloudMasterDesc = copy(liveDesc);
+      window.currentEditorFrameData = window.editorMasterFrameData = editFrame;
+      window.currentEditorDescData = window.editorMasterDescData = editDesc;
       return (await window.collectEditorDeltas()).filter(d => d.scope === 'move');
     };
 

@@ -8,6 +8,7 @@
 // here. The pages are made up and added to the page list in flight, so no owner
 // edit can change what is asserted. Clips are never fetched.
 const { test, expect } = require('@playwright/test');
+const { openOverseer, review } = require('./helpers/overseer');
 
 const PAGES = { test_gallery: 'gallery', test_tool: 'tool', test_fighter: 'character' };
 
@@ -45,70 +46,12 @@ const toolRev = rev(3, {
     target_scope: 'intro', target_key: 'full', delta_payload: [{ type: 'paragraph', content: 'Paste a skill ID below.' }],
 });
 
-async function openOverseer(page, rows, livePages) {
-    await page.route('**/*', route => route.request().resourceType() === 'media' ? route.abort() : route.fallback());
-    await page.route('**/data/navigation.json*', async (route) => {
-        const response = await route.fetch();
-        const nav = await response.json();
-        const list = Object.values(nav).find(Array.isArray);
-        for (const [pageId, pageType] of Object.entries(PAGES)) {
-            list.push({ name: pageId, url: `others/${pageId}/index.html`, cms_config: { pageId, pageType } });
-        }
-        await route.fulfill({ response, json: nav });
-    });
-    await page.addInitScript(({ rows, livePages }) => {
-        Object.defineProperty(window, 'supabase', {
-            configurable: true,
-            get() { return window.__lib; },
-            set(lib) {
-                window.__lib = lib;
-                if (!lib || !lib.createClient || lib.__patched) return;
-                lib.__patched = true;
-                const orig = lib.createClient.bind(lib);
-                lib.createClient = (...args) => {
-                    const client = orig(...args);
-                    client.auth.getSession = async () => ({ data: { session: { user: { id: 'u-staff', email: 'staff@example.com' }, access_token: 'tok' } } });
-                    const chain = (answer) => {
-                        let pageId = null;
-                        const c = {
-                            select() { return c; }, in() { return c; }, order() { return c; }, limit() { return c; },
-                            eq(column, value) { if (column === 'page_id') pageId = value; return c; },
-                            single: async () => answer(pageId), maybeSingle: async () => answer(pageId),
-                            then(resolve, reject) { return Promise.resolve(answer(pageId)).then(resolve, reject); },
-                        };
-                        return c;
-                    };
-                    client.from = (table) => {
-                        if (table === 'user_roles') return chain(() => ({ data: [{ role: 'admin' }], error: null }));
-                        if (table === 'pending_revisions') return chain(() => ({ data: rows.map(r => ({ ...r })), error: null }));
-                        if (table === 'page_data') {
-                            return chain((pageId) => ({ data: { desc_data: livePages[pageId], frame_data: { modes: [], m1s: [], skills: [], specials: [] }, tab_settings: null }, error: null }));
-                        }
-                        return chain(() => ({ data: [], error: null }));
-                    };
-                    const channel = { on() { return channel; }, subscribe() { return channel; } };
-                    client.channel = () => channel;
-                    client.removeChannel = () => {};
-                    return client;
-                };
-            },
-        });
-    }, { rows, livePages });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/overseer.html', { waitUntil: 'networkidle' });
-}
-
-async function review(page, nth = 0) {
-    await expect(page.locator('#queue-container .admin-review-btn').nth(nth)).toBeVisible({ timeout: 15000 });
-    await page.locator('#queue-container .admin-review-btn').nth(nth).click();
-}
-
 const left = (page) => page.locator('.sbs-col-left');
 const right = (page) => page.locator('.sbs-col-right');
 const shownNotes = (page) => page.locator('#tab-overview .gallery-card-note, #tab-gallery:not(.hidden) .gallery-card-note');
 
 test('a gallery page\'s item opens side by side, its old note struck and its new one green', async ({ page }) => {
-    await openOverseer(page, [galleryRev], { test_gallery: GALLERY_LIVE });
+    await openOverseer(page, [galleryRev], { test_gallery: GALLERY_LIVE }, PAGES);
     await review(page);
 
     await expect(right(page).locator('.gallery-card')).toHaveCount(2, { timeout: 15000 });
@@ -122,7 +65,7 @@ test('a gallery page\'s item opens side by side, its old note struck and its new
 });
 
 test('a gallery page\'s PENDING SUBMISSION and LIVE VERSION each draw their own items', async ({ page }) => {
-    await openOverseer(page, [galleryRev], { test_gallery: GALLERY_LIVE });
+    await openOverseer(page, [galleryRev], { test_gallery: GALLERY_LIVE }, PAGES);
     await review(page);
     await expect(right(page).locator('.gallery-card')).toHaveCount(2, { timeout: 15000 });
 
@@ -135,7 +78,7 @@ test('a gallery page\'s PENDING SUBMISSION and LIVE VERSION each draw their own 
 });
 
 test('a character\'s Gallery item draws on both sides of DIFF VIEW, and each plain view draws its own', async ({ page }) => {
-    await openOverseer(page, [fighterRev], { test_fighter: FIGHTER_LIVE });
+    await openOverseer(page, [fighterRev], { test_fighter: FIGHTER_LIVE }, PAGES);
     await review(page);
 
     await expect(page.locator('#nav-gallery')).toHaveClass(/active/, { timeout: 15000 });
@@ -151,7 +94,7 @@ test('a character\'s Gallery item draws on both sides of DIFF VIEW, and each pla
 });
 
 test('a tool page\'s intro opens side by side as its readers see the page', async ({ page }) => {
-    await openOverseer(page, [toolRev], { test_tool: TOOL_LIVE });
+    await openOverseer(page, [toolRev], { test_tool: TOOL_LIVE }, PAGES);
     await review(page);
 
     await expect(right(page).locator('ins')).toHaveText(['a skill'], { timeout: 15000 });
@@ -161,7 +104,7 @@ test('a tool page\'s intro opens side by side as its readers see the page', asyn
 });
 
 test('a character page after a gallery page gets its tab strip back, and no gallery is left behind', async ({ page }) => {
-    await openOverseer(page, [galleryRev, fighterRev], { test_gallery: GALLERY_LIVE, test_fighter: FIGHTER_LIVE });
+    await openOverseer(page, [galleryRev, fighterRev], { test_gallery: GALLERY_LIVE, test_fighter: FIGHTER_LIVE }, PAGES);
     const galleryRow = page.locator('#queue-container .admin-review-btn').nth(0);
     await review(page, 0);
     await expect(right(page).locator('.gallery-card')).toHaveCount(2, { timeout: 15000 });
@@ -186,7 +129,7 @@ const galleryWholeRev = rev(4, {
 });
 
 test('a whole gallery page after a character page left on its Gallery tab still shows its cards', async ({ page }) => {
-    await openOverseer(page, [fighterRev, galleryWholeRev], { test_gallery: GALLERY_LIVE, test_fighter: FIGHTER_LIVE });
+    await openOverseer(page, [fighterRev, galleryWholeRev], { test_gallery: GALLERY_LIVE, test_fighter: FIGHTER_LIVE }, PAGES);
     await review(page, 0);
     await expect(page.locator('#nav-gallery')).toHaveClass(/active/, { timeout: 15000 });
 

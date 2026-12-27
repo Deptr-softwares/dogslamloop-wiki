@@ -293,6 +293,7 @@ window.initBlockDrag = function (blockList, popupMenu) {
 
         function startDrag(ev) {
             dragging = true;
+            window.editorSound?.('lift');
             popupMenu.classList.remove('active');
             if (payload.fromIndex !== undefined) {
                 sourceCard = blockList.querySelector(`.block-card[data-index="${payload.fromIndex}"]`);
@@ -341,6 +342,7 @@ window.initBlockDrag = function (blockList, popupMenu) {
             cleanup();
             if (dragging) {
                 swallowClickAfterDrag(el);
+                window.editorSound?.('drop');
                 if (movingFolder) finishFolderDrop(payload, slot);
                 else finishBlockDrop(payload, dropIndex, folderHead, nestInto);
             }

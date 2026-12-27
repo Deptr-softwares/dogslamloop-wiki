@@ -6,7 +6,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { readerAndMine } = require('./helpers/notebook');
+const { readerAndMine, pickTab } = require('./helpers/notebook');
 
 const CHARACTER = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-character-page.json'), 'utf8'));
 const PICTURE = '/medias/portraits/black_death.webp';
@@ -37,8 +37,7 @@ async function openGallery(page, desc = DESC) {
     await seed(page, desc);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
+    await pickTab(page, 'Gallery');
     await expect(page.locator('#tab-gallery')).toBeVisible();
     // Uploading is the network's: the dialog, its checks and the write are real.
     await page.evaluate((src) => { window.uploadWikiMedia = async () => ({ url: src }); }, PICTURE);
@@ -188,10 +187,8 @@ test('the grid always ends with + Add Media, which adds the new item last', asyn
     await item(page, 1).click();
     await openItem(page).locator('[data-nb-field="note"]').fill('A new note');
     await openItem(page).locator('[data-nb-tool="done"]').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Overview' }).click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
+    await pickTab(page, 'Overview');
+    await pickTab(page, 'Gallery');
     await expect(page.locator('#tab-gallery .nb-add-tile')).toHaveCount(1);
     expect(errors).toEqual([]);
 });
@@ -215,7 +212,7 @@ test('up, down and drag put an item in another place, and a submission carries t
     const errors = await openGallery(page);
     // The page as it was opened, which Submit compares against (the Playground's own
     // is its blank page).
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await item(page, 0).click();
     await tool(page, 'down').click();
     await expect(openItem(page)).toHaveAttribute('data-nb-entry', '1');

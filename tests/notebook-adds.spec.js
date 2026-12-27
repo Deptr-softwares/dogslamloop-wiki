@@ -95,12 +95,14 @@ test('the Block menu opens over the page, and nothing under it moves', async ({ 
     const errors = await openNotebook(page, { desc: SYSTEM, type: 'system' });
     await page.locator('.nb-cell[data-nb-section="sys-0-0"][data-nb-index="0"]').click();
     const next = page.locator('.nb-cell[data-nb-section="sys-0-0"][data-nb-index="1"]');
-    const before = (await next.boundingBox()).y;
+    // Its place in the page, which the pane may scroll to show the menu.
+    const inPage = () => next.evaluate(el => el.getBoundingClientRect().top + el.closest('.live-preview-pane').scrollTop);
+    const before = await inPage();
     await page.locator('.nb-open .nb-add-row [data-nb-add]').click();
     const menu = page.locator('.nb-add-menu');
     await expect(menu).toBeVisible();
     // Within a pixel or two: the page grows under the menu, and a scrollbar can come.
-    expect(Math.abs((await next.boundingBox()).y - before)).toBeLessThanOrEqual(2);
+    expect(Math.abs(await inPage() - before)).toBeLessThanOrEqual(2);
     const onTop = await menu.evaluate(m => {
         const r = m.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height - 8);

@@ -407,6 +407,13 @@ const readStrip = (page) => page.evaluate((sel) => {
     pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }, STRIP);
+// The page's content can bring a tab (Techs, the Ultimate tab), and the strip then goes to
+// the open one, unless the reader has moved it. A script's scroll is no reader's, so it
+// waits for the content, and for the strip to have followed.
+async function contentIn(page) {
+  await expect(page.locator('#tab-overview .profile-card')).toBeAttached({ timeout: 20000 });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 const scrollStrip = (page, to) => page.evaluate(({ sel, to }) => {
   const s = document.querySelector(sel);
   s.scrollLeft = to === 'end' ? s.scrollWidth : to === 'middle' ? (s.scrollWidth - s.clientWidth) / 2 : to;
@@ -421,6 +428,7 @@ test('on a phone the tabs sit in one row that scrolls, fading only where more ta
   expect(start.pageOverflow, 'the page itself does not scroll sideways').toBeLessThanOrEqual(0);
   expect([start.fadeLeft > 0, start.fadeRight > 0]).toEqual([false, true]);
 
+  await contentIn(page);
   await scrollStrip(page, 'middle');
   await expect.poll(async () => { const s = await readStrip(page); return [s.fadeLeft > 0, s.fadeRight > 0]; }).toEqual([true, true]);
   await scrollStrip(page, 'end');
@@ -447,6 +455,7 @@ test('on a phone the tab a page opens on is in view, stays there when a tab appe
   await page.goto(`/characters/Boomcat/index.html?tab=${last}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator(`${STRIP} #nav-${last}`)).toHaveClass(/\bactive\b/, { timeout: 20000 });
   await expect.poll(async () => { const s = await readStrip(page); return s.openInView && s.left > 0; }).toBe(true);
+  await contentIn(page);
 
   // A tab shown late (Techs, the Ultimate tab) pushes the open one along.
   const middle = `${STRIP} #nav-${ids[2]}`;

@@ -1,0 +1,12 @@
+/* The Shadow theme. Only a device that picked it loads this file.
+   Since v1.3, as part of Common.css.
+   Touches: the roles Common.css's base part derives the rest from.
+   See: docs/looks.md */
+
+@layer theme.sheet {
+html {
+    --bg-main: var(--black); --bg-secondary: #0b0b0d; --border-color: #26262b;
+    --text-primary: #bfc3c9; --text-white: #f2f2f2; --text-muted: #80858d;
+    --accent-blue: #8ab4f8; --accent-blue-hover: #aecbfa;
+}
+}

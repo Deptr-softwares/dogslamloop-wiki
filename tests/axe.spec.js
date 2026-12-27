@@ -38,6 +38,12 @@ const TIERS = ['Hopeless', 'Extreme Disadvantage', 'Disadvantage', 'Slight Disad
     'Slight Advantage', 'Advantage', 'Extreme Advantage', 'Dominating'];
 const words = text => [{ type: 'paragraph', content: [text], align: 'left' }];
 CROW.desc_data.counterplay = IMPORTANCE.map(importance => ({ topic: `${importance} topic`, importance, content: words('A topic.') }));
+// Every box of a change list, an empty one among them.
+CROW.desc_data.changelogIntro = words('A short history.');
+CROW.desc_data.changelog = [
+    { title: 'V1.83', changes: { buffs: ['A buff'], adjustments: ['An adjustment'], nerfs: ['A nerf'] }, content: words('A write-up.') },
+    { title: 'V1.62', changes: { buffs: [], adjustments: [], nerfs: ['A nerf'] }, content: [] },
+];
 CROW.desc_data.comboGroups = [{
     title: 'Beginner',
     content: DIFFICULTY.map(difficulty => ({

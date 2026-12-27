@@ -1,5 +1,5 @@
 /* Badges and indicators: the Update Log's badges, author and credit badges, keybind
-   badges, status dots, and the roster's Early Access and WIP markers.
+   badges, status dots, and the roster's Early Access marker.
    Since v0.4.
    See: docs/looks.md */
 
@@ -80,15 +80,6 @@
     color: var(--accent-yellow-text); font-size: 1rem;
     font-family: var(--font-label), sans-serif; line-height: 1;
     text-shadow: -1px -1px 0 var(--black), 1px -1px 0 var(--black), -1px 1px 0 var(--black), 1px 1px 0 var(--black), 2px 2px 0px rgba(0,0,0,0.8);
-}
-
-/* The roster's WIP marker, in the corner opposite the Early Access star, so the
-   two read the same way. drop-shadow, not text-shadow: on an emoji, text-shadow
-   paints the whole glyph box. */
-.roster-wip-indicator {
-    position: absolute; top: 2px; left: 4px;
-    font-size: 0.7rem; line-height: 1; z-index: 3;
-    filter: drop-shadow(1px 1px 0 var(--black));
 }
 
 .dock-badge {

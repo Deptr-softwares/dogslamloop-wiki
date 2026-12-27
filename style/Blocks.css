@@ -22,7 +22,44 @@
 .profile-stat-label { font-size: 0.9rem; }
 .profile-stat-val { font-size: 0.9rem; }
 
-/* Profile Description (profileDescriptionHTML): the quote, Trivia and Character
+/* A page's badges, beside its name or a character page's discussion (pageBadgesEl,
+   page_banners.js): the quality badge's picture in a frame, its name, and under it five
+   steps for how complete the page is.
+   Since v1.4. Touches: --badge-color and --badge-text, set by a .page-badges-<id> class. */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; }
+.page-badges { --badge-color: var(--green); --badge-text: var(--green-text); display: flex; align-items: center; gap: 0.75rem; }
+.page-title-row .page-badges { margin-left: auto; }
+.page-badges-boomcat { --badge-color: var(--accent-yellow); --badge-text: var(--accent-yellow-text); }
+.page-badges-incredible { --badge-color: var(--purple); --badge-text: var(--purple-text); }
+.page-badge-slot {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 58px; height: 58px;
+    border: 3px solid var(--badge-color); background: color-mix(in srgb, var(--badge-color) 16%, var(--bg-main));
+    color: var(--badge-color); font-size: 2rem; line-height: 1;
+}
+.page-badge-slot img { width: 42px; height: 42px; object-fit: contain; }
+.page-badge-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+.page-badge-name { font-family: var(--font-label), sans-serif; font-size: 0.95rem; color: var(--badge-text); cursor: help; }
+.page-badge-completeness { display: inline-flex; align-items: center; gap: 0.5rem; cursor: help; color: var(--text-primary); font-size: 0.8rem; }
+.page-badge-steps { display: inline-flex; gap: 2px; }
+.page-badge-step { width: 7px; height: 13px; background: color-mix(in srgb, var(--green) 25%, var(--bg-main)); }
+.page-badge-step.is-on { background: var(--green); }
+:is(.page-badge-name, .page-badge-completeness):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* On a character page the quality badge is small, beside the discussion button. */
+.character-toolbar .page-badges { gap: 0.5rem; }
+.character-toolbar .page-badge-slot { width: 2rem; height: 2rem; border-width: 2px; font-size: 1.1rem; }
+.character-toolbar .page-badge-slot img { width: 1.5rem; height: 1.5rem; }
+.character-toolbar .page-badge-name { font-size: 0.8rem; }
+/* The line under a character's name (pageInfoLine): the game version it was written for,
+   the day it last changed, and whether it is checked against the newest version. */
+.page-info-line { margin: 0.4rem 0 0; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
+.page-info-status { white-space: nowrap; }
+.page-info-status.is-current { color: var(--green-text); }
+.page-info-status.is-behind { color: var(--accent-yellow-text); }
+@media (max-width: 640px) {
+    .page-title-row .page-badges { margin-left: 0; }
+}
+
+/* Profile Description (profileDescription): the quote, Trivia and Character
    Navigation under the stats. */
 .profile-desc[hidden], .profile-pager[hidden] { display: none; }
 .profile-quote { margin: 1rem 0 0.25rem; }
@@ -42,6 +79,50 @@
 .profile-pager-title {
     margin-top: 1rem;
 }
+/* Trivia's heading when it folds: the whole heading is the button, in the heading's own
+   words, so a <button>'s own font and colour stay out of it. */
+.profile-trivia-fold {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+    width: 100%; text-align: left;
+    font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+.profile-trivia-fold:hover .profile-trivia-more-side { color: var(--accent-text); }
+.profile-trivia-more-side { display: inline-flex; align-items: baseline; gap: 0.35rem; }
+.profile-trivia-caret { font-size: 0.6em; }
+/* The featured guide: a button as wide as the card, YouTube's picture over its title. */
+.profile-guide {
+    display: block; width: 100%; margin: 0.6rem 0 0; padding: 0; border: 0; background: none;
+    color: var(--text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.profile-guide-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid var(--border-color); background: var(--black); }
+.profile-guide-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The play mark, drawn here: no picture to load. */
+.profile-guide-picture::before, .profile-guide-picture::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.profile-guide-picture::before { width: 52px; height: 38px; background: var(--red); }
+.profile-guide-picture::after { border: 9px solid transparent; border-left: 16px solid var(--white); border-right: 0; }
+.profile-guide-title, .profile-guide-author { display: block; overflow-wrap: anywhere; }
+.profile-guide-title { margin-top: 0.5rem; font-size: 0.9rem; font-weight: bold; color: var(--text-white); }
+.profile-guide-author { font-size: 0.8rem; color: var(--text-muted); }
+.profile-guide:hover .profile-guide-picture { border-color: var(--accent-blue); }
+.profile-guide:hover .profile-guide-title { text-decoration: underline; text-underline-offset: 3px; }
+.profile-guide:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+/* Players to watch: a face beside a name and its links. */
+.profile-players { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.profile-player { display: flex; align-items: center; gap: 0.6rem; }
+.profile-player-face {
+    display: grid; place-items: center; flex-shrink: 0; box-sizing: border-box; width: 36px; height: 36px;
+    border: 2px solid var(--border-color); background: var(--bg-main); object-fit: cover;
+    color: var(--accent-text); font-family: var(--font-title), sans-serif; line-height: 1;
+}
+.profile-player-words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.profile-player-name { max-width: 100%; color: var(--text-white); font-size: 0.9rem; font-weight: bold; overflow-wrap: anywhere; }
+.profile-player-links { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.profile-player-links :is(a, button) {
+    display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; padding: 0.2rem 0.45rem; border: 1px solid var(--border-color); background: var(--bg-main);
+    color: var(--accent-text); font-family: var(--text-mono); font-size: 0.7rem; line-height: 1.1; text-decoration: none; overflow-wrap: anywhere;
+}
+.profile-player-links :is(a, button):hover { border-color: var(--accent-blue); text-decoration: underline; }
+.profile-player-mlgs { cursor: pointer; }
 /* Two tiles: Previous in the left column and Next in the right, also when it
    is the only one. --pager-color is the character's, set inline. */
 .profile-pager-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
@@ -124,11 +205,17 @@
 .playstyle-icon { font-weight: bold; font-size: 1rem; line-height: 1; }
 .playstyle-icon.likes { color: var(--green-text); }
 .playstyle-icon.dislikes { color: var(--red-text); }
+.playstyle-icon.neutral { color: var(--grey-text); }
 .playstyle-item-text { line-height: 1.4; }
+/* A Changelog Card's change list (changeListBox): Playstyle's boxes, over the write-up. */
+.change-list .playstyle-container { margin: 0 0 1rem; }
+.change-list-none { margin: 0; padding: 0.5rem 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
 
 /* Content Blocks (generateHTMLForBlocks): media, callout tooltip content, tables,
    accordions. Square corners, like everything else on the site. */
 .wiki-block-image { width: 100%; box-shadow: 4px 4px 0px var(--manga-shadow, var(--black)); }
+/* A picture with a sound, played when it is clicked (page_render.js). */
+img[data-wiki-sound] { cursor: pointer; }
 
 .wiki-figcaption { font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic; }
 .wiki-video-embed { width: 100%; aspect-ratio: 16/9; box-shadow: 4px 4px 0px var(--manga-shadow); background: var(--grey-05); border: none; display: block; }
@@ -143,98 +230,14 @@
     border: 2px solid var(--accent-blue);
     display: block;
 }
-/* One row: play, sound, then the bar taking the rest. */
+/* The controls' row (video-player.css), its room kept until they are built. */
 .wiki-player-controls {
     display: flex;
-    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 1.9rem;
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
-}
-
-/* Glyphs drawn with clip-path, not characters, so they are the same shape at every
-   size and need no font. */
-.wiki-player-btn {
-    position: relative;
-    width: 1.9rem;
-    height: 1.9rem;
-    flex: 0 0 auto;
-    padding: 0;
-    background: transparent;
-    border: 2px solid var(--accent-blue);
-    box-shadow: 3px 3px 0px var(--manga-shadow);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.1s ease, background 0.1s ease;
-}
-.wiki-player-btn:hover { background: rgb(from var(--accent-blue) r g b / 0.15); transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--manga-shadow); }
-.wiki-player-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--manga-shadow); }
-.wiki-player-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-
-/* The speaker: a box and a cone, cut from one square. */
-.wiki-player-sound {
-    display: block;
-    width: 0.9rem;
-    height: 0.9rem;
-    background: var(--accent-blue);
-    clip-path: polygon(0 33%, 28% 33%, 60% 4%, 60% 96%, 28% 67%, 0 67%);
-}
-/* Muted: the speaker dims, with a diagonal drawn on the button, since the glyph's
-   own clip would cut it away. */
-.wiki-player.is-muted .wiki-player-sound { opacity: 0.45; }
-.wiki-player.is-muted .wiki-player-mute::after {
-    content: '';
-    position: absolute;
-    left: 12%;
-    right: 12%;
-    top: 50%;
-    height: 2px;
-    background: var(--accent-blue);
-    transform: rotate(-45deg);
-}
-
-.wiki-player-glyph {
-    display: block;
-    width: 0.85rem;
-    height: 0.85rem;
-    background: var(--accent-blue);
-    /* Play: a hard triangle. */
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-/* Pause: two bars, as a gradient, since one clip-path cutting two rectangles
-   depends on the fill rule. */
-.wiki-player.is-playing .wiki-player-glyph {
-    clip-path: none;
-    background: linear-gradient(
-        to right,
-        var(--accent-blue) 0 34%,
-        transparent 34% 66%,
-        var(--accent-blue) 66% 100%
-    );
-}
-
-/* The duration bar, taking the rest of the row. min-width:0 so it can shrink
-   inside the flex row rather than pushing the buttons out of the card. */
-.wiki-player-track {
-    position: relative;
-    height: 0.5rem;
-    flex: 1 1 auto;
-    min-width: 0;
-    background: var(--tint-8);
-    border: 1px solid var(--accent-blue);
-    cursor: pointer;
-    overflow: hidden;
-}
-.wiki-player-track:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.wiki-player-fill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    background: var(--accent-blue);
 }
 
 /* The video button (a cell or a card has no room for a player) and its modal. */
@@ -292,6 +295,20 @@
 }
 .wiki-clip-open:hover .wiki-clip-open-glyph { background: var(--character-ink, var(--black)); }
 
+/* A clip with inputs carries a key: on the corner of its button, or after "Watch". */
+[data-clip-inputs]::after {
+    content: '';
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--black);
+    border: 2px solid var(--accent-blue);
+    border-bottom-width: 4px;
+}
+.wiki-clip-open[data-clip-inputs]::after { position: absolute; top: -0.4rem; right: -0.4rem; }
+.wiki-video-btn[data-clip-inputs]::after { background: none; border-color: currentColor; }
+
 /* The video player: the site's dialog (Modals.css) in the player's own look. */
 dialog.site-dialog.video-dialog {
     width: min(92vw, 900px);
@@ -321,6 +338,17 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 /* In the box the player fills it and the video is capped by height, so a tall clip
    keeps the duration bar on screen. */
 .wiki-player-modal .wiki-video-native { max-height: 70vh; width: 100%; object-fit: contain; background: var(--black); }
+
+/* A guide in the pop-up: YouTube's player, as wide as the box and never taller than the
+   screen, with its link under it. */
+.wiki-guide-player { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(var(--screen-height) - 9rem); border: 0; background: var(--black); }
+.wiki-guide-link { display: inline-block; margin-top: 0.75rem; text-decoration: none; }
+/* Several videos: the one playing named under it, and a row to step through them. */
+.wiki-guide-about { margin: 0.75rem 0 0; color: var(--text-white); font-weight: bold; overflow-wrap: anywhere; }
+.wiki-guide-about[hidden] { display: none; }
+.wiki-guide-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.wiki-guide-steps .wiki-guide-link { margin: 0 0 0 auto; }
+.wiki-guide-count { font-family: var(--text-mono); font-size: 0.8rem; color: var(--text-muted); }
 
 /* A storage image pasted into a table cell. Sized down to the row rather than
    rendered full width, which is the whole point of the feature. */
@@ -597,16 +625,23 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 
 /* Difficulty is ordinal, so a green-to-red ramp, by slot index, so a label can be
    renamed without touching the palette. Drawn through --scale-color, which a light
-   theme darkens for reading (Common.css). */
+   theme darkens for reading (Common.css). The roster's hover banner reads the ramp
+   too, two slots at once for a range. */
+:root {
+    --difficulty-0: hsl(140, 65%, 60%); --difficulty-1: hsl(110, 60%, 58%);
+    --difficulty-2: hsl(75, 65%, 58%);  --difficulty-3: hsl(50, 85%, 58%);
+    --difficulty-4: hsl(35, 90%, 58%);  --difficulty-5: hsl(20, 90%, 60%);
+    --difficulty-6: hsl(5, 85%, 62%);   --difficulty-7: hsl(320, 80%, 65%);
+}
 .combo-difficulty { font-weight: bold; white-space: nowrap; color: var(--scale-color); }
-.combo-difficulty-0 { --scale-color: hsl(140, 65%, 60%); }
-.combo-difficulty-1 { --scale-color: hsl(110, 60%, 58%); }
-.combo-difficulty-2 { --scale-color: hsl(75,  65%, 58%); }
-.combo-difficulty-3 { --scale-color: hsl(50,  85%, 58%); }
-.combo-difficulty-4 { --scale-color: hsl(35,  90%, 58%); }
-.combo-difficulty-5 { --scale-color: hsl(20,  90%, 60%); }
-.combo-difficulty-6 { --scale-color: hsl(5,   85%, 62%); }
-.combo-difficulty-7 { --scale-color: hsl(320, 80%, 65%); }
+.combo-difficulty-0 { --scale-color: var(--difficulty-0); }
+.combo-difficulty-1 { --scale-color: var(--difficulty-1); }
+.combo-difficulty-2 { --scale-color: var(--difficulty-2); }
+.combo-difficulty-3 { --scale-color: var(--difficulty-3); }
+.combo-difficulty-4 { --scale-color: var(--difficulty-4); }
+.combo-difficulty-5 { --scale-color: var(--difficulty-5); }
+.combo-difficulty-6 { --scale-color: var(--difficulty-6); }
+.combo-difficulty-7 { --scale-color: var(--difficulty-7); }
 /* Below the breakpoint every row becomes a card, as matchup cards do; each cell
    carries its label from data-label. */
 @media (max-width: 900px) {
@@ -709,6 +744,14 @@ dialog.site-dialog.video-dialog[open] { display: block; }
 }
 .playstyle-list { padding: 0.5rem 0.75rem 0.5rem 2rem; }
 .playstyle-icon { display: none; }
+/* A change list's three boxes share a row where the card has 36rem for them, and stack
+   where it has not, never two and one: the basis is below zero or past the whole row.
+   Its marks say what each line is, and take the bullets' place. */
+.change-list .playstyle-container { display: flex; }
+.change-list .playstyle-col { flex-basis: calc((36rem - 100%) * 999); }
+.change-list .playstyle-list { padding-left: 0.75rem; list-style: none; }
+.change-list .playstyle-item { display: flex; }
+.change-list .playstyle-icon { display: inline; }
 
 /* Tables in page content: every cell ruled, a grey header row. Play is a link. */
 .update-table { border: 1px solid var(--border-color); background: var(--bg-main); }
@@ -785,6 +828,10 @@ html:not(.look-classic) {
     background: rgb(from var(--red) r g b / 0.05);
     border: 1px solid var(--red);
 }
+.playstyle-col.neutral {
+    background: rgb(from var(--grey-text) r g b / 0.05);
+    border: 1px solid var(--grey-text);
+}
 .playstyle-header {
     font-family: var(--font-label), sans-serif;
     text-transform: uppercase;
@@ -800,6 +847,12 @@ html:not(.look-classic) {
 .playstyle-col.dislikes .playstyle-header {
     color: var(--red-text);
 }
+.playstyle-col.neutral .playstyle-header {
+    color: var(--grey-text);
+}
+.change-list .playstyle-col { min-width: 0; padding: 0.9rem 1.1rem; }
+.change-list .playstyle-header { margin-bottom: 0.6rem; }
+.change-list-none { padding: 0; }
 .playstyle-list {
     list-style: none;
     padding: 0;

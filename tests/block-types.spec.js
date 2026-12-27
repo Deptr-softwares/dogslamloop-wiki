@@ -127,7 +127,8 @@ test('a form\'s button acts on its own Block, wherever it sits', async ({ page }
   // The accordion's EDIT INNER BLOCKS carries its Block's place in the list: with
   // the wrong one it opens another Block.
   await openEditor(page);
-  await page.waitForFunction(() => typeof initFullTabEditor === 'function');
+  // The page's own boot draws its own Blocks when it ends, over these if they came first.
+  await page.waitForFunction(() => typeof initFullTabEditor === 'function' && window.currentEditorDescData && document.querySelector('#block-list textarea'), null, { timeout: 45000 });
   await page.evaluate(() => {
     window.currentEditorPageType = 'character';
     window.currentEditorCharId = 'testchar';

@@ -1,10 +1,14 @@
 /* The Skill Card: a move's header, accolades, media box and stats, the Micro
-   Variant tabs, the Frame Track's bars, rulers and overlays, and the legend.
+   Variant tabs, the Frame Track's bars, rulers and overlays, the legend, and the day
+   the frame data was last checked.
    Since v0.4.
    Touches: the phase and overlay colours (ColorCoding.css).
    See: docs/character-page.md */
 
 @layer site {
+
+/* The day an editor last said they checked a tab's frame data (loadMoveSection). */
+.frame-checked-line { margin: 0 0 0.75rem; font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); }
 
 /* Entry layout */
 .skill-entry-header { 

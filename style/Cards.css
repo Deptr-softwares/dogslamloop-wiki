@@ -1,5 +1,5 @@
 /* Cards and surfaces: the shared panel, dashboard list items, the roster grid with
-   its icons, name slit and hover banners, contributor and collaborator cards, and
+   its icons and name slit, contributor and collaborator cards, and
    the Update Log's part headings.
    Since v0.4.
    Touches: --char-color, set per roster card by hub_roster.js.
@@ -209,23 +209,6 @@
 /* After its own heading, a list drops the inline margin-top it carries for the
    unheaded case. */
 .update-changes-heading + .update-changes-list { margin-top: 0.4rem !important; }
-
-/* Hover banners over a roster card: the character's banner, name and Overview line,
-   edged in their colour. Fixed and placed by the script, which keeps one open while
-   the pointer is on it. */
-.roster-banner {
-    position: fixed; z-index: 60; width: min(360px, calc(100vw - 32px));
-    background: var(--bg-secondary); border: 2px solid var(--banner-color, var(--border-color));
-    box-shadow: 4px 4px 0 var(--manga-shadow);
-}
-.roster-banner-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.roster-banner-band { height: 6px; background: var(--banner-color, var(--border-color)); }
-.roster-banner-body { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.75rem 0.7rem; }
-.roster-banner-name {
-    font-family: var(--font-title), sans-serif; font-size: 1.05rem; line-height: 1.15;
-    color: var(--text-white); text-shadow: 2px 2px 0 var(--manga-shadow);
-}
-.roster-banner-overview { margin: 0; color: var(--text-primary); font-size: 0.8rem; line-height: 1.45; }
 
 /* Panels have no box, like an article; a frame data card keeps a thin box, and the
    profile card is the infobox. */

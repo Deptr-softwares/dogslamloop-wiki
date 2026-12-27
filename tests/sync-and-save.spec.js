@@ -32,7 +32,8 @@ function mockEditor(page, { desc = DESC, storage = {} } = {}) {
     } catch (e) { /* ignore */ }
     const rowsFor = (table) => {
       if (table === 'page_data') return { data: { page_id: 'boomcat', desc_data: JSON.parse(JSON.stringify(desc)), frame_data: JSON.parse(JSON.stringify(frame)) }, error: null };
-      if (['user_roles', 'site_settings', 'page_permissions', 'pending_revisions'].includes(table)) return { data: null, error: null };
+      // editor_drafts answers no list, so these drafts stay this browser's (account-drafts.spec.js).
+      if (['user_roles', 'site_settings', 'page_permissions', 'pending_revisions', 'editor_drafts'].includes(table)) return { data: null, error: null };
       return { data: [], error: null };
     };
     const builder = (table) => {

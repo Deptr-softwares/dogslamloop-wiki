@@ -180,13 +180,9 @@ test('another page\'s words never colour this page', async ({ page }) => {
   expect(before.words, 'Vessel\'s words stay on Vessel').toEqual([]);
 
   // The control: the same words recorded for THIS page do paint.
-  await page.evaluate((s) => {
-    window.rememberPageConfig(window.PAGE_ROUTE.pageId, s);
-    window.refreshPageWords();
-  }, settings);
-  const after = await page.evaluate(() =>
-    [...document.querySelectorAll('main .sc-page-word')].map(s => s.textContent));
-  expect(after).toEqual(['Domain']);
+  await page.evaluate((s) => window.rememberPageConfig(window.PAGE_ROUTE.pageId, s), settings);
+  const after = await paint(page, 'A Domain.');
+  expect(after.words.map(w => w.text)).toEqual(['Domain']);
 });
 
 test('a word never lands inside an escaped character', async ({ page }) => {
@@ -403,10 +399,10 @@ test('a stored gradient that is not all colours opens on the default, and none o
 });
 
 test('with the colour picker open, Config still fits the screen and every picker control can be reached', async ({ page }) => {
-  // The overlay centres the window and does not scroll, so a window taller
-  // than the screen lost its title off the top with no way back to it. And
-  // the picker opened inside a word list that scrolled on its own, so its
-  // custom controls sat below that list's fold.
+  // A window taller than the screen once lost its title off the top with no way
+  // back to it. And the picker opened inside a word list that scrolled on its
+  // own, so its custom controls sat below that list's fold. The box now fits the
+  // screen and scrolls as one, title included.
   await bootEditor(page);
   await page.setViewportSize({ width: 1400, height: 700 });
   await openPageTab(page);
@@ -414,10 +410,14 @@ test('with the colour picker open, Config still fits the screen and every picker
   await page.locator('[data-word-text]').fill('Domain');
   await page.click('[data-word-swatch]');
 
+  const config = page.locator('#editor-config-modal');
+  const modal = await box(config);
+  expect(modal.top, 'the box starts on screen').toBeGreaterThanOrEqual(0);
+  expect(modal.bottom, 'and ends on it').toBeLessThanOrEqual(700);
+  expect(await config.evaluate(d => d.scrollTop), 'the box itself scrolled to the picker, not a part of it').toBeGreaterThan(0);
+  await config.evaluate(d => d.scrollTo(0, 0));
   const title = await box(page.locator('#editor-config-modal .dialog-header'));
-  expect(title.top, 'the Config title is on screen').toBeGreaterThanOrEqual(0);
-  const modal = await box(page.locator('#editor-config-modal'));
-  expect(modal.bottom).toBeLessThanOrEqual(700);
+  expect(title.top, 'the Config title is a scroll away, at the top of the box').toBeGreaterThanOrEqual(modal.top - 1);
 
   // The last control in the picker, scrolled to the way a person would, and
   // then actually on top where it is drawn. The custom gradient opened, since
@@ -485,7 +485,7 @@ test('the House Style button is always there, says so when nothing is written, a
 });
 
 // Gallery and tier list pages have no Config > Page, so no house style.
-test('a gallery page has no House Style button and no Page tab', async ({ page }) => {
+test('a gallery page has no House Style button, and its Page tab holds only what any page has', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await mockEditor(page, { items: [] });
   await page.goto('/edit.html?page=emotes&type=gallery', { waitUntil: 'domcontentloaded' });
@@ -493,7 +493,8 @@ test('a gallery page has no House Style button and no Page tab', async ({ page }
   await page.waitForFunction(() => window.currentEditorPageType === 'gallery', null, { timeout: 45000 });
   await expect(page.locator('#btn-house-style')).toBeHidden();
   await page.click('#btn-editor-config');
-  await expect(page.locator('#editor-config-modal [data-config-tab]')).toHaveText(['Editor', 'Actions']);
+  await expect(page.locator('#editor-config-modal [data-config-tab]')).toHaveText(['Editor', 'Actions', 'Page']);
+  await expect(page.locator('[data-word-add], [data-house-style]')).toHaveCount(0);
 });
 
 test('a page that already has a house style shows the button as the editor opens', async ({ page }) => {
@@ -539,6 +540,9 @@ async function openSubmittingEditor(page, cloud) {
             client.auth.getSession = async () => ({
               data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
             });
+            // Answered here: Submit asks for the newest game version before its box, and a real
+            // request with this made-up session waits on the network.
+            client.rpc = async () => ({ data: null, error: null });
             client.from = (table) => {
               if (table === 'pending_revisions') {
                 return {

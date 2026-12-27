@@ -132,7 +132,7 @@ test('format tags: unclosed, unopened, crossed and unknown, read the way the ren
     ['[icon=accolade/blockbreak] then [icon=character/boomcat] and [ICON=ui/star]', []],
     ['[/icon]', ['[/icon] is not a format tag.']],
     // Not the icon grammar, so the page prints them as typed: still a problem.
-    ['[icon=blockbreak] and [icon=ui/Not A Name]', ['[icon] is not a format tag.', '[icon] is not a format tag.']],
+    ['[icon=blockbreak] and [icon=ui/Not A Name]', ['[icon=blockbreak] is not an icon of the site or of this page.', '[icon=ui/Not A Name] is not an icon of the site or of this page.']],
   ];
   for (const [text, expected] of cases) {
     expect(await issues(page, text), text).toEqual(expected);

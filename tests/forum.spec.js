@@ -133,7 +133,7 @@ test('the list shows each post with its category, starter, replies and activity,
 test('a category shows only its posts, and All shows them all again', async ({ page }) => {
     await openForum(page, { threads: [thread(), thread({ id: T2, title: 'My art', tag: 'Art' })] });
     await expect(page.locator('.forum-row')).toHaveCount(2);
-    await expect(page.locator('.forum-filter')).toHaveText(['All', 'Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion']);
+    await expect(page.locator('.forum-filter')).toHaveText(['All', 'Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style']);
 
     await page.locator('.forum-filter', { hasText: 'Art' }).click();
     await expect(page.locator('.forum-row')).toHaveCount(1);
@@ -152,7 +152,7 @@ test('a category shows only its posts, and All shows them all again', async ({ p
 // with it. Compared with each other rather than against hex values, so the
 // palette can change without this file.
 test('each category has its own colour, on its filter button and on its posts\' tags', async ({ page }) => {
-    const TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion'];
+    const TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style'];
     await openForum(page, { threads: TAGS.map((tag, i) => thread({
         id: `${String(i + 1).repeat(8)}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, title: `Zzq ${tag}`, tag,
         last_post_at: `2026-10-0${i + 1}T10:00:00Z`,
@@ -173,7 +173,7 @@ test('each category has its own colour, on its filter button and on its posts\' 
 
     const { buttons, tags } = await read();
     const edges = TAGS.map(t => buttons[t].edge);
-    expect(new Set(edges).size, 'six categories, six colours').toBe(TAGS.length);
+    expect(new Set(edges).size, 'a colour of its own for each category').toBe(TAGS.length);
     expect(edges, 'none of them the plain gray of All').not.toContain(buttons.All.edge);
     for (const t of TAGS) {
         expect(buttons[t].text, `${t}: the button's text is its colour`).toBe(buttons[t].edge);
@@ -452,4 +452,59 @@ test('a moderator can see what a post was called before; a reader cannot', async
     await openForum(reader, { path: `/forum.html?post=${T1}`, session: SESSION, threads: [thread()], messages: [message()], titleEdits });
     await expect(reader.locator('.forum-post-title')).toBeVisible();
     await expect(reader.locator('.discussion-edited-open')).toHaveCount(0);
+});
+
+// --- YouTube links in a post ---
+
+// Everything bound for YouTube, answered here and recorded, so a test can say what asked.
+async function watchYouTube(page) {
+    const asked = [];
+    await page.route(/^https:\/\/([\w-]+\.)?(youtube(-nocookie)?\.com|youtu\.be|ytimg\.com|googlevideo\.com)\//, r => {
+        asked.push(r.request().url());
+        return r.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><title>player</title>' });
+    });
+    return asked;
+}
+
+test('a YouTube link in a post plays in the site\'s pop-up, and nothing asks YouTube before the press', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const asked = await watchYouTube(page);
+    await openForum(page, { path: `/forum.html?post=${T1}`, threads: [thread()], messages: [message({ body: 'my combo https://youtu.be/dQw4w9WgXcQ?t=12 try it' })] });
+    const play = page.locator('#post-m1 .discussion-video');
+    await expect(play).toHaveText('PLAY VIDEO');
+    // The link stays in the words, to copy.
+    await expect(page.locator('#post-m1 .discussion-body')).toHaveText('my combo https://youtu.be/dQw4w9WgXcQ?t=12 try it');
+    expect(await page.evaluate(() => typeof window.openGuideModal), 'the pop-up\'s script waits for the press').toBe('undefined');
+    expect(asked).toEqual([]);
+
+    await play.click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('iframe.wiki-guide-player')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    await expect(modal.locator('.wiki-guide-link')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    expect(asked.every(u => u.startsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')), asked.join(' ')).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('a post\'s videos are one button that steps through them, four at most, and a link with no real id gets none', async ({ page }) => {
+    await watchYouTube(page);
+    const ids = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'];
+    await openForum(page, { path: `/forum.html?post=${T1}`, threads: [thread()], messages: [
+        message({ body: [`https://www.youtube.com/watch?v=${ids[0]}`, `https://youtu.be/${ids[0]}`, `https://youtube.com/shorts/${ids[1]}`, `https://m.youtube.com/watch?feature=share&v=${ids[2]}`, `https://www.youtube.com/live/${ids[3]}`, `https://youtu.be/${ids[4]}`].join('\n') }),
+        message({ id: 'm2', author_id: 'y', author_name: 'Mo', created_at: '2026-10-04T10:05:00Z', body: 'https://youtube.com/watch?v=short https://notyoutube.com/watch?v=fffffffffff https://evil.example/watch?v=fffffffffff' }),
+    ] });
+    await expect(page.locator('#post-m1 .discussion-video')).toHaveText('PLAY 4 VIDEOS');
+    await expect(page.locator('#post-m2 .discussion-body')).toBeVisible();
+    await expect(page.locator('#post-m2 .discussion-video')).toHaveCount(0);
+
+    await page.locator('#post-m1 .discussion-video').click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('.wiki-guide-count')).toHaveText('1 of 4');
+    await expect(modal.locator('iframe')).toHaveAttribute('src', new RegExp(`/embed/${ids[0]}\\?`));
+    for (const at of [2, 3, 4]) {
+        await modal.getByRole('button', { name: 'NEXT' }).click();
+        await expect(modal.locator('.wiki-guide-count')).toHaveText(`${at} of 4`);
+    }
+    await expect(modal.locator('iframe')).toHaveAttribute('src', new RegExp(`/embed/${ids[3]}\\?`));
 });

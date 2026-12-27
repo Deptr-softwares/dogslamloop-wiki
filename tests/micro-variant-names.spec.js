@@ -94,7 +94,7 @@ test('the frame data editor says Micro Variant everywhere it means one', async (
   await page.locator('[data-daw-add-variant]').first().click();
   await expect(page.locator('.daw-variant-wrapper .sub-tab', { hasText: 'New Micro Variant' })).toHaveCount(1);
   await expect(page.locator('.daw-branch-hint')).toHaveText('This Micro Variant is currently empty.');
-  await expect(page.locator('.daw-branch-actions-row button')).toHaveText(['Initialize Timeline', 'Create Sub-Micro Variants', 'Delete Micro Variant']);
+  await expect(page.locator('.daw-branch-actions-row button')).toHaveText(['Initialize Timeline', 'Create Sub-Micro Variants', 'PASTE TRACK', 'Delete Micro Variant']);
   expect(await wordsSaying(page, OLD_NAME), 'an empty one').toEqual([]);
 
   // Turned into a branch holding Sub-Micro Variants. Creating one opens it, so

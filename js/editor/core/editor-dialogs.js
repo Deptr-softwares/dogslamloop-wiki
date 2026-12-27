@@ -11,6 +11,8 @@
  */
 
 window.editorAlert = function(message) {
+    // It only ever says that something was refused or failed.
+    window.editorSound?.('wrong');
     document.getElementById('editor-alert-msg').textContent = message;
     window.runDialog(document.getElementById('editor-alert-modal'), {
         buttons: [[document.getElementById('editor-alert-ok')]],

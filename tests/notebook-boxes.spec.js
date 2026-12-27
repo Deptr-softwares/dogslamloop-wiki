@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { readerAndMine } = require('./helpers/notebook');
+const { readerAndMine, pickTab } = require('./helpers/notebook');
 
 const DESC = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-boxes-page.json'), 'utf8'));
 
@@ -32,8 +32,7 @@ async function openNotebook(page, width = 1400, start = DESC) {
 }
 
 async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: label }).first().click();
+    await pickTab(page, label);
 }
 
 const desc = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.currentEditorDescData)));

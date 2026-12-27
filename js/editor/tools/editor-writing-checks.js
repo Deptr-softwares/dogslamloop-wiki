@@ -2,11 +2,13 @@
  * Writing checks: character names written the anime's way, and broken format
  * tags. A yellow line under the field while typing, with FIX for a name, and at
  * Submit a list of what is left in the text the submission adds or changes,
- * which can still be sent.
- * @since v1.1
+ * which can still be sent. That list also names entries that share one name, of
+ * which approval would keep one.
+ * @since v1.1, changed v1.4
  * @touches walkEditorStrings and buildFindPattern (editor-find-replace.js),
  *   CHARACTER_ALIASES (site_lookups.js), formatTag (character_tabs.js),
- *   isTextIconTag and noautoRegionPattern (format_tags.js)
+ *   pageIconsOf, the icon grammar and noautoRegionPattern (format_tags.js), getKeyedSections
+ *   (character_tabs.js)
  * @watch exact case and whole words, nothing inside [noauto], and the same text
  *   Find and Replace walks, so the two agree on what a page says. An IIFE: one
  *   global scope.
@@ -82,6 +84,13 @@
     // written.
     const TAG = /\[(\/?)([a-z][a-z0-9]*)(=[^\]\n]*)?\]/gi;
 
+    // A mini icon, by the renderer's own grammar (TEXT_ICON_SOURCE, format_tags.js). One with
+    // no group has to be on the page's own list.
+    function isIconTag(tag) {
+        const [whole, group, name] = new RegExp(`^${TEXT_ICON_SOURCE}$`, 'i').exec(tag) || [];
+        return !!whole && (!!group || window.pageIconsOf(window.shownPageField('pageIcons')).has(name.toLowerCase()));
+    }
+
     function tagProblems(text) {
         const problems = [];
         const open = []; // [{ name, shown }]
@@ -92,7 +101,7 @@
             const name = written.toLowerCase();
             const tag = window.formatTag(name);
             // A tag that stands alone (the mini icon, by its own grammar) opens nothing.
-            if (!slash && tag && tag.alone && window.isTextIconTag(m[0])) continue;
+            if (!slash && tag && tag.alone && isIconTag(m[0])) continue;
             const known = !!tag && !tag.alone;
 
             if (slash) {
@@ -108,7 +117,7 @@
             }
 
             if (!known) {
-                if (value) problems.push(`[${written}] is not a format tag.`);
+                if (value) problems.push(tag ? `${m[0]} is not an icon of the site or of this page.` : `[${written}] is not a format tag.`);
                 continue;
             }
             // A tag missing its value, or with one it does not take, prints as typed, so it
@@ -226,6 +235,18 @@
         if (field && field.isConnected) fixName(field, btn.getAttribute('data-writing-fix'));
     });
 
+    // Entries of one list are sent each under its name, so of two with one name, or
+    // with none, approval keeps the last. In every state's lists.
+    function sharedNames(page) {
+        return [page, ...Object.values(page.modeData || {})].flatMap(desc => window.getKeyedSections().flatMap(section => {
+            const all = ((desc && desc[section.field]) || []).map(entry => String((entry && entry[section.keyField]) || ''));
+            return [...new Set(all.filter((name, i) => all.indexOf(name) !== i))].map(name => ({
+                where: section.label,
+                text: `${all.filter(n => n === name).length} entries ${name ? `are named "${name}"` : 'have no name'}, and only one would be kept. Give each its own.`,
+            }));
+        }));
+    }
+
     // At Submit, only text this submission adds or changes: a string already on the
     // page as loaded is somebody else's, or moved, not written.
     function changedIssues() {
@@ -239,7 +260,8 @@
             if (old.has(value)) return;
             writingIssues(value).forEach(i => found.push({ where: window.describeEditorPath(root, path), text: i.text }));
         });
-        return found;
+        const known = new Set(before ? sharedNames(before).map(s => s.where + s.text) : []);
+        return found.concat(sharedNames(root).filter(s => !known.has(s.where + s.text)));
     }
 
     /**

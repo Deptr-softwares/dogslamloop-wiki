@@ -8,7 +8,8 @@
  * @touches page_discussions, page_discussion_edits, user_roles, the
  *   discussion-media and discord-media buckets, the RPCs for reporting, moderating,
  *   editing and removing a post, get_page_experts, get_public_profiles, and KLIPY's
- *   API (only when a post is made, or from the GIF picker)
+ *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js) and
+ *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it)
  * @watch the rules live in the database (authorship, the rate limit, the reply
  *   shape, the viewer ban); this file is the courtesy layer. A post is live the
  *   moment it is sent, so its text is never put in innerHTML: text nodes and real
@@ -54,6 +55,11 @@
     const KLIPY_MEDIA_EXACT = new RegExp(`^${KLIPY_MEDIA.source}$`);
     const MAX_GIFS = 4;
 
+    // A YouTube link in a post's words. Only the id window.youTubeId finds in it is used,
+    // so nothing else of what was typed reaches an address.
+    const YOUTUBE_LINK = /https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\/[^\s<>"']+/gi;
+    const MAX_VIDEOS = 4;
+
     // A KLIPY page link (klipy.com/gifs/<slug>, what Discord's GIF picker copies). The
     // page answers only crawlers, so the GIF is found through KLIPY's API once, when
     // the post is made, and the link is swapped for the GIF's own address before it is
@@ -96,6 +102,8 @@
         order: 'newest',
         placeholder: 'Start a discussion about this character…',
         composerLast: false,
+        // An element the page fills, kept under the heading through every redraw.
+        heading: null,
     };
     state.opts = { ...DEFAULT_OPTS };
 
@@ -203,10 +211,11 @@
                 slot.appendChild(el('span', 'discussion-flair', p.flair));
             }
 
-            // The badges they show, after the flair: the flair is what they wrote, a badge is
-            // what they did.
-            if (typeof window.knownBadges === 'function' && !slot.querySelector('.user-badge')) {
-                window.knownBadges(p.badges).forEach(id => slot.appendChild(window.badgeSlot(id, { named: true })));
+            // Their badges, after the flair: the flair is what they wrote, a badge is what they
+            // did.
+            if (!slot.querySelector('.user-badge')) {
+                window.badgesByName(p.badges, p.shown_badges)
+                    .forEach(id => slot.appendChild(window.badgeSlot(id, { named: true })));
             }
         });
     }
@@ -1009,6 +1018,38 @@
         state.imagesByPost.set(entry.id, Array.isArray(entry.images) ? entry.images.slice() : []);
         const media = renderPostMedia(entry);
         if (media) wrap.appendChild(media);
+        const videos = videoButton(entry);
+        if (videos) wrap.appendChild(videos);
+    }
+
+    // The YouTube videos a post links, by id, the first MAX_VIDEOS of them. A page without
+    // page_render.js draws no thread, so has none.
+    function youTubeVideos(text) {
+        if (typeof window.youTubeId !== 'function') return [];
+        const ids = [...String(text || '').matchAll(YOUTUBE_LINK)].map(m => window.youTubeId(m[0])).filter(Boolean);
+        return [...new Set(ids)].slice(0, MAX_VIDEOS);
+    }
+
+    // One button for a post's videos: the pop-up steps through several. Nothing is asked
+    // of YouTube until it is pressed, so the link stays in the words as text.
+    function videoButton(entry) {
+        const ids = youTubeVideos(entry.body);
+        if (!ids.length) return null;
+        const button = el('button', 'btn-sys btn-sys-regular discussion-video', ids.length === 1 ? 'PLAY VIDEO' : `PLAY ${ids.length} VIDEOS`);
+        button.type = 'button';
+        button.dataset.postVideos = ids.join(' ');
+        return button;
+    }
+
+    // The Featured guide's pop-up. A character page has it; any other loads it now.
+    async function playVideos(ids) {
+        try {
+            if (typeof window.openGuideModal !== 'function') await window.loadSiteFile('js/pages/core/profile_card.js');
+            window.openGuideModal(ids.map(id => ({ id })));
+        } catch (e) {
+            console.error('[Discussions] Could not open the video:', e);
+            window.showSystemAlert('Could not open the video. Try again.');
+        }
     }
 
     // Who said it, which decides whether a post joins the name line above it.
@@ -1326,8 +1367,11 @@
         form.appendChild(strip);
 
         // Images only for whoever may upload: a button the bucket then refuses would only
-        // ever fail.
-        if (state.canUploadMedia) {
+        // ever fail. A box another page mounts may take them from anyone signed in, for
+        // its own insert to hold for a reviewer.
+        const attaches = state.canUploadMedia || !!overrides.anyoneAttaches;
+        if (attaches) {
+            form.dataset.attaches = 'true';
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = 'image/*';
@@ -1343,7 +1387,7 @@
         submit.type = 'submit';
         row.appendChild(submit);
 
-        if (state.canUploadMedia) {
+        if (attaches) {
             const attach = el('button', 'btn-sys btn-sys-regular discussion-attach', 'IMAGE');
             attach.type = 'button';
             attach.dataset.attachImage = 'true';
@@ -1435,6 +1479,12 @@
         return bar;
     }
 
+    // The heading, and under it what the page keeps there (opts.heading).
+    function drawHeading(root) {
+        root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+        if (state.opts.heading) root.appendChild(state.opts.heading);
+    }
+
     async function draw() {
         const root = document.getElementById('discussion-section');
         if (!root) return;
@@ -1447,7 +1497,7 @@
             // A database without the table yet (migrations apply on merge): said plainly,
             // rather than a broken section.
             root.innerHTML = '';
-            root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+            drawHeading(root);
             const msg = (e && (e.code === 'PGRST205' || e.code === '42P01'))
                 ? 'Discussions are not available on this page yet.'
                 : 'Could not load the discussion. Try refreshing.';
@@ -1480,7 +1530,7 @@
         [...posts, ...replies].forEach(p => state.postsById.set(p.id, p));
 
         root.innerHTML = '';
-        root.appendChild(el('h2', 'section-title discussion-title', state.opts.title));
+        drawHeading(root);
 
         const box = isSignedIn() && !isBanned() ? renderComposer(null) : renderSignInPrompt();
         if (!state.opts.composerLast) root.appendChild(box);
@@ -1560,8 +1610,9 @@
                 if (upErr) {
                     await discardImages(paths);
                     if (submit) submit.disabled = false;
+                    // Without the permission only the daily count refuses an upload here.
                     setStatus(/row-level security|unauthori[sz]ed/i.test(upErr.message || '')
-                        ? 'Attaching images needs the upload media permission.'
+                        ? (state.canUploadMedia ? 'Attaching images needs the upload media permission.' : 'That is all the pictures you can upload today.')
                         : `An image could not be uploaded: ${upErr.message || 'unknown error'}`, true);
                     return;
                 }
@@ -1861,6 +1912,12 @@
                 return;
             }
 
+            const videos = e.target.closest('[data-post-videos]');
+            if (videos) {
+                await playVideos(videos.dataset.postVideos.split(' '));
+                return;
+            }
+
             const attach = e.target.closest('[data-attach-image]');
             if (attach) {
                 const form = attach.closest('.discussion-composer');
@@ -1980,7 +2037,7 @@
         // already share one. Only images are taken; pasted text is left alone.
         root.addEventListener('paste', async (e) => {
             const area = e.target.closest('.discussion-textarea');
-            if (!area || !state.canUploadMedia) return;
+            if (!area || !area.closest('.discussion-composer[data-attaches]')) return;
             const files = Array.from((e.clipboardData && e.clipboardData.files) || [])
                 .filter(f => /^image\//.test(f.type));
             if (!files.length) return;
@@ -2022,11 +2079,12 @@
     /**
      * A composer outside a thread (the Forum's NEW POST). `leading` adds the caller's
      * fields; `insert({ body, images })` receives the prepared message and returns
-     * { error }. Images, paste, KLIPY links and the limits work as in a thread.
+     * { error }. Images, paste, KLIPY links and the limits work as in a thread, and
+     * `anyoneAttaches` offers images to anyone signed in, for an insert that holds them.
      * Returns the form, or null when the reader cannot post (a prompt is drawn).
      * @since v1.0
      */
-    window.mountDiscussionComposer = async function (container, { placeholder, submitLabel, leading = [], insert } = {}) {
+    window.mountDiscussionComposer = async function (container, { placeholder, submitLabel, leading = [], insert, anyoneAttaches = false } = {}) {
         if (!container || !client()) return null;
         await Promise.all([loadViewer(), loadRulesLink()]);
         wire(container);
@@ -2034,7 +2092,7 @@
             container.appendChild(renderSignInPrompt());
             return null;
         }
-        const form = renderComposer(null, { placeholder, submitLabel });
+        const form = renderComposer(null, { placeholder, submitLabel, anyoneAttaches });
         [...leading].reverse().forEach(node => form.insertBefore(node, form.firstChild));
         form.discussionInsert = insert;
         container.appendChild(form);
@@ -2047,10 +2105,16 @@
             signedIn: isSignedIn(),
             banned: isBanned(),
             canModerate: state.canModerate,
+            canUploadMedia: state.canUploadMedia,
             userId: state.session ? state.session.user.id : null,
         };
     };
 
+    /**
+     * Draws a page's thread in #discussion-section.
+     * @param {Object} [opts] DEFAULT_OPTS's: the title, the order, the box's words, where
+     *   the box goes, and an element to keep under the heading
+     */
     window.initPageDiscussions = async function (pageId, opts = {}) {
         const root = document.getElementById('discussion-section');
 

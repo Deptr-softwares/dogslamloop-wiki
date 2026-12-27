@@ -47,6 +47,8 @@ async function openEditor(page, { openRows = [], ticket = null, url = '/edit.htm
             client.auth.getSession = async () => ({
               data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
             });
+            // Answered here too: Submit asks for the newest game version before its box.
+            client.rpc = async () => ({ data: null, error: null });
             client.from = (table) => {
               if (table === 'page_data') {
                 // A fresh copy per read, as a real fetch is. Handing out one
@@ -268,4 +270,18 @@ test('leaving the editor from your own submission goes to My Submissions', async
   });
   expect(where.own).toBe('submissions.html');
   expect(where.staff, 'a reviewer still goes back to the queue').toBe('overseer.html');
+});
+
+test('Save and Submit each have their sound, where the editor has them on', async ({ page }) => {
+  await openEditor(page);
+  await readyToSubmit(page);
+  // What editor-sounds.js puts there, without the sound.
+  await page.evaluate(() => { window.__heard = []; window.editorSound = (action) => window.__heard.push(action); });
+  await page.evaluate(() => window.saveWorkspace());
+  expect(await page.evaluate(() => window.__heard.splice(0))).toEqual(['saved']);
+  await page.evaluate(() => { window.currentEditorDescData.overview = [{ type: 'paragraph', content: 'Changed.' }]; });
+  await page.click('#submit-payload-btn');
+  await expect(page.locator('#submit-payload-btn')).toBeEnabled({ timeout: 15000 });
+  expect(await page.evaluate(() => window.__inserted.length)).toBe(1);
+  expect(await page.evaluate(() => window.__heard)).toEqual(['sent']);
 });

@@ -3,7 +3,7 @@
 // These are computed views of data the wiki already holds, so the risks are
 // data-shaped rather than layout-shaped:
 //
-//   - They read page_data, the revision feed and the tier list. NONE of those
+//   - They read page_data, the revision feed and the team's tier list. NONE of those
 //     come from navigation.json, so none of them drop an archived page on
 //     their own. Every widget has to consult the archive manifest, and a
 //     missed one silently advertises a page that was deliberately retired.
@@ -33,21 +33,26 @@ const REVISIONS = [
     { page_id: 'boomcat', author_name: 'Carol', created_at: new Date(Date.now() - 259200000).toISOString(), status: 'approved' },
 ];
 
-const TIERLIST = {
-    tabs: [{
-        id: 'overall',
-        tiers: [
-            { name: 'S', color: 'hsl(0, 80%, 60%)', characters: ['Boomcat', 'Vessel'] },
-            { name: 'F', color: 'hsl(300, 80%, 60%)', characters: ['Honored-One'] },
-        ],
-    }],
+// The Dogslamloop Tier List, which the snapshot draws: page ids, as every certified
+// list stores them.
+const TEAM_LIST = {
+    tiers: [
+        { name: 'S', color: '#ff0000', characters: ['boomcat', 'vessel'] },
+        { name: 'F', color: '#ff00ff', characters: ['honored_one'] },
+    ],
+};
+
+// Every page_data read: by default the retired 22-tab shape, which nothing should
+// draw any more.
+const RETIRED_TABS = {
+    tabs: [{ id: 'overall', tiers: [{ name: 'S', color: 'hsl(0, 80%, 60%)', characters: ['Ten-Shadows'] }] }],
 };
 
 async function mockDashboards(page, { completeness = COMPLETENESS, revisions = REVISIONS,
-                                       tierlist = TIERLIST, archived = {}, failTable = null } = {}) {
+                                       tierlist = TEAM_LIST, ownerless = [], pageData = RETIRED_TABS, archived = {}, failTable = null } = {}) {
     await page.route('**/data/archived-pages.json*', route => route.fulfill({ json: archived }));
 
-    await page.addInitScript(({ completeness, revisions, tierlist, failTable }) => {
+    await page.addInitScript(({ completeness, revisions, tierlist, ownerless, retired, failTable }) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -95,7 +100,24 @@ async function mockDashboards(page, { completeness = COMPLETENESS, revisions = R
                                 const chain = {
                                     select() { return chain; },
                                     eq() { return chain; },
-                                    maybeSingle: async () => ({ data: { desc_data: tierlist }, error: fail }),
+                                    maybeSingle: async () => ({ data: { desc_data: retired }, error: fail }),
+                                };
+                                return chain;
+                            }
+                            // `tierlist` is the team's list; `ownerless` any personal list
+                            // whose owner's account is gone, which the same read returns.
+                            if (table === 'tier_lists') {
+                                const q = {};
+                                window.__tierListQuery = q;
+                                const chain = {
+                                    select(cols) { q.cols = cols; return chain; },
+                                    eq(col, val) { q[col] = val; return chain; },
+                                    is(col, val) { q['is_' + col] = val; return chain; },
+                                    then(resolve) {
+                                        const rows = q.status === 'published' && q.is_owner_id === null
+                                            ? [...ownerless, ...(tierlist ? [{ ...tierlist, kept_by_team: true, owner_id: null }] : [])] : [];
+                                        return resolve({ data: fail ? null : rows, error: fail });
+                                    },
                                 };
                                 return chain;
                             }
@@ -107,7 +129,7 @@ async function mockDashboards(page, { completeness = COMPLETENESS, revisions = R
                 }
             },
         });
-    }, { completeness, revisions, tierlist, failTable });
+    }, { completeness, revisions, tierlist, ownerless, retired: pageData, failTable });
 }
 
 // ---------------------------------------------------------------- needs work
@@ -221,6 +243,53 @@ test('tier snapshot renders tiers with their characters', async ({ page }) => {
     await expect(page.locator('#tier-snapshot')).toContainText('Honored One');
 });
 
+test('the tier snapshot is the team\'s list, not the retired tabs', async ({ page }) => {
+    // The two sources disagree on purpose: the retired row holds only Ten Shadows.
+    await mockDashboards(page);
+    await page.goto('/characters/index.html', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tier-snapshot .tier-snapshot-row').first()).toBeVisible();
+    const names = await page.locator('#tier-snapshot .tier-snapshot-name').allTextContents();
+    expect(names).toEqual(['Boomcat', 'Vessel', 'Honored One']);
+    const query = await page.evaluate(() => window.__tierListQuery);
+    expect(query.status).toBe('published');
+    expect(query.is_owner_id).toBeNull();
+});
+
+test('a personal list whose owner is gone is not taken for the team\'s', async ({ page }) => {
+    await mockDashboards(page, {
+        ownerless: [{ kept_by_team: false, owner_id: null, tiers: [{ name: 'S', color: '#ff0000', characters: ['ten_shadows'] }] }],
+    });
+    await page.goto('/characters/index.html', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tier-snapshot .tier-snapshot-row').first()).toBeVisible();
+    expect(await page.locator('#tier-snapshot .tier-snapshot-name').allTextContents()).toEqual(['Boomcat', 'Vessel', 'Honored One']);
+});
+
+test('before the release, with no team list, it says nothing is published', async ({ page }) => {
+    await mockDashboards(page, { tierlist: null });
+    await page.goto('/characters/index.html', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tier-snapshot')).toContainText('No tier list has been published yet.');
+});
+
+test('a copy in the snapshot reads by its badge', async ({ page }) => {
+    await mockDashboards(page, {
+        tierlist: { tiers: [{ name: 'S', color: '#ff0000', characters: ['vessel', { id: 'vessel', copy: 'ab12', label: 'Ult', color: '#123456' }] }] },
+    });
+    await page.goto('/characters/index.html', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tier-snapshot .tier-snapshot-row').first()).toBeVisible();
+    expect(await page.locator('#tier-snapshot .tier-snapshot-name').allTextContents()).toEqual(['Vessel', 'Vessel [Ult]']);
+});
+
+test('an empty team list says nothing is published yet', async ({ page }) => {
+    await mockDashboards(page, { tierlist: { tiers: [] } });
+    await page.goto('/characters/index.html', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tier-snapshot')).toContainText('No tier list has been published yet.');
+});
+
 // ---------------------------------------------------------------- archived filtering
 
 test('every character widget hides a page whose entry points are hidden', async ({ page }) => {
@@ -307,7 +376,7 @@ test('the glossary stays hidden while the terminology page is a placeholder', as
     // Its only tab currently holds "Write your strategy here...". A glossary
     // box advertising an empty glossary is worse than no box.
     await mockDashboards(page, {
-        tierlist: { tabs: [{ tabId: 'archetypes', sections: [{ blocks: [
+        pageData: { tabs: [{ tabId: 'archetypes', sections: [{ blocks: [
             { type: 'heading', content: 'What is an archetype in JJS?' },
             { type: 'paragraph', content: 'Write your strategy here...' },
         ] }] }] },
@@ -319,7 +388,7 @@ test('the glossary stays hidden while the terminology page is a placeholder', as
 
 test('the glossary appears once the terminology page has real content', async ({ page }) => {
     await mockDashboards(page, {
-        tierlist: { tabs: [{ tabId: 'terms', sections: [{ blocks: [
+        pageData: { tabs: [{ tabId: 'terms', sections: [{ blocks: [
             { type: 'heading', content: 'Startup' },
             { type: 'paragraph', content: 'Frames before a move becomes active.' },
             { type: 'heading', content: 'Recovery' },

@@ -1,14 +1,15 @@
 /**
- * The notebook editor's character states: a dropdown in its bar beside the tab
- * dropdown, listing the states and then + New state, Rename this state and Delete
- * this state. Picking a state draws the page for it; renaming opens the state's name
- * under the bar. The current editor's own functions do the work (editor-modes.js),
- * and the notebook draws the result. A part of the notebook (notebook.js), which
- * loads first and calls these.
+ * The notebook editor's character states, as a reader's page shows them: a chip for
+ * each state above the tabs, then + STATE, and ✎, which opens the shown state's name
+ * and Delete under the bar (none on the base kit, which keeps its name). Picking a
+ * state draws the page for it. The current editor's own functions do the work
+ * (editor-modes.js), and the notebook draws the result. A part of the notebook
+ * (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches frame_data.modes and modeData, desc_data.modeData (through
  *   setEditorMode, askAndAddEditorMode, renameEditorMode and deleteEditorMode),
- *   window.editorActiveMode, window.notebookParts
+ *   window.editorActiveMode, #nb-state-bar (drawn by notebook-nav.js),
+ *   window.notebookParts
  * @watch opening a state makes its empty buckets in the data (editor-modes.js), which
  *   is no step of Undo: keepSwitch takes them into the step on screen
  * @see docs/notebook-editor.md
@@ -17,12 +18,7 @@
     'use strict';
 
     const nb = window.notebookParts;
-    const { byId, make, isCharacter, closeAny, recordChange, keepSwitch, openBarPanel, shownState } = nb;
-
-    // No state id starts with "+": the editor makes them from a word (editor-modes.js).
-    const NEW = '+new';
-    const RENAME = '+rename';
-    const DELETE = '+delete';
+    const { byId, make, closeAny, recordChange, keepSwitch, openBarPanel, shownState } = nb;
 
     // The declared states, or the base kit alone on a character with none.
     function states() {
@@ -30,60 +26,56 @@
         return declared.length ? declared : [{ id: window.BASE_MODE_ID, label: 'Base Kit' }];
     }
 
-    function fill(select) {
-        const options = states().map(s => make('option', { value: s.id }, s.label));
-        options.push(make('option', { value: NEW }, '+ New state'));
-        if (!window.isBaseMode(shownState())) {
-            options.push(make('option', { value: RENAME }, 'Rename this state'), make('option', { value: DELETE }, 'Delete this state'));
-        }
-        select.replaceChildren(...options);
-        select.value = shownState();
+    const chip = (attrs, text) => make('button', { type: 'button', ...attrs }, text);
+
+    // ✎, the site's pencil: one element, which the row it opens hands the focus back to.
+    let editChip = null;
+    function stateEditChip() {
+        if (editChip) return editChip;
+        editChip = chip({
+            id: 'nb-state-edit', class: 'character-mode-chip editor-mode-add nb-nav-edit', 'data-nb-state-edit': '', 'data-nb-key': 'edit',
+            'aria-label': 'This state', 'data-tip': 'Rename or delete this state',
+        });
+        editChip.appendChild(window.uiIcon('edit'));
+        return editChip;
     }
 
-    // The dropdown, for the bar to place; none on a page that is not a character's.
-    function statePicker() {
-        if (!isCharacter()) return [];
-        const select = make('select', { id: 'nb-state', class: 'editor-select nb-state', 'aria-label': 'Character state' });
-        fill(select);
-        select.addEventListener('change', () => pick(select.value));
-        return [select];
-    }
-
+    // The chips as the states are now, the shown one .active, which their role and
+    // aria-selected follow (site_utils.js). The one focused keeps the focus.
     function paintStates() {
-        const select = byId('nb-state');
-        if (select) fill(select);
+        const bar = byId('nb-state-bar');
+        if (!bar) return;
+        const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.nbKey : null;
+        const shown = shownState();
+        const list = make('div', { class: 'sub-tabs-list', role: 'tablist', 'aria-label': 'Character state' });
+        list.append(...states().map(s => chip({
+            class: `character-mode-chip${s.id === shown ? ' active' : ''}`, 'data-nb-state': s.id, 'data-nb-key': `state:${s.id}`,
+        }, s.label)));
+        const parts = [list, chip({ class: 'character-mode-chip editor-mode-add', 'data-nb-state-add': '', 'data-nb-key': 'add' }, '+ STATE')];
+        if (!window.isBaseMode(shown)) parts.push(stateEditChip());
+        bar.replaceChildren(...parts);
+        const back = focused && Array.from(bar.querySelectorAll('[data-nb-key]')).find(b => b.dataset.nbKey === focused);
+        if (back) back.focus();
     }
 
-    const trigger = () => {
-        const select = byId('nb-state');
-        return select && select.nextElementSibling ? select.nextElementSibling.querySelector('.manga-select-trigger') : null;
-    };
-
-    async function pick(value) {
-        // The dropdown shows the state on screen while an action runs.
-        paintStates();
+    async function pickState(id) {
         closeAny();
-        if (value === NEW) {
-            await window.askAndAddEditorMode();
-            recordChange();
-        } else if (value === RENAME) {
-            openName();
-            return;
-        } else if (value === DELETE) {
-            const doomed = shownState();
-            await window.deleteEditorMode();
-            // Undone, the step shows the state it took away.
-            recordChange(doomed);
-        } else if (value !== shownState()) {
-            await window.setEditorMode(value);
-            keepSwitch();
-        }
+        if (id === shownState()) return;
+        await window.setEditorMode(id);
+        keepSwitch();
+        paintStates();
+    }
+
+    async function addState() {
+        closeAny();
+        await window.askAndAddEditorMode();
+        recordChange();
         paintStates();
     }
 
     // The state's name under the bar, as today's State name field: each keystroke
-    // renames it, and closing is one step of Undo.
-    function openName() {
+    // renames it, and closing is one step of Undo. Delete asks today's question.
+    function openStatePanel() {
         const id = shownState();
         const state = states().find(s => s.id === id);
         if (!state || window.isBaseMode(id)) return;
@@ -96,9 +88,21 @@
                 paintStates();
             });
             label.append(make('span', {}, 'State name'), input);
-            panel.append(label, make('span', { class: 'nb-bar-hint' }, `?mode=${id}`));
-        }, () => recordChange(), trigger());
+            const remove = make('button', { type: 'button', class: 'btn-sys btn-sys-red', 'data-nb-state-delete': '' }, 'DELETE STATE');
+            remove.addEventListener('click', deleteState);
+            panel.append(label, make('span', { class: 'nb-bar-hint' }, `?mode=${id}`), remove);
+        }, () => recordChange(), byId('nb-state-edit'));
     }
 
-    nb.share({ statePicker, paintStates });
+    async function deleteState() {
+        const doomed = shownState();
+        // A name typed first is a step of its own.
+        closeAny();
+        await window.deleteEditorMode();
+        // Undone, the step shows the state it took away.
+        recordChange(doomed);
+        paintStates();
+    }
+
+    nb.share({ paintStates, pickState, addState, openStatePanel });
 })();

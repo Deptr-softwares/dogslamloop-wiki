@@ -75,16 +75,17 @@ test('a tool page is drawn as the reader draws it, its prose a list of cells and
     // The empty notes take a first Block where the reader draws them.
     await expect(page.locator('#tool-notes .nb-add-first')).toHaveCount(1);
     await expect(page.locator('#tool-mount')).toHaveAttribute('data-nb-form', 'tool');
-    // No states or tabs of its own.
-    await expect(page.locator('#nb-state, #nb-tab-edit')).toHaveCount(0);
-    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Tool page');
+    // No states or tabs of its own: one page, with no navigation above it.
+    await expect(page.locator('#nb-page-nav, #nb-state-bar, #nb-tab-edit')).toHaveCount(0);
+    // Its contents list is the reader's "On this page".
+    await expect(page.locator('.nb-toc .sidebar-master-title')).toHaveText('On this page');
     expect(errors).toEqual([]);
 });
 
 test('the intro and notes are edited in place, each change a step of Undo and its own delta', async ({ page }) => {
     const errors = await openTool(page);
     const start = await desc(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await cell(page, 'intro', 1).click();
     await openCell(page).locator('textarea').first().fill('Two IDs at a time.');
     await openCell(page).locator('[data-nb-tool="done"]').click();
@@ -122,7 +123,7 @@ test('the tool opens into today\'s Tool Setup fields, and Done draws it again wi
 
     const page = await browser.newPage();
     const errors = await openTool(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await page.locator('#tool-mount .tool-launch-btn').click();
     const form = page.locator('.nb-form.nb-open[data-nb-form="tool"]');
     await expect(form.locator('#tool-url')).toHaveValue('https://example.com/reader');
@@ -156,7 +157,8 @@ test('a gallery page\'s items are cells, drawn as the reader\'s grid, its search
     await expect(page.locator('#gallery-search')).toHaveCount(1);
     await expect(page.locator('#gallery-search')).toBeHidden();
     await expect(page.locator('#gallery-count')).toHaveText('3 total');
-    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Gallery page');
+    // One page, with no navigation above it, and no contents: a reader's has none.
+    await expect(page.locator('#nb-page-nav, .nb-toc')).toHaveCount(0);
 
     await item(page, 1).click();
     await expect(openHead(page).locator('[data-nb-field="name"]')).toHaveValue('Sit');
@@ -188,7 +190,7 @@ test('items move, are added after one and deleted, and a submission carries thei
     const errors = await openGallery(page);
     const start = await desc(page);
     await page.evaluate(() => {
-        window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData));
+        window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData));
         window.uploadWikiMedia = async () => ({ url: '/medias/portraits/vessel.webp' });
     });
 

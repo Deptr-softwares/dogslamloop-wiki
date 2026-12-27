@@ -7,6 +7,7 @@
 // sees it: a row's words, or the line a folded row shows. Made-up pages opened as the
 // Playground's draft, so nothing live is read.
 const { test, expect } = require('@playwright/test');
+const { pickTab } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -78,8 +79,7 @@ async function useTool(page, label) {
     await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
 }
 async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
+    await pickTab(page, label);
 }
 const shown = (locator) => locator.evaluate(el => getComputedStyle(el).opacity !== '0');
 // One cell as `rows` reads it.

@@ -1,11 +1,12 @@
-// The notebook editor's character states: a dropdown in its bar beside the tab
-// dropdown lists the states, then + New state, Rename this state and Delete this
-// state. Picking a state draws the page as a reader's page draws it at ?mode=, and
+// The notebook editor's character states: a chip for each state above the tabs, as
+// a reader's page has them, then + STATE, and a pencil that opens the shown state's
+// name and Delete under the bar. Picking a state draws the page as a reader's page draws it at ?mode=, and
 // one Undo covers every state, each step shown on the state it was made in. The
 // Gallery is the character's on every state, and a state with no profile card of
 // its own shows the base kit's. A frozen character with two states opened as the
 // Playground's draft, so no live content is read.
 const { test, expect } = require('@playwright/test');
+const { pickTab: showTab, pickState, stateChips, shownStateChip } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -32,15 +33,8 @@ async function openNotebook(page, p = PAGE) {
     return errors;
 }
 
-const stateTrigger = (page) => page.locator('#nb-state + .manga-select-wrapper .manga-select-trigger');
-async function pickState(page, label) {
-    await stateTrigger(page).click();
-    await page.locator('#nb-state + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
-}
-async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
-}
+const addState = (page) => page.locator('#nb-state-bar [data-nb-state-add]').click();
+const editButton = (page) => page.locator('#nb-state-edit');
 const masters = (page) => page.evaluate(() => JSON.stringify([window.editorMasterDescData, window.editorMasterFrameData]));
 // The character's data without the empty lists today's Workspace puts into a state
 // when it draws that state's Overview (overview, strategy, extras), which the
@@ -71,9 +65,9 @@ function readState(page) {
     });
 }
 
-// --- The dropdown and drawing ---
+// --- The chips and drawing ---
 
-test('the dropdown lists the states, and each draws as a reader\'s page draws it at ?mode=', async ({ browser }) => {
+test('the chips are the states, and each draws as a reader\'s page draws it at ?mode=', async ({ browser }) => {
     const reader = {};
     const readerPage = await browser.newPage();
     await readerPage.route('**/rest/v1/page_data*', route => route.fulfill({
@@ -89,7 +83,10 @@ test('the dropdown lists the states, and each draws as a reader\'s page draws it
 
     const page = await browser.newPage();
     const errors = await openNotebook(page);
-    expect(await page.locator('#nb-state option').allTextContents()).toEqual(['Base Kit', 'Awakened', 'Install', '+ New state']);
+    await expect(stateChips(page)).toHaveText(['Base Kit', 'Awakened', 'Install']);
+    await expect(page.locator('#nb-state-bar [data-nb-state-add]')).toHaveText('+ STATE');
+    // The base kit keeps its name, so it has no pencil.
+    await expect(editButton(page)).toHaveCount(0);
     // The M1s drawn once, so every state draws them again.
     await showTab(page, 'M1s');
     await showTab(page, 'Overview');
@@ -97,7 +94,7 @@ test('the dropdown lists the states, and each draws as a reader\'s page draws it
     for (const [id, label] of [['awakened', 'Awakened'], ['install', 'Install']]) {
         await pickState(page, label);
         await expect.poll(() => shown(page)).toBe(id);
-        await expect(stateTrigger(page)).toHaveText(label);
+        await expect(shownStateChip(page)).toHaveText(label);
         mine[id] = await readState(page);
     }
     expect(mine).toEqual(reader);
@@ -105,9 +102,8 @@ test('the dropdown lists the states, and each draws as a reader\'s page draws it
     expect(reader.awakened.overview).toEqual(['The awakened overview.']);
     expect(reader.install.stats).toEqual(reader.base.stats);
     expect(reader.awakened.m1s).toEqual(['Awakened Jab']);
-    // A state shown offers its rename and delete; the base kit does not.
-    expect(await page.locator('#nb-state option').allTextContents())
-        .toEqual(['Base Kit', 'Awakened', 'Install', '+ New state', 'Rename this state', 'Delete this state']);
+    // A state shown has its pencil.
+    await expect(editButton(page)).toHaveAttribute('aria-label', 'This state');
     expect(errors).toEqual([]);
 });
 
@@ -139,7 +135,7 @@ async function todays(browser, act) {
     return out;
 }
 
-test('+ New state asks how it starts, and makes the state today\'s editor makes', async ({ browser }) => {
+test('+ STATE asks how it starts, and makes the state today\'s editor makes', async ({ browser }) => {
     const today = await todays(browser, async (page) => {
         await page.locator('#editor-mode-bar [data-mode-add]').click();
         await page.getByRole('button', { name: 'COPY BASE KIT' }).click();
@@ -149,27 +145,27 @@ test('+ New state asks how it starts, and makes the state today\'s editor makes'
     const page = await browser.newPage();
     const errors = await openNotebook(page);
     const before = await masters(page);
-    await pickState(page, '+ New state');
+    await addState(page);
     await expect(page.locator('#editor-custom-modal .dialog-actions button:visible')).toHaveText(['CANCEL', 'START EMPTY', 'COPY BASE KIT']);
     await page.getByRole('button', { name: 'COPY BASE KIT' }).click();
-    await expect(stateTrigger(page)).toHaveText('Ultimate 3');
+    await expect(shownStateChip(page)).toHaveText('Ultimate 3');
     expect(await masters(page)).toBe(today);
     // Shown at once: the copy of the base kit's M1s.
     await showTab(page, 'M1s');
     await expect(page.locator('#tab-m1s .skill-title')).toHaveText(['Jab']);
     // A fifth state is refused, as today.
-    await pickState(page, '+ New state');
+    await addState(page);
     await expect(page.locator('#editor-alert-msg')).toContainText('at most four states');
     await page.locator('#editor-alert-ok').click();
     // One step of Undo takes the new state away.
     await page.locator('#btn-undo').click();
-    await expect(stateTrigger(page)).toHaveText('Base Kit');
+    await expect(shownStateChip(page)).toHaveText('Base Kit');
     expect(await masters(page)).toBe(before);
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(errors).toEqual([]);
 });
 
-test('Rename this state opens its name under the bar, and the name is today\'s editor\'s', async ({ browser }) => {
+test('the pencil opens the state\'s name under the bar, and the name is today\'s editor\'s', async ({ browser }) => {
     const today = await todays(browser, async (page) => {
         await page.locator('#editor-mode-bar [data-mode-id="awakened"]').click();
         await page.locator('#editor-mode-name').fill('Fully Awake');
@@ -178,26 +174,26 @@ test('Rename this state opens its name under the bar, and the name is today\'s e
     const page = await browser.newPage();
     const errors = await openNotebook(page);
     await pickState(page, 'Awakened');
-    await pickState(page, 'Rename this state');
+    await editButton(page).click();
     const name = page.locator('.nb-bar-panel input[data-nb-field="state-name"]');
     await expect(name).toBeFocused();
     await expect(name).toHaveValue('Awakened');
     await expect(page.locator('.nb-bar-panel')).toContainText('?mode=awakened');
     await name.fill('Fully Awake');
-    await expect(stateTrigger(page)).toHaveText('Fully Awake');
+    await expect(shownStateChip(page)).toHaveText('Fully Awake');
     await page.keyboard.press('Enter');
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
-    await expect(stateTrigger(page)).toBeFocused();
+    await expect(editButton(page)).toBeFocused();
     expect(await masters(page)).toBe(today);
 
     // One step of Undo, whatever was typed.
     await page.locator('#btn-undo').click();
-    await expect(stateTrigger(page)).toHaveText('Awakened');
+    await expect(shownStateChip(page)).toHaveText('Awakened');
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(errors).toEqual([]);
 });
 
-test('the name closes on Done and on a click on the page or the bar, and Escape gives the focus back', async ({ page }) => {
+test('the name closes on Done, on a click on the page or the bar and on its pencil, and Escape gives the focus back', async ({ page }) => {
     // A state with no moves of its own, as a live state with only its own Overview is:
     // showing it makes its empty place in the frame data, which is no step of Undo.
     const p = JSON.parse(JSON.stringify(PAGE));
@@ -205,28 +201,33 @@ test('the name closes on Done and on a click on the page or the bar, and Escape 
     const errors = await openNotebook(page, p);
     await pickState(page, 'Install');
     expect(await page.evaluate(() => window.editorMasterFrameData.modeData.install)).toEqual({});
-    await pickState(page, 'Rename this state');
+    await editButton(page).click();
     await page.locator('.nb-bar-panel [data-nb-tool="done"]').click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
-    await pickState(page, 'Rename this state');
+    // Its pencil shuts it again.
+    await editButton(page).click();
+    await expect(page.locator('.nb-bar-panel')).toHaveCount(1);
+    await editButton(page).click();
+    await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
+    await editButton(page).click();
     await cell(page, 'overview', 0).click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
     // The click went on to the page: the Block it landed on is open.
     await expect(openCell(page)).toHaveCount(1);
     await openCell(page).locator('[data-nb-tool="done"]').click();
-    await pickState(page, 'Rename this state');
+    await editButton(page).click();
     await page.locator('.nb-bar-title').click();
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
-    await pickState(page, 'Rename this state');
+    await editButton(page).click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
-    await expect(stateTrigger(page)).toBeFocused();
+    await expect(editButton(page)).toBeFocused();
     // No name was changed, so no step of Undo.
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(errors).toEqual([]);
 });
 
-test('Delete this state asks, deletes what today\'s editor deletes, and Undo brings it back on screen', async ({ browser }) => {
+test('DELETE STATE under the pencil asks, deletes what today\'s editor deletes, and Undo brings it back on screen', async ({ browser }) => {
     const today = await todays(browser, async (page) => {
         await page.locator('#editor-mode-bar [data-mode-id="install"]').click();
         await page.locator('#editor-mode-delete').click();
@@ -238,15 +239,17 @@ test('Delete this state asks, deletes what today\'s editor deletes, and Undo bri
     const errors = await openNotebook(page);
     const before = await masters(page);
     await pickState(page, 'Install');
-    await pickState(page, 'Delete this state');
+    await editButton(page).click();
+    await page.locator('.nb-bar-panel [data-nb-state-delete]').click();
     await expect(page.locator('#editor-modal-text')).toContainText('Delete the "Install" state');
     await page.locator('#editor-modal-confirm').click();
-    await expect(stateTrigger(page)).toHaveText('Base Kit');
-    expect(await page.locator('#nb-state option').allTextContents()).toEqual(['Base Kit', 'Awakened', '+ New state']);
+    await expect(shownStateChip(page)).toHaveText('Base Kit');
+    await expect(stateChips(page)).toHaveText(['Base Kit', 'Awakened']);
+    await expect(page.locator('.nb-bar-panel')).toHaveCount(0);
     expect(await masters(page)).toBe(today);
 
     await page.locator('#btn-undo').click();
-    await expect(stateTrigger(page)).toHaveText('Install');
+    await expect(shownStateChip(page)).toHaveText('Install');
     await expect(page.locator('#overview-text-subnode')).toContainText('The install overview.');
     expect(await masters(page)).toBe(before);
     expect(errors).toEqual([]);
@@ -272,7 +275,7 @@ test('Undo walks back across states, each step shown on the state it was made in
     await expect(cell(page, 'overview', 0)).toContainText('The first overview paragraph.');
     await page.locator('#btn-undo').click();
     await expect.poll(() => shown(page)).toBe('awakened');
-    await expect(stateTrigger(page)).toHaveText('Awakened');
+    await expect(shownStateChip(page)).toHaveText('Awakened');
     await expect(cell(page, 'overview', 0)).toContainText('The awakened overview.');
     expect(await masters(page)).toBe(start);
     await expect(page.locator('#btn-undo')).toBeDisabled();
@@ -346,13 +349,11 @@ test.describe('on a phone', () => {
 
     test('a state is picked with a tap, and nothing is too small or too wide', async ({ page }) => {
         const errors = await openNotebook(page);
-        await stateTrigger(page).tap();
-        await page.locator('#nb-state + .manga-select-wrapper .manga-option').getByText('Awakened', { exact: true }).tap();
+        await stateChips(page).getByText('Awakened', { exact: true }).tap();
         await expect.poll(() => shown(page)).toBe('awakened');
-        await stateTrigger(page).tap();
-        await page.locator('#nb-state + .manga-select-wrapper .manga-option').getByText('Rename this state', { exact: true }).tap();
+        await editButton(page).tap();
         await expect(page.locator('.nb-bar-panel')).toBeVisible();
-        const small = await page.evaluate(() => Array.from(document.querySelectorAll('.nb-bar :is(button, input, [role="combobox"])'))
+        const small = await page.evaluate(() => Array.from(document.querySelectorAll(':is(.nb-bar, #nb-page-nav) :is(button, input, [role="combobox"])'))
             .filter(el => el.checkVisibility())
             .map(el => ({ el: el.className || el.tagName, r: el.getBoundingClientRect() }))
             .filter(({ r }) => r.width < 24 || r.height < 24)

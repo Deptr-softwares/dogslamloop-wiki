@@ -22,6 +22,35 @@
 .submission-rejection-reason { font-size: 0.85rem; color: var(--red-text); line-height: 1.5; margin: 0.75rem 0; padding: 0.75rem; background: rgb(from var(--red) r g b / 0.08); border-left: 3px solid var(--red); }
 .submission-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
 
+/* What a submission changes, under its WHAT CHANGED button. */
+.submission-changes { margin-top: 0.75rem; }
+.submission-changes-list {
+    margin-top: 0.6rem;
+    padding: 0.4rem 0.9rem 0.9rem;
+    border: 1px solid var(--border-color);
+    background: var(--bg-main);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+.submission-changes-list[hidden] { display: none; }
+.submission-changes-tab {
+    margin: 0.6rem 0 0.2rem;
+    font-family: var(--text-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent-text);
+}
+.submission-changes-parts { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+dl.submission-changes-parts { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: 0.15rem 1rem; }
+.submission-changes-parts dt, .submission-changes-parts li { font-weight: 700; }
+.submission-changes-parts dd { margin: 0; }
+@media (max-width: 600px) {
+    dl.submission-changes-parts { grid-template-columns: 1fr; gap: 0; }
+    .submission-changes-parts dd { margin-bottom: 0.5rem; }
+}
+.submission-changes-history { display: inline-block; margin-top: 0.75rem; color: var(--accent-text); }
+
 .login-required-card { text-align: center; }
 
 /* A submission's ticket thread, where the contributor reads and answers. */

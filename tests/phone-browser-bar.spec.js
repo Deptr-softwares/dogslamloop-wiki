@@ -42,7 +42,7 @@ test('the new editor keeps its bar on screen however far down a Block is opened'
         await expect(page.locator('.nb-cell.nb-open')).toHaveCount(0);
     }
     expect(await pushedUp(page)).toBe(0);
-    expect(await tappable(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')), 'the tab dropdown').toBe(true);
+    expect(await tappable(page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger')), 'Tools').toBe(true);
     expect(await tappable(page.locator('#nb-feedback')), 'Feedback').toBe(true);
 });
 

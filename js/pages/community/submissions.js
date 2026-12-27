@@ -1,10 +1,10 @@
 /**
  * My Submissions (submissions.html): a contributor's own submissions, with their
- * status, the ticket's discussion and a reply box, EDIT and WITHDRAW. Open to
- * anyone signed in, whatever their role.
+ * status, what each one changes, the ticket's discussion and a reply box, EDIT and
+ * WITHDRAW. Open to anyone signed in, whatever their role.
  * @since v0.6
- * @touches pending_revisions (the author's own rows), post_ticket_message(),
- *   registeredPageType (site_utils.js)
+ * @touches pending_revisions (the author's own rows), page_data, post_ticket_message(),
+ *   registeredPageType (site_utils.js), change_words.js, loaded on the first WHAT CHANGED
  * @watch a reply goes through the RPC, never a table write: pending_revisions
  *   grants all to authenticated, and RLS cannot limit which columns an update
  *   touches. Chat text is someone else's: escaped.
@@ -79,7 +79,7 @@ function latestChangesRequested(rev) {
 // yet written in.
 function renderTicketThread(rev) {
     const chat = rev.ticket_chat || [];
-    const open = rev.status === 'pending' || rev.status === 'ticket_open';
+    const open = isWaiting(rev);
     if (!chat.length && rev.status !== 'ticket_open') return '';
 
     const messages = chat.length
@@ -117,6 +117,30 @@ function renderTicketThread(rev) {
             <div class="ticket-thread-log">${messages}</div>
             ${replyBox}
         </div>`;
+}
+
+// Still in the queue: it can be edited, withdrawn and answered, and compared with the page.
+const isWaiting = rev => rev.status === 'pending' || rev.status === 'ticket_open';
+
+function wireChanges(rev) {
+    const btn = document.getElementById(`submission-changes-${rev.id}`);
+    if (!btn) return;
+    const list = btn.nextElementSibling;
+    const label = btn.textContent;
+    let filled = null;
+    btn.onclick = () => {
+        const open = list.hidden;
+        list.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? 'HIDE CHANGES' : label;
+        if (!open || filled) return;
+        list.textContent = 'Loading...';
+        filled = window.loadSiteFile('js/utility/change_words.js').then(() => window.fillSubmissionChanges(rev, window.submissionEdits(rev), isWaiting(rev), list)).catch((e) => {
+            console.error('[Submissions] Could not list the changes:', e);
+            list.textContent = 'Could not list the changes. Close this and open it again to retry.';
+            return false;
+        }).then((ok) => { if (!ok) filled = null; });
+    };
 }
 
 // One narrow RPC, never a table write: an author appending to ticket_chat through
@@ -234,20 +258,26 @@ async function loadSubmissions() {
         if (withdrawBtn) withdrawBtn.onclick = () => withdrawSubmission(rev.id);
         const sendBtn = document.getElementById(`ticket-send-${rev.id}`);
         if (sendBtn) sendBtn.onclick = () => sendTicketReply(rev);
+        wireChanges(rev);
     });
 }
 
 function renderSubmissionCard(rev) {
     // Cloned: it is changed per card below, and STATUS_LABELS is shared.
     const statusInfo = { ...(STATUS_LABELS[rev.status] || { label: (rev.status || 'UNKNOWN').toUpperCase(), className: 'badge-status-pending' }) };
-    const canEdit = (rev.status === 'pending' || rev.status === 'ticket_open');
+    const canEdit = isWaiting(rev);
 
     const dateStr = new Date(rev.created_at).toLocaleString();
 
     let targetLabel;
     if (rev.is_delta) {
-        const scopeLabel = (rev.target_scope || 'section').toUpperCase();
-        targetLabel = rev.target_key ? `${scopeLabel}: ${window.escapeHtml(rev.target_key)}` : scopeLabel;
+        const ofClip = rev.target_scope === 'clipInputs';
+        const ofPage = Object.prototype.hasOwnProperty.call(window.PAGE_FIELDS, rev.target_scope);
+        const scopeLabel = (ofClip ? 'Video inputs' : ofPage ? window.PAGE_FIELDS[rev.target_scope] : rev.target_scope || 'section').toUpperCase();
+        // The clip's file, out of the address its inputs are filed under. A whole-page
+        // field's key is only ever 'full'.
+        const name = ofClip ? window.clipFileName(rev.target_key) : ofPage ? '' : rev.target_key;
+        targetLabel = name ? `${scopeLabel}: ${window.escapeHtml(name)}` : scopeLabel;
     } else {
         targetLabel = 'FULL PAGE REWRITE';
     }
@@ -274,6 +304,14 @@ function renderSubmissionCard(rev) {
         </div>
     ` : '';
 
+    const count = window.submissionEdits(rev).length;
+    const changes = count ? `
+        <div class="submission-changes">
+            <button type="button" class="btn-sys btn-sys-regular" id="submission-changes-${rev.id}" aria-expanded="false">WHAT CHANGED (${count})</button>
+            <div class="submission-changes-list" hidden></div>
+        </div>
+    ` : '';
+
     return `
         <section class="wiki-section submission-card">
             <div class="submission-card-header">
@@ -289,6 +327,7 @@ function renderSubmissionCard(rev) {
             ${changelog}
             ${rejectionReason}
             ${changesRequestedNote}
+            ${changes}
             ${renderTicketThread(rev)}
             ${actions}
         </section>
@@ -299,9 +338,10 @@ function renderSubmissionCard(rev) {
  * The editor link for one submission: its page, its kind (&type=, or every page
  * opens as a character) and, for a character's delta, the tab or move it changed.
  * @since v0.16
- * @watch a copy of the routing in editCurrentTicket (admin-actions.js), which lives
- *   on overseer.html. The kind comes from the page list, never the submission's
- *   page_type.
+ * @touches scopeTab and unwrapModeDelta (revision_place.js)
+ * @watch the Overseer's EDIT (editCurrentTicket, admin-actions.js) opens the tab the
+ *   reviewer is reading instead. The kind comes from the page list, never the
+ *   submission's page_type.
  */
 window.buildSubmissionEditUrl = async function (rev) {
     const pageType = (await window.registeredPageType(rev.page_id)) || 'character';
@@ -310,16 +350,16 @@ window.buildSubmissionEditUrl = async function (rev) {
         + `&editTicket=${encodeURIComponent(rev.id)}`;
 
     // The deep link is character vocabulary; a system page's editor builds its own
-    // tabs, so none is made up for one.
+    // tabs, so none is made up for one. The first edit with a tab of its own is the one
+    // to open on; a submission of a clip's inputs alone names none, and the editor finds
+    // the tab that shows the clip.
     if (rev.is_delta && pageType === 'character') {
-        let tab = 'overview';
-        if (['matchup', 'counterplay'].includes(rev.target_scope)) tab = rev.target_scope + 's';
-        else if (rev.target_scope === 'move') {
-            tab = rev.target_key.split('::')[0];
-            const moveId = rev.target_key.split('::')[1];
-            url += `&tab=${encodeURIComponent(tab)}&move=${encodeURIComponent(moveId)}`;
-        }
-        if (rev.target_scope !== 'move') url += `&tab=${encodeURIComponent(tab)}`;
+        const tab = window.submissionEdits(rev).map((e) => {
+            const { scope, key } = window.unwrapModeDelta(e.scope, e.key);
+            return window.scopeTab(scope, key);
+        }).find(Boolean);
+        if (tab) url += `&tab=${encodeURIComponent(tab)}`;
+        if (rev.target_scope === 'move') url += `&move=${encodeURIComponent(rev.target_key.split('::')[1])}`;
     }
 
     return url;

@@ -466,8 +466,8 @@ window.initFormatToolbar = function (container) {
         });
     }
 
-    // The icon picker: the groups format_tags.js draws for [icon=]. A character
-    // with no icon uploaded is left out, since its tag would come back as text.
+    // The icon picker: the groups format_tags.js draws for [icon=], the page's own first.
+    // A character with no icon uploaded is left out, since its tag would come back as text.
     const iconBtn = container.querySelector('#btn-format-icon');
     const iconPopup = container.querySelector('#format-icon-popup');
     const iconList = container.querySelector('#format-icon-list');
@@ -500,30 +500,24 @@ window.initFormatToolbar = function (container) {
             const people = (characters || []).filter(c => hit(c.name));
             const site = (window.UI_ICONS || []).filter(i => hit(i.name) || hit(i.id));
 
-            let html = '';
-            if (accolades.length) {
-                html += '<div class="format-jump-group">Accolades</div>' + accolades.map(a =>
-                    `<button type="button" class="format-jump-item format-icon-item" data-icon="accolade/${window.escapeHtml(a.id)}">`
-                    + `<span class="format-icon-glyph" style="color: ${window.escapeHtml(a.color)}">${window.accoladeIconHTML(a)}</span>`
-                    + `<span>${window.escapeHtml(a.name)}</span></button>`).join('');
-            }
+            const own = [...window.pageIconsOf(window.shownPageField('pageIcons'))].filter(([name]) => hit(name));
+
+            const picture = (src) => `<img class="format-icon-character" src="${window.escapeHtml(src)}" alt="">`;
+            // Each item as [what its tag names, how it looks, its name].
+            const group = (title, items) => (items.length ? `<div class="format-jump-group">${title}</div>` : '') + items.map(([icon, look, name]) =>
+                `<button type="button" class="format-jump-item format-icon-item" data-icon="${window.escapeHtml(icon)}">${look}<span>${window.escapeHtml(name)}</span></button>`).join('');
+
+            let html = group('This Page', own.map(([name, src]) => [name, picture(src), name]))
+                + group('Accolades', accolades.map(a => [`accolade/${a.id}`, `<span class="format-icon-glyph" style="color: ${window.escapeHtml(a.color)}">${window.accoladeIconHTML(a)}</span>`, a.name]));
             if (people.length) {
-                html += '<div class="format-jump-group">Characters</div>' + people.map(c =>
-                    `<button type="button" class="format-jump-item format-icon-item" data-icon="character/${window.escapeHtml(c.id)}">`
-                    + `<img class="format-icon-character" src="${window.escapeHtml(c.src)}" alt="">`
-                    + `<span>${window.escapeHtml(c.name)}</span></button>`).join('');
+                html += group('Characters', people.map(c => [`character/${c.id}`, picture(c.src), c.name]));
             } else if (!needle && (charactersFailed || !characters)) {
                 html += '<div class="format-jump-group">Characters</div>' + (charactersFailed
                     ? '<p class="format-jump-empty">The characters could not be loaded.</p>'
                     : '<p class="loading-msg loading-msg-busy">Loading the characters...</p>');
             }
             // The site's own icons, [icon=ui/<id>], after the characters.
-            if (site.length) {
-                html += '<div class="format-jump-group">UI</div>' + site.map(i =>
-                    `<button type="button" class="format-jump-item format-icon-item" data-icon="ui/${window.escapeHtml(i.id)}">`
-                    + `<span class="format-icon-glyph">${window.uiIconHTML(i.id)}</span>`
-                    + `<span>${window.escapeHtml(i.name)}</span></button>`).join('');
-            }
+            html += group('UI', site.map(i => [`ui/${i.id}`, `<span class="format-icon-glyph">${window.uiIconHTML(i.id)}</span>`, i.name]));
             iconList.innerHTML = html || '<p class="format-jump-empty">No icon matches that.</p>';
         };
 

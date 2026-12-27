@@ -1,22 +1,31 @@
-/* The Tier List page's certified lists: the picker, landing on nobody, one list, its
-   reasoning, changelog and introduction. A sheet of its own, because the older
-   .tier-list-* classes are still live (tierlist.js) for the Overseer's preview and
-   the editor.
-   Since v0.14.
-   Watch: .tier-portrait is shared with the editor on purpose; its size is raised
-   here, on this page only, so the editor's drag targets keep theirs. The editor's
-   board and tray load this sheet too, for .tier-badge.
+/* The Tier List page's certified lists: one list under its heading, its folds, the
+   board and its filter, the cards of the personal lists, and landing on nobody. A
+   sheet of its own, because the older .tier-list-* classes are still live
+   (tierlist.js) for the Overseer's preview and the editor.
+   Since v0.14, changed v1.4.
+   Watch: .tier-portrait, .ctl-label and .ctl-chars are shared with the editor on
+   purpose; their size is raised under #tier-list-ui, on this page only, so the
+   editor's drag targets keep theirs. The editor's board and tray load this sheet too,
+   for .tier-badge, and its preview for .ctl-intro and .ctl-changelog.
    See: docs/tier-lists.md */
 
 @layer site {
 
-/* Bigger icons, less space between them, on this page only. */
+/* Bigger icons and tier labels on this page only: the board is what the page is for. */
 #tier-list-ui .tier-portrait {
-    width: 78px;
-    height: 78px;
+    width: 104px;
+    height: 104px;
 }
 
-#tier-list-ui .tier-portrait-name { font-size: 0.56rem; }
+#tier-list-ui .tier-portrait-name { font-size: 0.7rem; }
+
+#tier-list-ui .ctl-label { width: 120px; }
+
+#tier-list-ui .ctl-chars {
+    gap: 0.4rem;
+    padding: 0.5rem;
+    min-height: 112px;
+}
 
 /* A copy's badge on the portrait's top corner, over the art (the image is z-index
    3). Its colours are set inline by tierBadgeElement (site_data.js), which checks
@@ -37,14 +46,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     pointer-events: none;
-}
-
-/* The picker */
-
-.ctl-author-btn .btn-manga-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.1rem;
 }
 
 /* The reason a returning reader picks one list over another. Small enough not
@@ -73,20 +74,18 @@
     margin: 0;
 }
 
-/* One list */
+/* One list: under the page's heading, the way back to the team's list, the blurb and
+   the stamp. */
 
-.ctl-header {
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 2px solid var(--border-color);
+.ctl-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: -0.5rem 0 1.25rem 0;
 }
 
-.ctl-author {
-    font-family: var(--font-label), sans-serif;
-    font-size: 1.4rem;
-    color: var(--accent-text);
-    margin: 0;
-}
+.ctl-head:empty { display: none; }
 
 .ctl-blurb {
     margin: 0.25rem 0 0 0;
@@ -246,12 +245,99 @@
 
 @media (max-width: 700px) {
     #tier-list-ui .tier-portrait { width: 60px; height: 60px; }
-    .ctl-label { width: 64px; font-size: 1.1rem; }
-    .ctl-chars { min-height: 68px; }
+    #tier-list-ui .tier-portrait-name { font-size: 0.56rem; }
+    .ctl-label, #tier-list-ui .ctl-label { width: 64px; font-size: 1.1rem; }
+    .ctl-chars, #tier-list-ui .ctl-chars { min-height: 68px; gap: 0.3rem; padding: 0.4rem; }
 }
 
-/* The person's introduction, above the tiers, in place of the page's while a list
-   is open. A left border, not a box: the author speaking, not a callout. */
+/* The list's introduction, reasoning and changelog, folded above the board in the
+   Accordion Block's look. */
+.ctl-folds { margin-bottom: 1.5rem; }
+.ctl-folds:empty { display: none; }
+.ctl-folds .wiki-accordion-wrapper { margin: 0 0 0.4rem 0; }
+
+/* The board's filter: a name search and one chip per archetype. */
+.ctl-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.ctl-filter[hidden] { display: none; }
+
+.ctl-search {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin: 0;
+}
+
+.ctl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* On a phone, one row that scrolls sideways, with room for the chips' shadows. */
+@media (max-width: 700px) {
+    .ctl-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding: 0 0.5rem 0.5rem 0.2rem;
+    }
+
+    .ctl-chip { flex-shrink: 0; }
+}
+
+/* Whoever the filter does not match: still in their tier, faded. */
+#tier-list-ui .tier-portrait.ctl-dimmed {
+    opacity: 0.18;
+    filter: grayscale(1);
+}
+
+/* Each person's list, as a card under the board. */
+.ctl-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.6rem;
+}
+
+.ctl-person {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.7rem 0.8rem;
+    border: 2px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-white);
+    text-decoration: none;
+}
+
+.ctl-person:hover,
+.ctl-person.active { border-color: var(--accent-blue); }
+
+.ctl-person-name {
+    font-family: var(--font-label), sans-serif;
+    font-size: 0.95rem;
+}
+
+.ctl-person-top {
+    display: flex;
+    gap: 3px;
+}
+
+.ctl-person-icon {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    border: 1px solid var(--border-color);
+    background: var(--bg-main);
+}
+
+/* The introduction in the tier editor's preview, above the board. A left border, not
+   a box: the author speaking, not a callout. On the page it is a fold. */
 .ctl-intro {
     margin-bottom: 1.5rem;
     padding-left: 0.9rem;

@@ -216,6 +216,8 @@ test('an unflagged video keeps its player and its button', async ({ page }) => {
     }, `${BUCKET}/Fine.webm`);
 
     await expect(page.locator('#fine-host .media-blocked-notice')).toHaveCount(0);
+    // The player's controls load once the page has drawn it (v1.4).
+    await page.evaluate(() => window.initLazyMedia(document.getElementById('fine-host')));
     await expect(page.locator('#fine-host [data-player-toggle]')).toHaveCount(1);
     await expect(page.locator('#fine-host [data-wiki-video]')).toHaveCount(1);
 });

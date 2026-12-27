@@ -53,15 +53,21 @@ window.saveBlockHistory = function() {
  * @watch owner.html and tier-editor.html have no customConfirm: the site's own
  *   confirm box (window.siteConfirm) asks there
  */
-window.confirmDelete = function (message, confirmText) {
-    if (window.editorConfig && !window.editorConfig.get('confirmDeletes')) return Promise.resolve(true);
+window.confirmDelete = async function (message, confirmText) {
+    const sure = await askDelete(message, confirmText);
+    if (sure) window.editorSound?.('delete');
+    return sure;
+};
+
+function askDelete(message, confirmText) {
+    if (window.editorConfig && !window.editorConfig.get('confirmDeletes')) return true;
     // The modal is shared: a second question under the first would be answered by
     // its click.
     const modal = document.getElementById('editor-custom-modal');
-    if (modal && modal.open) return Promise.resolve(false);
+    if (modal && modal.open) return false;
     if (typeof window.customConfirm === 'function' && modal) return window.customConfirm(message, confirmText || 'DELETE', true);
     return window.siteConfirm(message, { confirmText: confirmText || 'DELETE' });
-};
+}
 
 document.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -392,6 +398,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     btnUndo?.addEventListener('click', () => {
         if (historyIndex > 0) {
             historyIndex--;
+            window.editorSound?.('undo');
             currentStrategyBlocks = JSON.parse(JSON.stringify(blockHistory[historyIndex]));
             renderBlockList();
             updateLivePreview(true); 
@@ -402,6 +409,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
     btnRedo?.addEventListener('click', () => {
         if (historyIndex < blockHistory.length - 1) {
             historyIndex++;
+            window.editorSound?.('undo');
             currentStrategyBlocks = JSON.parse(JSON.stringify(blockHistory[historyIndex]));
             renderBlockList();
             updateLivePreview(true); 
@@ -738,6 +746,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
             const newBlock = window.spawnBlockWithAuthor(type);
 
             window.getActiveBlocks().push(newBlock); 
+            window.editorSound?.('add');
             
             renderBlockList();
             updateLivePreview();
@@ -810,6 +819,19 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
 
     let typingTimer;
 
+    // An Audio Block's waveform and length, measured once its address stops changing, by
+    // a file loaded the first time one is needed.
+    const audioTimers = new WeakMap();
+    function measureAudioSoon(block) {
+        clearTimeout(audioTimers.get(block));
+        audioTimers.set(block, setTimeout(() => {
+            window.loadSiteFile('js/editor/tools/editor-audio.js')
+                .then(() => window.measureAudioBlock(block))
+                .then(() => updateLivePreview())
+                .catch(err => console.warn('[Audio] The waveform was not measured:', err.message));
+        }, 600));
+    }
+
     // A table cell holds one line, also where it is a field that wraps (the new
     // editor's): Enter adds no break, and a pasted one becomes a space. An IME's
     // Enter ends its word and is left alone.
@@ -872,6 +894,8 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
             else if (field === 'combo-sequence') target.sequence = e.target.value.split(',').map(s => s.trim());
             else if (e.target.type === 'checkbox') target[field] = e.target.checked;
             else target[field] = e.target.value;
+
+            if (target.type === 'audio' && field === 'src') measureAudioSoon(target);
 
             clearTimeout(typingTimer);
             typingTimer = setTimeout(() => {
@@ -1012,6 +1036,7 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
         if (btn.classList.contains('btn-insert-below')) {
             const newBlock = window.spawnBlockWithAuthor('paragraph');
             activeBlocks.splice(index + 1, 0, newBlock);
+            window.editorSound?.('add');
             renderBlockList();
             updateLivePreview();
             return;

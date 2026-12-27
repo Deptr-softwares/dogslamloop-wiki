@@ -8,8 +8,8 @@
  * @since v1.3
  * @touches window.currentEditorDescData.profile, .playstyle and .tool (written by the
  *   forms), initProfileCard (notebook-profile.js), initPlaystyleEditor (editor-tabs.js),
- *   drawToolSetupFields (editor-tool.js), profileCard, playstyleBox and
- *   fillProfilePager (page_render.js), drawToolMount (tool_page.js),
+ *   drawToolSetupFields (editor-tool.js), playstyleBox (page_render.js), profileCard and
+ *   fillProfilePager (profile_card.js), drawToolMount (tool_page.js),
  *   window.notebookParts
  * @watch the forms fill in blanks when they open (`stats`, `likes`, `dislikes`), so
  *   a form closed with nothing changed puts the data back as it was, and a page with

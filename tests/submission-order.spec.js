@@ -7,6 +7,7 @@
 // opened, as approval does, and reads the list back. Frozen pages opened as the
 // Playground's draft, so no live content is read.
 const { test, expect } = require('@playwright/test');
+const { pickTab } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -41,8 +42,9 @@ async function open(page, desc, frame = NO_MOVES, notebook = true) {
     // The page as it was opened, which Submit compares against: the Playground's own
     // is its blank page.
     await page.evaluate(() => {
-        window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData));
-        window.originalCloudFrameData = JSON.parse(JSON.stringify(window.currentEditorFrameData));
+        window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.editorMasterDescData));
+        window.originalCloudMasterFrame = JSON.parse(JSON.stringify(window.editorMasterFrameData));
+        window.applyEditorModeView();
     });
     return errors;
 }
@@ -63,8 +65,7 @@ function submitted(page) {
 }
 
 async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
+    await pickTab(page, label);
 }
 
 const head = (page, field, index) => page.locator(`.nb-head[data-nb-entries="${field}"][data-nb-entry="${index}"]:not(.nb-open)`);

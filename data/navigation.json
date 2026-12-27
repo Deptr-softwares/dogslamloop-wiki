@@ -228,9 +228,7 @@
       "id": "Locust",
       "name": "Locust Guy",
       "url": "characters/Locust_guy/index.html",
-      "isWip": true,
       "isBaseOnly": true,
-      "isMissingMedia": true,
       "archetype": "M1 Merchant",
       "releaseDate": "V1.49",
       "cms_config": {
@@ -581,7 +579,6 @@
       "id": "tierlist",
       "name": "Tier List",
       "url": "systems/tierlist/index.html",
-      "isSubjective": true,
       "cms_config": {
         "pageType": "tierlist",
         "pageId": "tierlist",
@@ -608,6 +605,16 @@
         "pageType": "tool",
         "pageId": "create_tier_list",
         "editRole": "locked"
+      }
+    },
+    {
+      "id": "Frame-Counter",
+      "name": "Frame Counter",
+      "url": "tools/frame-counter/index.html",
+      "cms_config": {
+        "pageType": "tool",
+        "pageId": "frame_counter",
+        "editRole": "open"
       }
     }
   ],
@@ -717,7 +724,6 @@
       "id": "Kogane",
       "name": "Kogane",
       "url": "others/kogane/index.html",
-      "isWip": true,
       "cms_config": {
         "pageType": "system",
         "pageId": "kogane",

@@ -99,7 +99,7 @@ test('the live tier list renders same-origin portraits, not guessed Supabase URL
 
     // The index lists authors; a list only renders its tiers once opened. A
     // test that stopped at the index would assert nothing about portraits.
-    const openList = page.locator('.ctl-author-btn').first();
+    const openList = page.locator('#tier-people [data-list-slug]').first();
     await expect(openList).toBeVisible();
     await openList.click();
 

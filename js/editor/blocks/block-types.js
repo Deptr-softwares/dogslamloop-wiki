@@ -17,8 +17,12 @@ window.BLOCK_TYPES = Object.freeze({
     paragraph: { label: 'Paragraph', group: 'Text & Media', template: { content: 'Write your strategy here...', align: 'left' } },
     table: { label: 'Table', group: 'Text & Media', template: { headers: ['Stat', 'Value'], rows: [['Damage', '10'], ['Startup', '5f']], align: 'center', author: '' } },
     list: { label: 'List', group: 'Text & Media', template: { items: ['List item 1', 'List item 2'], align: 'left', author: '', boxed: false } },
-    image: { label: 'Image', group: 'Text & Media', template: { src: '', alt: 'Image description', caption: '', align: 'center', width: '75%' } },
+    // `sound`: a file played when a reader clicks the picture.
+    image: { label: 'Image', group: 'Text & Media', template: { src: '', alt: 'Image description', caption: '', align: 'center', width: '75%', sound: '' } },
     video: { label: 'Video', group: 'Text & Media', template: { src: '', align: 'center', width: '75%', controls: false, caption: '' } },
+    // `peaks` (the waveform's bars, 0 to 100) and `duration` (seconds) are worked out by
+    // the editor from the file when its address is set (measureAudioBlock).
+    audio: { label: 'Audio', group: 'Text & Media', template: { src: '', caption: '', align: 'center', width: '75%', peaks: [], duration: 0 } },
     youtube: { label: 'YouTube', group: 'Text & Media', template: { videoId: '', align: 'center', width: '75%', caption: '' } },
     callout: { label: 'Callout', group: 'Components', template: { intent: 'info', title: 'Note', content: 'Important detail here', align: 'center' } },
     combo: { label: 'Combo', group: 'Components', template: { sequence: ['M1', 'M1', 'Skill'], damage: '0', align: 'left', note: '', author: '' } },

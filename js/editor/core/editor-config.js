@@ -6,9 +6,9 @@
  * with it through review (desc_data.pageConfig).
  * @since v1.1
  * @touches localStorage dsl_editor_config and dsl_legacy_editor, desc_data.pageConfig,
- *   get_open_submission_scopes, collectEditorDeltas (editor-core.js), the colour
- *   popup (editor-blocks.js), window.editorConfig, and window.notebookEditor.dataChanged
- *   in the notebook editor
+ *   editor-conflict-check.js and editor-page-marks.js (each loaded on use), the colour
+ *   popup (editor-blocks.js), the passes of format_tags.js that color page words,
+ *   window.editorConfig, and window.notebookEditor.dataChanged in the notebook editor
  * @watch edit.html loads this file alone: confirmDelete (editor-blocks.js) reads
  *   the switch through window.editorConfig where it exists. In the notebook editor
  *   only what acts on its Blocks is offered (`workspaceOnly` marks one that does not)
@@ -16,6 +16,7 @@
  */
 (function () {
     const STORE_KEY = 'dsl_editor_config';
+    const MARKS_FILE = 'js/editor/tools/editor-page-marks.js';
 
     // The defaults. Sticky header and section nav on is how the editor always
     // behaved. confirmDeletes keeps its stored name under the label "Skip delete
@@ -32,11 +33,19 @@
         stickPageNav: true,
         stickSectionNav: false,
         stickActions: false,
+        // The new editor's own: its states and tabs scroll with its page unless ticked.
+        stickNotebookNav: false,
         disablePreview: false,
         previewFollows: false,
         previewOnSync: false,
         previewJump: true,
         confirmDeletes: true,
+        sounds: false,
+        soundVolume: 50,
+        // The first of the owner's sets (editor-sounds.js).
+        soundSet: 'kagioto',
+        // Each action's own set, or 'off': { type: 'off', drop: 'fawn' }.
+        soundPicks: Object.freeze({}),
     });
 
     // The settings CSS carries on its own, by the class each one sets.
@@ -46,6 +55,7 @@
         hideFolderPicker: 'cfg-hide-folder-picker',
         formattingOnTop: 'cfg-format-top',
         compactBlocks: 'cfg-compact-blocks',
+        stickNotebookNav: 'cfg-stick-page-nav',
         disablePreview: 'cfg-no-preview',
         previewJump: 'cfg-preview-jump',
     };
@@ -390,7 +400,11 @@
         }
         if (window.usesSharedKeyedUI && window.usesSharedKeyedUI(tab)) {
             const section = window.getKeyedSectionByTab(tab);
-            return (d[section.field] || []).map((e, i) => ({ blocks: e && e.content, open: () => window.loadKeyedEntryIntoEditor(tab, i) }));
+            const intro = window.getTabIntro(tab);
+            const desc = window.editorTabDesc(tab);
+            const open = (id) => () => window.loadKeyedEntryIntoEditor(tab, id);
+            return (intro ? [{ blocks: desc[intro.field], open: open('intro') }] : [])
+                .concat((desc[section.field] || []).map((e, i) => ({ blocks: e && e.content, open: open(i) })));
         }
         return [];
     }
@@ -462,112 +476,6 @@
 
     window.setAllEditorBlocksOpen = setAllBlocksOpen;
 
-    // The Edit Conflict Check: Submit's own list of edits against the queue's, from
-    // get_open_submission_scopes, since an editor cannot read others' submissions
-    // (it says where, who and when, never what). Two edits clash when they name the
-    // same scope and key, a character state's wrapping included. A whole-page upload
-    // clashes with everything.
-
-    // A part of the page in words, from the vocabularies the tabs are named by.
-    function describePart(scope, key) {
-        if (!scope) return 'the whole page';
-        const k = String(key == null ? '' : key);
-        if (scope === 'mode') {
-            const [mode, inner, ...rest] = k.split('::');
-            const modes = window.getCharacterModes(window.editorMasterFrameData || {});
-            const state = (modes.find(m => m.id === mode) || {}).label || mode;
-            return `${describePart(inner, rest.join('::'))} (${state} state)`;
-        }
-        const tabLabels = typeof window.getCharacterTabLabels === 'function' ? window.getCharacterTabLabels() : {};
-        const named = {
-            profile: 'Profile Card', playstyle: 'Playstyle', overview: 'Character Overview', strategy: 'General Strategy',
-            modes: 'the list of states', pageConfig: 'Page settings', tool_config: 'Tool setup',
-            system_tab_order: 'the order of the tabs', intro: 'Introduction', notes: 'Notes',
-        };
-        if (named[scope]) return named[scope];
-        if (scope === 'extra') return `Custom tab "${k}"`;
-        if (scope === 'move') {
-            const [cat, id] = k.split('::');
-            const move = ((window.editorMasterFrameData || {})[cat] || []).find(m => m && m.id === id);
-            return `${tabLabels[cat] || cat}: ${(move && move.name) || id}`;
-        }
-        if (scope === 'order') return `the order of ${k}`;
-        if (scope === 'system_section') return `Section "${k.split('::').slice(1).join('::') || k}" in tab "${k.split('::')[0]}"`;
-        if (scope === 'system_tab') return `Tab "${k}"`;
-        if (scope === 'gallery_item') return `Gallery item "${k}"`;
-        const keyed = (typeof window.getKeyedSections === 'function' ? window.getKeyedSections() : []).find(s => s.scope === scope);
-        if (keyed) return `${keyed.entryLabel} "${k}"`;
-        const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(s => s.scope === scope);
-        if (fixed) return fixed.label;
-        return k && k !== 'full' ? `${scope} "${k}"` : scope;
-    }
-
-    async function runConflictCheck(out, btn) {
-        const say = (text) => { out.innerHTML = `<p class="config-option-hint">${window.escapeHtml(text)}</p>`; };
-        const pageId = window.currentEditorCharId;
-        if (!pageId || !window.supabaseClient || typeof window.collectEditorDeltas !== 'function') {
-            say('The check is not available on this page.');
-            return;
-        }
-        if (!window.currentGlobalUserId) {
-            say('Sign in to check.');
-            return;
-        }
-
-        btn.disabled = true;
-        say('Checking...');
-        try {
-            // What is being typed counts, as Submit flushes first.
-            if (typeof window.triggerManualSync === 'function') await window.triggerManualSync();
-            const mine = await window.collectEditorDeltas();
-            if (!mine.length) {
-                say('You have no unsent edits on this page, so nothing can clash with them.');
-                return;
-            }
-
-            const { data, error } = await window.supabaseClient.rpc('get_open_submission_scopes', { p_page_id: pageId });
-            if (error) {
-                say(`Could not check: ${error.message || 'the request failed'}.`);
-                return;
-            }
-
-            // Never the submission being edited, against itself.
-            const rows = (Array.isArray(data) ? data : []).filter(r => r && r.revision_id !== window.activeEditTicketId);
-            const subs = new Map();
-            rows.forEach(r => {
-                if (!subs.has(r.revision_id)) subs.set(r.revision_id, { who: r.author_name || 'Anonymous', when: r.created_at, mine: !!r.is_mine, parts: [] });
-                const clashes = r.scope == null || mine.some(d => d.scope === r.scope && d.key === r.key);
-                const part = describePart(r.scope, r.key);
-                if (clashes && !subs.get(r.revision_id).parts.includes(part)) subs.get(r.revision_id).parts.push(part);
-            });
-
-            const clashing = [...subs.values()].filter(s => s.parts.length);
-            if (!subs.size) {
-                say('No submissions are waiting for review on this page.');
-                return;
-            }
-            if (!clashing.length) {
-                say(`${subs.size} submission${subs.size === 1 ? ' is' : 's are'} waiting for review on this page, and none of them changes what you changed.`);
-                return;
-            }
-
-            const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(); };
-            out.innerHTML = `
-                <p class="config-option-hint">${clashing.length === 1 ? 'This submission changes' : `These ${clashing.length} submissions change`} the same part as your edits:</p>
-                <ul class="config-conflict-list">
-                    ${clashing.map(s => `
-                        <li data-conflict-item>
-                            <strong>${window.escapeHtml(s.who)}</strong>${s.mine ? ' (you)' : ''}, sent ${window.escapeHtml(when(s.when))}:
-                            ${window.escapeHtml(s.parts.join(', '))}
-                        </li>`).join('')}
-                </ul>`;
-        } catch (e) {
-            say(`Could not check: ${e.message || e}.`);
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
     // Page settings: words this page colours, and its house style document (a red
     // button beside MoS). They live in desc_data.pageConfig and go in a submission
     // as their own scope, so a reviewer sees the change first. Page-level on a
@@ -582,6 +490,12 @@
         return window.PAGE_CONFIG_PAGE_TYPES.includes(window.currentEditorPageType || 'character') && !!pageDesc();
     }
 
+    // The page's banners and badges, on every page with an Edit button. The Tier List's are the
+    // owner's alone: its page draws from tables of its own, with no such row to keep them.
+    function pageMarksHere() {
+        return (window.currentEditorPageType || 'character') !== 'tierlist' && !!pageDesc();
+    }
+
     // A copy to edit, so typing never writes half a word list into the page.
     function readPageConfig() {
         const config = (pageDesc() || {}).pageConfig || {};
@@ -592,6 +506,44 @@
             })),
             houseStyle: typeof config.houseStyle === 'string' ? config.houseStyle : '',
         };
+    }
+
+    /**
+     * Paints page words again after Config > Page changes the list. A Block is styled
+     * once, so this repaints in place; a solid word's children are kept, since a move's
+     * colour may sit inside it.
+     * @since v1.1
+     */
+    function refreshPageWords() {
+        document.querySelectorAll('.sc-page-word').forEach(span => {
+            const parent = span.parentNode;
+            if (span.classList.contains('sc-page-gradient')) span.replaceWith(document.createTextNode(span.textContent));
+            else span.replaceWith(...span.childNodes);
+            if (parent) parent.normalize();
+        });
+        const words = buildPageWords();
+        if (!words) return;
+        document.querySelectorAll('.is-styled').forEach(block => paintPageWords(block, words));
+    }
+
+    /**
+     * The built-in colour or move name a page word runs into, or null, so Config > Page
+     * can say the word will not colour there.
+     * @since v1.1
+     */
+    function pageWordBuiltIn(word) {
+        const text = String(word || '').trim();
+        if (!text) return null;
+        const first = (terms) => {
+            if (!terms) return null;
+            terms.pattern.lastIndex = 0;
+            const hit = terms.pattern.exec(text);
+            return hit ? hit[0] : null;
+        };
+        const builtIn = first(buildCharacterTerms()) || first(buildHighlightTerms());
+        if (builtIn) return { kind: 'builtin', term: builtIn };
+        const move = first(currentPageMoveSlots());
+        return move ? { kind: 'move', term: move } : null;
     }
 
     // An empty config is removed, so clearing everything leaves the data as it was.
@@ -607,7 +559,7 @@
         if (!words.length && !houseStyle) delete desc.pageConfig;
         else desc.pageConfig = { words, houseStyle };
 
-        if (typeof window.refreshPageWords === 'function') window.refreshPageWords();
+        refreshPageWords();
         refreshHouseStyleButton();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
     }
@@ -622,46 +574,19 @@
     }
     window.refreshHouseStyleButton = refreshHouseStyleButton;
 
-    window.openHouseStyle = function () {
-        if (document.getElementById('editor-house-style-modal')) return false;
-        if (typeof window.generateHTMLForBlocks !== 'function') return false;
-        const blocks = window.houseStyleBlocks(readPageConfig().houseStyle);
-        const body = blocks.length
-            ? `<div class="house-style-text">${window.generateHTMLForBlocks(blocks, '')}</div>
-               <p class="mos-footnote">Written by this page's editors for the ones who come after them. Change it in Config &gt; Page.</p>`
-            : `<p class="house-style-empty">This page's house style hasn't been written yet.</p>
-               <p class="mos-footnote">Anyone can write it in Config &gt; Page.</p>`;
-
-        const box = document.createElement('dialog');
-        box.className = 'site-dialog dialog-lg';
-        box.id = 'editor-house-style-modal';
-        box.setAttribute('aria-labelledby', 'editor-house-style-title');
-
-        // The renderer escapes the text, then the styling pass turns its tags into
-        // formatting, as on a page.
-        box.innerHTML = `
-                <div class="dialog-header"><h3 id="editor-house-style-title">HOUSE STYLE</h3></div>
-                <div class="dialog-body mos-body">${body}</div>
-                <div class="dialog-footer">
-                    <button type="button" class="btn-sys btn-sys-green" data-dialog-close data-house-style-ok>OK</button>
-                </div>`;
-
-        document.body.appendChild(box);
-        if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();
-
-        box.addEventListener('close', () => box.remove());
-        // Only reading in it: a click outside closes it.
-        window.openDialog(box, { light: true });
-
-        const ok = box.querySelector('[data-house-style-ok]');
-        if (ok) ok.focus();
-        return true;
-    };
+    // What a button opens from files of its own, loaded the first time.
+    const opens = (files, run, what) => () => Promise.all(files.map(window.loadSiteFile)).then(() => run()).catch((error) => {
+        console.error('[Editor]', error);
+        window.showSystemAlert(`Could not open ${what}. Try refreshing.`);
+    });
+    window.openEditorNotes = opens(['style/editor-notes.css', 'js/editor/tools/editor-notes.js'], () => window.toggleEditorNotes(), 'your notes');
+    window.openHouseStyle = opens([MARKS_FILE], () => window.showHouseStyle(readPageConfig().houseStyle), 'the house style');
 
     function pagePanelHTML() {
         return `
             <div class="config-panel hidden" data-config-panel="page">
                 <p class="config-option-hint">These belong to this page, not your device. They go out with your next submission and are reviewed like any other edit.</p>
+                <div class="config-panel" data-page-marks-host><p class="config-option-hint">Loading...</p></div>${!pageSettingsHere() ? '' : `
                 <fieldset class="config-group">
                     <legend class="config-option-label">Auto-color words</legend>
                     <span class="config-option-hint">These custom words will be colored everywhere on this page. Whole words only, in the exact case typed ("Domain", not "domain"). [noauto=all] can stop it, and built-in auto-colors (character names, frame data, moves) are prioritized over this.</span>
@@ -675,7 +600,7 @@
                     <legend class="config-option-label">House style</legend>
                     <span class="config-option-hint">How this page is written, for the editors who come after you. Format tags work here. It opens from the House Style button next to MoS.</span>
                     <textarea class="editor-textarea config-house-style" data-house-style rows="6" spellcheck="true"></textarea>
-                </fieldset>
+                </fieldset>`}
             </div>`;
     }
 
@@ -701,6 +626,14 @@
             </div>
             ${typeof gradientBuilderHTML === 'function' ? gradientBuilderHTML() : ''}`;
         return el;
+    }
+
+    // A part of Config in files of its own: loaded, then run, or `what` is said to be missing.
+    function withFiles(files, host, what, run) {
+        return Promise.all(files.map(window.loadSiteFile)).then(() => host.isConnected && run()).catch((error) => {
+            console.error('[Config]', error);
+            host.textContent = `${what} could not be loaded. Close Config and open it again.`;
+        });
     }
 
     function wirePagePanel(panel) {
@@ -732,7 +665,7 @@
             const word = tidy(state.words[i].word);
             if (!word) return '';
             if (state.words.findIndex(w => tidy(w.word) === word) !== i) return 'Listed twice. The first one is used.';
-            const hit = typeof window.pageWordBuiltIn === 'function' ? window.pageWordBuiltIn(word) : null;
+            const hit = pageWordBuiltIn(word);
             if (!hit) return '';
             if (hit.kind === 'move') return `"${hit.term}" is a move, so it keeps its move color in the Combos and Techs tabs.`;
             return `"${hit.term}" already has a built-in color, and built-in colors win.`;
@@ -888,11 +821,29 @@
         { key: 'previewJump', label: 'Click a Block to edit it', hint: 'Clicking a Block in the Preview Panel opens it in the Workspace.' },
     ];
 
+    const SOUND_OPTION = { key: 'sounds', label: 'Editor sounds', hint: 'A sound as you type, drop a Block, save and so on. Off until you tick this.' };
+
+    // The sounds, loaded on a device that has them on.
+    const SOUND_FILES = ['style/editor-sounds.css', 'js/editor/tools/editor-sounds.js'];
+    if (get('sounds')) SOUND_FILES.forEach(file => window.loadSiteFile(file).catch(error => console.error('[Sounds]', error)));
+
+    const COLOR_FILES = ['style/site-settings.css', 'js/utility/site_styles.js', 'js/editor/tools/editor-own-colors.js'];
+
+    // Their volume and picks, under the tick while it is on.
+    function drawSounds(host) {
+        if (!get('sounds')) { host.replaceChildren(); return undefined; }
+        return withFiles(SOUND_FILES, host, 'The sounds', () => window.drawEditorSounds(host));
+    }
+
     const STICKY_OPTIONS = [
         { key: 'stickHeader', label: 'Workspace Header' },
         { key: 'stickPageNav', label: 'Page navigation buttons' },
         { key: 'stickSectionNav', label: 'Sections navigation buttons' },
         { key: 'stickActions', label: 'Workspace basic actions (Undo, Redo, Clear All, Create Folder)' },
+    ];
+    // The new editor's: the states and tabs above its page.
+    const NOTEBOOK_STICKY_OPTIONS = [
+        { key: 'stickNotebookNav', label: 'Page navigation buttons' },
     ];
 
     function checkbox(opt) {
@@ -915,11 +866,12 @@
         box.id = 'editor-config-modal';
         box.setAttribute('aria-labelledby', 'editor-config-title');
 
-        const withPage = pageSettingsHere();
+        const withPage = pageMarksHere();
         // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
-        // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
-        // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
-        // Playground has no queue to check for conflicts.
+        // Panel: the Block settings reach the Blocks it opens, its page's states and tabs
+        // can stay on screen, and the rest have nothing there to act on. Actions' MINIMIZE
+        // ALL acts on the Workspace's Blocks, and the Playground has no queue to check for
+        // conflicts.
         const notebook = !!window.notebookEditor;
         const blockActions = !notebook;
         const conflictCheck = !window.editorPlayground;
@@ -942,7 +894,19 @@
                                     <span class="config-option-label">Use Legacy Editor</span>
                                 </span>
                             </label>
-                        </section>` : ''}${notebook ? `
+                        </section>` : ''}
+                        <section class="config-section" data-config-section="colors">
+                            <h4 class="config-section-title">Colors</h4>
+                            <div class="config-words" data-colors-host></div>
+                        </section>${notebook ? `
+                        <section class="config-section" data-config-section="page">
+                            <h4 class="config-section-title">Page</h4>
+                            <fieldset class="config-group">
+                                <legend class="config-option-label">Sticky top elements</legend>
+                                <span class="config-option-hint">Select which top navigation elements are stickied to the top of the editor</span>
+                                ${NOTEBOOK_STICKY_OPTIONS.map(checkbox).join('')}
+                            </fieldset>
+                        </section>
                         <section class="config-section" data-config-section="block">
                             <h4 class="config-section-title">Block</h4>
                             ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}
@@ -964,6 +928,11 @@
                             <h4 class="config-section-title">Preview Panel</h4>
                             ${PREVIEW_OPTIONS.map(checkbox).join('')}
                         </section>`}
+                        <section class="config-section" data-config-section="sounds">
+                            <h4 class="config-section-title">Sounds</h4>
+                            ${checkbox(SOUND_OPTION)}
+                            <div class="config-words" data-sounds-host></div>
+                        </section>
                         <p class="config-footnote">Saved on this device only.</p>
                     </div>
 
@@ -994,7 +963,12 @@
                 </div>`;
 
         document.body.appendChild(box);
-        if (withPage) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
+        drawSounds(box.querySelector('[data-sounds-host]'));
+        const colors = box.querySelector('[data-colors-host]');
+        withFiles(COLOR_FILES, colors, 'The colors', () => window.drawEditorColors(colors));
+        const marks = box.querySelector('[data-page-marks-host]');
+        if (marks) withFiles([MARKS_FILE], marks, 'The badges and banners', () => window.initPageMarks(marks));
+        if (pageSettingsHere()) wirePagePanel(box.querySelector('[data-config-panel="page"]'));
 
         // Built per open, so every way of closing it takes it away. In the notebook a
         // change on the Page tab is one step of its Undo.
@@ -1018,6 +992,11 @@
             if (!input) return;
             const key = input.getAttribute('data-config-key');
             set(key, input.hasAttribute('data-config-invert') ? !input.checked : input.checked);
+            if (key === 'sounds') {
+                await drawSounds(box.querySelector('[data-sounds-host]'));
+                // The first one, so it is heard that they are on.
+                window.editorSound?.('add');
+            }
             // The preview on screen was drawn before the marks, or held for a Sync this now
             // stands in for. Gallery and tier list pages have no such preview.
             if ((key === 'previewFollows' || key === 'previewOnSync' || key === 'previewJump') && window.currentEditorDescData
@@ -1043,7 +1022,8 @@
 
             const check = e.target.closest('[data-conflict-run]');
             if (check) {
-                runConflictCheck(box.querySelector('[data-conflict-result]'), check);
+                const out = box.querySelector('[data-conflict-result]');
+                withFiles(['js/editor/tools/editor-conflict-check.js', 'js/utility/change_words.js'], out, 'The check', () => window.runConflictCheck(out, check));
                 return;
             }
 

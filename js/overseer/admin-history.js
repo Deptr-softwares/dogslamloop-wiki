@@ -109,7 +109,7 @@ window.openPageHistoryFor = async function(pageId) {
     const pick = ++pageHistoryPick;
 
     // One thing in the pane, so no buttons are left acting on a page off screen.
-    if (typeof window.closeMediaPreview === 'function') window.closeMediaPreview();
+    window.clearReviewPane();
     resetPreviewState();
     if (typeof window.setQueueOpen === 'function') window.setQueueOpen(false);
 

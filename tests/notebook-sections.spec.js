@@ -6,6 +6,7 @@
 // it. A frozen system page opened as the Playground's draft, so no live content is
 // read.
 const { test, expect } = require('@playwright/test');
+const { pickTab: showTab, tabButtons, shownTabButton } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -53,11 +54,6 @@ async function pickIn(scope, text) {
 
 const tabs = (page) => page.evaluate(() => window.currentEditorDescData.tabs);
 const pageData = (page) => page.evaluate(() => JSON.stringify(window.currentEditorDescData));
-const tabPick = (page) => page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger');
-async function showTab(page, label) {
-    await tabPick(page).click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
-}
 const head = (page, tab, index) => page.locator(`#tab-${tab} [data-nb-entries][data-nb-entry="${index}"]`);
 const openHead = (page) => page.locator('.nb-head.nb-open');
 const field = (page, key) => openHead(page).locator(`[data-nb-field="${key}"]`);
@@ -260,7 +256,7 @@ test('+ Add Section here adds today\'s new section after it, and moving and dele
 
 test('an empty tab offers + Add Section, and a submission sends what today\'s editor sends', async ({ page }) => {
     const errors = await openNotebook(page);
-    await page.evaluate(() => { window.originalCloudDescData = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
+    await page.evaluate(() => { window.originalCloudDescData = window.originalCloudMasterDesc = JSON.parse(JSON.stringify(window.currentEditorDescData)); });
     await showTab(page, 'Empty');
     await page.locator('#tab-empty [data-nb-add-entry]').click();
     await expect(openHead(page)).toHaveCount(1);
@@ -289,7 +285,7 @@ test('Tab… renames the shown tab, and its id follows the name as today\'s edit
     await expect(name).toBeFocused();
     await expect(name).toHaveValue('Basics');
     await name.fill('First Steps');
-    await expect(tabPick(page)).toHaveText('First Steps');
+    await expect(shownTabButton(page)).toHaveText('First Steps');
     await page.keyboard.press('Enter');
     await expect(panel(page)).toHaveCount(0);
     await expect(tabButton(page)).toBeFocused();
@@ -302,7 +298,7 @@ test('Tab… renames the shown tab, and its id follows the name as today\'s edit
     await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
 
     await page.locator('#btn-undo').click();
-    await expect(tabPick(page)).toHaveText('Basics');
+    await expect(shownTabButton(page)).toHaveText('Basics');
     await expect(page.locator('#tab-basics')).toBeVisible();
     await expect(page.locator('#btn-undo')).toBeDisabled();
     // The button shuts the row it opened.
@@ -327,7 +323,7 @@ test('◀ and ▶ move the tab, + Add Tab adds today\'s new tab after it, and de
     await tabButton(page).click();
     await panel(page).locator('[data-nb-tool="right"]').click();
     await expect(panel(page).locator('[data-nb-tool="right"]')).toBeDisabled();
-    await expect(page.locator('#nb-tab option')).toHaveText(['Basics', 'Empty', 'Advanced']);
+    await expect(tabButtons(page)).toHaveText(['Basics', 'Empty', 'Advanced']);
     await panel(page).locator('[data-nb-tool="left"]').click();
     await panel(page).locator('[data-nb-tool="left"]').click();
     await expect(panel(page).locator('[data-nb-tool="left"]')).toBeDisabled();
@@ -340,7 +336,7 @@ test('◀ and ▶ move the tab, + Add Tab adds today\'s new tab after it, and de
     // The same but for its id, which is a random number until it is named.
     expect({ ...added, tabId: 'x' }).toEqual({ ...todaysNew, tabId: 'x' });
     expect(added.tabId).toMatch(/^tab-\d+$/);
-    await expect(tabPick(page)).toHaveText('New Tab');
+    await expect(shownTabButton(page)).toHaveText('New Tab');
     const name = panel(page).locator('[data-nb-field="tab-name"]');
     await expect(name).toBeFocused();
     await page.keyboard.type('Extra');
@@ -353,7 +349,7 @@ test('◀ and ▶ move the tab, + Add Tab adds today\'s new tab after it, and de
     await expect(page.locator('#editor-modal-text')).toContainText('Delete this ENTIRE tab and all its sections?');
     await page.locator('#editor-modal-confirm').click();
     await expect(panel(page)).toHaveCount(0);
-    await expect(tabPick(page)).toHaveText('Basics');
+    await expect(shownTabButton(page)).toHaveText('Basics');
     await expect(page.locator('#tab-extra')).toHaveCount(0);
     expect((await tabs(page)).map(t => t.tabId)).toEqual(['advanced', 'basics', 'empty']);
 
@@ -361,14 +357,14 @@ test('◀ and ▶ move the tab, + Add Tab adds today\'s new tab after it, and de
     for (let i = 0; i < 6; i++) await page.locator('#btn-undo').click();
     await expect(page.locator('#btn-undo')).toBeDisabled();
     expect(await pageData(page)).toBe(start);
-    await expect(page.locator('#nb-tab option')).toHaveText(['Basics', 'Advanced', 'Empty']);
+    await expect(tabButtons(page)).toHaveText(['Basics', 'Advanced', 'Empty']);
     expect(errors).toEqual([]);
 });
 
 test('a page with no tabs offers + Add Tab', async ({ page }) => {
     const errors = await openNotebook(page);
     for (const label of ['Basics', 'Advanced', 'Empty']) {
-        await expect(tabPick(page)).toHaveText(label);
+        await expect(shownTabButton(page)).toHaveText(label);
         await tabButton(page).click();
         await panel(page).locator('[data-nb-tool="delete"]').click();
         await page.locator('#editor-modal-confirm').click();
@@ -378,7 +374,7 @@ test('a page with no tabs offers + Add Tab', async ({ page }) => {
     await expect(add).toBeVisible();
     await expect(page.locator('#standard-preview-container > [id^="tab-"]:visible')).toHaveCount(0);
     await add.click();
-    await expect(tabPick(page)).toHaveText('New Tab');
+    await expect(shownTabButton(page)).toHaveText('New Tab');
     await expect(add).toHaveCount(0);
     await expect(panel(page).locator('[data-nb-field="tab-name"]')).toBeFocused();
     await page.keyboard.press('Escape');

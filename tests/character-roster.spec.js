@@ -18,7 +18,7 @@ const PAGE = '/privacy-policy.html';
 
 const NAV = {
     Characters: [
-        { id: 'A', name: 'Alpha', url: 'characters/Alpha/index.html', cms_config: { pageType: 'character', pageId: 'alpha', editRole: 'open' } },
+        { id: 'A', name: 'Alpha', url: 'characters/Alpha/index.html', archetype: 'Oppressor', cms_config: { pageType: 'character', pageId: 'alpha', editRole: 'open' } },
         { id: 'B', name: 'Bravo', url: 'characters/Bravo/index.html', isHidden: true, cms_config: { pageType: 'character', pageId: 'bravo', editRole: 'open' } },
         { id: 'T', name: 'Template', url: 'characters/Template/index.html' },
     ],
@@ -44,13 +44,13 @@ const read = (page) => page.evaluate(async () => {
     return Array.from(roster.entries());
 });
 
-test('characters only, keyed by page id, with the mirrored portrait and the hidden flag', async ({ page }) => {
+test('characters only, keyed by page id, with the mirrored portrait, the archetype and the hidden flag', async ({ page }) => {
     await serve(page);
     await page.goto(PAGE);
 
     expect(await read(page)).toEqual([
-        ['alpha', { name: 'Alpha', url: 'characters/Alpha/index.html', image: 'medias/portraits/alpha.webp', hidden: false }],
-        ['bravo', { name: 'Bravo', url: 'characters/Bravo/index.html', image: undefined, hidden: true }],
+        ['alpha', { name: 'Alpha', url: 'characters/Alpha/index.html', image: 'medias/portraits/alpha.webp', archetype: 'Oppressor', hidden: false }],
+        ['bravo', { name: 'Bravo', url: 'characters/Bravo/index.html', image: undefined, archetype: '', hidden: true }],
     ]);
 });
 

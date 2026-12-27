@@ -1,0 +1,13 @@
+/* The Brown Paper theme. Only a device that picked it loads this file.
+   Since v1.3, as part of Common.css.
+   Touches: the roles Common.css's base part derives the rest from.
+   See: docs/looks.md */
+
+@layer theme.sheet {
+html {
+    color-scheme: light;
+    --bg-main: #eadfc8; --bg-secondary: #f4ecdb; --border-color: #c5ad86;
+    --text-primary: #3d3024; --text-white: #22190f; --text-muted: #6f5c49;
+    --accent-blue: #9a4b16; --accent-blue-hover: #7a3a10; --character-ink: var(--white);
+}
+}

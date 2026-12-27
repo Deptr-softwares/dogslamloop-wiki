@@ -46,6 +46,8 @@ async function openEditor(page) {
                         client.auth.getSession = async () => ({
                             data: { session: { user: { id: 'u-1', email: 'c@b.c' }, access_token: 't' } },
                         });
+                        // Answered here too: Submit asks for the newest game version before its box.
+                        client.rpc = async () => ({ data: null, error: null });
                         client.from = (table) => {
                             if (table === 'pending_revisions') {
                                 return {

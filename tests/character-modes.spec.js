@@ -236,7 +236,7 @@ test('a ?mode= on a character with no modes at all still renders the page', asyn
   await expect(page.locator('#character-mode-bar')).toBeHidden();
 });
 
-test('a base-only character gets an Ultimate tab after Counterplay', async ({ page }) => {
+test('a base-only character gets an Ultimate tab after Innate', async ({ page }) => {
   await mockPageData(page, {
     frame: {
       m1s: [], skills: [], specials: [],

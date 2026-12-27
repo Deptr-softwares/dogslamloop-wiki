@@ -54,6 +54,7 @@
 .forum-cat-art         { --cat: #f472b6; }
 .forum-cat-game-update { --cat: #f97316; }
 .forum-cat-promotion   { --cat: var(--purple); }
+.forum-cat-style       { --cat: #2dd4bf; }
 
 /* A filter button is .btn-sys, whose colour tier is these three. Two classes,
    so it beats .btn-sys-regular whichever file loads last. All has no

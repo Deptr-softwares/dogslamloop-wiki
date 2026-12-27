@@ -215,14 +215,14 @@ window.uiIconHTML = function (id, options) {
  * A new character's missing file is where the fallback runs.
  * @since v0.16
  */
-window.rosterIconPath = function (pageId) {
+window.rosterIconPath = function (pageId, stateNumber = '') {
     if (!pageId) return null;
     const pascal = String(pageId)
         .split('_')
         .filter(Boolean)
         .map(part => part.charAt(0).toUpperCase() + part.slice(1))
         .join('');
-    return pascal ? `medias/images/${pascal}Icon.webp` : null;
+    return pascal ? `medias/images/${pascal}Icon${stateNumber}.webp` : null;
 };
 
 // The frame and overlay colours, read once from ColorCoding.css's custom

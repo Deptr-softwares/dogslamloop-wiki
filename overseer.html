@@ -6,24 +6,30 @@
     <title>Staff Overseer | Revision Queue</title>
     
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Buttons.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Modals.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Forms.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Badges.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Alerts.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Cards.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/FrameData.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Layout.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Blocks.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/tierlist.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/editor.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/admin.css?v=a9bf64d5">
+    <link rel="stylesheet" href="style/Common.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Buttons.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Modals.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Forms.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Badges.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Alerts.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Cards.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/FrameData.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Layout.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Blocks.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/tierlist.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/editor.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/change-list.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/admin.css?v=a9c9545e">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
-        var html = document.documentElement;
+        var html = document.documentElement, put = function (id, css, first) {
+            var style = document.getElementById(id);
+            if (!css) { if (style) style.remove(); return; }
+            if (!style) { style = document.createElement('style'); style.id = id; document.head[first ? 'prepend' : 'appendChild'](style); }
+            if (style.textContent !== css) style.textContent = css;
+        };
         html.classList.toggle('look-classic', s.look === 'classic');
         html.classList.toggle('character-colors-off', s.characterColors === false);
         html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -32,11 +38,29 @@
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+        [['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
             var key = s[p[0]];
             if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
             else html.removeAttribute(p[1]);
         });
+        var theme = typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme) ? s.theme : '';
+        var css = theme && window.themeSheet(theme);
+        put('site-theme', css);
+        if (css) html.setAttribute('data-theme', theme); else html.removeAttribute('data-theme');
+        html.classList.toggle('theme-light', !!css && /color-scheme:\s*light/.test(css));
+    };
+    window.themeSheet = function (key) {
+        var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
+        var query = link ? link.href.slice(link.href.indexOf('?v=')) : '', mark = '/*' + query + '*/';
+        try { kept = localStorage.getItem(name); } catch (e) { /* blocked: the file, every time */ }
+        if ((kept && kept.indexOf(mark) === 0) || /^custom/.test(key)) return kept;
+        try {
+            var file = new XMLHttpRequest();
+            file.open('GET', '/style/themes/' + key + '.css' + query, false);
+            file.send();
+            if (file.status === 200) { kept = mark + file.responseText; localStorage.setItem(name, kept); }
+        } catch (e) { /* no connection, or no room to keep it: the copy there is */ }
+        return kept;
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
     <!-- END GENERATED: settings -->
@@ -91,7 +115,9 @@
                     <button type="button" role="tab" class="sub-tab admin-queue-tab is-active" data-queue-tab="revisions" aria-selected="true">Pending Queue<span class="admin-queue-count" data-queue-count="revisions"></span></button>
                     <button type="button" role="tab" class="sub-tab admin-queue-tab" data-queue-tab="media" aria-selected="false">Media Queue<span class="admin-queue-count" data-queue-count="media"></span></button>
                     <button type="button" role="tab" class="sub-tab admin-queue-tab" data-queue-tab="reports" aria-selected="false">Reports<span class="admin-queue-count" data-queue-count="reports"></span></button>
+                    <button type="button" role="tab" class="sub-tab admin-queue-tab" data-queue-tab="styles" aria-selected="false">Styles<span class="admin-queue-count" data-queue-count="styles"></span></button>
                     <button type="button" role="tab" class="sub-tab admin-queue-tab" data-queue-tab="history" aria-selected="false">Page History</button>
+                    <button type="button" role="tab" class="sub-tab admin-queue-tab" data-queue-tab="users" aria-selected="false">Users<span class="admin-queue-count" data-queue-count="users"></span></button>
                 </div>
 
                 <section class="admin-queue-panel" data-queue-panel="revisions">
@@ -170,16 +196,31 @@
                 </div>
 
                 <div class="media-queue-filters">
+                    <select id="report-queue-kind" class="editor-select media-queue-filter" aria-label="What was reported">
+                        <option value="post">Posts</option>
+                        <option value="page">Pages</option>
+                    </select>
                     <select id="report-queue-status" class="editor-select media-queue-filter" aria-label="Status">
                         <option value="open">Open</option>
                         <option value="actioned">Actioned</option>
                         <option value="dismissed">Dismissed</option>
                         <option value="all">All reports</option>
                     </select>
+                    <label class="report-queue-signed-in" hidden><input type="checkbox" id="report-queue-signed-in"> Hide anonymous reports</label>
                 </div>
 
                 <div id="report-queue-container" class="space-y-4">
                     <p class="admin-queue-empty-msg">Press Load to fetch reports.</p>
+                </div>
+                </section>
+
+                <section class="admin-queue-panel hidden" data-queue-panel="styles">
+                <div class="dashboard-header-split admin-split-header">
+                    <h3 class="section-title section-title-clean m-0 admin-section-title">Styles</h3>
+                    <button onclick="if (window.loadStyleQueue) loadStyleQueue()" class="btn-sys btn-sys-regular admin-refresh-btn">↻ Load</button>
+                </div>
+                <div id="style-queue-container" class="space-y-4">
+                    <p class="admin-queue-empty-msg">Press Load to fetch the styles waiting.</p>
                 </div>
                 </section>
 
@@ -202,6 +243,39 @@
                 </div>
 
                 <p id="history-picker-note" class="admin-queue-empty-msg">Pick a page to see its past live versions. Each one can be compared to the live page or restored.</p>
+                </section>
+
+                <!-- Finding somebody, the open badge votes, and the game updates that
+                     First Responder counts from (an admin or the owner). Review staff
+                     only. js/overseer/admin-users.js and admin-badge-votes.js, loaded
+                     the first time the tab opens. -->
+                <section class="admin-queue-panel hidden" data-queue-panel="users">
+                <div class="dashboard-header-split admin-split-header">
+                    <h3 class="section-title section-title-clean m-0 admin-section-title">Users</h3>
+                </div>
+                <input type="search" id="user-search" class="editor-input user-search" placeholder="Display name..." aria-label="Search users by display name" autocomplete="off" spellcheck="false">
+                <div id="user-results" aria-live="polite">
+                    <p class="admin-queue-empty-msg">Type at least 2 letters of a display name.</p>
+                </div>
+
+                <div class="dashboard-header-split admin-split-header users-tab-header">
+                    <h3 class="section-title section-title-clean m-0 admin-section-title">Badge Votes</h3>
+                    <button type="button" id="badge-vote-refresh" class="btn-sys btn-sys-regular admin-refresh-btn">↻ Refresh</button>
+                </div>
+                <div id="badge-vote-list"></div>
+
+                <div id="game-updates" class="hidden">
+                    <div class="dashboard-header-split admin-split-header users-tab-header">
+                        <h3 class="section-title section-title-clean m-0 admin-section-title">Game Updates</h3>
+                    </div>
+                    <p class="user-card-meta">Edits uploaded within 24 hours of a major update earn First Responder once approved. Past edits count too.</p>
+                    <form id="game-update-form" class="game-update-form">
+                        <label>Version <input type="text" id="game-update-version" class="editor-input" maxlength="40" placeholder="V1.85" required autocomplete="off"></label>
+                        <label>Came out (your time) <input type="datetime-local" id="game-update-time" class="editor-input" required></label>
+                        <button type="submit" id="game-update-add" class="btn-sys btn-sys-green">ADD</button>
+                    </form>
+                    <div id="game-update-list"></div>
+                </div>
                 </section>
 
             </div>
@@ -276,6 +350,9 @@
                 <div id="media-preview-stage" class="media-preview-stage"></div>
             </div>
 
+            <!-- Somebody's card, from the Users tab (js/overseer/admin-users.js). -->
+            <section id="user-pane" class="user-pane hidden" aria-label="User"></section>
+
             <div id="version-toggle-bar" class="hidden">
                 <button id="btn-view-pending" onclick="switchVersionView('pending')" class="btn-sys btn-sys-blue version-toggle-btn pending">PENDING SUBMISSION</button>
                 <button id="btn-view-live" onclick="switchVersionView('live')" class="btn-sys btn-sys-green version-toggle-btn live">LIVE VERSION</button>
@@ -309,6 +386,7 @@
                         <button id="nav-starterGuide" class="btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Starter Guide</span></div></button>
                         <button id="nav-matchups" class="btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Matchups</span></div></button>
                         <button id="nav-counterplay" class="btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Counterplay</span></div></button>
+                        <button id="nav-changelog" class="btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Changelog</span></div></button>
                         <button id="nav-gallery" class="btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">Gallery</span></div></button>
                     </nav>
                     <div class="main-content-area" id="preview-content-area">
@@ -322,6 +400,7 @@
                         <div id="tab-matchups" class="hidden"></div>
                         <div id="tab-counterplay" class="hidden"></div>
                         <div id="tab-gallery" class="hidden"></div>
+                        <div id="tab-changelog" class="hidden"></div>
                     </div>
                 </div>
             </div>
@@ -376,34 +455,37 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=a9bf64d5"></script>
-    <script src="js/utility/input_slots.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_utils.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_data.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_media.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_account.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_lookups.js?v=a9bf64d5"></script>
-    <script src="js/utility/revision_place.js?v=a9bf64d5"></script>
-    <script src="js/utility/submission_delta.js?v=a9bf64d5"></script>
-    <script src="js/pages/core/page_shell.js?v=a9bf64d5"></script>
-    <script src="js/utility/search.js?v=a9bf64d5"></script>
-    <script src="js/pages/core/skill_card.js?v=a9bf64d5"></script>
-    <script src="js/pages/core/page_render.js?v=a9bf64d5"></script>
-    <script src="js/pages/core/format_tags.js?v=a9bf64d5"></script>
-    <script src="js/pages/tier-lists/tierlist.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-core.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-queue.js?v=a9bf64d5"></script>
-    <script src="js/utility/diff-markers.js?v=a9bf64d5"></script>
-    <script src="js/utility/side-by-side.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-diff.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-modes.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-preview.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-tickets.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-actions.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-merge-compiler.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-history.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-media-queue.js?v=a9bf64d5"></script>
-    <script src="js/overseer/admin-reports.js?v=a9bf64d5"></script>
+    <script src="js/utility/character_tabs.js?v=a9c9545e"></script>
+    <script src="js/utility/input_slots.js?v=a9c9545e"></script>
+    <script src="js/utility/site_utils.js?v=a9c9545e"></script>
+    <script src="js/utility/site_data.js?v=a9c9545e"></script>
+    <script src="js/utility/site_media.js?v=a9c9545e"></script>
+    <script src="js/utility/site_account.js?v=a9c9545e"></script>
+    <script src="js/utility/site_lookups.js?v=a9c9545e"></script>
+    <script src="js/utility/revision_place.js?v=a9c9545e"></script>
+    <script src="js/utility/submission_delta.js?v=a9c9545e"></script>
+    <script src="js/pages/core/page_shell.js?v=a9c9545e"></script>
+    <script src="js/utility/search.js?v=a9c9545e"></script>
+    <script src="js/pages/core/page_banners.js?v=a9c9545e"></script>
+    <script src="js/pages/core/skill_card.js?v=a9c9545e"></script>
+    <script src="js/pages/core/page_render.js?v=a9c9545e"></script>
+    <script src="js/pages/core/format_tags.js?v=a9c9545e"></script>
+    <script src="js/pages/core/profile_card.js?v=a9c9545e"></script>
+    <script src="js/pages/tier-lists/tierlist.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-core.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-queue.js?v=a9c9545e"></script>
+    <script src="js/utility/diff-markers.js?v=a9c9545e"></script>
+    <script src="js/utility/side-by-side.js?v=a9c9545e"></script>
+    <script src="js/utility/change_list.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-diff.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-modes.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-preview.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-tickets.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-actions.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-merge-compiler.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-history.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-media-queue.js?v=a9c9545e"></script>
+    <script src="js/overseer/admin-reports.js?v=a9c9545e"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

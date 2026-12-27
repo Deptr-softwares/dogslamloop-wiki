@@ -2,7 +2,8 @@
  * Where a submission's change is: the keys both sides of a change derive (a state's
  * delta, a system page's tabs and sections) and the words a reader sees for the
  * place (revisionPlace). The pages that apply a change load it before
- * submission_delta.js; Recent Changes loads it alone, for the words.
+ * submission_delta.js; Recent Changes and My Submissions load it alone. What each part
+ * of a change is called, and what it says, is change_words.js, loaded on use.
  * @since v0.4, as part of site_utils.js
  * @touches pending_revisions and approved_revisions (target_scope, target_key,
  *   delta_payload); getCharacterTabLabels, the keyed sections and
@@ -25,6 +26,17 @@ window.unwrapModeDelta = function(scope, key) {
     const modeId = parts.shift();
     const innerScope = parts.shift() || '';
     return { modeId, scope: innerScope, key: parts.join('::') || 'full' };
+};
+
+/**
+ * A submission's changes, [{ scope, key, payload }], one a part: a batch's list, or the one
+ * change it is. None for a whole page sent in one piece.
+ * @since v1.4
+ */
+window.submissionEdits = function (rev) {
+    if (!rev || !rev.is_delta || rev.target_scope === 'system_data') return [];
+    if (rev.target_scope !== 'multi') return [{ scope: rev.target_scope, key: rev.target_key, payload: rev.delta_payload }];
+    return (Array.isArray(rev.delta_payload) ? rev.delta_payload : []).filter(e => e && typeof e === 'object');
 };
 
 /**
@@ -82,11 +94,49 @@ window.systemKeyInWords = function (key) {
     return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/** A system tab's name, from the page's data when that has it, else from its key. */
+window.systemTabName = function (desc, tabKey) {
+    const tab = window.findSystemTab(desc, tabKey);
+    return (tab && (tab.tabLabel || tab.tabId)) || window.systemKeyInWords(tabKey);
+};
+
 // Scopes with no tab of their own, in a reader's words.
 const PAGE_PLACES = {
     system_data: 'the whole page', system_tab_order: 'the tab order', modes: 'the states',
-    intro: 'the intro', gallery_intro: 'the intro', notes: 'the notes', tool_config: 'the tool',
-    tierlist_tiers: 'the tiers', tierlist_changelog: 'the changelog', pageConfig: 'Page Settings',
+    move: 'a move', order: 'the order', intro: 'the intro', gallery_intro: 'the intro', notes: 'the notes', tool_config: 'the tool',
+    tierlist_tiers: 'the tiers', tierlist_changelog: 'the changelog',
+    clipInputs: 'a video\'s inputs', ...window.PAGE_FIELDS,
+};
+
+/**
+ * The character tab a change is on, from its scope and key with any state unwrapped. null
+ * for a scope with no tab: what belongs to the whole page, a clip's inputs (the tabs that
+ * show the clip, tabsShowingClip), a system page's parts.
+ * @since v1.4
+ */
+window.scopeTab = function (scope, key) {
+    const [first, second] = String(key || '').split(scope === 'order' ? '.' : '::');
+    if (scope === 'move') return first || null;
+    if (scope === 'order' && first === 'frame') return second || null;
+    if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope) || (scope === 'order' && second === 'extras')) return 'overview';
+    const section = scope === 'order' ? window.getKeyedSectionByField(second)
+        : window.getKeyedSectionByScope(scope) || (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
+    return section ? section.tab : null;
+};
+
+/** A clip's file name, for saying which one: contributor text, so escape it. */
+window.clipFileName = function (url) {
+    const name = String(url || '').trim().replace(/[?#].*$/, '').split('/').pop();
+    try { return decodeURIComponent(name); } catch (e) { return name; }
+};
+
+/** The list an 'order' change names by its path, as the page calls it: "frame.skills" is "Skills". */
+window.orderListName = function (key) {
+    const [root, field] = String(key || '').split('.');
+    if (root === 'frame') return window.getCharacterTabLabels()[field] || field;
+    if (field === 'extras') return 'Custom Tabs';
+    const section = window.getKeyedSectionByField(field);
+    return section ? section.label : String(field || key || '');
 };
 
 /**
@@ -94,8 +144,7 @@ const PAGE_PLACES = {
  * Innate", "5 places", "the whole page". History's card, Recent Changes and the
  * editor's past versions all say it here.
  * @since v1.3
- * @touches getCharacterTabLabels, getKeyedSectionByScope, getKeyedSectionByField,
- *   FIXED_BLOCK_SECTIONS (character_tabs.js); desc, a system page's data for its tab
+ * @touches getCharacterTabLabels (character_tabs.js); desc, a system page's data for its tab
  *   names (the editor's page when left out)
  * @watch a multi-edit names its places only when the revision carries
  *   delta_payload: the editor's list does not fetch it, and says "several places".
@@ -119,28 +168,11 @@ window.revisionPlace = function(rev, desc) {
         return places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} and ${places[places.length - 1]}`;
     }
     const { scope, key } = window.unwrapModeDelta(rev.target_scope, rev.target_key);
-    const overview = labels.overview || 'Overview';
-    if (scope === 'move' && key) return labels[String(key).split('::')[0]] || 'a move';
-    // A list put in a new order: "frame.skills", "desc.matchups", "desc.extras".
-    if (scope === 'order') {
-        const [root, field] = String(key || '').split('.');
-        if (root === 'frame') return labels[field] || 'a move list';
-        const list = window.getKeyedSectionByField(field);
-        if (list) return labels[list.tab] || list.label;
-        return field === 'extras' ? overview : 'the order';
-    }
-    const keyed = window.getKeyedSectionByScope(scope);
-    if (keyed) return labels[keyed.tab] || keyed.label;
-    const fixed = (window.FIXED_BLOCK_SECTIONS || []).find(f => f.scope === scope);
-    if (fixed) return labels[fixed.tab] || fixed.label;
-    if (['profile', 'playstyle', 'overview', 'strategy', 'extra'].includes(scope)) return overview;
+    const tab = window.scopeTab(scope, key);
+    if (tab && labels[tab]) return labels[tab];
     if (scope === 'system_section' || scope === 'system_tab') {
         const tabKey = scope === 'system_section' ? window.splitSystemKey(key).tabKey : key;
-        const tab = window.findSystemTab(desc || window.currentEditorDescData || {}, tabKey);
-        if (tab && (tab.tabLabel || tab.tabId)) return tab.tabLabel || tab.tabId;
-        // Gone since, or a page whose data is not here (Recent Changes): its key,
-        // which is made from the tab's name.
-        return window.systemKeyInWords(tabKey) || 'a tab';
+        return window.systemTabName(desc || window.currentEditorDescData || {}, tabKey) || 'a tab';
     }
     if (scope === 'gallery_item' && key) return String(key);
     return PAGE_PLACES[scope] || String(scope);

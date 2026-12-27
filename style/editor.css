@@ -15,8 +15,8 @@
 
 /* On the editor and staff pages Classic draws the palette's greys as its own five
    colours, darkest to lightest; the status hues and the tints keep theirs. A theme
-   or a background swatch has its own map (Common.css). */
-html.look-classic:not([data-theme], [data-background]) {
+   a background swatch or a reader's own colours have their own map (Common.css). */
+html.look-classic:not([data-theme], [data-background], [data-own-colors]) {
     --black: var(--bg-main); --grey-05: var(--bg-main); --grey-0a: var(--bg-main);
     --grey-11: var(--bg-secondary); --grey-22: var(--bg-secondary);
     --grey-33: var(--border-color); --grey-44: var(--border-color); --grey-55: var(--border-color);
@@ -201,7 +201,7 @@ body.notebook-starting .editor-opening { display: flex; position: fixed; inset: 
     flex-shrink: 0;
 }
 
-.editor-hub-link { padding: 0.2rem 0.4rem; font-size: 0.6rem; }
+.editor-hub-link, .editor-header-top > #btn-notes { padding: 0.2rem 0.4rem; font-size: 0.6rem; }
 
 /* SHOW PREVIEW, shown only by the phone layout below. Scoped to its parent: as a
    bare class it ties the button's own display and loses on file order. */
@@ -859,6 +859,9 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .qa-field-col { flex: 1; }
 .qa-textarea-short { min-height: 80px; }
 .qa-textarea-long { min-height: 150px; }
+/* What the editor can say they checked, under the form. */
+.qa-checks { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; text-align: left; }
+.qa-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer; }
 
 /* The move id modal (promptForMoveId) */
 .move-id-form-fields { display: flex; flex-direction: column; gap: 1rem; text-align: left; }
@@ -925,7 +928,7 @@ html.reduce-motion .block-folder.block-just-moved { animation: none; box-shadow:
 .portrait-focus-preview img { width: 100%; height: 100%; object-fit: cover; }
 /* The Banner field's preview, in the roster popup's shape (.roster-banner-image). */
 .profile-banner-preview { margin-top: 0.5rem; max-width: 360px; }
-.profile-banner-preview img {
+.profile-banner-preview :is(img, video) {
     display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
     border: 1px solid var(--border-color);
 }
@@ -1712,52 +1715,9 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
     border-radius: 4px;
 }
 
-/* The change list */
-.diff-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-    background: var(--bg-secondary, var(--grey-0a));
-    border: 1px solid var(--border-color, var(--grey-33));
-    border-left: 3px solid var(--purple);
-    box-shadow: 4px 4px 0px var(--manga-shadow, var(--black));
-    margin-bottom: 2rem;
-}
-
-.diff-section-title {
-    font-family: var(--font-label), sans-serif;
-    color: var(--purple-text);
-    font-size: 1rem;
-    border-bottom: 1px dashed var(--grey-33);
-    padding-bottom: 0.5rem;
-    margin: 0;
-}
 /* The raw and JSON branch (renderDiffView): a different border and shadow. */
 .diff-container.diff-container-raw { border: 2px solid var(--border-color, var(--grey-33)); box-shadow: 6px 6px 0px var(--manga-shadow, var(--black)); }
-/* admin-preview.js uses it too. */
-.diff-inline-target { width: 100%; }
 .editor-diff-empty-msg { color: var(--text-muted); font-style: italic; border: 1px dashed var(--grey-33); padding: 2rem; text-align: center; }
-
-/* Inline changes */
-ins.diff-add {
-    background-color: rgb(from var(--green) r g b / 0.25);
-    color: var(--green-text);
-    text-decoration: none;
-    padding: 0 4px;
-    border-radius: 2px;
-    border-bottom: 2px solid var(--green);
-    font-weight: bold;
-}
-
-del.diff-del {
-    background-color: rgb(from var(--red) r g b / 0.25);
-    color: var(--red-text);
-    text-decoration: line-through;
-    padding: 0 4px;
-    border-radius: 2px;
-    opacity: 0.8;
-}
 
 /* The side by side (side-by-side.js), for the Overseer's DIFF VIEW and the
    editor's VIEW DIFF: the old version on the left in red, the new one on the
@@ -1897,13 +1857,6 @@ del.diff-del {
 .diff-stacked-label.old { color: var(--red-text); }
 .diff-stacked-label.new { color: var(--green-text); }
 
-/* The structured field diff (renderStructuredDiff) for the Overseer's move stats
-   and metadata. */
-.diff-structured { display: flex; flex-direction: column; gap: 0.5rem; }
-.diff-field-row { font-family: var(--text-mono); font-size: 0.8rem; line-height: 1.6; padding: 0.4rem 0.6rem; background: var(--tint-2); border-left: 2px solid var(--grey-33); }
-.diff-field-key { color: var(--text-muted); font-weight: bold; margin-right: 0.4rem; }
-.diff-field-nested { margin-top: 0.4rem; margin-left: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
-.diff-field-unchanged { color: var(--text-muted); font-style: italic; border-left-color: transparent; }
 /* admin-preview.js's raw view uses it too. pre-wrap keeps the dump's newlines and
    indentation while wrapping, and break-word breaks a string wider than the box. */
 .diff-stacked-pre {
@@ -2168,75 +2121,8 @@ del.diff-del {
 .block-card.collapsed .block-folder-picker { display: none; }
 
 
-/* The tour: everything dims but one element and a text box. The dim is a huge
-   box-shadow on the cut-out, one rectangle to move, with no seams at an edge. */
-.tutorial-overlay {
-    position: fixed; inset: 0; z-index: 10020;
-    /* Above the editor's own layers. A box is in the top layer, over the tour,
-       which steps aside while one is open. */
-    pointer-events: none;
-}
-
-/* With nothing to point at, this paints the dim instead. */
-.tutorial-overlay.is-centred::before {
-    content: ''; position: fixed; inset: 0;
-    background: rgba(0, 0, 0, 0.72);
-}
-
-.tutorial-hole {
-    position: fixed; border: 2px solid var(--accent-blue);
-    border-radius: 2px;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
-    transition: top 0.25s, left 0.25s, width 0.25s, height 0.25s;
-    pointer-events: none;
-}
-
-.tutorial-box {
-    position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%);
-    width: min(640px, calc(100vw - 2rem));
-    max-height: 45vh; overflow-y: auto;
-    background: var(--bg-main); border: 2px solid var(--accent-blue);
-    box-shadow: 6px 6px 0 var(--manga-shadow);
-    padding: 1rem 1.25rem; box-sizing: border-box;
-    /* The overlay is click-through; the box takes clicks. */
-    pointer-events: auto;
-}
-
-.tutorial-progress {
-    font-family: var(--text-mono); font-size: 0.6rem;
-    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;
-}
-
-.tutorial-title {
-    font-family: var(--font-title), sans-serif; color: var(--accent-text);
-    font-size: 1.1rem; margin: 0.25rem 0 0.75rem;
-    text-shadow: 2px 2px 0 var(--manga-shadow);
-}
-
-.tutorial-subheading {
-    font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-white);
-    margin: 0.75rem 0 0.35rem; text-transform: uppercase;
-}
-
-.tutorial-body { font-size: 0.8rem; line-height: 1.6; }
-.tutorial-body .strategy-paragraph { margin: 0 0 0.6rem; }
-.tutorial-body .wiki-block-list { margin: 0 0 0.6rem; padding-left: 1.1rem; }
-.tutorial-body .wiki-block-list li { margin-bottom: 0.3rem; }
-
-.tutorial-actions {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 0.5rem; margin-top: 1rem;
-    border-top: 1px solid var(--border-color); padding-top: 0.75rem;
-}
-.tutorial-actions-right { display: flex; gap: 0.5rem; }
-
-@media (max-width: 640px) {
-    /* On a phone the box would cover what it points at, so it takes the screen. */
-    .tutorial-box { bottom: 0; max-height: 60vh; width: 100vw; }
-}
-
 /* The Manual of Style and House Style boxes' text. */
-.mos-body { text-align: left; max-height: 70vh; overflow-y: auto; }
+.mos-body { text-align: left; }
 
 .mos-heading {
     font-family: var(--text-mono); font-size: 0.7rem; color: var(--accent-text);
@@ -2254,11 +2140,6 @@ del.diff-del {
     margin: 1rem 0 0;
 }
 .mos-footnote a { color: var(--accent-text); }
-
-/* Paused while a notice is up: hidden, not removed, so resuming is a class. */
-.tutorial-overlay.is-paused .tutorial-box,
-.tutorial-overlay.is-paused .tutorial-hole { display: none; }
-.tutorial-overlay.is-paused.is-centred::before { display: none; }
 
 /* Gradient presets. Not a .color-preset-btn variant: every member of that class
    carries data-color (a test checks). Wider than a swatch: at 20px a sweep's ends
@@ -2341,22 +2222,20 @@ del.diff-del {
 
 /* The Config panel. Each setting is a class on <body>, and every rule below is
    keyed on its body.cfg-* class, so untouched the editor is as it was. */
-.config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; overflow-y: auto; min-height: 0; }
-.config-panel { display: flex; flex-direction: column; gap: 0.6rem; }
+.config-body { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
+.config-panel, .config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-option { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .config-option input { margin: 0.15rem 0 0; flex-shrink: 0; accent-color: var(--accent-blue); }
 .config-option-text { display: flex; flex-direction: column; gap: 0.1rem; }
 .config-option-label { font-family: var(--text-mono); font-size: 0.8rem; font-weight: bold; color: var(--grey-e5); }
 .config-option-hint { font-size: 0.72rem; line-height: 1.4; color: var(--theme-text-muted, #9ca3af); }
-.config-group { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
+.config-group, .config-words { display: flex; flex-direction: column; gap: 0.4rem; }
+.config-group { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--grey-33); }
 .config-group legend { padding: 0 0.3rem; }
 .config-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.config-action-note:empty { display: none; }
 .config-footnote { margin: 0; font-size: 0.7rem; color: var(--theme-text-muted, #6b7280); }
-.config-conflict-result:empty { display: none; }
 .config-conflict-result p { margin: 0 0 0.3rem; }
 .config-conflict-list { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; line-height: 1.5; color: var(--grey-e5); }
-.config-section { display: flex; flex-direction: column; gap: 0.6rem; }
 .config-section + .config-section { margin-top: 0.4rem; }
 .config-section-title {
     margin: 0; padding-bottom: 0.2rem; border-bottom: 1px solid var(--grey-33);
@@ -2364,10 +2243,8 @@ del.diff-del {
     text-transform: uppercase; color: var(--accent-text);
 }
 
-/* Config > Page. The word list does not scroll on its own: the colour popup opens
-   inside a row, and a scrolling list trapped its picker below the fold. */
-.config-words { display: flex; flex-direction: column; gap: 0.4rem; }
-.config-words:empty { display: none; }
+/* The word list never scrolls on its own: that trapped a row's colour popup below the
+   fold. */
 .config-word-row { display: flex; flex-direction: column; gap: 0.2rem; }
 .config-word-main { display: flex; gap: 0.4rem; align-items: center; }
 .config-word-main .config-word-text { flex: 1; min-width: 0; margin: 0; }
@@ -2378,7 +2255,7 @@ del.diff-del {
 .config-word-swatch:hover, .config-word-swatch[aria-expanded="true"] { outline-color: var(--text-white, var(--white)); }
 .config-word-swatch:focus-visible { outline-color: var(--accent-text); }
 .config-word-remove { flex-shrink: 0; }
-.config-word-note:empty { display: none; }
+:is(.config-action-note, .config-conflict-result, .config-words, .config-word-note, .page-mark-list):empty { display: none; }
 .config-word-popup {
     display: flex; flex-direction: column; gap: 0.4rem;
     padding: 0.6rem; background: var(--grey-11); border: 1px solid var(--grey-33);
@@ -2406,6 +2283,32 @@ del.diff-del {
 .swatch-popup .format-color-presets-scroll { max-height: 180px; align-self: stretch; }
 .swatch-popup .cp-surface, .swatch-popup .cp-hue { align-self: stretch; }
 .config-house-style { width: 100%; box-sizing: border-box; resize: vertical; margin: 0; }
+
+/* The guide's and the players' fields in both Profile forms (editor-guide-players.js). */
+.guide-players { display: flex; flex-direction: column; gap: 1rem; font-size: 0.85rem; }
+.guide-players-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.guide-players-row { display: flex; flex-direction: column; gap: 0.2rem; }
+.guide-players :is(.editor-input, .editor-textarea, p) { margin: 0; }
+.guide-players .config-option-hint:empty { display: none; }
+.guide-players-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.guide-players-list:empty { display: none; }
+.guide-players-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--grey-33); }
+.guide-players-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.guide-players-add { align-self: flex-start; }
+
+/* Config > Page's badges and banners (editor-page-marks.js). */
+.page-mark-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.page-mark-card { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--grey-33); }
+.page-mark-fields { display: flex; flex-direction: column; gap: 0.3rem; }
+.page-mark-fields :is(.editor-input, .editor-textarea) { margin: 0; }
+.page-mark-remove { align-self: flex-start; }
+.page-mark-choices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.page-mark-choice {
+    width: 30px; height: 30px; padding: 0; border: 1px solid var(--grey-44);
+    background: var(--banner-color, var(--grey-11)); color: var(--white); font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.page-mark-choice[aria-pressed="true"] { outline: 2px solid var(--text-white, var(--white)); outline-offset: 1px; }
+.page-mark-choice:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .house-style-empty { margin: 0; color: var(--theme-text-muted, #9ca3af); font-style: italic; }
 
 /* Hide Block Type dropdown: the type as a badge. initializeMangaSelects draws its

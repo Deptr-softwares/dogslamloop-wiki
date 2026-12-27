@@ -7,19 +7,24 @@
     <link rel="icon" type="image/jpg" href="medias/images/DogslamloopIcon.webp">
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Layout.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Cards.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Buttons.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Badges.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Alerts.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Modals.css?v=a9bf64d5">
-    <link rel="stylesheet" href="style/Forms.css?v=a9bf64d5">
+    <link rel="stylesheet" href="style/Common.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Layout.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Cards.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Buttons.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Badges.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Alerts.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Modals.css?v=a9c9545e">
+    <link rel="stylesheet" href="style/Forms.css?v=a9c9545e">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
-        var html = document.documentElement;
+        var html = document.documentElement, put = function (id, css, first) {
+            var style = document.getElementById(id);
+            if (!css) { if (style) style.remove(); return; }
+            if (!style) { style = document.createElement('style'); style.id = id; document.head[first ? 'prepend' : 'appendChild'](style); }
+            if (style.textContent !== css) style.textContent = css;
+        };
         html.classList.toggle('look-classic', s.look === 'classic');
         html.classList.toggle('character-colors-off', s.characterColors === false);
         html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -28,11 +33,46 @@
             if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
             else html.style.removeProperty(prop);
         });
-        [['theme', 'data-theme'], ['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+        [['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
             var key = s[p[0]];
             if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
             else html.removeAttribute(p[1]);
         });
+        var theme = typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme) ? s.theme : '';
+        var css = theme && window.themeSheet(theme);
+        put('site-theme', css);
+        if (css) html.setAttribute('data-theme', theme); else html.removeAttribute('data-theme');
+        html.classList.toggle('theme-light', !!css && /color-scheme:\s*light/.test(css));
+        var own = null;
+        try {
+            // Once, as the page arrives: ticked again in the box, it comes back.
+            if (!document.body && /[?&]safe=1(&|$)/.test(location.search)) sessionStorage.setItem('dsl_own_css_off', '1');
+            if (s.ownCss === true && !sessionStorage.getItem('dsl_own_css_off')) own = localStorage.getItem('dsl_own_css');
+        } catch (e) { /* storage blocked: there is none */ }
+        put('site-own-css-first', own && '@layer own {' + own + '\n}', true);
+        put('site-own-css', own);
+        var said = (own || '').replace(/\/\*[^]*?\*\//g, '');
+        html.toggleAttribute('data-own-colors', /--(bg-(main|secondary)|border-color|text-(primary|white|muted))\s*:/.test(said));
+        if (/--site-motion\s*:\s*off/.test(said)) html.classList.add('reduce-motion');
+        if (own && !document.getElementById('site-style-hooks')) {
+            var hooks = document.createElement('script'), sheet = document.querySelector('link[href*="?v="]');
+            hooks.id = 'site-style-hooks';
+            hooks.src = '/js/utility/style_hooks.js' + (sheet ? sheet.href.slice(sheet.href.indexOf('?v=')) : '');
+            document.head.appendChild(hooks);
+        }
+    };
+    window.themeSheet = function (key) {
+        var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
+        var query = link ? link.href.slice(link.href.indexOf('?v=')) : '', mark = '/*' + query + '*/';
+        try { kept = localStorage.getItem(name); } catch (e) { /* blocked: the file, every time */ }
+        if ((kept && kept.indexOf(mark) === 0) || /^custom/.test(key)) return kept;
+        try {
+            var file = new XMLHttpRequest();
+            file.open('GET', '/style/themes/' + key + '.css' + query, false);
+            file.send();
+            if (file.status === 200) { kept = mark + file.responseText; localStorage.setItem(name, kept); }
+        } catch (e) { /* no connection, or no room to keep it: the copy there is */ }
+        return kept;
     };
     try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
     <!-- END GENERATED: settings -->
@@ -91,7 +131,7 @@
             </header>
 
             <section class="wiki-block-section">
-                <p class="strategy-paragraph"><strong>Last updated: 20 November 2026</strong></p>
+                <p class="strategy-paragraph"><strong>Last updated: 28 December 2026</strong></p>
                 <p class="strategy-paragraph">
                     Dogslamloop Wiki is a fan-made wiki. There are no cookies, no advertising and no
                     tracking pixel, and nothing here is ever sold. This page tells you what does get
@@ -128,7 +168,7 @@
                 <p class="strategy-paragraph"><strong>Reading on the site</strong></p>
                 <ul class="wiki-block-list">
                     <li>If you are only here to read, the site will collect your visit count as an anonymous visitor. This helps me figure out traffic such as MAU and more. Specifically, Umami Cloud will collect the page address you are on, the site you came from, screen size, language, browser, OS, device and rough location. Your IP address isn't stored, and data is only kept for 6 months. The Do Not Track setting is respected. You can also turn the counting off in Site settings by unticking "Count my visits", and the site will stop loading Umami on that device. Reading does not need an account, so read them all. The companies that deliver the pages still see ordinary request logs, like on any website (see "Who else is involved").</li>
-                    <li>Your browser keeps a few things for you, on your own device: your Site settings; the combo notation you picked; if you edit, your drafts (hopefully), how you arranged the editor and which tips you have closed; and if you sign in, your sign-in, so you stay signed in. Clearing your browser data removes all of them, which also signs you out and loses your drafts.</li>
+                    <li>Your browser keeps a few things for you, on your own device: your Site settings, with the theme, colors or stylesheet you use; the combo notation you picked; if you edit, your drafts (hopefully), how you arranged the editor and which tips you have closed; and if you sign in, your sign-in, so you stay signed in. Clearing your browser data removes all of them, which also signs you out and loses your drafts.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>Your account</strong></p>
@@ -143,7 +183,9 @@
                 <ul class="wiki-block-list">
                     <li>If you add things to your profile, the wiki stores your flair, your bio, and whether you have set your profile to private.</li>
                     <li>Your profile also shows your account role (Reviewer, Trusted Editor, Member and so on), the characters you are a certified expert of, and when you joined.</li>
+                    <li>Your profile also shows your badges. Some are given automatically, from your approved edits: how many, on which pages and when. You can hide any of them.</li>
                     <li>Setting your profile to private hides only your bio. Your flair stays visible.</li>
+                    <li>Reviewers and above can search for an account by its display name. They see its role, when it joined, its edits, its badges and the characters it is an expert of. They never see your email address.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>When you submit an edit</strong></p>
@@ -151,14 +193,15 @@
                     <li>Edits are open by nature. When you submit one, your display name goes with it and is shown in the page's history. Readers can see who submitted an edit and which staff member approved it.</li>
                     <li>Everything you write into a submission can be read by the staff team, and by the experts of the character it is for: the edit itself, your QA notes, your display name, any evidence you give, your comments in its discussion, and when it was submitted.</li>
                     <li>Withdrawn and rejected submissions are not deleted. They are kept as a record in the wiki's database, in case one needs to be restored or someone needs to understand why it was rejected or withdrawn.</li>
-                    <li>Drafts are saved in your own browser, not on the site. They survive a refresh, but clearing your browser data, or switching to another browser or device, loses them (be careful).</li>
+                    <li>Drafts are saved either locally in your own browser or with your account in the cloud. They survive a refresh, but clearing your browser data, or switching to another browser or device, loses them (be careful).</li>
+                    <li>Notes you write in the editor's notepad are stored with your account. They are not shown to anyone else, and they are deleted with your account.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>When you upload a media</strong></p>
                 <ul class="wiki-block-list">
                     <li>The file, its name, your account and the time you uploaded it are recorded, so the Media Library can credit you under the file and so staff can tell who uploaded what. Anyone signed in can see that credit.</li>
                     <li>Files uploaded before 20 September 2026 have no uploader recorded, and show no credit.</li>
-                    <li>Images attached to a discussion post are stored the same way, in a folder under your account, and are public like the post. Deleting your post deletes its images. A post removed by a moderator keeps its images in storage, so it can be put back.</li>
+                    <li>Images attached to a discussion post are stored the same way, in a folder under your account, and are public like the post. Deleting your post deletes its images. A post removed by a moderator keeps its images in storage, so it can be put back. Pictures shared with a style that wait for a reviewer stay in storage if they are refused, or if the post is deleted before they are approved.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>When you engage in a discussion</strong></p>
@@ -167,6 +210,7 @@
                     <li>Editing a post replaces its words. Only people with moderator permission can see its earlier versions, and those are deleted when you delete your post or reply.</li>
                     <li>Reporting a post records your account with the report. Only people with moderator permission can see it.</li>
                     <li>If a moderator hides or removes a post, a copy of its words and images is kept in the moderation log, which only people with moderator permission can read.</li>
+                    <li>Sharing a style in the Style Shop posts it in the Forum, public like any post. Its settings and stylesheet are stored with the post, and anyone can try them on, apart from a stylesheet or pictures still waiting for a reviewer, which only you and the staff team can see.</li>
                 </ul>
 
                 <p class="strategy-paragraph"><strong>My Discord server</strong></p>
@@ -193,9 +237,10 @@
                     <li><strong>jsDelivr</strong> delivers the site's emoji pictures and the math renderer on pages that use it, so it sees the same ordinary request logs.</li>
                     <li><strong>Discord, Google and GitHub</strong> handle signing in, if you use them for it. They send the site your email address, your name there, a link to your profile picture there, and your account ID there. GitHub also sends your username. The picture is never shown anywhere on the site.</li>
                     <li><strong>Discord</strong> also hosts the connected server, under its own privacy policy.</li>
-                    <li><strong>YouTube</strong> plays the videos embedded on some pages. A video loads from YouTube when you scroll to it; YouTube sees your IP address, and sets cookies only once you press play.</li>
+                    <li><strong>YouTube</strong> plays the videos embedded on some pages. A video loads from YouTube when you scroll to it; YouTube sees your IP address, and sets cookies only once you press play. A featured guide loads only its picture until you click it.</li>
                     <li><strong>KLIPY</strong> hosts the GIFs linked in posts. Your browser loads them straight from KLIPY, which sees your IP address. When you search for a GIF, what you type goes to KLIPY.</li>
                     <li><strong>Ko-fi</strong> is a link in the sidebar (please support me!). Nothing comes back to the site from it.</li>
+                    <li>If your own stylesheet links to pictures on another website, your browser loads them straight from that website, which sees your IP address.</li>
                 </ul>
                 <p class="strategy-paragraph">
                     These companies are outside many readers' countries: Supabase's servers are in
@@ -210,6 +255,7 @@
                     <li>Media you uploaded stays in the Media Library until staff remove it. When your account is deleted, your credit under it is removed.</li>
                     <li>Sign-in records last until you sign out on that device.</li>
                     <li>Submissions are kept as a record, whatever their status.</li>
+                    <li>Badge votes are kept as a record. Votes about you are deleted with your account.</li>
                     <li>A post's earlier versions last until you delete that post.</li>
                     <li>The moderation log and reports are kept as a record, with the names they were written under.</li>
                     <li>Messages copied from Discord last until they are deleted on either side. A message deleted on Discord is removed from the wiki within about a minute, if it was sent within the last day. An older one stays until staff remove it on request.</li>
@@ -249,6 +295,7 @@
         <aside class="local-sidebar-right" aria-label="Sitewide">
             <div class="sidebar-nav-title">Sitewide</div>
             <a href="forum.html" class="btn-nav">→ Forum</a>
+            <a href="style-shop.html" class="btn-nav">→ Style Shop</a>
             <a href="recent-changes.html" class="btn-nav">→ View Wiki Edit History</a>
         </aside>
 
@@ -256,16 +303,16 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=a9bf64d5"></script>
-    <script src="js/utility/input_slots.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_utils.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_data.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_media.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_account.js?v=a9bf64d5"></script>
-    <script src="js/utility/site_lookups.js?v=a9bf64d5"></script>
-    <script src="js/pages/core/page_shell.js?v=a9bf64d5"></script>
-    <script src="js/utility/search.js?v=a9bf64d5"></script>
-    <script defer src="js/others/analytics.js?v=a9bf64d5"></script>
+    <script src="js/utility/character_tabs.js?v=a9c9545e"></script>
+    <script src="js/utility/input_slots.js?v=a9c9545e"></script>
+    <script src="js/utility/site_utils.js?v=a9c9545e"></script>
+    <script src="js/utility/site_data.js?v=a9c9545e"></script>
+    <script src="js/utility/site_media.js?v=a9c9545e"></script>
+    <script src="js/utility/site_account.js?v=a9c9545e"></script>
+    <script src="js/utility/site_lookups.js?v=a9c9545e"></script>
+    <script src="js/pages/core/page_shell.js?v=a9c9545e"></script>
+    <script src="js/utility/search.js?v=a9c9545e"></script>
+    <script defer src="js/others/analytics.js?v=a9c9545e"></script>
     <!-- END GENERATED: scripts -->
 
     <script>

@@ -11,9 +11,11 @@
  * @see docs/discussions.md
  */
 (function () {
-    // The six categories, in order. The database refuses any other
-    // (forum_threads_tag_check), and a test checks this list against it.
-    const FORUM_TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion'];
+    // The categories, in order. The database refuses any other (forum_tags()), and a
+    // test checks this list against it.
+    const FORUM_TAGS = ['Question', 'Guide', 'Discussion', 'Art', 'Game Update', 'Promotion', 'Style'];
+    // A post in Style carries a look to try, so it is started in the style shop.
+    const SHOP_TAG = 'Style';
     const PAGE_SIZE = 20;
     const MAX_TITLE = 100;
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -164,7 +166,7 @@
         none.disabled = true;
         none.selected = true;
         tag.appendChild(none);
-        FORUM_TAGS.forEach(t => {
+        FORUM_TAGS.filter(t => t !== SHOP_TAG).forEach(t => {
             const o = el('option', null, t);
             o.value = t;
             tag.appendChild(o);
@@ -173,6 +175,9 @@
         const fields = el('div', 'forum-new-fields');
         fields.appendChild(title);
         fields.appendChild(tag);
+        const shop = el('a', 'forum-shop-link', 'Sharing a style? Do it in the style shop.');
+        shop.href = 'style-shop.html';
+        fields.appendChild(shop);
 
         await window.mountDiscussionComposer(panel, {
             placeholder: 'Write the opening message…',
@@ -295,7 +300,7 @@
         const tag = document.createElement('select');
         tag.className = 'editor-input forum-tag-select editor-select';
         tag.setAttribute('aria-label', 'Category');
-        FORUM_TAGS.forEach(t => {
+        FORUM_TAGS.filter(t => (t === SHOP_TAG) === (row.tag === SHOP_TAG)).forEach(t => {
             const o = el('option', null, t);
             o.value = t;
             o.selected = t === row.tag;
@@ -363,6 +368,19 @@
         head.appendChild(box);
     }
 
+    // The look a post in Style carries, its controls the shop's own.
+    async function renderStyle(head, row) {
+        const box = el('div', 'style-panel');
+        head.appendChild(box);
+        try {
+            await Promise.all([window.loadPresets(), window.loadSiteFile('js/pages/community/style-shop.js')]);
+            await window.drawPostStyle(box, row);
+        } catch (e) {
+            console.error('[Forum] Could not load the style:', e);
+            box.textContent = 'Could not load this style. Try refreshing.';
+        }
+    }
+
     async function showPost(root, id) {
         const back = document.getElementById('forum-back');
         if (back) { back.href = 'forum.html'; back.textContent = '← Forum'; }
@@ -407,6 +425,7 @@
             composerLast: true,
         });
         // After the component has learned who is reading.
+        if (row.tag === SHOP_TAG) await renderStyle(head, row);
         renderTitleEdit(head, row);
         renderModeration(head, row);
         await renderTitleHistory(head, meta, row);

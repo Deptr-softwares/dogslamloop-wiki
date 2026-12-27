@@ -119,7 +119,7 @@ window.reopenEditorTab = function () {
         }
     } else if (window.usesSharedKeyedUI && window.usesSharedKeyedUI(tabId)) {
         const section = window.getKeyedSectionByTab(tabId);
-        if (place.keyed > 0 && (desc[section.field] || [])[place.keyed]) window.loadKeyedEntryIntoEditor(tabId, place.keyed);
+        if ((window.editorTabDesc(tabId)[section.field] || [])[place.keyed]) window.loadKeyedEntryIntoEditor(tabId, place.keyed);
     } else if ((window.FRAME_MOVE_CATEGORIES || []).includes(tabId)) {
         const now = activeMove();
         if (place.move && (!now || now.getAttribute('data-move-load') !== place.move)
@@ -135,6 +135,7 @@ window.reopenEditorTab = function () {
  */
 window.switchEditorTab = async function(tabId) {
     if (tabId === window.currentEditorTabId) return;
+    window.editorSound?.('tab');
 
     // The buffer reaches desc_data only on sync, so switching without it drops what
     // is being edited.
@@ -411,17 +412,20 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
         // Every keyed section but Matchups, whose picker lists the roster and whose
         // metadata is a tier: a different screen.
         const section = window.getKeyedSectionByTab(tabId);
-        if (!window.currentEditorDescData[section.field]) window.currentEditorDescData[section.field] = [];
-        const entries = window.currentEditorDescData[section.field];
+        const intro = window.getTabIntro(tabId);
+        const desc = window.editorTabDesc(tabId);
+        if (!desc[section.field]) desc[section.field] = [];
+        const entries = desc[section.field];
 
         const noun = section.entryLabel;
 
         let navHTML = window.reorderStripControls(`desc.${section.field}`);
         navHTML += `<div class="sub-tabs sub-tabs-scroll editor-nav-row">`;
-        if (entries.length === 0) {
+        if (entries.length === 0 && !intro) {
             navHTML += `<span class="daw-empty-state">No ${window.escapeHtml(noun.toLowerCase())} entries defined yet.</span>`;
         } else {
             navHTML += `<div class="sub-tabs-list" role="tablist" aria-label="${window.escapeHtml(noun)}">`;
+            if (intro) navHTML += `<button class="sub-tab" id="${section.tab}-nav-intro" onclick="window.loadKeyedEntryIntoEditor('${section.tab}', 'intro')">${window.escapeHtml(intro.label)}</button>`;
             entries.forEach((entry, idx) => {
                 // Escaped: the name is contributor text. The index is a number this loop made,
                 // which is why it may sit in the inline handler and the name may not.
@@ -434,8 +438,8 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
             navHTML += `</div>`;
         }
 
-        window.registerInserter(`desc.${section.field}`, () => window.addKeyedEntry(section.tab));
-        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addKeyedEntry('${section.tab}')">+ ADD TOPIC</button>`;
+        window.registerInserter(`desc.${section.field}`, () => window.addKeyedEntry(section.tab, true));
+        navHTML += `<button class="btn-sys btn-sys-green sub-tabs-action" onclick="window.addKeyedEntry('${section.tab}')">+ ADD ${window.escapeHtml(section.entryNoun.toUpperCase())}</button>`;
         navHTML += `</div>`;
 
         builder.innerHTML = `
@@ -443,10 +447,10 @@ function initFullTabEditor(charId, tabId, descData, frameData) {
             <div id="${section.tab}-editor-container"></div>
         `;
 
-        if (entries.length > 0) {
-            window.loadKeyedEntryIntoEditor(section.tab, 0);
+        if (intro || entries.length > 0) {
+            window.loadKeyedEntryIntoEditor(section.tab, intro ? 'intro' : 0);
         } else {
-            document.getElementById(`${section.tab}-editor-container`).innerHTML = `<div class="empty-tab-msg">Create a topic to begin editing.</div>`;
+            document.getElementById(`${section.tab}-editor-container`).innerHTML = `<div class="empty-tab-msg">Create a ${window.escapeHtml(section.entryNoun.toLowerCase())} to begin editing.</div>`;
             window.renderKeyedSectionPreview(section.tab);
         }
 
@@ -496,7 +500,7 @@ window.newEntryData = function (field) {
     const section = window.getKeyedSectionByField(field);
     if (section.role === 'groups') return { [section.keyField]: 'New Group', content: [] };
     if (section.role === 'list') return { [section.keyField]: `New ${section.entryNoun || 'Starter'}`, rows: [] };
-    const entry = { [section.keyField]: `New ${section.entryLabel}`, content: [], author: "" };
+    const entry = { [section.keyField]: section.newestFirst ? '' : `New ${section.entryLabel}`, content: [], author: "" };
     // Only if the section has metadata: an empty field nothing reads would show as a
     // change in review.
     if (section.metaField) entry[section.metaField] = Object.keys(section.metaColors || {})[2] || '';
@@ -776,36 +780,42 @@ window.updateMatchupMeta = function(idx, field, value) {
 
 window.currentKeyedIndex = window.currentKeyedIndex || {};
 
-window.addKeyedEntry = async function(tabId) {
+// At the end, or first where the newest is read first. `atEnd` is the reorder bar's: it
+// moves what was appended.
+window.addKeyedEntry = async function(tabId, atEnd = false) {
     const section = window.getKeyedSectionByTab(tabId);
     if (!section) return;
     await window.triggerManualSync();
 
-    if (!window.currentEditorDescData[section.field]) window.currentEditorDescData[section.field] = [];
-    window.currentEditorDescData[section.field].push(window.newEntryData(section.field));
+    const desc = window.editorTabDesc(tabId);
+    if (!desc[section.field]) desc[section.field] = [];
+    const at = section.newestFirst && !atEnd ? 0 : desc[section.field].length;
+    desc[section.field].splice(at, 0, window.newEntryData(section.field));
+    // Synced above, and the open entry may have moved down.
+    window.currentKeyedIndex[tabId] = undefined;
 
     initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
-    window.loadKeyedEntryIntoEditor(tabId, window.currentEditorDescData[section.field].length - 1);
+    window.loadKeyedEntryIntoEditor(tabId, at);
 };
 
 window.removeKeyedEntry = async function(tabId, idx) {
     const section = window.getKeyedSectionByTab(tabId);
     if (!section) return;
     if (await window.confirmDelete(`Delete this entire ${section.entryLabel.toLowerCase()}?`)) {
-        window.currentEditorDescData[section.field].splice(idx, 1);
+        // What is open keeps its text: it can be another entry, or the introduction.
+        await window.triggerManualSync();
+        window.editorTabDesc(tabId)[section.field].splice(idx, 1);
         // The open entry may be gone or shifted, and the next flush would write into the
         // wrong one.
         window.currentKeyedIndex[tabId] = undefined;
         initFullTabEditor(window.currentEditorCharId, tabId, window.currentEditorDescData, window.currentEditorFrameData);
-        if (window.currentEditorDescData[section.field].length > 0) window.loadKeyedEntryIntoEditor(tabId, 0);
-        else window.renderKeyedSectionPreview(tabId);
     }
 };
 
 window.updateKeyedMeta = function(tabId, idx, field, value) {
     const section = window.getKeyedSectionByTab(tabId);
     if (!section) return;
-    window.currentEditorDescData[section.field][idx][field] = value;
+    window.editorTabDesc(tabId)[section.field][idx][field] = value;
     if (field === section.keyField) {
         const btn = document.getElementById(`${section.tab}-nav-${idx}`);
         // textContent: this runs on every keystroke.
@@ -845,6 +855,17 @@ function docSections(tabId) {
     return window.getDocumentSections ? window.getDocumentSections(tabId) : null;
 }
 
+// A tab's introduction in the Block editor.
+function mountTabIntro(container, intro, desc) {
+    container.innerHTML = `
+        <div class="editor-section-banner">
+            <span class="editor-section-banner-text">${window.escapeHtml(intro.label.toUpperCase())}</span>
+        </div>
+        <div id="strategy-block-target"></div>
+    `;
+    initStrategyBlockBuilder('strategy-block-target', desc[intro.field] || []);
+}
+
 window.loadDocumentSectionIntoEditor = function (tabId, sectionId) {
     const doc = docSections(tabId);
     const container = document.getElementById(`${tabId}-editor-container`);
@@ -868,13 +889,7 @@ window.loadDocumentSectionIntoEditor = function (tabId, sectionId) {
     }
 
     if (sectionId === 'intro') {
-        container.innerHTML = `
-            <div class="editor-section-banner">
-                <span class="editor-section-banner-text">${window.escapeHtml(intro.label.toUpperCase())}</span>
-            </div>
-            <div id="strategy-block-target"></div>
-        `;
-        initStrategyBlockBuilder('strategy-block-target', window.currentEditorDescData[intro.field] || []);
+        mountTabIntro(container, intro, window.currentEditorDescData);
         window.renderDocumentPreview(tabId);
         return;
     }
@@ -976,6 +991,7 @@ window.renderDocumentCardsPanel = function (tabId, groupIdx) {
                 ? window.spawnBlockWithAuthor('theorybox')
                 : { type: 'theorybox', title: `New ${noun}`, sequence: [], content: [] };
             cards.push(card);
+            window.editorSound?.('add');
             window.currentDocCardIndex = cards.length - 1;
             window.renderDocumentCardsPanel(tabId, groupIdx);
             window.renderDocumentPreview(tabId);
@@ -1584,23 +1600,23 @@ window.loadKeyedEntryIntoEditor = function(tabId, idx) {
     const section = window.getKeyedSectionByTab(tabId);
     if (!section) return;
 
-    const open = window.currentKeyedIndex[tabId];
-    const list = window.currentEditorDescData[section.field] || [];
-
-    // Flush the entry being left; the whole buffer.
-    if (open !== undefined && list[open]) {
-        list[open].content = JSON.parse(JSON.stringify(currentStrategyBlocks));
-    }
+    // Flush what is being left; the whole buffer.
+    flushKeyedSection(tabId, currentStrategyBlocks);
 
     document.querySelectorAll(`[id^="${section.tab}-nav-"]`).forEach(btn => btn.classList.remove('is-active'));
     const activeBtn = document.getElementById(`${section.tab}-nav-${idx}`);
     if (activeBtn) activeBtn.classList.add('is-active');
 
     window.currentKeyedIndex[tabId] = idx;
-    const entry = list[idx];
-    if (!entry) return;
+    const desc = window.editorTabDesc(tabId);
     const container = document.getElementById(`${section.tab}-editor-container`);
-    if (!container) return;
+    if (idx === 'intro' && container) {
+        mountTabIntro(container, window.getTabIntro(tabId), desc);
+        window.renderKeyedSectionPreview(tabId);
+        return;
+    }
+    const entry = (desc[section.field] || [])[idx];
+    if (!entry || !container) return;
 
     let metaHTML = '';
     if (section.metaField) {
@@ -1622,17 +1638,19 @@ window.loadKeyedEntryIntoEditor = function(tabId, idx) {
                 <div class="block-header"><span class="block-type-badge">${window.escapeHtml(section.entryLabel.toUpperCase())} METADATA</span></div>
                 <div class="editor-row">
                     <div>
-                        <label class="editor-field-label-sm">${window.escapeHtml(section.entryLabel)} Name</label>
+                        <label class="editor-field-label-sm">${window.escapeHtml(section.keyLabel || `${section.entryLabel} Name`)}</label>
                         <input type="text" class="editor-input" value="${window.escapeHtml(entry[section.keyField] || '')}" oninput="window.updateKeyedMeta('${section.tab}', ${idx}, '${window.escapeHtml(section.keyField)}', this.value)" placeholder="${window.escapeHtml(section.placeholder || 'e.g. Dealing with M1s')}">
                     </div>${metaHTML}
                 </div>
             </div>
         </div>
+        ${section.changesField ? '<div id="change-list-editor"></div>' : ''}
         <div class="editor-section-banner">
-            <span class="editor-section-banner-text">STRATEGY BLOCKS</span>
+            <span class="editor-section-banner-text">${section.changesField ? 'WRITE-UP' : 'STRATEGY BLOCKS'}</span>
         </div>
         <div id="strategy-block-target"></div>
     `;
+    if (section.changesField) window.initChangeListEditor(document.getElementById('change-list-editor'), entry, section.changesField);
 
     initStrategyBlockBuilder('strategy-block-target', entry.content || []);
     window.renderKeyedSectionPreview(tabId);
@@ -1882,10 +1900,53 @@ function bindStructuredFormToolbar(container, history) {
  * (notebook-profile.js).
  * @since v1.3
  */
-window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9.';
+window.PROFILE_BANNER_HINT = 'Pops up over this character on the Characters page and the home page, with the Archetype and Difficulty stats and the start of the Overview, and shows when the page is shared on Discord. A wide picture, about 16:9, or a GIF or WebM: its first 4 seconds play on a loop.';
 
 /**
- * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia), editing
+ * The banner as both Profile forms show it: the picture, or the clip playing as the
+ * popup will, or a line saying there is none.
+ * @since v1.4
+ * @touches WIKI_MEDIA_VIDEO_RE (page_render.js)
+ */
+window.profileBannerPreview = function (src) {
+    const el = document.createElement(!src ? 'span' : (WIKI_MEDIA_VIDEO_RE.test(src) ? 'video' : 'img'));
+    if (!src) {
+        el.className = 'portrait-focus-empty';
+        el.textContent = 'No banner yet';
+        return el;
+    }
+    if (el.tagName === 'VIDEO') {
+        Object.assign(el, { muted: true, loop: true, playsInline: true, autoplay: !document.documentElement.classList.contains('reduce-motion') });
+        el.setAttribute('aria-label', 'Banner');
+    } else {
+        el.alt = 'Banner';
+    }
+    el.src = src;
+    return el;
+};
+
+/**
+ * The featured guide's and the players' fields, for both editors' Profile forms: a box
+ * that fills in once their file has loaded.
+ * @since v1.4
+ * @param {Object} profile edited in place
+ * @param {Function} changed called after each edit
+ */
+window.guideAndPlayersForm = function (profile, changed) {
+    const host = document.createElement('div');
+    host.className = 'guide-players';
+    host.textContent = 'Loading...';
+    window.loadSiteFile('js/editor/tabs/editor-guide-players.js')
+        .then(() => window.initGuideAndPlayers(host, profile, changed))
+        .catch((error) => {
+            console.error('[Editor] The guide form did not load:', error);
+            host.textContent = 'These fields could not be loaded. Close the Profile form and open it again.';
+        });
+    return host;
+};
+
+/**
+ * The Profile Card's form (portrait and crop, banner, stats, quote, Trivia, the guide, the players), editing
  * profileData in place. The new editor has a form of its own, on the card
  * (notebook-profile.js), which writes the same data.
  * @since v0.4
@@ -1966,13 +2027,9 @@ function initProfileEditor(containerId, profileData) {
                      each night for the roster popup and the Discord preview. -->
                 <div class="block-card">
                     <div class="block-header"><span class="block-type-badge">BANNER</span></div>
-                    <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image URL from the Media Library">
+                    <input type="text" class="editor-input" id="profile-banner-input" value="${window.escapeHtml(profileData.banner || '')}" placeholder="Wide image, GIF or WebM URL from the Media Library">
                     <p class="config-option-hint">${window.escapeHtml(window.PROFILE_BANNER_HINT)}</p>
-                    <div class="profile-banner-preview" id="profile-banner-preview">
-                        ${profileData.banner
-                            ? `<img src="${window.escapeHtml(profileData.banner)}" alt="Banner preview" id="profile-banner-img">`
-                            : `<span class="portrait-focus-empty">No banner yet</span>`}
-                    </div>
+                    <div class="profile-banner-preview" id="profile-banner-preview"></div>
                 </div>
 
                 <div class="block-card">
@@ -1994,8 +2051,13 @@ function initProfileEditor(containerId, profileData) {
                     <textarea class="editor-textarea" id="profile-trivia-input" rows="3" placeholder="One fact per line. Label | details shows just the label, with the details on hover. Format tags work here.">${window.escapeHtml((profileData.trivia || []).join('\n'))}</textarea>
                     <p class="config-option-hint">Previous and Next are added for you, in the order of the Characters page.</p>
                 </div>
+
+                <div class="block-card" data-guide-players-card>
+                    <div class="block-header"><span class="block-type-badge">GUIDE AND PLAYERS</span></div>
+                </div>
             </div>
         `;
+        container.querySelector('[data-guide-players-card]').appendChild(window.guideAndPlayersForm(profileData, triggerSync));
 
         bindStructuredFormToolbar(container, history);
 
@@ -2005,26 +2067,15 @@ function initProfileEditor(containerId, profileData) {
             if (preview) preview.src = e.target.value;
         });
 
+        const drawBanner = () => container.querySelector('#profile-banner-preview').replaceChildren(window.profileBannerPreview(profileData.banner));
+        drawBanner();
         // Removed when emptied, so it is the same data as never touched.
         container.querySelector('#profile-banner-input').addEventListener('input', (e) => {
             const value = e.target.value.trim();
             if (value) profileData.banner = value;
             else delete profileData.banner;
             triggerSync();
-            const box = container.querySelector('#profile-banner-preview');
-            box.replaceChildren();
-            if (value) {
-                const img = document.createElement('img');
-                img.src = value;
-                img.alt = 'Banner preview';
-                img.id = 'profile-banner-img';
-                box.appendChild(img);
-            } else {
-                const empty = document.createElement('span');
-                empty.className = 'portrait-focus-empty';
-                empty.textContent = 'No banner yet';
-                box.appendChild(empty);
-            }
+            drawBanner();
         });
 
         // From an allowlist, never the attribute: it lands in a style attribute on the page.
@@ -2118,74 +2169,121 @@ function initPlaystyleEditor(containerId, playstyleData, options = {}) {
         }, 400);
     };
 
-    // A line wraps and grows, and holds no break, so Enter adds a line under it. In
-    // the new editor the format toolbar sits over the lines and writes into the one
-    // last focused: they are outside its own box, so they carry data-format-field.
-    const LISTS = { like: 'likes', dislike: 'dislikes' };
-    const lineHTML = (kind, item, idx, placeholder) => `
-            <div class="editor-row editor-row-spaced-sm">
-                <textarea class="editor-textarea playstyle-line ${kind}-inp" data-idx="${idx}" rows="1"${cell ? ' data-format-field' : ''} placeholder="${placeholder}">${window.escapeHtml(item)}</textarea>
-                <button class="btn-sys btn-sys-red btn-del-${kind}" data-idx="${idx}">✖</button>
-            </div>`;
+    const host = lineListsHost(container, cell, structuredFormToolbar());
+    bindStructuredFormToolbar(container, history);
+    const renderForm = lineListsForm(host, [
+        { kind: 'like', field: 'likes', heading: 'PICK IF YOU LIKE...', tone: 'positive', placeholder: 'e.g. Fast-paced rushdown' },
+        { kind: 'dislike', field: 'dislikes', heading: 'AVOID IF YOU DISLIKE...', tone: 'negative', placeholder: 'e.g. Long-ranged zoning' },
+    ], playstyleData, triggerSync, cell);
+    renderForm();
+}
 
-    const renderForm = () => {
-        // Escaped, as in the profile form.
-        const likesHtml = playstyleData.likes.map((item, idx) => lineHTML('like', item, idx, 'e.g. Fast-paced rushdown')).join('');
-        const dislikesHtml = playstyleData.dislikes.map((item, idx) => lineHTML('dislike', item, idx, 'e.g. Long-ranged zoning')).join('');
+// The box lineListsForm draws in, under the form's head. In the notebook editor the
+// head is the format toolbar, which writes into the line last focused.
+function lineListsHost(container, cell, head) {
+    container.innerHTML = `
+        ${cell ? `<div class="playstyle-format-row">${window.formatToolbarHTML()}</div>` : head}
+        <div class="block-editor-container block-editor-container-splitgrid"></div>
+    `;
+    if (cell) window.initFormatToolbar(container.querySelector('.playstyle-format-row'));
+    return container.lastElementChild;
+}
 
-        container.innerHTML = `
-            ${cell ? `<div class="playstyle-format-row">${window.formatToolbarHTML()}</div>` : structuredFormToolbar()}
-            <div class="block-editor-container block-editor-container-splitgrid">
-                <div class="block-card block-card-split">
-                    <div class="block-header">
-                        <span class="block-type-badge block-type-badge-positive">PICK IF YOU LIKE...</span>
-                        <button class="btn-sys btn-sys-green" id="btn-add-like">+ ADD</button>
-                    </div>
-                    <div id="likes-container">${likesHtml}</div>
-                </div>
-                <div class="block-card block-card-split">
-                    <div class="block-header">
-                        <span class="block-type-badge block-type-badge-negative">AVOID IF YOU DISLIKE...</span>
-                        <button class="btn-sys btn-sys-red" id="btn-add-dislike">+ ADD</button>
-                    </div>
-                    <div id="dislikes-container">${dislikesHtml}</div>
-                </div>
-            </div>
-        `;
-
-        bindStructuredFormToolbar(container, history);
-        // Its box is drawn again with the lines, so its handlers go with it.
-        if (cell) window.initFormatToolbar(container.querySelector('.playstyle-format-row'));
-        window.autoSizeEditorTextareasIn(container);
-
-        Object.entries(LISTS).forEach(([kind, field]) => {
-            container.querySelectorAll(`.${kind}-inp`).forEach(line => {
+/**
+ * Lists of one-line texts side by side, each under its heading with its + ADD:
+ * Playstyle's two and a change list's three. Edits `data` in place and calls
+ * `changed` after each edit. Returns the function that draws them.
+ * @since v1.4
+ * @param {Array} lists { kind, field, heading, tone, placeholder } of each; `kind`
+ *   names its inputs and buttons
+ * @param {boolean} cell in the notebook editor, whose format toolbar is outside the
+ *   lines' own box, so they carry data-format-field
+ * @watch a line wraps and grows, and holds no break: Enter adds a line under it
+ */
+function lineListsForm(host, lists, data, changed, cell) {
+    const addColor = { positive: 'green', negative: 'red' };
+    const add = (parent, tag, attrs, text = '') => {
+        const node = document.createElement(tag);
+        Object.entries(attrs).forEach(([name, value]) => node.setAttribute(name, value));
+        node.textContent = text;
+        return parent.appendChild(node);
+    };
+    const draw = () => {
+        host.replaceChildren();
+        lists.forEach(({ kind, field, heading, tone, placeholder }) => {
+            const addAt = (at) => {
+                data[field].splice(at, 0, '');
+                draw(); changed();
+                host.querySelector(`.${kind}-inp[data-idx="${at}"]`).focus();
+            };
+            const card = add(host, 'div', { class: 'block-card block-card-split' });
+            const header = add(card, 'div', { class: 'block-header' });
+            add(header, 'span', { class: `block-type-badge block-type-badge-${tone}` }, heading);
+            add(header, 'button', { class: `btn-sys btn-sys-${addColor[tone] || 'regular'}`, id: `btn-add-${kind}` }, '+ ADD')
+                .addEventListener('click', () => addAt(data[field].length));
+            const box = add(card, 'div', { id: `${field}-container` });
+            data[field].forEach((item, idx) => {
+                const row = add(box, 'div', { class: 'editor-row editor-row-spaced-sm' });
+                const line = add(row, 'textarea', {
+                    class: `editor-textarea playstyle-line ${kind}-inp`, 'data-idx': idx, rows: 1, placeholder,
+                    'aria-label': heading, ...(cell ? { 'data-format-field': '' } : {}),
+                });
+                line.value = item;
                 line.addEventListener('input', () => {
                     window.keepFieldOneLine(line);
                     window.autoSizeEditorTextarea(line);
-                    playstyleData[field][line.dataset.idx] = line.value; triggerSync();
+                    data[field][idx] = line.value; changed();
                 });
                 line.addEventListener('keydown', (e) => {
                     if (e.key !== 'Enter' || e.isComposing) return;
                     e.preventDefault();
-                    const at = Number(line.dataset.idx) + 1;
-                    playstyleData[field].splice(at, 0, '');
-                    renderForm(); triggerSync();
-                    container.querySelector(`.${kind}-inp[data-idx="${at}"]`).focus();
+                    addAt(idx + 1);
                 });
+                add(row, 'button', { class: `btn-sys btn-sys-red btn-del-${kind}`, 'data-idx': idx, 'aria-label': 'Delete this line' }, '✖')
+                    .addEventListener('click', async () => {
+                        if (!(await window.confirmDelete('Delete this line?'))) return;
+                        data[field].splice(idx, 1); draw(); changed();
+                    });
             });
-            container.querySelectorAll(`.btn-del-${kind}`).forEach(btn => btn.addEventListener('click', async () => {
-                if (!(await window.confirmDelete('Delete this line?'))) return;
-                playstyleData[field].splice(btn.dataset.idx, 1); renderForm(); triggerSync();
-            }));
         });
-
-        container.querySelector('#btn-add-like').addEventListener('click', () => {
-            playstyleData.likes.push(""); renderForm(); triggerSync();
-        });
-        container.querySelector('#btn-add-dislike').addEventListener('click', () => {
-            playstyleData.dislikes.push(""); renderForm(); triggerSync();
-        });
+        window.autoSizeEditorTextareasIn(host);
     };
-    renderForm();
+    return draw;
 }
+
+const CHANGE_LIST_HINTS = {
+    buffs: ['positive', 'e.g. Skill 1 startup 14f to 12f'],
+    adjustments: ['neutral', 'e.g. Front dash turns with the camera'],
+    nerfs: ['negative', 'e.g. M1 4 knockback reduced by 20%'],
+};
+
+/**
+ * A Changelog Card's change list (Buffs, Adjustments, Nerfs) as Playstyle's form, in
+ * both editors.
+ * @since v1.4
+ * @param {Object} entry the card, whose `field` holds the lists
+ * @param {Object} [options] mode 'cell' and onChange, as initPlaystyleEditor takes them
+ * @watch it edits a copy: a blank line is never stored, and a card whose lists are all
+ *   blank has no change list, so opening the form is no change
+ */
+window.initChangeListEditor = function (host, entry, field, options = {}) {
+    const cell = options.mode === 'cell';
+    const lists = {};
+    window.CHANGE_LIST.forEach(c => { lists[c.field] = window.changeLines(entry[field], c.field); });
+
+    const changed = () => {
+        const kept = {};
+        window.CHANGE_LIST.forEach(c => { kept[c.field] = window.changeLines(lists, c.field); });
+        if (Object.values(kept).some(lines => lines.length)) entry[field] = kept;
+        else delete entry[field];
+        clearTimeout(window.typingTimer);
+        window.typingTimer = setTimeout(cell ? options.onChange : updateLivePreview, 400);
+    };
+
+    const box = lineListsHost(host, cell,
+        '<div class="editor-section-banner"><span class="editor-section-banner-text">CHANGE LIST (OPTIONAL)</span></div>');
+    lineListsForm(box, window.CHANGE_LIST.map(({ field: list, label }) => {
+        const [tone, placeholder] = CHANGE_LIST_HINTS[list];
+        return { kind: list.replace(/s$/, ''), field: list, heading: label.toUpperCase(), tone, placeholder };
+    }), lists, changed, cell)();
+};

@@ -63,47 +63,79 @@ window.wikiMediaKind = function (value) {
     return null;
 };
 
-// The native player, for a video Block with controls on and for the video modal.
-// It paints with var(--accent-blue), which site_lookups.js sets per character, so it
-// takes the character's colour by itself.
+// The native player, for a video Block with controls on and for the video modal: the
+// clip, and the row its controls are built into once it is on the page (dressPlayers).
 window.wikiVideoPlayerHTML = function (url, extraClass) {
     const safe = window.escapeHtml(safeBlockUrl(url));
     if (!safe) return '';
     return `
         <div class="wiki-player${extraClass ? ' ' + window.escapeHtml(extraClass) : ''}" data-wiki-player>
-            <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
-            <div class="wiki-player-controls">
-                <button type="button" class="wiki-player-btn wiki-player-toggle" data-player-toggle
-                        aria-label="Play">
-                    <span class="wiki-player-glyph" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="wiki-player-btn wiki-player-mute" data-player-mute
-                        aria-label="Mute">
-                    <span class="wiki-player-sound" aria-hidden="true"></span>
-                </button>
-                <div class="wiki-player-track" data-player-track role="slider" tabindex="0"
-                     aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="wiki-player-fill" data-player-fill></div>
-                </div>
+            <div class="wiki-player-stage">
+                <video data-lazy-src="${safe}" class="wiki-video-native" preload="none" playsinline></video>
             </div>
+            <div class="wiki-player-controls"></div>
         </div>
     `;
 };
 
+/**
+ * The address a clip's inputs are filed under (desc_data.clipInputs): the same one
+ * however the page wrote it, spaces or %20, with or without a ?query.
+ * @since v1.4
+ */
+window.clipAddress = function (url) {
+    const bare = String(url || '').trim().replace(/[?#].*$/, '');
+    if (!/^https?:/i.test(bare)) return bare;
+    try { return new URL(bare).href; } catch (e) { return bare; }
+};
+
+/**
+ * The inputs an editor gave a clip on the page on screen, or null.
+ * @since v1.4
+ * @touches desc_data.clipInputs; window.comparedClipInputs, set while the editor's VIEW
+ *   DIFF draws a version that is not the one in the editor (editor-sync.js)
+ */
+window.clipInputsOf = function (url) {
+    const all = window.comparedClipInputs || window.shownPageField('clipInputs');
+    const address = window.clipAddress(url);
+    const list = all && Object.prototype.hasOwnProperty.call(all, address) ? all[address] : null;
+    return Array.isArray(list) && list.length ? list : null;
+};
+
+/**
+ * What a button that opens a clip says and carries, null for an attribute it goes
+ * without. The inputs go with the button, so the two sides of a comparison each open
+ * with their own, and differ when those do.
+ * @since v1.4
+ * @param {string|null} word the button's own word, or null for the corner button, which
+ *   has none and so always has a tooltip
+ */
+window.clipButtonAttributes = function (url, word) {
+    const inputs = window.clipInputsOf(url);
+    const said = (word || 'Open in player') + (inputs ? ', with inputs' : '');
+    return {
+        'aria-label': said,
+        'data-tip': inputs || !word ? said : null,
+        'data-clip-inputs': inputs && JSON.stringify(inputs),
+    };
+};
+const clipButtonAttrs = (url, word) => Object.entries({ 'data-wiki-video': safeBlockUrl(url), ...window.clipButtonAttributes(url, word) })
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => ` ${name}="${window.escapeHtml(value)}"`).join('');
+
 // A video in a table cell or a card: a button that opens the video modal.
 window.wikiVideoButtonHTML = function (url, label) {
-    const safe = window.escapeHtml(safeBlockUrl(url));
-    if (!safe) return '';
-    return `<button type="button" class="wiki-video-btn" data-wiki-video="${safe}">`
+    if (!safeBlockUrl(url)) return '';
+    return `<button type="button" class="wiki-video-btn"${clipButtonAttrs(url, label || 'Watch')}>`
         + `<span class="wiki-video-btn-glyph" aria-hidden="true"></span>`
         + `${window.escapeHtml(label || 'Watch')}</button>`;
 };
 
 /**
- * An autoplaying muted clip with a corner button that opens it in the video
- * modal. The video Block, skill-card media, the character Gallery tab and gallery
- * pages all draw clips with it.
- * @since v0.20
+ * A muted loop with a corner button that opens it in the video modal. It plays by
+ * itself while on screen (the video Block, skill-card media) or, with onDemand, when
+ * the reader asks for it (a gallery card).
+ * @since v0.20, changed v1.4
  * @watch a failed or moderated clip replaces the whole .wiki-clip wrapper
  *   (showMissingMedia, blockedMediaTarget in site_media.js), so the button never
  *   outlives its clip
@@ -115,9 +147,8 @@ window.wikiClipHTML = function (url, opts) {
     const label = o.label ? ` aria-label="${window.escapeHtml(o.label)}"` : '';
     return `<div class="wiki-clip">`
         + `<video data-lazy-src="${safe}" class="${window.escapeHtml(o.className || 'wiki-video-native')}"${label}`
-        + ` autoplay loop muted playsinline preload="none"></video>`
-        + `<button type="button" class="wiki-clip-open" data-wiki-video="${safe}"`
-        + ` aria-label="Open in player" data-tip="Open in player">`
+        + ` ${o.onDemand ? 'data-on-demand' : 'autoplay'} loop muted playsinline preload="none"></video>`
+        + `<button type="button" class="wiki-clip-open"${clipButtonAttrs(url, null)}>`
         + `<span class="wiki-clip-open-glyph" aria-hidden="true"></span></button>`
         + `</div>`;
 };
@@ -133,34 +164,35 @@ function getMediaAttributes(align, customWidth, extraStyles = '') {
     return `class="wiki-media ${alignClass}" style="width: ${safeBlockWidth(customWidth) || '100%'}; ${extraStyles}"`;
 }
 
+// A box of short lines under a heading, each with its mark: Playstyle's two, and the
+// three of a change list, which says None in an empty one.
+function lineBoxHTML(heading, lines, mark, tone, empty = '') {
+    const items = lines.map(text => `
+        <li class="playstyle-item">
+            <span class="playstyle-icon ${tone}">${mark}</span>
+            <span class="playstyle-item-text">${window.escapeHtml(text)}</span>
+        </li>
+    `).join('');
+    return `
+            <div class="playstyle-col ${tone}">
+                <h4 class="playstyle-header">${heading}</h4>
+                ${!lines.length && empty ? `<p class="change-list-none">${empty}</p>` : `<ul class="playstyle-list">
+                    ${items}
+                </ul>`}
+            </div>`;
+}
+
 /**
  * The Overview's "Pick if you like" and "Avoid if you dislike" lists.
  * @since v0.4
  */
 window.generatePlaystyleHTML = function(playstyle) {
     if (!playstyle || (!playstyle.likes?.length && !playstyle.dislikes?.length)) return '';
-    
-    const renderList = (items, icon, variant) => items.map(text => `
-        <li class="playstyle-item">
-            <span class="playstyle-icon ${variant}">${icon}</span>
-            <span class="playstyle-item-text">${window.escapeHtml(text)}</span>
-        </li>
-    `).join('');
 
     return `
-        <div class="playstyle-container">
-            <div class="playstyle-col likes">
-                <h4 class="playstyle-header">Pick if you like</h4>
-                <ul class="playstyle-list">
-                    ${renderList(playstyle.likes || [], '✓', 'likes')}
-                </ul>
-            </div>
-            <div class="playstyle-col dislikes">
-                <h4 class="playstyle-header">Avoid if you dislike</h4>
-                <ul class="playstyle-list">
-                    ${renderList(playstyle.dislikes || [], '✖', 'dislikes')}
-                </ul>
-            </div>
+        <div class="playstyle-container">${
+            lineBoxHTML('Pick if you like', playstyle.likes || [], '✓', 'likes')}${
+            lineBoxHTML('Avoid if you dislike', playstyle.dislikes || [], '✖', 'dislikes')}
         </div>
     `;
 };
@@ -176,7 +208,23 @@ window.playstyleBox = function (playstyle) {
     const html = window.generatePlaystyleHTML(playstyle);
     if (!html) return null;
     const box = document.createElement('div');
-    box.innerHTML = html;
+    putDrawnHTML(box, html);
+    return box;
+};
+
+/**
+ * A Changelog Card's change list: Buffs, Adjustments and Nerfs, in Playstyle's boxes.
+ * Null when it has no lines.
+ * @since v1.4
+ * @param {Object} changes { buffs, adjustments, nerfs }, each a list of lines
+ *   (CHANGE_LIST, character_tabs.js)
+ */
+window.changeListBox = function (changes) {
+    const lists = window.CHANGE_LIST.map(c => ({ ...c, lines: window.changeLines(changes, c.field) }));
+    if (!lists.some(c => c.lines.length)) return null;
+    const box = document.createElement('div');
+    box.className = 'change-list';
+    putDrawnHTML(box, `<div class="playstyle-container">${lists.map(c => lineBoxHTML(c.label, c.lines, c.mark, c.tone, 'None')).join('')}</div>`);
     return box;
 };
 
@@ -355,17 +403,20 @@ window.BLOCK_RENDERERS = Object.freeze({
                 : `<div ${getMediaAttributes(block.align, block.width)}>`
                   + window.wikiMediaPlaceholderHTML() + `</div>`;
         }
+        // A sound, played when the picture is clicked (the listener at the end of this file).
+        const sound = safeBlockUrl(block.sound);
+        const soundAttrs = sound ? ` data-wiki-sound="${window.escapeHtml(sound)}" tabindex="0"` : '';
         if (block.caption) {
             return `
                 <figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')} >
-                    <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy">
+                    <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy"${soundAttrs}>
                     <figcaption class="wiki-figcaption">
                         ${window.escapeHtml(block.caption)}
                     </figcaption>
                 </figure>
             `;
         }
-        return `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy">`;
+        return `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy"${soundAttrs}>`;
     },
     divider(block) {
         const bData = block.data || block;
@@ -521,6 +572,7 @@ window.BLOCK_RENDERERS = Object.freeze({
     youtube: videoBlockHTML,
     video: videoBlockHTML,
     embed: videoBlockHTML,
+    audio: audioBlockHTML,
     accordion: accordionBlockHTML,
     details: accordionBlockHTML,
     // A title, an introduction and switchable tabs, each holding Blocks.
@@ -615,6 +667,20 @@ window.blockGroupOf = (block) => (block && Object.prototype.hasOwnProperty.call(
     ? window.BLOCK_GROUPS[block.type](block) : null);
 const sameBlockRun = (a, b) => !!a && !!b && a.run === b.run;
 
+/**
+ * The id of the video a YouTube link is for (watch, share, Shorts, live or embed), or the
+ * id itself; '' for anything else.
+ * @since v1.4
+ * @watch held to the id's 11-character shape, so no contributor's text reaches an address
+ *   raw
+ */
+window.youTubeId = function (address) {
+    const text = String(address || '').trim();
+    const link = text.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
+    const id = link ? link[1] : text;
+    return /^[\w-]{11}$/.test(id) ? id : '';
+};
+
 // A YouTube Block, a Video Block, or an embed (their old stored name, drawn as a
 // YouTube video when it has an id).
 function videoBlockHTML(block) {
@@ -622,13 +688,7 @@ function videoBlockHTML(block) {
     let mediaInnerHtml = '';
 
     if (block.type === 'youtube' || bData.videoId) {
-        let videoId = String(bData.videoId || bData.url || '');
-        const ytMatch = videoId.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
-        if (ytMatch) videoId = ytMatch[1];
-
-        // Held to the 11-character id shape, so no contributor string reaches the src raw.
-        if (!/^[\w-]{11}$/.test(videoId)) videoId = '';
-
+        const videoId = window.youTubeId(bData.videoId || bData.url);
         if (videoId) {
             // The privacy-enhanced address: no cookies until the reader presses play. The
             // Privacy Policy says so.
@@ -651,15 +711,17 @@ function videoBlockHTML(block) {
         }
     }
 
-    // No address: the placeholder, so the author can see the Block is there.
-    if (!mediaInnerHtml) {
-        mediaInnerHtml = window.wikiMediaPlaceholderHTML();
-    }
+    return mediaFrameHTML(bData, mediaInnerHtml);
+}
 
+// A media Block's own markup at its width and alignment, under its caption when it has
+// one. No markup: the placeholder, so the author can see the Block is there.
+function mediaFrameHTML(bData, innerHtml) {
+    const media = innerHtml || window.wikiMediaPlaceholderHTML();
     if (bData.caption) {
         return `
                 <figure ${getMediaAttributes(bData.align, bData.width, 'text-align: center;')} >
-                    ${mediaInnerHtml}
+                    ${media}
                     <figcaption class="wiki-figcaption">
                         ${window.escapeHtml(bData.caption)}
                     </figcaption>
@@ -668,10 +730,47 @@ function videoBlockHTML(block) {
     }
     return `
                 <div ${getMediaAttributes(bData.align, bData.width)}>
-                    ${mediaInnerHtml}
+                    ${media}
                 </div>
             `;
 }
+
+// An Audio Block: the file, and its waveform drawn from the bars the editor saved.
+// audio_player.js adds the controls (dressAudio).
+const AUDIO_EVEN_BARS = 40;
+function audioBlockHTML(block) {
+    const bData = block.data || block;
+    return mediaFrameHTML(bData, window.wikiAudioPlayerHTML(bData.src, bData.peaks, bData.duration));
+}
+
+/**
+ * The Audio Block's player before its controls: the file, which downloads nothing until
+ * it plays, and the waveform, drawn twice so the played part can be cut from the second.
+ * @since v1.4
+ * @param {Array} peaks the bars, 0 to 100; anything else draws even bars
+ * @param {number} duration seconds, shown until the file says its own
+ * @watch peaks and duration come from a contributor's Block: every bar is a clamped
+ *   number before it reaches the style attribute
+ */
+window.wikiAudioPlayerHTML = function (src, peaks, duration) {
+    const safe = window.escapeHtml(safeBlockUrl(src));
+    if (!safe) return '';
+    const heights = (Array.isArray(peaks) && peaks.length ? peaks.slice(0, 64) : Array(AUDIO_EVEN_BARS).fill(30))
+        .map(p => Math.max(4, Math.min(100, Math.round(Number(p) || 0))));
+    const bars = heights.map(h => `<span class="wiki-audio-bar" style="height: ${h}%"></span>`).join('');
+    const seconds = Number(duration);
+    return `
+        <div class="wiki-audio" data-wiki-audio>
+            <audio src="${safe}" preload="none"></audio>
+            <div class="wiki-audio-controls" data-duration="${isFinite(seconds) && seconds > 0 ? seconds : 0}">
+                <div class="wiki-audio-wave">
+                    <span class="wiki-audio-bars">${bars}</span>
+                    <span class="wiki-audio-bars wiki-audio-bars-played" aria-hidden="true">${bars}</span>
+                </div>
+            </div>
+        </div>
+    `;
+};
 
 // An Accordion, or a details Block (its old stored name).
 function accordionBlockHTML(block, contextClass) {
@@ -920,34 +1019,22 @@ function comboNotationTitle(label, index, count) {
 // stripped; the visible name keeps them.
 const stripDiffMarks = (s) => String(s === null || s === undefined ? '' : s).replace(/[\u0011-\u0014]/g, '');
 
-/**
- * Every notation style's label and steps, diffed by position like the route
- * beside them. The review queue (admin-preview.js) and the editor's diff
- * (editor-sync.js) both call it, so the two cannot disagree.
- * @since v0.20
- */
-window.diffComboNotations = function (oldList, newList) {
-    const before = Array.isArray(oldList) ? oldList : [];
-    const after = Array.isArray(newList) ? newList : [];
-    const out = [];
-    for (let i = 0; i < Math.max(before.length, after.length); i++) {
-        const o = before[i] || {};
-        const n = after[i] || {};
-        const oSteps = Array.isArray(o.sequence) ? o.sequence : [];
-        const nSteps = Array.isArray(n.sequence) ? n.sequence : [];
-        const steps = [];
-        for (let k = 0; k < Math.max(oSteps.length, nSteps.length); k++) {
-            steps[k] = window.diffTextLCS(oSteps[k] || '', nSteps[k] || '');
-        }
-        out.push({ label: window.diffTextLCS(o.label || '', n.label || ''), sequence: steps });
-    }
-    return out;
-};
+// One step, as its chip holds it. A \ goes, and the key or move name right after it keeps
+// no colour, as everything in [noauto] does: applyInputSlotColours (format_tags.js) reads
+// both spans. \\ is a \ to show. In a compared step both stay as typed, since what they
+// change is what the reviewer is looking for.
+function comboStepHTML(step) {
+    const typed = window.escapeHtml(step);
+    if (stripDiffMarks(typed) !== typed) return typed;
+    const html = typed.replace(new RegExp(`${window.noautoRegionPattern().source}|\\\\(\\S)`, 'gi'), (whole, all, inner, next) =>
+        (next ? `<span class="combo-plain"></span>${next}` : `<span class="sc-noauto">${inner.replace(/\\(\S)/g, '$1')}</span>`));
+    return html === typed ? typed : `<span class="combo-node-text">${html}</span>`;
+}
 
 // The chips for every route. '>' as the community writes it by hand, aria-hidden so
 // a screen reader does not say "greater than" between every step.
 function comboStepsHTML(steps) {
-    return steps.map((step, i) => `<span class="combo-node">${window.escapeHtml(step)}</span>`
+    return steps.map((step, i) => `<span class="combo-node">${comboStepHTML(step)}</span>`
         + (i < steps.length - 1 ? '<span class="combo-sep" aria-hidden="true">&gt;</span>' : '')).join('');
 }
 
@@ -1233,6 +1320,26 @@ window.restoreNestedViewState = function (container, state) {
     }
 };
 
+// A tab's introduction (Read First), at the end of the tab: a card, as it holds
+// prose. Draws nothing while it has no Blocks.
+function drawTabIntro(container, intro, data) {
+    const blocks = intro ? data[intro.field] : null;
+    if (!blocks || !blocks.length) return;
+    const section = document.createElement('section');
+    section.className = 'wiki-section wiki-section-clip combo-intro';
+    section.innerHTML = `<div class="card-header-flex"><h3 class="card-header-title">${window.escapeHtml(intro.label)}</h3></div>`;
+    const body = document.createElement('div');
+    body.className = 'combos-content';
+    // Every id carries the tab: a character can have Combos and Techs open in one
+    // document, and populateTextSection finds its target by id.
+    body.id = `${intro.tab}-intro-content`;
+    section.appendChild(body);
+    container.appendChild(section);
+    populateTextSection(body.id, '', blocks, intro.tab);
+    const injected = body.querySelector('section.wiki-section');
+    if (injected) injected.classList.remove('wiki-section');
+}
+
 // A document tab (Combos, Techs), in three parts: the introduction (Read First),
 // the author's groups (Combo Cards and prose), and the list (one sortable table per
 // group). Every difference between the two tabs is a string in character_tabs.js;
@@ -1262,22 +1369,7 @@ window.renderDocumentTab = function (tabId, data) {
         return;
     }
 
-    // Read First stays a card: it holds prose, like Overview.
-    if (introBlocks && introBlocks.length) {
-        const section = document.createElement('section');
-        section.className = 'wiki-section wiki-section-clip combo-intro';
-        section.innerHTML = `<div class="card-header-flex"><h3 class="card-header-title">${window.escapeHtml(intro.label)}</h3></div>`;
-        const body = document.createElement('div');
-        body.className = 'combos-content';
-        // Every id carries the tab: a character can have Combos and Techs open in one
-        // document, and populateTextSection finds its target by id.
-        body.id = `${tabId}-intro-content`;
-        section.appendChild(body);
-        container.appendChild(section);
-        populateTextSection(body.id, '', introBlocks, tabId);
-        const injected = body.querySelector('section.wiki-section');
-        if (injected) injected.classList.remove('wiki-section');
-    }
+    drawTabIntro(container, intro, data);
 
     (groupList || []).forEach((group, idx) => {
         if (!group) return;
@@ -1396,12 +1488,13 @@ function isCharacterGalleryVideo(src) {
 }
 
 /**
- * One card of a character's Gallery tab.
- * @since v0.18
+ * One gallery card: a gallery page's, a character's Gallery tab's, and the home page's
+ * emote box. Its clip plays when asked, or by itself with autoplay.
+ * @since v0.18, changed v1.4
  * @watch the notebook editor (js/editor/notebook/) draws one card again with this after
  *   an edit
  */
-window.characterGalleryCard = function (item) {
+window.characterGalleryCard = function (item, { autoplay = false } = {}) {
     const card = document.createElement('figure');
     card.className = 'gallery-card';
 
@@ -1412,7 +1505,7 @@ window.characterGalleryCard = function (item) {
         if (isCharacterGalleryVideo(item.src)) {
             // The shared clip. An aria-label, because <video> has no alt.
             media.innerHTML = window.wikiClipHTML(item.src, {
-                className: 'gallery-media', label: item.alt || item.name || '',
+                className: 'gallery-media', label: item.alt || item.name || '', onDemand: !autoplay,
             });
         } else {
             const img = document.createElement('img');
@@ -1430,6 +1523,20 @@ window.characterGalleryCard = function (item) {
     card.appendChild(window.galleryCardCaption(item));
     return card;
 };
+
+/**
+ * A gallery item's name, and the text its search reads, as a reader sees them: the
+ * format tags in them are never sorted or searched by. The Emotes page (gallery.js)
+ * and the home page's Emotes column both sort and search through these.
+ * @since v1.4
+ */
+window.galleryItemName = (item) => window.stripStyleShortcodes(item.name).trim();
+window.galleryItemText = (item) => window.stripStyleShortcodes(
+    [item.name, item.note, ...(item.tags || [])].filter(Boolean).join(' ')).toLowerCase();
+
+/** A-Z by that name, a number in it as a number. @since v1.4 */
+window.byGalleryItemName = (a, b) => window.galleryItemName(a)
+    .localeCompare(window.galleryItemName(b), undefined, { numeric: true });
 
 /**
  * A gallery card's name, note and tags, for a gallery page's cards (gallery.js) and
@@ -1731,8 +1838,8 @@ window.drawMatchupsTab = function (data) {
 };
 
 /**
- * One entry of a keyed tab with no renderer of its own (Counterplay, Starter Guide),
- * placed by put(card) as drawMatchupEntry places a matchup.
+ * One entry of a keyed tab with no renderer of its own (Counterplay, Starter Guide,
+ * Changelog), placed by put(card) as drawMatchupEntry places a matchup.
  * @since v1.3
  */
 window.drawKeyedEntry = function (section, entry, put) {
@@ -1757,6 +1864,9 @@ window.drawKeyedEntry = function (section, entry, put) {
     `;
     put(entrySection);
 
+    const changes = section.changesField ? window.changeListBox(entry[section.changesField]) : null;
+    if (changes) entrySection.appendChild(changes);
+
     const contentWrapper = document.createElement('div');
     contentWrapper.className = `${section.tab}-content`;
     contentWrapper.id = `${section.tab}-content-${(entry[section.keyField] || 'Unknown').replace(/\s+/g, '-')}`;
@@ -1770,12 +1880,12 @@ window.drawKeyedEntry = function (section, entry, put) {
 
         const emptyH3 = contentWrapper.querySelector('h3.strategy-title');
         if (emptyH3 && !emptyH3.textContent) emptyH3.remove();
-    } else {
+    } else if (!changes) {
         contentWrapper.innerHTML = `<p class="empty-notes-msg">${window.escapeHtml(section.emptyEntryMessage || 'Nothing recorded yet.')}</p>`;
     }
 };
 
-/** Such a keyed tab, or its empty message. @since v1.3 */
+/** Such a keyed tab, under its introduction if it has one, or its empty message. @since v1.3 */
 window.drawKeyedTab = function (section, data) {
     const container = document.getElementById(`tab-${section.tab}`);
     if (!container) return;
@@ -1783,8 +1893,9 @@ window.drawKeyedTab = function (section, data) {
     container.innerHTML = '';
     container.classList.add('vessel-content', 'space-y-6');
 
-    const entries = data[section.field];
-    if (!entries || entries.length === 0) {
+    const entries = data[section.field] || [];
+    drawTabIntro(container, window.getTabIntro(section.tab), data);
+    if (!entries.length && !container.hasChildNodes()) {
         container.innerHTML = `
         <div class="empty-tab-msg">
             ${window.escapeHtml(section.emptyMessage || 'Not written yet.')}
@@ -1797,7 +1908,7 @@ window.drawKeyedTab = function (section, data) {
     window.consolidateTabContributors(container);
 };
 
-// A tab that is not mode-scoped (Gallery) is drawn only into an empty pane, so a
+// The Gallery is the same on every state, so it is drawn only into an empty pane: a
 // mode switch leaves its clips alone, while a caller that empties the panes before
 // each version (the Overseer, the editor's VIEW DIFF) gets it drawn from that
 // version's data. The editor's preview calls its renderer directly.
@@ -1806,145 +1917,6 @@ function modeScopedTabIsDrawable(section) {
     const pane = document.getElementById(`tab-${section.tab}`);
     return !pane || !pane.hasChildNodes();
 }
-
-// "Label | text": the label underlined, the text in the site's tooltip on hover, a
-// tap or focus. Only the first "|" splits; a line empty on one side of it shows as
-// written. The text sits hidden in the label, so the format tags reach it.
-function triviaItemHTML(line) {
-    const at = line.indexOf('|');
-    const label = at < 0 ? '' : line.slice(0, at).trim();
-    const tip = at < 0 ? '' : line.slice(at + 1).trim();
-    if (!label || !tip) return `<li>${window.escapeHtmlKeepBreaks(line)}</li>`;
-    return `<li><span class="profile-trivia-term" tabindex="0" data-tip data-tip-now>${window.escapeHtmlKeepBreaks(label)}`
-        + `<span class="profile-trivia-tip" data-tip-body hidden>${window.escapeHtmlKeepBreaks(tip)}</span></span></li>`;
-}
-
-/**
- * A character's profile card: portrait, stats, and the description under them.
- * Null for a page with no profile.
- * @since v1.3
- * @touches desc_data.profile, profileDescriptionHTML, PORTRAIT_FOCUS_VALUES
- * @watch the notebook editor (js/editor/notebook/) draws the card again with this
- *   after an edit, then fills its Previous and Next (fillProfilePager)
- */
-window.profileCard = function (profile) {
-    if (!profile) return null;
-    const statsHTML = (profile.stats || []).map(stat => `
-        <div class="profile-stat-row">
-            <span class="profile-stat-label">${window.escapeHtmlKeepBreaks(stat.label)}</span>
-            <span class="profile-stat-val">${window.escapeHtmlKeepBreaks(stat.value)}</span>
-        </div>`).join('');
-
-    // imageFocus is allowlisted, not escaped: it lands in a style attribute.
-    const focus = (window.PORTRAIT_FOCUS_VALUES || []).includes(profile.imageFocus) ? profile.imageFocus : null;
-    const focusStyle = focus ? ` style="--portrait-focus: ${focus};"` : '';
-    const imgHTML = profile.image
-        ? `<img src="${window.escapeHtml(profile.image)}" class="profile-portrait" alt="Character Portrait"${focusStyle}>`
-        : `<div class="profile-portrait-missing">[No Portrait]</div>`;
-
-    const card = document.createElement('aside');
-    card.className = 'wiki-section profile-card';
-    card.innerHTML = `
-            ${imgHTML}
-            <div class="profile-stats-container">${statsHTML}</div>
-            ${window.profileDescriptionHTML(profile)}
-        `;
-    return card;
-};
-
-/**
- * Quote, Trivia and Character Navigation in the profile card under a character's
- * stats. The reader page and the editor's preview both draw it here, so the two
- * cannot drift.
- * @since v1.1
- * @touches desc_data.profile, fillProfilePager
- * @watch a Trivia line splits at its first "|": "Label | text"
- */
-window.profileDescriptionHTML = function (profile) {
-    const p = profile || {};
-    const quote = String(p.quote || '').trim();
-    const speaker = String(p.quoteSpeaker || '').trim();
-    const trivia = (Array.isArray(p.trivia) ? p.trivia : [])
-        .map(t => String(t == null ? '' : t).trim()).filter(Boolean);
-
-    let body = '';
-    if (quote) {
-        body += `<figure class="profile-quote"><blockquote><p>${window.escapeHtmlKeepBreaks(quote)}</p></blockquote>`
-            + `${speaker ? `<figcaption><p>${window.escapeHtmlKeepBreaks(speaker)}</p></figcaption>` : ''}</figure>`;
-    }
-    if (trivia.length) {
-        body += `<div class="profile-trivia-title">Trivia</div>`
-            + `<ul class="wiki-block-list profile-trivia">${trivia.map(t => triviaItemHTML(t)).join('')}</ul>`;
-    }
-    // With nothing written, this is only Character Navigation, and stays
-    // hidden until fillProfilePager has something to put in it.
-    return `<div class="profile-desc"${body ? '' : ' hidden'}>${body}`
-        + `<nav class="profile-pager" aria-label="Character navigation" data-profile-pager hidden></nav></div>`;
-};
-
-// The Characters page's order, without the characters it does not show, base-only
-// characters last. A hidden character's own page gets no Previous or Next.
-function profilePagerOrder(characters) {
-    const shown = (Array.isArray(characters) ? characters : [])
-        .filter(c => c && c.published !== false && !c.isHidden);
-    return shown.filter(c => !c.isBaseOnly).concat(shown.filter(c => c.isBaseOnly));
-}
-
-/**
- * Fills Character Navigation (Previous and Next) in a profile card.
- * @since v1.1
- * @touches data/navigation.json, window.CHARACTER_COLORS, rosterIconPath
- * @watch fails quietly (the console only): the rest of the profile has drawn
- */
-window.fillProfilePager = async function (root, pageId) {
-    const box = root && root.querySelector('.profile-desc');
-    const nav = box && box.querySelector('[data-profile-pager]');
-    if (!nav || typeof window.fetchJson !== 'function') return;
-
-    const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : '../../';
-    let navData;
-    try {
-        navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
-    } catch (e) {
-        // Deliberately quiet on the page: Previous and Next are a convenience,
-        // and the rest of the profile has already rendered without them.
-        console.warn('[Profile] Could not load the character list for Previous and Next:', e);
-        return;
-    }
-
-    const order = profilePagerOrder(navData && navData.Characters);
-    const at = order.findIndex(c => String((c.cms_config || {}).pageId || '').toLowerCase() === String(pageId || '').toLowerCase());
-    if (at < 0) return;
-
-    // Two tiles, each the character's icon framed in their colour, with their name. A
-    // dark colour gets the [outline] tag's white outline, since the card behind it is
-    // dark. No tile for a side with nobody.
-    const tile = (c, dir, label) => {
-        if (!c) return '';
-        const color = (window.CHARACTER_COLORS || {})[c.name];
-        const dark = color && typeof window.isDarkCharacterColor === 'function' && window.isDarkCharacterColor(color);
-        const iconPath = typeof window.rosterIconPath === 'function' ? window.rosterIconPath((c.cms_config || {}).pageId) : null;
-        const icon = iconPath ? `<img class="profile-pager-icon" src="${window.escapeHtml(rootPath + iconPath)}" alt="">` : '';
-        const name = `<span class="profile-pager-name${dark ? ' sc-outline' : ''}">${window.escapeHtml(c.name)}</span>`;
-        return `<a class="profile-pager-link profile-pager-${dir}" href="${window.escapeHtml(rootPath + c.url)}"${color ? ` style="--pager-color: ${window.escapeHtml(color)};"` : ''}>`
-            + `<span class="profile-pager-dir">${label}</span>`
-            + `<span class="profile-pager-who">${icon}${name}</span></a>`;
-    };
-    const prev = order[at - 1];
-    const next = order[at + 1];
-    if (!prev && !next) return;
-
-    nav.innerHTML = `<div class="profile-pager-title">Character Navigation</div>`
-        + `<div class="profile-pager-tiles">${tile(prev, 'prev', '&#8249; Previous')}${tile(next, 'next', 'Next &#8250;')}</div>`;
-    // A character with no icon yet keeps just the name. Listeners, not inline handlers;
-    // a cached broken image has failed before they attach.
-    nav.querySelectorAll('img.profile-pager-icon').forEach(img => {
-        if (img.complete && img.naturalWidth === 0) { img.remove(); return; }
-        img.addEventListener('error', () => img.remove(), { once: true });
-    });
-    nav.hidden = false;
-    box.hidden = false;
-};
 
 /**
  * A system page section's width (a percentage), alignment and whether it starts a
@@ -2247,17 +2219,15 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(s => s.rendererFn && typeof window[s.rendererFn] === 'function')
                 .filter(s => !drawableTabs || drawableTabs.includes(s.tab))
-                // A modeScoped: false tab (Gallery) belongs to the character, so it is drawn
-                // from the character's data, and only into an empty pane.
                 .filter(s => modeScopedTabIsDrawable(s))
                 .forEach(s => {
                     if (selfRendered.has(s.rendererFn)) return;
                     selfRendered.add(s.rendererFn);
-                    window[s.rendererFn](window.isCharacterWideTab(s.tab) ? characterData : data);
+                    window[s.rendererFn](data);
                 });
 
-            // Keyed tabs (Counterplay, Starter Guide): one renderer for every array of keyed
-            // entries. Matchups is drawn above, because its card carries a tier colour.
+            // Keyed tabs (Counterplay, Starter Guide, Changelog): one renderer for every array
+            // of keyed entries. Matchups is drawn above, because its card carries a tier colour.
             (window.getKeyedSections ? window.getKeyedSections() : [])
                 .filter(section => !section.customRenderer)
                 .forEach(section => window.drawKeyedTab(section, data));
@@ -2391,6 +2361,11 @@ function onClipAhead(entries) {
 
 function onClipScreen(entries) {
     entries.forEach(({ target: video, isIntersecting }) => {
+        // The reader starts an on-demand clip; scrolling away still stops it.
+        if (isOnDemand(video)) {
+            if (!isIntersecting) video.pause();
+            return;
+        }
         const started = !video.hasAttribute('data-lazy-src');
         if (isIntersecting) {
             clipOnScreen.add(video);
@@ -2402,13 +2377,52 @@ function onClipScreen(entries) {
     });
 }
 
+// Clips that play when asked: while a mouse is over one, or from a tap to the next
+// tap. One at a time, and nothing is downloaded before that but a first frame.
+const ON_DEMAND_HOVER_MS = 150;   // a pointer crossing the grid starts nothing
+let onDemandPlaying = null;
+let onDemandTimer = null;
+let lastPointerType = '';
+
+const isOnDemand = (video) => video.hasAttribute('data-on-demand');
+
+function onDemandClipAt(target) {
+    const clip = target && target.closest ? target.closest('.wiki-clip') : null;
+    return clip ? clip.querySelector('video[data-on-demand]') : null;
+}
+
+function playOnDemand(video) {
+    if (onDemandPlaying && onDemandPlaying !== video) onDemandPlaying.pause();
+    onDemandPlaying = video;
+    window.ensurePlayerSource(video);
+    if (clipScreenObserver) clipScreenObserver.observe(video);
+    playClip(video);
+}
+
+// pointerover and pointerout, not enter and leave, because only these reach the
+// document, and cards are drawn again on every search and every edit.
+document.addEventListener('pointerover', (e) => {
+    const video = e.pointerType === 'touch' ? null : onDemandClipAt(e.target);
+    if (!video || video.closest('.wiki-clip').contains(e.relatedTarget)) return;
+    clearTimeout(onDemandTimer);
+    onDemandTimer = setTimeout(() => playOnDemand(video), ON_DEMAND_HOVER_MS);
+});
+document.addEventListener('pointerout', (e) => {
+    const video = e.pointerType === 'touch' ? null : onDemandClipAt(e.target);
+    if (!video || video.closest('.wiki-clip').contains(e.relatedTarget)) return;
+    clearTimeout(onDemandTimer);
+    video.pause();
+});
+// A click does not say in every browser what made it, so the press before it does.
+document.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
+
 // Video stills (data/video-stills.json, from scripts/fetch-video-stills.js). A
 // video gets its shape as soon as the list is here, and its first frame once it is
 // within three screens. The list can arrive after the page has drawn.
 const STILL_AHEAD_MARGIN = '300% 0px';
 const STILL_PATH_RE = /^medias\/stills\/[0-9a-f]{16}\.webp$/;
 let videoStills = null;
-let videoStillsAsked = false;
+let videoStillsAsked = null;      // the promise of the list, settled either way
 let stillObserver = null;
 
 // The video's file in the wiki-media bucket, decoded, as the job keys it.
@@ -2458,10 +2472,9 @@ function hasWikiVideo(root) {
 function askForVideoStills() {
     // Both from site_utils.js, which a cache-skewed load can be missing.
     if (videoStillsAsked || typeof window.fetchJson !== 'function' || typeof window.getRootPath !== 'function') return;
-    videoStillsAsked = true;
     // Deliberately quiet past the console: without the list, a video draws without
     // its still.
-    window.fetchJson(`${window.getRootPath()}data/video-stills.json`, { cache: true })
+    videoStillsAsked = window.fetchJson(`${window.getRootPath()}data/video-stills.json`, { cache: true })
         .then((list) => {
             videoStills = list && typeof list === 'object' ? list : {};
             applyStills(document);
@@ -2469,10 +2482,81 @@ function askForVideoStills() {
         .catch((err) => console.warn('[Media] No video stills this time:', err.message));
 }
 
+// The first frame of an on-demand clip the list does not have: one uploaded since the
+// list was made, or still under review. It is drawn from the start of the file, since
+// preload="metadata" downloads several MB of it.
+const FIRST_FRAME_BYTES = 256 * 1024;
+const firstFrames = new Map();    // address -> the promise of { poster } or { missing }
+
+// The first frame a video at this address shows, as a picture.
+async function drawFirstFrame(address) {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';    // or the canvas could not be read back
+    video.muted = true;
+    video.preload = 'metadata';
+    try {
+        // Once a frame is shown: at loadeddata the canvas can still draw an empty one.
+        await new Promise((resolve, reject) => {
+            const fail = () => reject(new Error('its start cannot be drawn'));
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(resolve);
+            else video.onloadeddata = resolve;
+            video.onerror = fail;
+            setTimeout(fail, 10000);
+            video.src = address;
+        });
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.8);
+    } finally {
+        // Stops the download where it is.
+        video.removeAttribute('src');
+        video.load();
+    }
+}
+
+async function readFirstFrame(src) {
+    const res = await fetch(src, { headers: { Range: `bytes=0-${FIRST_FRAME_BYTES - 1}` } });
+    if (res.status >= 400) return { missing: true };
+    // Anything but a part of the file would be all of it.
+    if (res.status !== 206) { if (res.body) res.body.cancel(); return {}; }
+
+    const start = URL.createObjectURL(await res.blob());
+    try {
+        return { poster: await drawFirstFrame(start) };
+    } catch (err) {
+        // Firefox refuses part of an MP4, and an MP4 can keep its index at the end. The
+        // file itself always works, and comes second because Chromium downloads several
+        // MB of it before the first frame.
+        return { poster: await drawFirstFrame(src) };
+    } finally {
+        URL.revokeObjectURL(start);
+    }
+}
+
+async function showFirstFrame(video) {
+    await videoStillsAsked;
+    const src = video.getAttribute('src');
+    if (!src || stillFor(video)) return;
+    if (!firstFrames.has(src)) {
+        // Quiet past the console: without a first frame the card is plain until it plays.
+        firstFrames.set(src, readFirstFrame(src).catch((err) => {
+            console.warn('[Media] No first frame for', src, err.message);
+            return {};
+        }));
+    }
+    const { poster, missing } = await firstFrames.get(src);
+    if (missing) showMissingMedia(video);
+    else if (poster) video.poster = poster;
+}
+
 /**
  * Starts the media under rootElement: clips join the clip queue, other videos and
- * iframes get their source 300px ahead, and videos get their stills.
- * @since v0.4
+ * iframes get their source 300px ahead, and videos get their stills. An on-demand clip
+ * is one of the other videos: its source downloads nothing until it plays.
+ * @since v0.4, changed v1.4
  * @watch called on every render, and the editor renders on every keystroke. The
  *   observers are built once, and observing an element twice is a no-op.
  */
@@ -2488,6 +2572,8 @@ window.initLazyMedia = function(rootElement = document) {
             });
         }, { rootMargin: STILL_AHEAD_MARGIN });
     }
+    dressPlayers(rootElement.querySelectorAll('[data-wiki-player]'));
+    dressAudio(rootElement.querySelectorAll('[data-wiki-audio]'));
     if (hasWikiVideo(rootElement)) askForVideoStills();
     applyStills(rootElement);
 
@@ -2508,6 +2594,7 @@ window.initLazyMedia = function(rootElement = document) {
                 media.src = media.getAttribute('data-lazy-src');
                 media.removeAttribute('data-lazy-src');
                 observer.unobserve(media);
+                if (isOnDemand(media)) showFirstFrame(media);
             });
         }, { rootMargin: '300px 0px' });
         clipAheadObserver = new IntersectionObserver(onClipAhead, { rootMargin: CLIP_AHEAD_MARGIN });
@@ -2539,9 +2626,10 @@ const MISSING_MEDIA_TARGETS = [
 
 function showMissingMedia(el) {
     if (!el || !el.isConnected || !el.matches(MISSING_MEDIA_TARGETS)) return;
-    // A media element with no source has not failed, it has not started.
+    // A media element with no source has not failed, it has not started. A blob: is the
+    // reader's own file, not a dead link.
     const src = el.currentSrc || el.getAttribute('src') || '';
-    if (!src) return;
+    if (!src || src.startsWith('blob:')) return;
 
     const notice = document.createElement('div');
     notice.className = 'media-missing-notice';
@@ -2572,163 +2660,33 @@ document.addEventListener('error', (e) => {
     showMissingMedia(t.tagName === 'SOURCE' ? t.parentElement : t);
 }, true);
 
-// The player's controls: listeners on the document, because players are drawn into
-// innerHTML by many callers, drawn again on every editor keystroke, and created
-// inside a modal.
+// A clip's button opens it in the pop-up, and a tap plays a gallery card's clip: on the
+// document, because both are drawn into innerHTML by many callers.
+document.addEventListener('click', (e) => {
+    const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
+    if (openBtn) {
+        const { wikiVideo, clipInputs } = openBtn.dataset;
+        const modal = window.openWikiVideoModal(wikiVideo, clipInputs ? JSON.parse(clipInputs) : null);
+        // The editor's own, where a clip gets its inputs.
+        if (modal && window.offerInputEditing) window.offerInputEditing(modal, openBtn);
+        return;
+    }
 
-function playerOf(el) {
-    return el ? el.closest('[data-wiki-player]') : null;
-}
+    const tapped = lastPointerType === 'touch' ? onDemandClipAt(e.target) : null;
+    if (tapped) {
+        if (tapped.paused) playOnDemand(tapped);
+        else tapped.pause();
+    }
+});
 
-function playerVideo(player) {
-    return player ? player.querySelector('video') : null;
-}
-
-// The lazy observer has not necessarily reached this player yet - it only
-// swaps the source when the video scrolls into view, and pressing play IS the
-// reader asking for it now.
-function ensurePlayerSource(video) {
-    if (!video) return;
+// Gives a clip its source now, ahead of the lazy observer: playing it, or using its bar,
+// is the reader asking for it.
+window.ensurePlayerSource = function (video) {
     const lazy = video.getAttribute('data-lazy-src');
     if (!lazy) return;
     video.src = lazy;
     video.removeAttribute('data-lazy-src');
-}
-
-function paintPlayerState(player) {
-    const video = playerVideo(player);
-    const toggle = player.querySelector('[data-player-toggle]');
-    if (!video || !toggle) return;
-    const playing = !video.paused && !video.ended;
-    player.classList.toggle('is-playing', playing);
-    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-}
-
-function paintPlayerSound(player) {
-    const video = playerVideo(player);
-    const mute = player.querySelector('[data-player-mute]');
-    if (!video || !mute) return;
-    // volume 0 counts as muted: the two are different flags on the element and
-    // a button that says "unmute" on a silent video is just wrong.
-    const silent = video.muted || video.volume === 0;
-    player.classList.toggle('is-muted', silent);
-    mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
-}
-
-function paintPlayerProgress(player) {
-    const video = playerVideo(player);
-    const fill = player.querySelector('[data-player-fill]');
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !fill) return;
-    // A stream still loading reports duration NaN or Infinity, and a width of
-    // "NaN%" silently leaves the bar wherever it was.
-    const total = video.duration;
-    const pct = (isFinite(total) && total > 0)
-        ? Math.max(0, Math.min(100, (video.currentTime / total) * 100))
-        : 0;
-    fill.style.width = pct + '%';
-    if (track) track.setAttribute('aria-valuenow', String(Math.round(pct)));
-}
-
-function seekPlayer(player, clientX) {
-    const video = playerVideo(player);
-    const track = player.querySelector('[data-player-track]');
-    if (!video || !track) return;
-
-    const box = track.getBoundingClientRect();
-    if (box.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
-
-    // The source is lazy, so the FIRST thing a reader does to a player can
-    // easily be scrub a video the browser has not opened yet - duration is
-    // NaN, and simply returning made the bar look dead. Remember where they
-    // aimed and apply it when the metadata lands.
-    ensurePlayerSource(video);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0) {
-        player.dataset.pendingSeek = String(ratio);
-        // preload="none" means the browser fetches NOTHING until playback is
-        // asked for, so on its own the metadata would never arrive and the
-        // pending seek would never fire. Asking for metadata is the smallest
-        // request that makes the bar work before the first play.
-        if (video.preload !== 'metadata' && video.preload !== 'auto') {
-            video.preload = 'metadata';
-            video.load();
-        }
-        return;
-    }
-
-    video.currentTime = ratio * total;
-    paintPlayerProgress(player);
-}
-
-function applyPendingSeek(player) {
-    const video = playerVideo(player);
-    if (!video || !player.dataset.pendingSeek) return;
-    const ratio = parseFloat(player.dataset.pendingSeek);
-    const total = video.duration;
-    if (!isFinite(total) || total <= 0 || !isFinite(ratio)) return;
-    delete player.dataset.pendingSeek;
-    video.currentTime = ratio * total;
-}
-
-document.addEventListener('click', (e) => {
-    const openBtn = e.target.closest ? e.target.closest('[data-wiki-video]') : null;
-    if (openBtn) {
-        window.openWikiVideoModal(openBtn.getAttribute('data-wiki-video'));
-        return;
-    }
-
-    const toggle = e.target.closest ? e.target.closest('[data-player-toggle]') : null;
-    if (toggle) {
-        const player = playerOf(toggle);
-        const video = playerVideo(player);
-        if (!video) return;
-        ensurePlayerSource(video);
-        if (video.paused || video.ended) video.play().catch(() => { /* the reader can press it again */ });
-        else video.pause();
-        return;
-    }
-
-    const mute = e.target.closest ? e.target.closest('[data-player-mute]') : null;
-    if (mute) {
-        const player = playerOf(mute);
-        const video = playerVideo(player);
-        if (!video) return;
-        // Unmuting a video whose volume was dragged to zero elsewhere has to
-        // restore a level too, or the button appears to do nothing.
-        video.muted = !(video.muted || video.volume === 0);
-        if (!video.muted && video.volume === 0) video.volume = 1;
-        paintPlayerSound(player);
-        return;
-    }
-
-    const track = e.target.closest ? e.target.closest('[data-player-track]') : null;
-    if (track) seekPlayer(playerOf(track), e.clientX);
-});
-
-document.addEventListener('volumechange', (e) => {
-    const player = playerOf(e.target);
-    if (player) paintPlayerSound(player);
-}, true);
-
-// Capture phase: play, pause and timeupdate do not bubble, so a delegated
-// listener never sees them any other way.
-['play', 'pause', 'ended'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (player) paintPlayerState(player);
-    }, true);
-});
-
-['timeupdate', 'loadedmetadata', 'durationchange', 'seeked'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-        const player = playerOf(e.target);
-        if (!player) return;
-        applyPendingSeek(player);
-        paintPlayerProgress(player);
-    }, true);
-});
+};
 
 // Built on first use and reused: most readers never open one.
 function wikiVideoModal() {
@@ -2756,7 +2714,58 @@ function wikiVideoModal() {
     return modal;
 }
 
-window.openWikiVideoModal = function (url) {
+/**
+ * The player's files, loaded the first time one is on the page: its controls, and with
+ * `inputs` the input indicator.
+ * @since v1.4
+ */
+window.loadPlayer = (inputs) => Promise.all([
+    'style/video-player.css', 'js/pages/core/video_player.js',
+    ...(inputs ? ['style/clip-inputs.css', 'js/pages/core/clip_inputs.js'] : []),
+].map(window.loadSiteFile));
+
+async function dressPlayers(players, inputs = null) {
+    if (!players.length) return;
+    try {
+        await window.loadPlayer(inputs);
+        players.forEach((player) => {
+            if (!player.isConnected) return;
+            window.dressPlayer(player);
+            if (inputs) window.showClipInputs(player, inputs);
+        });
+    } catch (err) {
+        console.error('[Media] The player did not load:', err);
+        players.forEach((player) => {
+            // The browser's own, so the clip can be stopped and sought all the same.
+            const video = player.querySelector('video');
+            if (video) video.controls = true;
+            player.querySelector('.wiki-player-controls').textContent = 'The player could not be loaded, so this is your browser\'s own.';
+        });
+    }
+}
+
+// The Audio Block's controls, loaded the first time one is on the page. The buttons wear
+// the video player's look.
+async function dressAudio(boxes) {
+    if (!boxes.length) return;
+    try {
+        await Promise.all(['style/video-player.css', 'style/audio-player.css', 'js/pages/core/audio_player.js'].map(window.loadSiteFile));
+        boxes.forEach((box) => { if (box.isConnected) window.dressAudioPlayer(box); });
+    } catch (err) {
+        console.error('[Media] The audio player did not load:', err);
+        // The browser's own, so the file can still be played.
+        boxes.forEach((box) => {
+            const audio = box.querySelector('audio');
+            if (audio) audio.controls = true;
+        });
+    }
+}
+
+/**
+ * Opens a clip in the video pop-up, playing.
+ * @param {Array|null} [inputs] the presses to show with it, as in desc_data.clipInputs
+ */
+window.openWikiVideoModal = function (url, inputs = null) {
     const src = safeBlockUrl(url);
     if (!src) return null;
 
@@ -2767,8 +2776,9 @@ window.openWikiVideoModal = function (url) {
 
     const video = body.querySelector('video');
     if (video) {
-        ensurePlayerSource(video);
+        window.ensurePlayerSource(video);
         video.play().catch(() => { /* the play button is right there */ });
+        dressPlayers(body.querySelectorAll('[data-wiki-player]'), inputs);
     }
     return modal;
 };
@@ -2793,5 +2803,38 @@ if (!window.__sboxTabsBound) {
             b.classList.toggle('is-active', b === btn));
         box.querySelectorAll(':scope > [data-sbox-panel]').forEach(p =>
             p.classList.toggle('is-active', p.getAttribute('data-sbox-panel') === idx));
+    });
+}
+// A picture with a sound: a click, or Enter on it, plays the sound, and a click while it
+// plays stops it. One with data-sound-replay starts it again on every click instead, at
+// its data-sound-volume. One sound at a time. Bound once, like the tabs above.
+if (!window.__wikiSoundBound) {
+    window.__wikiSoundBound = true;
+    let sounding = null;
+    const playSound = (el) => {
+        const src = safeBlockUrl(el.getAttribute('data-wiki-sound'));
+        if (!src) return;
+        const again = sounding && sounding.el === el;
+        if (again && !sounding.audio.paused && !el.hasAttribute('data-sound-replay')) {
+            sounding.audio.pause();
+            sounding = null;
+            return;
+        }
+        if (sounding && !again) sounding.audio.pause();
+        const audio = again ? sounding.audio : new Audio(src);
+        const volume = Number(el.getAttribute('data-sound-volume'));
+        audio.volume = volume > 0 && volume <= 1 ? volume : 1;
+        audio.currentTime = 0;
+        sounding = { el, audio };
+        audio.play().catch(() => { /* the reader can press it again */ });
+    };
+    document.addEventListener('click', (e) => {
+        const el = e.target.closest && e.target.closest('[data-wiki-sound]');
+        if (el) playSound(el);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('[data-wiki-sound]')) return;
+        e.preventDefault();
+        playSound(e.target);
     });
 }

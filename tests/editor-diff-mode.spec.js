@@ -130,7 +130,7 @@ test('both review screens load the one shared diff, and nothing else defines it'
   expect(definers).toEqual(['utility/diff-markers.js']);
   // The Block diff, too: both screens call it, and no file diffs a Block's text
   // field by field but the one that defines it.
-  for (const f of ['editor/core/editor-sync.js', 'overseer/admin-preview.js']) {
+  for (const f of ['editor/core/editor-sync.js', 'utility/change_list.js']) {
     expect(read(f), `${f} diffs Blocks through the shared diff`).toMatch(/window\.diffBlocks\(oldBlocks, newBlocks\)/);
   }
   const ownDiffs = modules.filter(f => f !== 'utility/diff-markers.js' && /diffTextLCS\(oldB\./.test(read(f)));

@@ -101,6 +101,7 @@ window.BLOCK_FORMS = Object.freeze({
                     <div>${blockFormAlignHTML(block.align, 'center')}</div>
                     <div><input type="text" class="editor-input" data-field="width" value="${window.escapeHtml(block.width || '100%')}" placeholder="Width (e.g. 50% or 400px)"></div>
                 </div>
+                <input type="text" class="editor-input" data-field="sound" value="${window.escapeHtml(block.sound || '')}" placeholder="Sound URL, played on click (Optional)">
             `;
         },
     },
@@ -118,6 +119,22 @@ window.BLOCK_FORMS = Object.freeze({
                     <div class="block-video-controls-row">
                         <label class="block-video-controls-label"><input type="checkbox" data-field="controls" ${block.controls ? 'checked' : ''}> Show Controls</label>
                     </div>
+                </div>
+            `;
+        },
+    },
+    audio: {
+        summary: blockFormMediaSummary,
+        form(block) {
+            return `
+                <input type="text" class="editor-input" data-field="src" value="${window.escapeHtml(block.src || '')}" placeholder="Audio file URL (MP3, M4A or OGG)">
+                <div class="editor-row">
+                    <div><input type="text" class="editor-input" data-field="caption" value="${window.escapeHtml(block.caption || '')}" placeholder="Caption (Optional)"></div>
+                    <div><input type="text" class="editor-input" data-field="width" value="${window.escapeHtml(block.width || '75%')}" placeholder="Width (e.g. 75%)"></div>
+                </div>
+                <div class="editor-row">
+                    <div>${blockFormAlignHTML(block.align, 'center')}</div>
+                    <div></div>
                 </div>
             `;
         },

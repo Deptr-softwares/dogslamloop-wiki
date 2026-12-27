@@ -81,23 +81,40 @@ test('only the pages that name where an edit was, or apply one, load its keys an
     loadsExactlyWhereCalled('js/utility/revision_place.js');
 });
 
-test('only the Forum loads the discussion with its page; a character page loads it from page_boot.js', () => {
-    const thread = /^js\/(utility\/emoji|pages\/community\/discussions)\.js$/;
+test('only the Forum loads the discussion with its page; a character page and the Tier List page load it from discussion-loader.js', () => {
+    const thread = /^js\/(utility\/(emoji|user_badges)|pages\/community\/discussions)\.js$/;
     const eager = pages().filter(page => page.files.some(file => thread.test(file))).map(page => page.name);
     expect(eager).toEqual(['forum.html']);
 
-    const boot = read('js/pages/core/page_boot.js');
-    for (const file of ['js/utility/emoji.js', 'js/pages/community/discussions.js']) {
-        expect(boot, `page_boot.js loads ${file}`).toContain(`'${file}'`);
+    const loader = read('js/pages/community/discussion-loader.js');
+    for (const file of ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js', 'style/discussions.css']) {
+        expect(loader, `discussion-loader.js loads ${file}`).toContain(`'${file}'`);
         expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
     }
+    // The Tier List page asks for the thread's stylesheet with the thread, not with the page.
+    expect(read('systems/tierlist/index.html')).not.toContain('discussions.css');
 });
 
 test('no page loads the account boxes with its tags; site_account.js loads them on first open', () => {
     const file = 'js/utility/account_boxes.js';
     expect(pages().filter(page => page.files.includes(file)).map(page => page.name)).toEqual([]);
-    expect(read('js/utility/site_account.js')).toContain(`'${file}'`);
-    expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+    const opener = read('js/utility/site_account.js');
+    // The badges too: a profile draws them.
+    for (const needed of [file, 'js/utility/user_badges.js']) {
+        expect(opener).toContain(`'${needed}'`);
+        expect(fs.existsSync(path.join(ROOT, needed)), needed).toBe(true);
+    }
+});
+
+test('the Overseer loads its Users tab on first open, not with its tags', () => {
+    const files = ['style/overseer-users.css', 'js/utility/user_badges.js', 'js/overseer/admin-users.js', 'js/overseer/admin-badge-votes.js'];
+    const tagged = read('overseer.html');
+    const gate = read('js/overseer/admin-core.js');
+    for (const file of files) {
+        expect(tagged).not.toContain(`"${file}`);
+        expect(gate).toContain(`'${file}'`);
+        expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+    }
 });
 
 test('no page loads the Site Settings box with its tags; site_utils.js loads it on first open', () => {
@@ -121,7 +138,8 @@ const DRAWN_BY = {
     'dashboards.css': ['dashboards/hub_roster.js'],
     // Update Log entries are its too, which the home page's Site Updates draws.
     'posts.css': ['pages/community/posts.js', 'dashboards/home_widgets.js'],
-    'tierlist.css': ['pages/tier-lists/tierlist.js', 'pages/tier-lists/tier-editor.js', TOOL_PAGE],
+    // The certified lists draw its .tier-portrait.
+    'tierlist.css': ['pages/tier-lists/tierlist.js', 'pages/tier-lists/certified-tier-lists.js', 'pages/tier-lists/tier-editor.js', TOOL_PAGE],
     'search-page.css': ['pages/records/search-page.js'],
     'post-editor.css': ['owner/post-editor.js'],
 };

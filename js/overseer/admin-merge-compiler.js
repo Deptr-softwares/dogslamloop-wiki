@@ -25,7 +25,7 @@ window.openMergeCompiler = async function(pageId) {
     window.openDialog(modal);
     confirmBtn.disabled = true;
 
-    const { data: liveData, error: liveErr } = await window.supabaseClient.from('page_data').select('desc_data, frame_data').eq('page_id', pageId).single();
+    const { data: liveData, error: liveErr } = await window.supabaseClient.from('page_data').select('desc_data, frame_data, updated_at').eq('page_id', pageId).single();
 
     if (liveErr && liveErr.code !== 'PGRST116') {
         window.adminAlert("System Error fetching baseline data: " + liveErr.message);
@@ -72,11 +72,18 @@ window.openMergeCompiler = async function(pageId) {
             tFullFrame = patched.newFrame;
         }
 
-        // The page's own settings, on every page type, before the system branch returns.
-        if (isDiff(tFullDesc.pageConfig, liveDesc.pageConfig)) {
-            addConflict('pageConfig', 'Page Settings (auto-color words and house style)', 'desc', liveDesc.pageConfig)
-                .options.push({ ticket: t, data: tFullDesc.pageConfig });
-        }
+        // What belongs to the whole page, on every page type, before the system branch returns.
+        Object.entries(window.PAGE_FIELDS).forEach(([field, name]) => {
+            if (!isDiff(tFullDesc[field], liveDesc[field])) return;
+            addConflict(field, name, 'desc', liveDesc[field]).options.push({ ticket: t, data: tFullDesc[field] });
+        });
+
+        // Each clip's inputs, page-level too, so two people doing different clips never clash:
+        // a character's code stands for it in the id, or "combo-1" and "combo_1" would be one.
+        window.clipInputChanges({ desc: tFullDesc, frame: tFullFrame }, { desc: liveDesc, frame: liveFrame }).forEach(({ address, before, after }) => {
+            addConflict(`clipInputs_${address.replace(/[^a-zA-Z0-9]/g, c => `_${c.charCodeAt(0)}`)}`, `Inputs of ${window.clipFileName(address)}`, 'clipInputs', before, { address })
+                .options.push({ ticket: t, data: after });
+        });
 
         // A system or tier list page holds tabs of sections, which the character scan
         // below would find no conflicts in.
@@ -326,6 +333,13 @@ window.openMergeCompiler = async function(pageId) {
                 descSlice[prop] = chosenOpt.data;
                 pushDelta(c.modeId, prop, null, chosenOpt.data);
             }
+            else if (c.type === 'clipInputs') {
+                const { address } = c.liveStratData;
+                const { newDesc } = window.applyDeltaToData(masterDesc, masterFrame, 'clipInputs', address, chosenOpt.data);
+                if (newDesc.clipInputs) masterDesc.clipInputs = newDesc.clipInputs;
+                else delete masterDesc.clipInputs;
+                batchedDeltas.push({ scope: 'clipInputs', key: address, payload: chosenOpt.data });
+            }
             // One system section from the chosen ticket, as the editor's scoped delta.
             else if (c.type === 'system_section') {
                 const key = c.liveStratData.systemKey;
@@ -447,6 +461,9 @@ window.openMergeCompiler = async function(pageId) {
             delta_payload: batchedDeltas,
             author_id: window.currentUserId,
             author_name: finalAuthorName,
+            // Every pick was made against the live page as it is now, so the merged ticket
+            // starts here.
+            based_on: (liveData && liveData.updated_at) || null,
             status: 'ticket_open',
             qa_metadata: {
                 changelog: mergedChangelog,
@@ -474,4 +491,73 @@ window.openMergeCompiler = async function(pageId) {
         resetPreviewState();
         loadQueue();
     };
+};
+
+/**
+ * Approval's stop when somebody else changed a part of a submission after it began: MERGE
+ * TICKETS' box with each such part, what the live page changed in it since, what the
+ * submission changes, and a pick between the two. Nothing is picked for the reviewer.
+ * @since v1.4
+ * @param {Object} rev the submission
+ * @param {Array} clashing its changes to ask about, { scope, key, payload } each
+ * @param {Object} base { desc, frame } where it began, whole; live the same, now
+ * @returns {Promise<Array|null>} the changes to leave out, keeping the live version; null
+ *   when the box is closed
+ * @watch the words come from change_words.js, loaded on use with the Block names it reads
+ */
+window.pickClashingParts = async function (rev, clashing, base, live) {
+    const modal = document.getElementById('compiler-modal-overlay');
+    const body = document.getElementById('compiler-modal-body');
+    const confirmBtn = document.getElementById('btn-compiler-confirm');
+    try {
+        await Promise.all(['js/utility/change_words.js', 'js/editor/blocks/block-types.js'].map(window.loadSiteFile));
+    } catch (e) {
+        window.adminAlert(`${e.message || e}\nCould not load what is needed to compare the versions.`);
+        return null;
+    }
+
+    const make = (tag, className, text) => {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text) el.textContent = text;
+        return el;
+    };
+    const title = make('span', 'compiler-title-highlight', String(rev.page_id).toUpperCase());
+    title.id = 'compiler-char-name';
+    document.getElementById('compiler-modal-title').replaceChildren('MERGE COMPILER: ', title);
+
+    const when = new Date(rev.created_at).toLocaleDateString();
+    const picks = clashing.map((edit) => {
+        const words = window.partOfPage(edit.scope, edit.key, live, edit.payload).words;
+        const theirs = { scope: edit.scope, key: edit.key, payload: window.deltaPartValue(live, edit) };
+        const select = make('select', 'editor-select compiler-select');
+        select.setAttribute('aria-label', words);
+        const discard = new Option('[DISCARD] Keep current live data', 'live');
+        discard.className = 'compiler-discard-option';
+        select.append(new Option('Pick a version', ''), discard, new Option(`[MERGE] By ${rev.author_name || 'Contributor'} (${when})`, 'edit'));
+        const card = make('div', 'compiler-conflict-card');
+        card.append(
+            make('div', 'compiler-conflict-title', words),
+            make('p', 'compiler-clash-words', `On the live page since: ${window.changeWords(theirs, base)}`),
+            make('p', 'compiler-clash-words', `This edit: ${window.changeWords(edit, live)}`),
+            select);
+        return { card, select };
+    });
+    body.replaceChildren(
+        make('p', 'compiler-instructions', `Other editors changed ${clashing.length === 1 ? 'this part' : 'these parts'} of this page after this edit was submitted. Pick a version of each part to keep.`),
+        ...picks.map(p => p.card));
+
+    const ready = () => { confirmBtn.disabled = picks.some(p => !p.select.value); };
+    picks.forEach(p => p.select.addEventListener('change', ready));
+    confirmBtn.textContent = 'MERGE TO LIVE';
+    ready();
+
+    return new Promise((resolve) => {
+        let left = null;
+        confirmBtn.onclick = () => {
+            left = clashing.filter((edit, i) => picks[i].select.value === 'live');
+            modal.close();
+        };
+        if (!window.openDialog(modal, { onClose: () => resolve(left) })) resolve(null);
+    });
 };

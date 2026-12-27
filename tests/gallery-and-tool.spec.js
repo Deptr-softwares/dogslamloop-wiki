@@ -120,8 +120,8 @@ test('a gallery renders every item, video and image alike', async ({ page }) => 
     // soon as an element is on screen, and in a test viewport they all are, so
     // asserting the attribute on the rendered grid would be asserting that
     // lazy loading had *failed*.
-    builtLazy: window.galleryInternals
-      .buildGalleryCard({ name: 'X', src: '/a.mp4' })
+    builtLazy: window
+      .characterGalleryCard({ name: 'X', src: '/a.mp4' })
       .querySelector('video')
       .hasAttribute('data-lazy-src'),
     // <video> has no alt attribute; the label has to go somewhere real.
@@ -372,6 +372,29 @@ test('a gallery opens A-Z whatever the case, and Sort puts it Z-A or in the page
   await expect(shownNames(page)).toHaveText(['wave', 'Run Around', 'Chalk Toss', 'boomcat']);
   await pickOption(page.locator('#gallery-sort'), 'page');
   await expect(shownNames(page)).toHaveText(['wave', 'Chalk Toss', 'boomcat', 'Run Around']);
+});
+
+test('format tags in a name or note are never sorted or searched by', async ({ page }) => {
+  await mountGallery(page, [
+    { name: '[noauto]Puppet[/noauto]', src: '/medias/images/point.png', note: 'A [b]long[/b] note', tags: [] },
+    { name: 'Zebra', src: '/medias/images/point.png', tags: [] },
+    { name: 'Apple', src: '/medias/images/point.png', tags: [] },
+    { name: '[color=#ff0000]Bass[/color] da da', src: '/medias/images/point.png', tags: [] },
+  ]);
+  // By the letters a reader sees; the tags themselves are drawn by format_tags.js,
+  // which this mount leaves out.
+  const order = async () => (await shownNames(page).allTextContents()).map(t => t.replace(/\[[^\]]*\]/g, ''));
+  expect(await order()).toEqual(['Apple', 'Bass da da', 'Puppet', 'Zebra']);
+  await pickOption(page.locator('#gallery-sort'), 'za');
+  expect(await order()).toEqual(['Zebra', 'Puppet', 'Bass da da', 'Apple']);
+
+  for (const tag of ['noauto', 'color=', '[b]']) {
+    await page.fill('#gallery-search', tag);
+    await expect(page.locator('#gallery-grid'), tag).toContainText('Nothing matches');
+  }
+  await page.fill('#gallery-search', 'a long note');
+  await expect(shownNames(page)).toHaveCount(1);
+  await expect(shownNames(page)).toContainText('Puppet');
 });
 
 test('tag chips: Exclusive shows items with every tag picked, Inclusive items with any', async ({ page }) => {

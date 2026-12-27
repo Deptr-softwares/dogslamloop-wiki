@@ -89,6 +89,9 @@ function cloneComboNotations(list) {
     }));
 }
 
+/** How a step keeps part of itself without its color, under every route an editor types. */
+window.COMBO_PLAIN_HINT = 'Type \\ before a key or a move name to leave it without a color: \\1 M1.';
+
 /**
  * A Combo's notation style fields, item.notations = [{ label, sequence }] beside
  * item.sequence. Four surfaces edit them (the Combo Block, the Combo Card, the
@@ -120,7 +123,8 @@ window.comboNotationFieldsHTML = function (item, opts) {
             </div>`;
     }).join('');
 
-    return `<div class="nstyle-editor">
+    return `<p class="nstyle-editor-empty">${window.escapeHtml(window.COMBO_PLAIN_HINT)}</p>
+        <div class="nstyle-editor">
             <div class="nstyle-editor-label">NOTATION STYLES</div>
             ${rows || '<div class="nstyle-editor-empty">Optional. Readers click the route to switch styles.</div>'}
             <button type="button" class="btn-sys btn-sys-green" data-nstyle-add="1">+ ADD NOTATION STYLE</button>

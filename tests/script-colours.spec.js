@@ -26,6 +26,8 @@ const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => {
 const KEPT = [
     { file: 'js/utility/site_utils.js', from: 'function showOverrideBanner(',
       reason: 'the local-database warning bar sets its own ground and text, and draws without the stylesheets' },
+    { file: 'js/utility/presets.js', from: 'const INSIDE = `', to: '`;',
+      reason: 'the try-on bar draws its own colors in a shadow root: a variable reaches in there, and the style on trial could set one to hide the bar' },
 ];
 
 const LITERAL = String.raw`(#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?)\(\s*\d[^)]*\))`;
@@ -38,12 +40,14 @@ const ON_STYLE = new RegExp(String.raw`\.style\.\w+\s*=\s*['"\x60]\s*()` + LITER
 const uncomment = text => text.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
     .replace(/(^|[^:'"\x60\\])\/\/[^\n]*/g, (m, lead) => lead + ' '.repeat(m.length - lead.length));
 
-// Where a KEPT entry's function starts and ends (the next line that closes at column 0).
+// Where a KEPT entry starts and ends: its `to`, or the next line that closes at column 0.
 function keptRanges(rel, text) {
     return KEPT.filter(k => k.file === rel).map(k => {
         const at = text.indexOf(k.from);
         if (at < 0) throw new Error(`${k.file} has no "${k.from}": take it off KEPT`);
-        return [at, text.indexOf('\n}', at)];
+        const end = text.indexOf(k.to || '\n}', at + k.from.length);
+        if (end < 0) throw new Error(`${k.file} has no "${k.to}" after "${k.from}"`);
+        return [at, end];
     });
 }
 

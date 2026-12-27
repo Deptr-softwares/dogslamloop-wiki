@@ -6,7 +6,8 @@
 // TAB axis with a scan that sweeps every tab; it missed that every scan inside
 // it reads currentEditorDescData / currentEditorFrameData, which
 // applyEditorModeView points at the active state's slice. So it swept every
-// tab inside one state. The rest stayed in editorMasterDescData and rode along
+// tab inside one state. The scan now reads each state's slice of the versions
+// it is given (editorDeltasBetween), and never moves the editor to scan it. The rest stayed in editorMasterDescData and rode along
 // in the desc_data fallback, which the reviewer never applies.
 //
 // Bug 6 - pressing "edit this tab" while reading an ultimate state opened the
@@ -85,71 +86,62 @@ test('the edit link drops the parameter on the base kit', async ({ page }) => {
 // Bug 3: the submit scan visits every state
 // --------------------------------------------------------------------------
 
+// editorDeltasBetween scans each state through its slice of the two versions it is given,
+// so it is called with them directly; the editor is open only to load its files.
+async function openEditor(page) {
+    await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof window.editorDeltasBetween === 'function' && !!window.editorMasterDescData, null, { timeout: 30000 });
+}
+const para = (content) => [{ type: 'paragraph', content }];
+
 test('the submit scan collects states from the data, not the declared list', async ({ page }) => {
-    await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
-
-    const collectSrc = editorCore.slice(
-        editorCore.indexOf('const collectStates = () => {'),
-        editorCore.indexOf('const states = collectStates();')
-    );
-    expect(collectSrc, 'collectStates not found — this test is reading the wrong file').toContain('modeData');
-
-    const found = await page.evaluate(({ src }) => {
-        window.BASE_MODE_ID = 'base';
-
-        // Deliberately inconsistent: 'ultimate-2' has real data but was never
-        // added to `modes`. Scanning the declaration would drop it, which is
-        // the failure mode this whole fix exists to prevent — so the union
-        // must come from the data.
-        window.editorMasterFrameData = {
-            modes: [{ id: 'base', label: 'Base Kit' }, { id: 'ultimate', label: 'Ultimate' }],
-            modeData: { ultimate: { skills: [] } },
+    await openEditor(page);
+    const sent = await page.evaluate((para) => {
+        const cloud = {
+            desc: { overview: [], modeData: { ultimate: { overview: [] } } },
+            frame: { modes: [{ id: 'base', label: 'Base Kit' }, { id: 'ultimate', label: 'Ultimate' }], modeData: { ultimate: { skills: [] } } },
         };
-        window.editorMasterDescData = {
-            modeData: { ultimate: {}, 'ultimate-2': { matchups: [{ opponent: 'Vessel' }] } },
-        };
+        const edited = JSON.parse(JSON.stringify(cloud));
+        edited.desc.overview = para.base;
+        edited.desc.modeData.ultimate.overview = para.ultimate;
+        // Deliberately inconsistent: 'ultimate-2' has real data but was never added to
+        // `modes`. Scanning the declaration would drop it, which is the failure mode this
+        // whole fix exists to prevent, so the states must come from the data.
+        edited.desc.modeData['ultimate-2'] = { matchups: [{ opponent: 'Vessel', tier: 'even', content: [] }] };
+        return window.editorDeltasBetween(edited, cloud, 'character').map(d => `${d.scope} ${d.key}`);
+    }, { base: para('Base.'), ultimate: para('Ultimate.') });
 
-        const fn = new Function(`${src} return collectStates();`);
-        return fn();
-    }, { src: collectSrc });
-
-    expect(found[0], 'base must be scanned first').toBe('base');
-    expect(found).toContain('ultimate');
-    expect(found, 'a state with data but no declaration must still be scanned').toContain('ultimate-2');
-    expect(new Set(found).size, 'states must not be scanned twice').toBe(found.length);
+    expect(sent[0], 'base must be scanned first').toBe('overview full');
+    expect(sent).toContain('mode ultimate::overview::full');
+    expect(sent, 'a state with data but no declaration must still be scanned').toContain('mode ultimate-2::matchup::Vessel');
+    expect(new Set(sent).size, 'states must not be scanned twice').toBe(sent.length);
 });
 
 test('a page with no states scans exactly once', async ({ page }) => {
-    await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
+    await openEditor(page);
+    const sent = await page.evaluate((text) => window.editorDeltasBetween(
+        { desc: { overview: text }, frame: { m1s: [] } },
+        { desc: { overview: [] }, frame: { m1s: [] } }, 'character').map(d => `${d.scope} ${d.key}`), para('Base.'));
 
-    const collectSrc = editorCore.slice(
-        editorCore.indexOf('const collectStates = () => {'),
-        editorCore.indexOf('const states = collectStates();')
-    );
-
-    const found = await page.evaluate(({ src }) => {
-        window.BASE_MODE_ID = 'base';
-        window.editorMasterFrameData = { m1s: [] };
-        window.editorMasterDescData = { overview: [] };
-        return new Function(`${src} return collectStates();`)();
-    }, { src: collectSrc });
-
-    // Most pages. The loop must degrade to the single pass this code has
-    // always done, or every ordinary submission changes behaviour.
-    expect(found).toEqual(['base']);
+    // Most pages. The scan must be the single pass this code has always done, or every
+    // ordinary submission changes behaviour.
+    expect(sent).toEqual(['overview full']);
 });
 
-test('the scan restores the editor to the state the user was actually in', () => {
-    // A submit that left the editor pointed at whichever state happened to be
-    // scanned last would move the user somewhere they never navigated, and
-    // `finally` is what makes that hold even when a scan throws.
-    const loop = editorCore.slice(
-        editorCore.indexOf('const states = collectStates();'),
-        editorCore.indexOf('if (payloadsToInsert.length === 0')
-    );
+test('collecting what Submit sends leaves the editor in the state the user was actually in', async ({ page }) => {
+    // A submit that left the editor pointed at whichever state happened to be scanned last
+    // would move the user somewhere they never navigated.
+    await openEditor(page);
+    const out = await page.evaluate(async (text) => {
+        window.editorMasterDescData.modeData = { ultimate: { overview: text } };
+        window.editorActiveMode = 'ultimate';
+        window.applyEditorModeView();
+        const before = [window.editorActiveMode, window.currentEditorDescData, window.currentEditorFrameData, window.originalCloudDescData];
+        const sent = (await window.collectEditorDeltas()).map(d => `${d.scope} ${d.key}`);
+        const after = [window.editorActiveMode, window.currentEditorDescData, window.currentEditorFrameData, window.originalCloudDescData];
+        return { kept: before.every((v, i) => v === after[i]), sent };
+    }, para('Ultimate.'));
 
-    expect(loop).toContain('const savedMode = window.editorActiveMode;');
-    expect(loop).toContain('finally');
-    expect(loop.indexOf('finally'), 'the restore must be in a finally, not after the loop')
-        .toBeLessThan(loop.indexOf('window.editorActiveMode = savedMode;'));
+    expect(out.kept, 'the open state and its views are as they were').toBe(true);
+    expect(out.sent, 'and the open state was scanned').toContain('mode ultimate::overview::full');
 });

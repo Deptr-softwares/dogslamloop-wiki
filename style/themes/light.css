@@ -1,0 +1,13 @@
+/* The Light theme. Only a device that picked it loads this file.
+   Since v1.3, as part of Common.css.
+   Touches: the roles Common.css's base part derives the rest from.
+   See: docs/looks.md */
+
+@layer theme.sheet {
+html {
+    color-scheme: light;
+    --bg-main: #f4f5f7; --bg-secondary: var(--white); --border-color: #d5d9e0;
+    --text-primary: #24292f; --text-white: #0d1117; --text-muted: #57606a;
+    --accent-blue: #0969da; --accent-blue-hover: #0550ae; --character-ink: var(--white);
+}
+}

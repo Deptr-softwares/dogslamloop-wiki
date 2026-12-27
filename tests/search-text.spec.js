@@ -66,3 +66,14 @@ test('the people on a system page are searchable, and their links and pictures a
   for (const words of ['Ana Person', 'Lead tester', 'Tested every frame', 'Channel']) expect(text).toContain(words);
   for (const words of ['/medias/images/ana.webp', 'badge-general', 'https://example.com/ana']) expect(text).not.toContain(words);
 });
+
+test('an Audio Block\'s caption is searchable, and its file, waveform and length are not, nor a picture\'s sound', () => {
+  const v = vocab();
+  const desc = { overview: [
+    { type: 'audio', src: '/medias/sounds/clip.mp3', caption: 'Boom words', align: 'center', width: '75%', peaks: [12, 99], duration: 29.4 },
+    { type: 'image', src: '/medias/images/thing.webp', alt: 'Alt words', caption: '', sound: '/medias/sounds/ding.mp3' },
+  ] };
+  const text = textOf(v.collectSectionTargets(desc, {}, { collectText: true }));
+  expect(text).toContain('Boom words');
+  for (const words of ['clip.mp3', 'ding.mp3', '12', '99', '29.4']) expect(text).not.toContain(words);
+});

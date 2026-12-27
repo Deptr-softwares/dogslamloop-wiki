@@ -72,6 +72,27 @@ test('only a character page with a banner or an Overview is listed, and only a w
   });
 });
 
+test('a state a character declares has its own banner and line, and nothing else is read as one', () => {
+  const own = (n) => ({ profile: { banner: `https://cdn.example/${n}.webp` }, overview: [para(`${n} line.`)] });
+  const rows = [{
+    page_id: 'alpha',
+    modes: [{ id: 'base' }, { id: 'ultimate' }, { id: 'ultimate-2' }, { id: '../../evil' }, { id: 'never-written' }, null],
+    desc_data: {
+      profile: {}, overview: [para('Alpha line.')],
+      modeData: { ultimate: own('first'), 'ultimate-2': { overview: [para('Second line.')] }, '../../evil': own('evil'), removed: own('removed') },
+    },
+  }, {
+    page_id: 'beta', modes: null, desc_data: { profile: {}, overview: [para('Beta line.')] },
+  }];
+  expect(bannerSources(rows, strip)).toEqual({
+    alpha: {
+      overview: 'Alpha line.',
+      modes: { ultimate: { source: 'https://cdn.example/first.webp', overview: 'first line.' }, 'ultimate-2': { overview: 'Second line.' } },
+    },
+    beta: { overview: 'Beta line.' },
+  });
+});
+
 // --- THE DISCORD PREVIEW ---
 
 const NAV = {
@@ -120,6 +141,7 @@ test("a character's Discord preview is its banner and its Overview line, else th
 // named one would go red the day the owner renamed or removed it. The banner
 // is the site's logo, a file that is always there.
 const LOGO = 'medias/images/DogslamloopIcon.webp';
+const CLIP = '/tests/fixtures/banner-moving.webm';
 
 async function openRoster(page, { url = '/characters/index.html', width = 1440, height = 900 } = {}) {
   await page.setViewportSize({ width, height });
@@ -454,6 +476,9 @@ test("the Profile tab's Banner field sets the banner, previews it, and an emptie
   await expect(field).toBeVisible({ timeout: 45000 });
   await expect(field).toHaveValue(hostile);
   await expect(page.locator('#pwned-banner')).toHaveCount(0);
+  // Drawn when the form opens, not only once the field is typed in.
+  const preview = page.locator('#profile-banner-preview');
+  await expect(preview.locator('img')).toHaveAttribute('src', hostile);
   const stored = () => page.evaluate(() => window.currentEditorDescData.profile);
 
   // The banner card sits under the portrait's.
@@ -466,13 +491,24 @@ test("the Profile tab's Banner field sets the banner, previews it, and an emptie
 
   await field.fill(`/${LOGO}`);
   expect((await stored()).banner).toBe(`/${LOGO}`);
-  await expect(page.locator('#profile-banner-img')).toHaveAttribute('src', `/${LOGO}`);
+  await expect(preview.locator('img')).toHaveAttribute('src', `/${LOGO}`);
+
+  // A clip plays there, muted and over and over, as the popup will (v1.4).
+  await field.fill(CLIP);
+  expect((await stored()).banner).toBe(CLIP);
+  await expect(preview.locator('img')).toHaveCount(0);
+  await expect.poll(() => preview.locator('video').evaluate(v => ({ plays: !v.paused && v.currentTime > 0, muted: v.muted, loop: v.loop }))).toEqual({ plays: true, muted: true, loop: true });
+  // A GIF is a picture that moves by itself.
+  await field.fill('/tests/fixtures/banner-moving.gif');
+  await expect.poll(() => preview.locator('img').evaluate(img => img.naturalWidth)).toBe(160);
+  await expect(preview.locator('video')).toHaveCount(0);
 
   // Gone, not an empty string: an untouched page and an emptied field are the
   // same data, so clearing it is not a change to review. Spaces alone too.
   await field.fill('');
   expect(await stored()).not.toHaveProperty('banner');
-  await expect(page.locator('#profile-banner-img')).toHaveCount(0);
+  await expect(preview.locator('img, video')).toHaveCount(0);
+  await expect(preview).toHaveText('No banner yet');
   await field.fill('   ');
   expect(await stored()).not.toHaveProperty('banner');
 });

@@ -19,9 +19,10 @@ async function openGalleryEditor(page, cloudItems = []) {
   await page.evaluate((items) => {
     window.currentEditorPageType = 'gallery';
     window.currentEditorCharId = 'emotes';
-    window.currentEditorDescData = { items: JSON.parse(JSON.stringify(items)) };
-    window.originalCloudDescData = { items: JSON.parse(JSON.stringify(items)) };
-    window.currentEditorFrameData = {};
+    window.currentEditorDescData = window.editorMasterDescData = { items: JSON.parse(JSON.stringify(items)) };
+    window.originalCloudDescData = window.originalCloudMasterDesc = { items: JSON.parse(JSON.stringify(items)) };
+    window.currentEditorFrameData = window.editorMasterFrameData = {};
+    window.originalCloudMasterFrame = {};
     window.saveLocalDraft = () => {};
 
     // Stand in for the network: the upload path is exercised separately.

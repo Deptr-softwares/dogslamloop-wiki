@@ -680,3 +680,58 @@ test('every slot paints a black outline, and the four that were dark are brighte
   expect(seen.size, `two slots share a colour: ${measured.map(m => m.id + '=' + m.colour).join(' ')}`)
     .toBe(measured.length);
 });
+
+// A step whose count looks like a key: "\1 M1" is one M1, not Skill 1 and an M1.
+test('a \\ or [noauto] leaves part of a step without its color, and neither is printed', async ({ page }) => {
+  await openCrowCharmer(page);
+  await page.waitForFunction(() => window.buildMoveSlotMap(window.cachedMasterFrameData?.crow_charmer || {}, {})?.size > 0, null, { timeout: 30000 });
+  const chips = await page.evaluate(() => {
+    const steps = ['1 M1', '\\1 M1', '\\1', '\\Air Updraft (hold) R', '[noauto]Murmurate, 2[/noauto] M1', '[NOAUTO]R[/NOAUTO]', '[noauto]\\1[/noauto] R', '\\\\ M1', 'M1 \\ R', '\\<b>1</b>', '\\Air Updraft', '\\\\M1', '\\R M1'];
+    window.renderCombosTab({ comboGroups: [{ title: 'T', content: [{ type: 'theorybox', title: 'Test', sequence: steps, notations: [{ label: 'Keys', sequence: ['\\2 M1'] }] }] }] });
+    window.applyInternalStyling();
+    // What a reader sees, and the color of each part of it.
+    const plain = getComputedStyle(document.querySelector('#tab-combos .combo-node')).color;
+    return [...document.querySelectorAll('#tab-combos .combo-node')].map((chip) => {
+      const walker = document.createTreeWalker(chip, NodeFilter.SHOW_TEXT);
+      const colored = [];
+      while (walker.nextNode()) {
+        const color = getComputedStyle(walker.currentNode.parentElement).color;
+        if (color !== plain) colored.push(walker.currentNode.nodeValue);
+      }
+      return [chip.textContent, colored];
+    });
+  });
+  expect(chips).toEqual([
+    ['1 M1', ['1', 'M1']],
+    ['1 M1', ['M1']],
+    ['1', []],
+    ['Air Updraft (hold) R', ['R']],
+    ['Murmurate, 2 M1', ['M1']],
+    ['R', []],
+    ['1 R', ['R']],
+    ['\\ M1', ['M1']],
+    ['M1 \\ R', ['M1', 'R']],
+    ['<b>1</b>', ['1']],
+    ['Air Updraft', []],
+    ['\\M1', ['M1']],
+    ['R M1', ['M1']],
+    ['2 M1', ['M1']],
+  ]);
+});
+
+test('a compared step shows its \\ and its [noauto], so a reviewer sees them change', async ({ page }) => {
+  await openCrowCharmer(page, 'domcontentloaded');
+  await page.waitForFunction(() => typeof window.comboRouteHTML === 'function');
+  const text = await page.evaluate(() => {
+    const at = document.createElement('div');
+    at.innerHTML = window.comboRouteHTML({ sequence: ['\u0013' + '1' + '\u0014' + '\u0011' + '\\1' + '\u0012' + ' M1', '\\2'] });
+    return [...at.querySelectorAll('.combo-node')].map(chip => chip.textContent.replace(/[\u0011-\u0014]/g, ''));
+  });
+  expect(text).toEqual(['1\\1 M1', '2']);
+});
+
+test('the search index holds a step as a reader sees it', () => {
+  const desc = { comboGroups: [{ title: 'Routes', content: [{ type: 'combo', sequence: ['\\1 M1', '[noauto]R[/noauto]'], notations: [{ label: 'Keys', sequence: ['\\2'] }], note: 'a \\1 in a note' }] }] };
+  const text = slots.collectSectionTargets(desc, {}, { collectText: true }).flatMap(t => [t, ...(t.children || [])]).flatMap(t => t.text || []);
+  expect(text).toEqual(expect.arrayContaining(['1 M1', 'R', '2', 'a \\1 in a note']));
+});

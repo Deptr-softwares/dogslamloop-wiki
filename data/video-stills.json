@@ -239,12 +239,6 @@
     "h": 1080,
     "etag": "\"a045f1de75189c557be39836eae0ce89\""
   },
-  "Ambush-converted.webm": {
-    "still": "medias/stills/9b193901c1af191c.webp",
-    "w": 586,
-    "h": 522,
-    "etag": "\"7160a679ad7e1249337afd3e77761f06\""
-  },
   "AnkleCutter-converted.webm": {
     "still": "medias/stills/37ffa42ea3121163.webp",
     "w": 562,
@@ -394,6 +388,18 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"c2e5c4ee067bd86b9d3d161b7d172942\""
+  },
+  "Brothers Counter.webm": {
+    "still": "medias/stills/f8868a295fec75e2.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"4ff2a85abbaf6f83bf8db328deb33b10\""
+  },
+  "Brothers.webm": {
+    "still": "medias/stills/91494697d63cae17.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"0f69cb3b7a8897d2e9fb0c733d30e789\""
   },
   "BruteForce-converted.webm": {
     "still": "medias/stills/2671c652a30d6aa0.webp",
@@ -557,6 +563,12 @@
     "h": 1080,
     "etag": "\"6b77c6a6f33f8f0cd488559d1708af35\""
   },
+  "Climax Jumping.webm": {
+    "still": "medias/stills/0123f0d0408af3e4.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"0628989c93e77f367bb1651a274536ef\""
+  },
   "Collapse.webm": {
     "still": "medias/stills/a3dc0077ee2ac516.webp",
     "w": 1000,
@@ -707,12 +719,6 @@
     "h": 526,
     "etag": "\"5dce29942eecc0f8e8b1388e1192905e\""
   },
-  "Dodge-converted.webm": {
-    "still": "medias/stills/ed2678e946bd372c.webp",
-    "w": 348,
-    "h": 404,
-    "etag": "\"2f95cdbd318b8adb7cec56510c009dce\""
-  },
   "DoorCounter-converted.webm": {
     "still": "medias/stills/0a78e457ef6b4a80.webp",
     "w": 760,
@@ -736,6 +742,18 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"2462bb44e4a2032d5be5c5ceef8b507a\""
+  },
+  "Dreams M1 Reset.webm": {
+    "still": "medias/stills/cbe1ecfe7170039d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"c92c4824b749a644af940e68a48ee187\""
+  },
+  "Dreams.webm": {
+    "still": "medias/stills/68ca70632f182a80.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"cd6202a04e92664fcb916f61583c4d02\""
   },
   "DrillSplitter-converted.webm": {
     "still": "medias/stills/d8b63edfefabd73d.webp",
@@ -953,6 +971,204 @@
     "h": 1080,
     "etag": "\"4010879dfe4ef4080a658213fdbbb921\""
   },
+  "Haruta_Aerial_Ambush_Finisher_ntskellys.webm": {
+    "still": "medias/stills/60607af1713d2fca.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"30f9a28a2270617aa7243e746c5e70a5\""
+  },
+  "Haruta_Aerial_Ambush_Whiff_ntskellys.webm": {
+    "still": "medias/stills/c171b583c017dd1a.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"4fb1a0e3f56121215b19035679acec49\""
+  },
+  "Haruta_Aerial_Ambush_ntskellys.webm": {
+    "still": "medias/stills/9fef6c85f420a045.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"01ed55db43a27b5fa95de75e9dc33a8c\""
+  },
+  "Haruta_Ambush_Finisher_ntskellys.webm": {
+    "still": "medias/stills/06c04b3ed1c7d6ce.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"009960bb43f68c45829520932357c833\""
+  },
+  "Haruta_Ambush_Whiff_ntskellys.webm": {
+    "still": "medias/stills/697d6757487e2fb4.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"e97fb5155d30760cb78bafb66ca78454\""
+  },
+  "Haruta_Ambush_ntskellys.webm": {
+    "still": "medias/stills/f8a7f279884026ed.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"2b935ee9d49d649dbcddd8d6a7a0fb61\""
+  },
+  "Haruta_Ankle_Cutter_Finisher_ntskellys.webm": {
+    "still": "medias/stills/7b02e67cba094094.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7d9ec5daa687c072f18982939c786895\""
+  },
+  "Haruta_Ankle_Cutter_Whiff_ntskellys.webm": {
+    "still": "medias/stills/d8107d7020c377ae.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"f2459cbe5532b8010286143c7dce6d11\""
+  },
+  "Haruta_Ankle_Cutter_ntskellys.webm": {
+    "still": "medias/stills/78aeb9feb576e1c3.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7b58469118815cbd06ae653609937d72\""
+  },
+  "Haruta_Backstab_Backstab_ntskellys.webm": {
+    "still": "medias/stills/1fd741831b9ae547.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"6bff5eba9eb25992790a42b258f27c34\""
+  },
+  "Haruta_Backstab_Finisher_ntskellys.webm": {
+    "still": "medias/stills/fb9aa4e500ef26a3.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"53f670347ae75fea510eee234f90daf1\""
+  },
+  "Haruta_Backstab_Whiff_ntskellys.webm": {
+    "still": "medias/stills/e36a22696d5a6915.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"df8d7a6bd685cf2ec13ab173a4370dba\""
+  },
+  "Haruta_Backstab_ntskellys.webm": {
+    "still": "medias/stills/d0b78910d0e3d6ea.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"fccaed0f694569c9e424e514653ffe60\""
+  },
+  "Haruta_Cheap_Shot_Block_ntskellys.webm": {
+    "still": "medias/stills/6f9c685fe8f7cba6.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"7567390a84e946e945b14ca73ac227c1\""
+  },
+  "Haruta_Cheap_Shot_Finisher_ntskellys.webm": {
+    "still": "medias/stills/42562ab7f173bf6d.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"cf8d5b248cc7e51c6cc2741846d972d8\""
+  },
+  "Haruta_Cheap_Shot_ntskellys.webm": {
+    "still": "medias/stills/84d687d8fb5dbca3.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"a89089b65742640ebe5a25b9fc77b028\""
+  },
+  "Haruta_Dirty_Play_Finisher_ntskellys.webm": {
+    "still": "medias/stills/e67d0a5e0f5d5aaa.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"c82792e97d4f10b0dd80208e948693a9\""
+  },
+  "Haruta_Dirty_Play_ntskellys.webm": {
+    "still": "medias/stills/180805a16314236d.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"4ef6e0853fb55d4742c1045f3e08efa8\""
+  },
+  "Haruta_Dodge_Success_ntskellys.webm": {
+    "still": "medias/stills/ee91c15ee79d13f3.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"6db1de4e2ad8d4858a1d001f9d33379d\""
+  },
+  "Haruta_Dodge_ntskellys.webm": {
+    "still": "medias/stills/050ee68948dcb8be.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"ef79e118736d2fdb67e9dca3d1e58660\""
+  },
+  "Haruta_High_Time_Whiff_ntskellys.webm": {
+    "still": "medias/stills/9fa7f01021a5be40.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"e2a286501f64d39b0c4b0e0c33e806fb\""
+  },
+  "Haruta_High_Time_ntskellys.webm": {
+    "still": "medias/stills/5fcafa147863ab63.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"df2c5731a3dd093c0334f7dbd66d0ac7\""
+  },
+  "Haruta_Jawbreaker_Whiff_ntskellys.webm": {
+    "still": "medias/stills/38b1d5e1b08906ca.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"a6ac52c1b64e0dfb613b4ffae11e5331\""
+  },
+  "Haruta_Jawbreaker_ntskellys.webm": {
+    "still": "medias/stills/f3325c0060f74a76.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"e4c94a6a7a0989d4ab14560b58ad1568\""
+  },
+  "Haruta_Million_Stab_ntskellys.webm": {
+    "still": "medias/stills/f91a0356477eaaff.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"aa9c6c40a153b842d4468260de6213d8\""
+  },
+  "Haruta_Stinger_ntskellys.webm": {
+    "still": "medias/stills/7f780fecc90d0448.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"963fb751ceb8772fc0e7a2c4dab090d5\""
+  },
+  "Haruta_Taunt_1_ntskellys.webm": {
+    "still": "medias/stills/f23b4553e16ce529.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"c0ae54de6452f9226eda292bdfda5982\""
+  },
+  "Haruta_Taunt_2_ntskellys.webm": {
+    "still": "medias/stills/f87b9e3c29303a2f.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"546c1fefdeaf7205ab5f8f28bc3249fc\""
+  },
+  "Haruta_Taunt_3_ntskellys.webm": {
+    "still": "medias/stills/cf69b26ee8b27f86.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"c6401a0ea690dca423eedfcfa766e218\""
+  },
+  "Haruta_Taunt_4_ntskellys.webm": {
+    "still": "medias/stills/6705a4f300e6042c.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"26bd235a33c88e0877043169b95eb12f\""
+  },
+  "Haruta_Taunt_ntskellys.webm": {
+    "still": "medias/stills/2a8be5d3da1d0287.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"bb482158b28494500a19e6ed4a698715\""
+  },
+  "Haruta_Trip_Interrupt_ntskellys.webm": {
+    "still": "medias/stills/34093b0901b5a7e2.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"a477b7423069eea65326936c099d8ac2\""
+  },
+  "Haruta_Trip_ntskellys.webm": {
+    "still": "medias/stills/c1fd53911298f545.webp",
+    "w": 1000,
+    "h": 1000,
+    "etag": "\"6dd47daf42b8f0dea040ee18d8cb6741\""
+  },
   "HeadSplitter-converted.webm": {
     "still": "medias/stills/ec0b78d73e88e8bf.webp",
     "w": 1112,
@@ -1025,6 +1241,12 @@
     "h": 538,
     "etag": "\"a295abe16629c116e0df4362a994cac5\""
   },
+  "Idols Debut.webm": {
+    "still": "medias/stills/78fee512a6fa383a.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"5e60a5c739e685fb5cc233c1a40b589a\""
+  },
   "Impetus1-converted.webm": {
     "still": "medias/stills/301dda021b5d566e.webp",
     "w": 592,
@@ -1060,6 +1282,270 @@
     "w": 1050,
     "h": 524,
     "etag": "\"ba9e40bdb8e482d7f136d29d5d57f685\""
+  },
+  "Jjs Locust Guy Air Bomb Into Downslam Tech.webm": {
+    "still": "medias/stills/82d2011fd6d10f62.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"c5deea6cdf924b44c7da96c36f23d3e6\""
+  },
+  "Jjs Locust Guy Air Bomb Tech.webm": {
+    "still": "medias/stills/1618b4050457fe4b.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"130245e557166b5bcd0d8daaa812953a\""
+  },
+  "Jjs Locust Guy Air Bomb Working.webm": {
+    "still": "medias/stills/88d5c1a48a18208f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"f6a01bf8ccb6ea3db1ba1c3a0257887e\""
+  },
+  "Jjs Locust Guy Airup Front Dash Var Tech.webm": {
+    "still": "medias/stills/a7e67f8eee3ea6b8.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"07d63b128238955fd073a56a064b717d\""
+  },
+  "Jjs Locust Guy Ancient Front Dash Tech.webm": {
+    "still": "medias/stills/1f3fe04ecb34f871.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7fefa4f5ed8e51b53f3dcd318bdde0b8\""
+  },
+  "Jjs Locust Guy Anti Air Gojo Matchup.webm": {
+    "still": "medias/stills/82c55a498165e319.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"9cea2fbd7c099d6bb4df036ebb507847\""
+  },
+  "Jjs Locust Guy Anti Air Higgy Matchup.webm": {
+    "still": "medias/stills/d040618ca9ba9187.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"82904f4a56233a4361ff64489d53263b\""
+  },
+  "Jjs Locust Guy Anti Anti Air Gojo Matchup.webm": {
+    "still": "medias/stills/06184bb36c6e8944.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"e48bdbec5c4d1b9e153c447d68db4368\""
+  },
+  "Jjs Locust Guy Anti Charles 2 Matchup.webm": {
+    "still": "medias/stills/d51c3e45558c4e6c.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a04e8f4439e51430dfe6e9527ed0f479\""
+  },
+  "Jjs Locust Guy Anti Charles Matchup.webm": {
+    "still": "medias/stills/ca7c5f26b3a700a9.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8059b3d96f48106ee4d97252b2107503\""
+  },
+  "Jjs Locust Guy Anti Dog Strat Megumi Matchup.webm": {
+    "still": "medias/stills/d19da40a40fc3122.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"5e4c9b502ba61cf7ea682cfa971b3869\""
+  },
+  "Jjs Locust Guy Anti Hanami 2 Matchup.webm": {
+    "still": "medias/stills/f2696980defb691e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"ec1b30bf3e71d9e700fcfae821b96661\""
+  },
+  "Jjs Locust Guy Anti Hanami Matchup.webm": {
+    "still": "medias/stills/921576a3e5c53969.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"5e812a142eff1ddef9fa9c1cb9bdb724\""
+  },
+  "Jjs Locust Guy Architech Tech.webm": {
+    "still": "medias/stills/f292b9c367e829f3.webp",
+    "w": 1836,
+    "h": 1080,
+    "etag": "\"6e8bd816ed890e0916a7a21b38bfd9e7\""
+  },
+  "Jjs Locust Guy Awesome Okizeme Technique.webm": {
+    "still": "medias/stills/d632b1c0c998147c.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"596fc025c039fb92354a0833833ff214\""
+  },
+  "Jjs Locust Guy Black Clever Mixup Vs Choso.webm": {
+    "still": "medias/stills/fac541609fd6f7e8.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"17b17c7a0220f34deffe74cbaa2fe785\""
+  },
+  "Jjs Locust Guy Black Neutral Fluttering Jumpscare.webm": {
+    "still": "medias/stills/f38711822bf2a053.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"0b84385e8bff41697bec8a53c19b7692\""
+  },
+  "Jjs Locust Guy Black Neutral Fluttering Pounce In Action.webm": {
+    "still": "medias/stills/f2b13e6b2abeef5d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"ea25977d144da8764f76865aa61e08e3\""
+  },
+  "Jjs Locust Guy Cj Wall M1 Reset Tech.webm": {
+    "still": "medias/stills/a6fe519e54941a0e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"cc6aec42c0cc40d0b6615bebc14d4918\""
+  },
+  "Jjs Locust Guy Classic 13 Ebait Combo.webm": {
+    "still": "medias/stills/4834ace4c2f55017.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"7424d3f5879390cae03dfdb76f9e3595\""
+  },
+  "Jjs Locust Guy Classic 1342 Combo.webm": {
+    "still": "medias/stills/20a2e2a2c5f8d345.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"9a918d63b19cf07806bc321520a4cc48\""
+  },
+  "Jjs Locust Guy Clever Mixup In Doubt.webm": {
+    "still": "medias/stills/15621b58ec6c82a9.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"9a2adb28bae377d7a18547b08a0b78ae\""
+  },
+  "Jjs Locust Guy Clever Mixup Vs Todo.webm": {
+    "still": "medias/stills/e7fc40013e0f148a.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"79ac83397e5553199612f0ea0cce231e\""
+  },
+  "Jjs Locust Guy Clever Mixup Vs. Clever Mixup.webm": {
+    "still": "medias/stills/28471a6f6f33add4.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"d921c3e47e1bea2948e20564799a4ae0\""
+  },
+  "Jjs Locust Guy Clever Mixup Vs. Naoya.webm": {
+    "still": "medias/stills/ddd6d538cf986c4e.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"007ad1e56ca269b037037373a05f1792\""
+  },
+  "Jjs Locust Guy Clever Slam Tech.webm": {
+    "still": "medias/stills/146a60bc9be93635.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"df5676c6fb2c19bc81b885a68f758f54\""
+  },
+  "Jjs Locust Guy Dodging Choso Neutral.webm": {
+    "still": "medias/stills/ed420d4dadf2a99c.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"9fd40f1249f3829ed9aab1bf75954c40\""
+  },
+  "Jjs Locust Guy Double Downslam Tech.webm": {
+    "still": "medias/stills/5d855ebb44ef4cce.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2b9b4920a703bb8f163761785c62a1c7\""
+  },
+  "Jjs Locust Guy Double Uppercut Tech.webm": {
+    "still": "medias/stills/56d4ad5f13f6a1fc.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"14795fe8a561f66cf8ba4982e52baaf0\""
+  },
+  "Jjs Locust Guy Epunish Black Mucus Counterplay.webm": {
+    "still": "medias/stills/c763b834a5fce6a0.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"6c8e60a89c5e5c1cd0e52ffc1a86a602\""
+  },
+  "Jjs Locust Guy Epunish Cj Counterplay.webm": {
+    "still": "medias/stills/f0d885cd6ee5269f.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"f9ff2f841a7606bffdf38adc531b7793\""
+  },
+  "Jjs Locust Guy Fluttering Fling Tech.webm": {
+    "still": "medias/stills/469327a0b20bc48e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"3041ad720d53762ee42e997d304103e6\""
+  },
+  "Jjs Locust Guy Mind Game Combo.webm": {
+    "still": "medias/stills/fa110ff9c2d7427e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"aeb97098d6efa2c0a742740fa3020264\""
+  },
+  "Jjs Locust Guy No 3 And 4 Opt Combo.webm": {
+    "still": "medias/stills/ac778a326b7ec8e7.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8618b5d01799c5e6996eee86e2b07459\""
+  },
+  "Jjs Locust Guy No 3 Opt Combo.webm": {
+    "still": "medias/stills/97b323c97c847157.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"531e5d8adc524f5e2e757c9e45c4db72\""
+  },
+  "Jjs Locust Guy No 4 Opt Combo.webm": {
+    "still": "medias/stills/672735650a217c48.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2cd9c292106cd786bb7bcf2a97a954b8\""
+  },
+  "Jjs Locust Guy No Way This Work Ebait Combo.webm": {
+    "still": "medias/stills/26459afec39aa76b.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"dab446f68cd7307278fc5ad9388974ea\""
+  },
+  "Jjs Locust Guy Pushslam Tech Demonic.webm": {
+    "still": "medias/stills/04737990c761a998.webp",
+    "w": 1280,
+    "h": 753,
+    "etag": "\"92e7c9b6d6bbba9baa0b6b062ade153f\""
+  },
+  "Jjs Locust Guy Spooky Slam Tech.webm": {
+    "still": "medias/stills/488332ec2f746024.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"af824f63abfa4279ee8a22db98e5d44d\""
+  },
+  "Jjs Locust Guy Starter Guide Meme.webm": {
+    "still": "medias/stills/506bfa2e66da0f28.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"61cbea2c36d636ed7dfe15904489e4c2\""
+  },
+  "Jjs Locust Guy Upperpush Tech.webm": {
+    "still": "medias/stills/f9bb78e695023bc0.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"4dfb9c9cde5edcfd70bedd6d7bf8ef6c\""
+  },
+  "Jjs Locust Guy Upperslam Failed Tech.webm": {
+    "still": "medias/stills/1521999baaef1d10.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"873511d5e8c85287427221309e24884d\""
+  },
+  "Jjs Locust Guy Vs Haruta 2 Matchup.webm": {
+    "still": "medias/stills/0fdff565436e51cf.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a037aa14adf097f333fd17fd8b982629\""
+  },
+  "Jjs Locust Guy Vs Haruta Matchup.webm": {
+    "still": "medias/stills/85e6f425e04aea53.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"c9bee19320b863fc0bf1deb43a53d1bd\""
   },
   "JudementsSlam-converted.webm": {
     "still": "medias/stills/1e318ce0caba8f67.webp",
@@ -1288,6 +1774,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"a3df7e69fa134ef4c00dc45f7974b3eb\""
+  },
+  "LocustGuyCleverCleverCleverCombo.webm": {
+    "still": "medias/stills/fe47fa43f36434a3.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a7b21e596af43ffc34f9983e4f2cb4fb\""
   },
   "LocustGuyCleverCleverTech.webm": {
     "still": "medias/stills/89ccc9de76d09dd7.webp",
@@ -1841,6 +2333,12 @@
     "h": 1000,
     "etag": "\"b65c6c8e6f1a31a758fdbbcf3b147c88\""
   },
+  "Neutral But Aura Phonk.webm": {
+    "still": "medias/stills/dee4efd725d478b4.webp",
+    "w": 640,
+    "h": 480,
+    "etag": "\"f361a1fc5ea64cb93c0ca7d131c2cd85\""
+  },
   "No Stunning.webm": {
     "still": "medias/stills/ca1646dae1b96af2.webp",
     "w": 1920,
@@ -2345,12 +2843,6 @@
     "h": 486,
     "etag": "\"a1b1815d746d9afe5a864a7cf1adc39e\""
   },
-  "Taunts-converted.webm": {
-    "still": "medias/stills/e3ea6c1ea0853985.webp",
-    "w": 450,
-    "h": 366,
-    "etag": "\"8a82cb0b046ec71b694c9d211d61cfb8\""
-  },
   "TheGreed_ntskellys.webm": {
     "still": "medias/stills/89b5a4ed6cabfe00.webp",
     "w": 1000,
@@ -2614,6 +3106,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"90eda34a40ff218f93bd0faa0b6eb321\""
+  },
+  "blind rage.webm": {
+    "still": "medias/stills/c98fc980fd8df8c8.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"55e07f8b260eb7d305a869751af2a484\""
   },
   "blindsidetoji.webm": {
     "still": "medias/stills/115ef7837545f932.webp",
@@ -3035,6 +3533,12 @@
     "h": 1080,
     "etag": "\"06f7b4302d2e3dd145d4b77a00830af0\""
   },
+  "fawnmatotech.webm": {
+    "still": "medias/stills/206361644129426f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a5b73e39c2fdcf2cdf123c0e613975b9\""
+  },
   "first m1 (gojo).webm": {
     "still": "medias/stills/9a8f4e6db27c6917.webp",
     "w": 360,
@@ -3131,6 +3635,78 @@
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
   },
+  "impulse.webm": {
+    "still": "medias/stills/a69894b7de805a2b.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"caee9fd7ec6d13b9d6ee9d3b14f64b27\""
+  },
+  "item-bananapeel.webm": {
+    "still": "medias/stills/63cd7248fa0632d1.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6c34429cfb50261bb4122c99c26a0e74\""
+  },
+  "item-coin.webm": {
+    "still": "medias/stills/cf4b38f0291e90d6.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"2a902135602cc545166e1344b54d5faa\""
+  },
+  "item-gun.webm": {
+    "still": "medias/stills/875d310a4d5ad852.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"f58f81bab8e35879e582efb8ca7aca25\""
+  },
+  "item-hazenokiseyev2.webm": {
+    "still": "medias/stills/2cedf4efce261aca.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"aa08e474ba232044e560293002fe72e7\""
+  },
+  "item-jetblack.webm": {
+    "still": "medias/stills/cb98267168993770.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6dd1d9eca6237155014df2db807d23b3\""
+  },
+  "item-soda.webm": {
+    "still": "medias/stills/1543496f37aa0e41.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"057f5395e1b24fb92772507ec4ca1a8f\""
+  },
+  "item-tintedglasses.webm": {
+    "still": "medias/stills/ac6911ba9c0670bf.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"968c16161b1d741cb54a7d98e43a0590\""
+  },
+  "item-tnt.webm": {
+    "still": "medias/stills/e8c6c1b382a56dca.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"d78b3bbd466442f211c92a8ba1bb2381\""
+  },
+  "koganedance.webm": {
+    "still": "medias/stills/5d3281fd4d22f80e.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"a02b6b573e5e63b87d6dc2916872c024\""
+  },
+  "koganeleaderboardfixed.webm": {
+    "still": "medias/stills/5a4dced1fd7cee68.webp",
+    "w": 1080,
+    "h": 1920,
+    "etag": "\"041c1a8de3e20e17fbf4430babfc14d3\""
+  },
+  "koganepet.webm": {
+    "still": "medias/stills/14e0fb8255637597.webp",
+    "w": 720,
+    "h": 720,
+    "etag": "\"c15ce1cd4858c634cabf2cd4af9b609f\""
+  },
   "lapse blue.webm": {
     "still": "medias/stills/746519e6c02d543e.webp",
     "w": 360,
@@ -3148,6 +3724,24 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"e6cd00777d888b32276ac04018503470\""
+  },
+  "muga.webm": {
+    "still": "medias/stills/0b67d06f9f2f2f36.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"8adb8c3d775e42fbec1a29025bf71d81\""
+  },
+  "nimblestrikeair.webm": {
+    "still": "medias/stills/af79962d6759c25f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"55e967de9742bc590d6f0f53f88f5332\""
+  },
+  "nimblestrikegroundv2.webm": {
+    "still": "medias/stills/7262fa061e398e86.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"13fb021f8e29f42f5fa2de0b76bdaccf\""
   },
   "nueflight.webm": {
     "still": "medias/stills/94af9aea7233222f.webp",
@@ -3365,6 +3959,12 @@
     "h": 1080,
     "etag": "\"27a9ad0b09951b12fa64ccd64d1775ee\""
   },
+  "trick.webm": {
+    "still": "medias/stills/dba2f074c3067984.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"c705c884f82f631c9354cad4abe5d587\""
+  },
   "twofold kick.webm": {
     "still": "medias/stills/1fdb0eea66ef11fb.webp",
     "w": 360,
@@ -3406,6 +4006,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"b24c7c68b576f66ec683caf3cbbea12d\""
+  },
+  "withrageroll.webm": {
+    "still": "medias/stills/9fa87f1203723cfb.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"a3f254723ab1576a2edd6fbdda7c66d2\""
   },
   "yuta2m1rikajumpm1reset.webm": {
     "still": "medias/stills/e3f85772bb7867b0.webp",

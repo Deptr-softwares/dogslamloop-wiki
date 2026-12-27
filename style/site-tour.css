@@ -1,0 +1,82 @@
+/* The guided tour (js/utility/site_tour.js): the dim, the cut-out over what a step
+   points at, and the box of text.
+   Since v0.19 in editor.css, its own file since v1.4.
+   Touches: the editor's tour (edit.html loads this sheet) and the Frame Counter's
+   (loaded when it opens).
+   See: docs/editor.md */
+
+@layer site {
+
+/* The tour: everything dims but one element and a text box. The dim is a huge
+   box-shadow on the cut-out, one rectangle to move, with no seams at an edge. */
+.tutorial-overlay {
+    position: fixed; inset: 0; z-index: 10020;
+    /* Above the editor's own layers. A box is in the top layer, over the tour,
+       which steps aside while one is open. */
+    pointer-events: none;
+}
+
+/* With nothing to point at, this paints the dim instead. */
+.tutorial-overlay.is-centred::before {
+    content: ''; position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+}
+
+.tutorial-hole {
+    position: fixed; border: 2px solid var(--accent-blue);
+    border-radius: 2px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
+    transition: top 0.25s, left 0.25s, width 0.25s, height 0.25s;
+    pointer-events: none;
+}
+
+.tutorial-box {
+    position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%);
+    width: min(640px, calc(100vw - 2rem));
+    max-height: 45vh; overflow-y: auto;
+    background: var(--bg-main); border: 2px solid var(--accent-blue);
+    box-shadow: 6px 6px 0 var(--manga-shadow);
+    padding: 1rem 1.25rem; box-sizing: border-box;
+    /* The overlay is click-through; the box takes clicks. */
+    pointer-events: auto;
+}
+
+.tutorial-progress {
+    font-family: var(--text-mono); font-size: 0.6rem;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;
+}
+
+.tutorial-title {
+    font-family: var(--font-title), sans-serif; color: var(--accent-text);
+    font-size: 1.1rem; margin: 0.25rem 0 0.75rem;
+    text-shadow: 2px 2px 0 var(--manga-shadow);
+}
+
+.tutorial-subheading {
+    font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-white);
+    margin: 0.75rem 0 0.35rem; text-transform: uppercase;
+}
+
+.tutorial-body { font-size: 0.8rem; line-height: 1.6; }
+.tutorial-body .strategy-paragraph { margin: 0 0 0.6rem; }
+.tutorial-body .wiki-block-list { margin: 0 0 0.6rem; padding-left: 1.1rem; }
+.tutorial-body .wiki-block-list li { margin-bottom: 0.3rem; }
+
+.tutorial-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 0.5rem; margin-top: 1rem;
+    border-top: 1px solid var(--border-color); padding-top: 0.75rem;
+}
+.tutorial-actions-right { display: flex; gap: 0.5rem; }
+
+@media (max-width: 640px) {
+    /* On a phone the box would cover what it points at, so it takes the screen. */
+    .tutorial-box { bottom: 0; max-height: 60vh; width: 100vw; }
+}
+
+/* Paused while a notice is up: hidden, not removed, so resuming is a class. */
+.tutorial-overlay.is-paused .tutorial-box,
+.tutorial-overlay.is-paused .tutorial-hole { display: none; }
+.tutorial-overlay.is-paused.is-centred::before { display: none; }
+
+}

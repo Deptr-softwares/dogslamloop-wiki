@@ -231,7 +231,8 @@ test('NEXT CHANGE goes to each change in turn', async ({ page }) => {
     await next.click();
     await expect(next).toHaveText('↓ NEXT CHANGE (2 of 2)');
     await expect.poll(() => inView(paragraph(right(page), 'The closing line, rewritten'))).toBe(true);
-    expect(await inView(paragraph(right(page), 'The opening line, rewritten'))).toBe(false);
+    // Still scrolling when the closing line comes into view.
+    await expect.poll(() => inView(paragraph(right(page), 'The opening line, rewritten'))).toBe(false);
 });
 
 test('on a phone with its browser bar showing, NEXT CHANGE leaves the review buttons in reach', async ({ page }) => {

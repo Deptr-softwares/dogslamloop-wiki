@@ -206,6 +206,7 @@
         });
         fields().forEach((f, i) => { f.dataset.nbStep = String(i); });
         const add = button('btn-sys-green nb-step-add', '+', 'Add a step');
+        add.setAttribute('data-tip', `Add a step. ${window.COMBO_PLAIN_HINT}`);
         add.addEventListener('click', () => {
             const last = fields().pop();
             (last.value ? after(last, '') : last).focus();

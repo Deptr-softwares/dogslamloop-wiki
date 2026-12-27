@@ -1,15 +1,12 @@
 /**
  * Accounts: signing in and registering, the site's alert box, public profile
- * lookups, badges and role badges, and the openers for the profile, a public
- * profile and the inbox, whose boxes are js/utility/account_boxes.js, loaded the
- * first time one opens. Loads last of the four parts, so its session check runs
+ * lookups, role badges, and the openers for the profile, a public profile and the
+ * inbox, whose boxes are js/utility/account_boxes.js, loaded the first time one opens. Loads last of the four parts, so its session check runs
  * after site_utils.js's.
  * @since v0.3, as part of site_utils.js
  * @touches Supabase Auth (sign-in, registering, the session's display name),
- *   claim_badge, get_public_profiles, localStorage dsl_badges_pending,
- *   js/utility/account_boxes.js (loaded by loadSiteFile)
- * @watch SITE_BADGES and claim_badge() in SQL list the same badges: change them
- *   together
+ *   get_public_profiles, js/utility/account_boxes.js and js/utility/user_badges.js
+ *   (loaded by loadSiteFile)
  * @see docs/shared-code.md
  */
 
@@ -281,7 +278,8 @@ window.fetchPublicProfiles = async function (userIds) {
 // The profile, a public profile and the inbox are js/utility/account_boxes.js,
 // loaded the first time one opens. A failure says so rather than doing nothing.
 function withAccountBoxes(open) {
-    return window.loadSiteFile('js/utility/account_boxes.js').then(open, error => {
+    const files = ['js/utility/account_boxes.js', 'js/utility/user_badges.js'];
+    return Promise.all(files.map(window.loadSiteFile)).then(open, error => {
         console.error('[Account] Could not load the account boxes:', error);
         window.showSystemAlert('Could not open that. Try refreshing.');
     });
@@ -290,150 +288,6 @@ function withAccountBoxes(open) {
 /** Opens another reader's public profile. */
 window.openPublicProfile = function (userId) {
     return withAccountBoxes(() => window.showPublicProfile(userId));
-};
-
-/**
- * What each badge id means. Drawn as a skill slot from the game with its picture
- * in it.
- * @since v1.1
- * @watch which ids can be claimed, and until when, is claim_badge() in SQL: the
- *   two lists agree
- */
-window.SITE_BADGES = {
-    'halloween-2026-gold': {
-        name: 'DSL Halloween 2026 - Gold Ver',
-        how: 'Hit the final Black Flash on the first try',
-        icon: 'medias/images/GoldenPumpkin2026.png',
-        tier: 'gold',
-        keepBy: 'November 7',
-    },
-    'halloween-2026': {
-        name: 'DSL Halloween 2026',
-        how: 'Hit the final Black Flash on a later try',
-        icon: 'medias/images/Pumpkin2026.png',
-        tier: 'plain',
-        keepBy: 'November 7',
-    },
-};
-
-// Only the ids this page can draw, in their order: one from a newer badge, or
-// anything else the database hands back, is left out rather than drawn broken.
-window.knownBadges = function (ids) {
-    return (Array.isArray(ids) ? ids : [])
-        .filter(id => Object.prototype.hasOwnProperty.call(window.SITE_BADGES, id));
-};
-
-// One badge as a skill slot, with the game's "3" key on the larger sizes.
-// `named`: the slot is all there is of it (beside a name), so it carries the
-// name itself, for hover and for screen readers.
-window.badgeSlot = function (id, { size = 'small', named = false } = {}) {
-    const def = window.SITE_BADGES[id];
-    const slot = document.createElement('span');
-    slot.className = `user-badge user-badge-${size} user-badge-${def.tier}`;
-    if (size !== 'small') {
-        const key = document.createElement('span');
-        key.className = 'user-badge-key';
-        key.setAttribute('aria-hidden', 'true');
-        key.textContent = '3';
-        slot.appendChild(key);
-    }
-    const img = document.createElement('img');
-    img.src = getRootPath() + def.icon;
-    img.alt = named ? def.name : '';
-    slot.appendChild(img);
-    if (named) slot.dataset.tip = def.name;
-    return slot;
-};
-
-// Its name, and how it is earned.
-window.badgeWords = function (id) {
-    const def = window.SITE_BADGES[id];
-    const words = document.createElement('span');
-    words.className = 'badge-words';
-    const name = document.createElement('strong');
-    name.textContent = def.name;
-    const how = document.createElement('span');
-    how.textContent = def.how;
-    words.append(name, how);
-    return words;
-};
-
-// A badge won signed out waits on the device until its winner signs in.
-const BADGES_PENDING_KEY = 'dsl_badges_pending';
-function readPendingBadges() {
-    try {
-        return window.knownBadges(JSON.parse(window.localStorage.getItem(BADGES_PENDING_KEY) || '[]'));
-    } catch (e) {
-        return [];
-    }
-}
-function writePendingBadges(ids) {
-    try {
-        if (ids.length) window.localStorage.setItem(BADGES_PENDING_KEY, JSON.stringify(ids));
-        else window.localStorage.removeItem(BADGES_PENDING_KEY);
-    } catch (e) {
-        // Deliberately quiet: storage is blocked, so a badge won signed out
-        // cannot wait. One won signed in is still claimed straight away.
-    }
-}
-
-// "BADGE EARNED" as a toast: kept, or how to keep it.
-function showBadgeToast(id, kept) {
-    const def = window.SITE_BADGES[id];
-    if (!def) return;
-    window.showToast(def.name, {
-        head: 'BADGE EARNED',
-        tone: def.tier === 'gold' ? 'gold' : 'badge',
-        lead: window.badgeSlot(id, { size: 'medium' }),
-        note: kept ? 'On your profile now.' : `Sign in by ${def.keepBy} to keep it.`,
-        action: kept ? null : { label: 'SIGN IN', onClick: () => window.openAuthModal() },
-        // Longer when there is something to do about it.
-        duration: kept ? 8000 : 20000,
-        className: 'badge-toast',
-    });
-}
-
-// Saves every badge waiting on this device to the signed-in account, with a
-// toast for each. Runs on every page load (initAuthDock, which a sign-in runs
-// too) and on a win. One at a time, so two callers never claim twice.
-let badgeClaims = Promise.resolve();
-window.claimPendingBadges = function (extra = []) {
-    const run = badgeClaims.then(() => claimBadgesNow(extra));
-    badgeClaims = run.catch(() => {});
-    return run;
-};
-async function claimBadgesNow(extra) {
-    const ids = [...new Set([...readPendingBadges(), ...window.knownBadges(extra)])];
-    if (!ids.length || !window.supabaseClient) return { signedIn: false, claimed: [] };
-    const { data: { session } } = await window.supabaseClient.auth.getSession();
-    if (!session) return { signedIn: false, claimed: [] };
-
-    const claimed = [];
-    const waiting = [];
-    for (const id of ids) {
-        const { error } = await window.supabaseClient.rpc('claim_badge', { badge_id: id });
-        if (!error) {
-            claimed.push(id);
-        } else if (error.code === '42501' || error.code === '22023') {
-            // Refused by the database (claims closed, a soft-banned account):
-            // it never will be kept, so it stops waiting.
-            console.warn(`Badge ${id} not kept: ${error.message}`);
-        } else {
-            // Offline, or a site newer than its database: try again next page.
-            waiting.push(id);
-        }
-    }
-    writePendingBadges(waiting);
-    claimed.forEach(id => showBadgeToast(id, true));
-    return { signedIn: true, claimed };
-}
-
-/** Awards a badge: claimed now when signed in, otherwise kept on the device until a sign-in. */
-window.earnBadge = async function (id) {
-    if (!window.knownBadges([id]).length) return;
-    writePendingBadges([...new Set([...readPendingBadges(), id])]);
-    const { signedIn } = await window.claimPendingBadges([id]);
-    if (!signedIn) showBadgeToast(id, false);
 };
 
 window.openAuthModal = async function() {

@@ -20,9 +20,11 @@
         if (!spec) return null;
         const parts = String(spec).split('.');
         const rootName = parts.shift();
+        // A keyed section's list is in its tab's data, which is not always the state's.
+        const section = window.getKeyedSectionByField(parts[0]);
         let node = rootName === 'frame'
             ? window.currentEditorFrameData
-            : window.currentEditorDescData;
+            : (section ? window.editorTabDesc(section.tab) : window.currentEditorDescData);
 
         for (const part of parts) {
             if (node === null || node === undefined) return null;

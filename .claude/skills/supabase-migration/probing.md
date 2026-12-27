@@ -24,6 +24,7 @@ npx supabase branches get <git branch> --project-ref gtqswjspxymjdopljmfi -o env
 npx supabase db query --db-url "$POSTGRES_URL" "<sql>" 2>/dev/null
 ```
 
+- **Run these from the scratchpad**, writing the env file there by its absolute path. The CLI leaves a `supabase/.temp` cache in the folder it runs from: ignored in the repo, but left twice in a notes folder.
 - **A preview exists per PR, not per push.** With no PR open, `branches list` shows only `main`. To verify a migration while its batch is still being built, open the batch PR as a draft. A preview lives as long as its PR stays open, and its compute sits outside the org spend cap.
 - **The `status` column is not the verdict.** On 2026-10-01 a preview read `MIGRATIONS_FAILED` while its database held all 65 migrations and the check had passed. Read `supabase_migrations.schema_migrations` through `--db-url` and look for the objects the migration creates.
 - `POSTGRES_URL_NON_POOLING`'s host is IPv6-only and does not resolve on this machine: use `POSTGRES_URL`, the pooler.

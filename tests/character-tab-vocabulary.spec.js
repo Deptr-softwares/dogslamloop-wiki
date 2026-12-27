@@ -168,10 +168,12 @@ test('clicking EVERY tab actually switches to it', async ({ page }) => {
   expect(errors, 'switching tabs must not throw').toEqual([]);
 });
 
-test('a base-only character gets Ultimate between Counterplay and Gallery', async ({ page }) => {
-  // The owner's stated vocabulary, 2026-08-16: base-only characters carry one
-  // extra tab, and its position is part of the contract - Gallery reads as the
-  // end of the page, so an Ultimate tab past it is the one nobody scrolls to.
+test('a base-only character gets Ultimate between Innate and Combos, and Gallery is last', async ({ page }) => {
+  // The owner's order, 2026-12-27: "Overview & Strategy > M1s > Skills > Innate >
+  // Ultimate (for Base-only character) > Combos > Techs > Starter Guide > Matchups >
+  // Counterplay > Changelog > Gallery". Base-only characters carry one extra tab,
+  // and its place is part of the contract: with the rest of the kit, and Gallery
+  // still the end of the page (the owner, 2026-08-16).
   await page.addInitScript(() => {
     Object.defineProperty(window, 'supabase', {
       configurable: true,
@@ -223,8 +225,9 @@ test('a base-only character gets Ultimate between Counterplay and Gallery', asyn
   expect(rendered).toEqual(vocab.getCharacterTabIds({ includeInjected: true, includeOptional: true }));
 
   const ultimateAt = rendered.indexOf('ultimateAtk');
-  expect(rendered[ultimateAt - 1]).toBe('counterplay');
-  expect(rendered[ultimateAt + 1]).toBe('gallery');
+  expect(rendered[ultimateAt - 1]).toBe('specials');
+  expect(rendered[ultimateAt + 1]).toBe('combos');
+  expect(rendered.slice(-2)).toEqual(['changelog', 'gallery']);
 });
 
 test('overseer.html and edit.html ship a button and a panel for every tab they own', () => {

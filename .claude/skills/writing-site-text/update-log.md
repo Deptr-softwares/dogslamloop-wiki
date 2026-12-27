@@ -52,7 +52,7 @@ Every release uses Features, Fine-tuning and Bug fixes, in that order (owner, 20
 Collected from the drafts they cut and rewrote (v0.12, v0.18, v0.20).
 
 1. The reader is a player using the wiki. Every line is something a visitor can picture on the site.
-2. Never "you": in a changelog it can only mean the owner.
+2. "You" means the reader, and is the owner's to use: v1.4's entry kept "make your own theme", "upload your own CSS stylesheet" and "stop your edits from destroying others" (owner, 2026-12-28: "Keep the your lines"). Never a "you" that means the owner.
 3. Simple and short, not jokey. No explaining an internal problem the reader never saw.
 4. A number that IS the feature stays ("up to 4 images", "1080p or over 2 MB"). A measurement that needs its page for context goes ("no clip stays blank for over 2 seconds, down from 8" was cut).
 5. When a change has an invisible cause and a visible result, the result is the line.

@@ -41,6 +41,9 @@
     background: rgb(from var(--accent-blue) r g b / 0.08);
 }
 
+/* The portrait a drop lands in front of: a bar on its left, in the row's gap. */
+.tier-portrait.tier-drop-before { box-shadow: -5px 0 0 var(--accent-blue); }
+
 .tier-tray-header { margin-bottom: 0.5rem; }
 
 .tier-editor-tray {

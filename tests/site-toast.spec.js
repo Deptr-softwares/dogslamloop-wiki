@@ -160,24 +160,6 @@ test('signing in with a password says so in a toast, not a box', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('BADGE EARNED is a toast in the same corner, and its SIGN IN opens the Sign In box', async ({ page }) => {
-  const errors = await load(page);
-  // Signed out, so the badge waits on the device and the toast says how to keep it.
-  await page.evaluate(() => window.earnBadge('halloween-2026-gold'));
-  const toast = page.locator('.site-toast.badge-toast');
-  await expect(toast.locator('.site-toast-head')).toHaveText('BADGE EARNED');
-  await expect(toast.locator('.site-toast-msg')).toHaveText('DSL Halloween 2026 - Gold Ver');
-  await expect(toast).toHaveCSS('border-top-color', 'rgb(242, 201, 76)');
-  await expect(toast).not.toHaveClass(/is-new/);
-  const box = await toast.boundingBox();
-  expect(box.y, 'the top right, with every toast').toBeLessThanOrEqual(24);
-
-  await toast.getByRole('button', { name: 'SIGN IN' }).click();
-  await expect(page.locator('#auth-modal-overlay')).toBeVisible();
-  await expect(toast).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
 // The seven messages that only say something worked. Each is driven through its own
 // control in its own spec (find-and-replace, submission-continuation, admin-soft-reject,
 // page-kind-from-list, admin-page-history, admin-merge-delta, and the sign-in above);

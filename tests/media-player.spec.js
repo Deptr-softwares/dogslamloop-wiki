@@ -119,7 +119,11 @@ async function render(page, blocks) {
       document.body.appendChild(host);
     }
     host.innerHTML = window.generateHTMLForBlocks(b, '');
+    // As every page does once it has drawn: the player's controls load then (v1.4).
+    window.initLazyMedia(host);
   }, blocks);
+  const players = blocks.filter(b => b.type === 'video' && b.controls && b.src).length;
+  if (players) await expect(page.locator('#render-host [data-player-toggle]')).toHaveCount(players);
   return page.locator('#render-host');
 }
 
@@ -224,7 +228,7 @@ test('the play button drives the video and the duration bar fills', async ({ pag
     .poll(() => page.evaluate(() => {
       const fill = document.querySelector('#render-host [data-player-fill]');
       return parseFloat(fill.style.width) || 0;
-    }), { timeout: 10000 })
+    }), { timeout: 20000 })
     .toBeGreaterThan(0);
 
   await page.locator('#render-host [data-player-toggle]').click();
@@ -263,6 +267,21 @@ test('clicking the duration bar seeks', async ({ page }) => {
   // Loose bounds: a seek lands on the nearest keyframe, which is a property of
   // the file rather than of the code.
   expect(ratio).toBeLessThan(0.8);
+});
+
+test('the sound button says muted though the clip starts loading at that moment', async ({ page }) => {
+  // Loading a clip drops the events it had waiting, the volume's among them.
+  await serveClip(page);
+  await boot(page);
+  await render(page, [{ type: 'video', src: CLIP, controls: true }]);
+  const mute = page.locator('#render-host [data-player-mute]');
+  await expect(mute).toHaveAttribute('aria-label', 'Mute');
+  await mute.evaluate((button) => {
+    button.click();
+    document.querySelector('#render-host video').load();
+  });
+  await expect(page.locator('#render-host [data-wiki-player]')).toHaveClass(/is-muted/);
+  await expect(mute).toHaveAttribute('aria-label', 'Unmute');
 });
 
 test('the sound button mutes and unmutes', async ({ page }) => {

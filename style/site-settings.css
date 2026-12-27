@@ -6,6 +6,11 @@
 
 @layer site {
 .site-settings-body { display: flex; flex-direction: column; gap: 0.9rem; }
+/* The four tabs' panes. The box keeps its height from tab to tab, so its tabs stay under
+   the pointer; a pane taller than that keeps its own height, and the box scrolls. */
+.site-settings-body > .sub-tabs { margin-bottom: 0.25rem; }
+.site-setting-pane { display: flex; flex: none; flex-direction: column; gap: 0.9rem; min-height: min(30rem, calc(var(--screen-height) - 24rem)); }
+.site-setting-pane[hidden] { display: none; }
 .site-setting-group { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .site-setting-group > legend { padding: 0; margin-bottom: 0.6rem; }
 .site-setting { display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer; }
@@ -35,6 +40,23 @@
 .site-setting-swatch input:checked + .site-setting-dot { outline: 2px solid var(--text-white); outline-offset: 2px; }
 .site-setting-swatch input:focus-visible + .site-setting-dot { outline: 2px solid var(--accent-text); outline-offset: 4px; }
 .site-setting-swatch-name { color: var(--text-muted); font-size: 0.8rem; }
+/* Own colors: four pickers in a row, each with its name and code. */
+.site-setting-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem; }
+.site-setting-color { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.site-setting-color input { flex: none; width: 2.5rem; height: 2rem; padding: 2px; border: 2px solid var(--border-color); background: var(--bg-main); cursor: pointer; }
+.site-setting-color input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.site-setting-color .site-setting-hint { font-family: var(--text-mono); }
+.site-setting-note { margin: 0; }
+/* The editor's own colors (Config), whose rows are the word list's (editor.css). */
+[data-colors-host] .editor-select { flex: none; width: 12rem; margin: 0; }
+[data-colors-host] .site-setting-colors { margin: 0.35rem 0; }
+/* The reader's own stylesheet: its text, its buttons, and what is wrong with it. */
+.site-setting-css { width: 100%; box-sizing: border-box; min-height: 9rem; resize: vertical; font-family: var(--face-mono); font-size: 0.75rem; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+.site-setting-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.site-setting-buttons .btn-sys { font-size: 0.7rem; padding: 0.45rem 0.7rem; }
+.site-setting-problems { margin: 0; padding-left: 1.1rem; color: var(--red-text); font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; }
+[role="alert"]:has(> .site-setting-problems:empty) { display: none; }
+.site-setting-note:empty { display: none; }
 .site-settings-note { margin: 0; color: var(--text-muted); font-family: var(--text-mono); font-size: 0.7rem; }
 .site-settings-error { margin: 0; color: var(--red-text); font-size: 0.8rem; }
 }

@@ -1,17 +1,13 @@
 /**
- * Tier Lists: the Tier List page's introduction, who has a list, archiving and
- * deleting one, and the Free Submit Tier List's settings and reset.
+ * Tier Lists: who has a list, archiving and deleting one, and the Free Submit Tier
+ * List's settings and reset.
  * @since v0.14
  * @touches tier_page_settings, list_tier_lists(), assign_tier_list(),
- *   set_tier_list_status(), delete_tier_list(), reset_free_submit_tier_list(),
- *   initStrategyBlockBuilder and currentStrategyBlocks (editor-blocks.js)
+ *   set_tier_list_status(), delete_tier_list(), reset_free_submit_tier_list()
  * @watch assigning a list also grants trusted_editor, never downgrades a role,
- *   and the RPC refuses a viewer. The introduction uses the one Block editor's
- *   buffer, so this page never opens a second Block editor.
+ *   and the RPC refuses a viewer.
  * @see docs/owner-tools.md
  */
-
-let tierPageIntroLoaded = false;
 
 function tierToolSay(containerId, message, isError) {
     const box = document.getElementById(containerId);
@@ -25,51 +21,6 @@ function tierToolSay(containerId, message, isError) {
 function tierNotDeployed(error) {
     return error && (error.code === 'PGRST202' || error.code === 'PGRST205'
         || /schema cache/i.test(error.message || ''));
-}
-
-window.loadTierPageIntro = async function () {
-    const host = document.getElementById('tier-page-intro-editor');
-    if (!host || !window.supabaseClient) return;
-    if (typeof initStrategyBlockBuilder !== 'function') return;
-
-    const { data, error } = await window.supabaseClient
-        .from('tier_page_settings').select('intro').maybeSingle();
-
-    if (error) {
-        tierToolSay('tier-page-intro-results', tierNotDeployed(error)
-            ? "The page introduction arrives with the next release."
-            : `Could not load it: ${error.message}`, true);
-        return;
-    }
-
-    initStrategyBlockBuilder('tier-page-intro-editor', (data && data.intro) || []);
-    tierPageIntroLoaded = true;
-};
-
-async function saveTierPageIntro() {
-    if (!tierPageIntroLoaded) { tierToolSay('tier-page-intro-results', 'Nothing loaded to save.', true); return; }
-
-    // The whole list, flushed first: getActiveBlocks() is only the open box's list
-    // inside a Section Box or a Dropdown.
-    if (typeof currentStrategyBlocks === 'undefined') {
-        tierToolSay('tier-page-intro-results', 'The block editor did not load, so there is nothing to save.', true);
-        return;
-    }
-    const blocks = JSON.parse(JSON.stringify(currentStrategyBlocks));
-
-    const { error } = await window.supabaseClient
-        .from('tier_page_settings')
-        .update({ intro: blocks, updated_at: new Date().toISOString() })
-        .eq('id', true);
-
-    if (error) {
-        tierToolSay('tier-page-intro-results', tierNotDeployed(error)
-            ? "The page introduction arrives with the next release."
-            : `Save failed: ${error.message}`, true);
-        return;
-    }
-
-    tierToolSay('tier-page-intro-results', 'Saved. It shows until somebody picks a list.');
 }
 
 window.loadTierListRoster = async function () {
@@ -297,9 +248,6 @@ async function resetFreeSubmitTierList() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const save = document.getElementById('btn-save-tier-page-intro');
-    if (save) save.addEventListener('click', saveTierPageIntro);
-
     const reset = document.getElementById('btn-reset-free-submit');
     if (reset) reset.addEventListener('click', resetFreeSubmitTierList);
 
@@ -309,13 +257,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveFs = document.getElementById('btn-save-free-submit');
     if (saveFs) saveFs.addEventListener('click', saveFreeSubmitSettings);
 
-    // Loaded when the group first opens: the Block editor is heavy.
+    // Loaded when the group first opens.
     const nav = document.getElementById('owner-nav');
     if (nav) {
         nav.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-group="tierlists"]');
             if (!btn) return;
-            if (!tierPageIntroLoaded) window.loadTierPageIntro();
             window.loadTierListRoster();
             window.loadFreeSubmitSettings();
         });

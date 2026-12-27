@@ -13,8 +13,10 @@ const path = require('path');
 const { PAGE_STYLES } = require('../scripts/page-scripts.js');
 
 const STYLE = path.join(__dirname, '..', 'style');
+// style/own/ holds stylesheets a reader takes as their own (Site Settings > Custom): in no
+// layer on purpose, so they win over the site.
 const sheets = (dir, prefix = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory()
-  ? sheets(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+  ? entry.name === 'own' ? [] : sheets(path.join(dir, entry.name), `${prefix}${entry.name}/`)
   : entry.name.endsWith('.css') ? [`${prefix}${entry.name}`] : []));
 
 test('every rule in every stylesheet is inside a layer, and only Common.css orders the layers', async ({ page }) => {
@@ -49,6 +51,8 @@ test('every rule in every stylesheet is inside a layer, and only Common.css orde
   expect(statements.map(s => `${s.file} rule ${s.i}`), 'one statement of the order, first in Common.css').toEqual(['Common.css rule 0']);
   const order = statements[0].names;
   expect([...used].filter(n => !order.includes(n)), 'every layer a sheet uses is in the statement').toEqual([]);
+  // A theme's sheet wins over what every theme shares, and a tone or a swatch over it.
+  expect(order.slice(-3), 'the three parts of the theme layer').toEqual(['theme.base', 'theme.sheet', 'theme']);
   expect(parsed['Common.css'].filter(r => r.kind === 'CSSLayerBlockRule').every(r => r.inside > 0), 'Common.css\'s own rules are in a layer too').toBe(true);
 });
 

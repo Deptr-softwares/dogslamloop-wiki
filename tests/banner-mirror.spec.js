@@ -11,6 +11,7 @@ const { test, expect } = require('@playwright/test');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { mirrorFolder } = require('./helpers/banner-mirror-run.js');
 
 const ROOT = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'banners.json'), 'utf8'));
@@ -24,11 +25,20 @@ test('an entry is a banner on the site and a plain line, never a remote address 
   const fakeWindow = {};
   new Function('window', fs.readFileSync(path.join(ROOT, 'js', 'utility', 'character_tabs.js'), 'utf8'))(fakeWindow);
   const strip = fakeWindow.stripStyleShortcodes;
-  for (const [pageId, entry] of Object.entries(manifest)) {
-    expect(Object.keys(entry).filter(k => k !== 'image' && k !== 'overview'), pageId).toEqual([]);
+  const states = Object.entries(manifest).flatMap(([pageId, { modes = {} }]) =>
+    Object.entries(modes).map(([id, entry]) => [`${pageId}--${id}`, entry]));
+  const characters = Object.entries(manifest).map(([pageId, { modes, ...entry }]) => [pageId, entry]);
+  for (const [pageId, entry] of [...characters, ...states]) {
+    expect(Object.keys(entry).filter(k => !['image', 'still', 'etag', 'overview', 'archetype', 'difficulty'].includes(k)), pageId).toEqual([]);
     // A local file: what keeps a hover off Supabase, and the Discord preview
     // on the site's own address.
-    if ('image' in entry) expect(entry.image, pageId).toMatch(/^medias\/banners\/[a-z0-9_]+\.(webp|png|jpe?g|gif)$/);
+    if ('image' in entry) expect(entry.image, pageId).toMatch(/^medias\/banners\/[a-z0-9_-]+\.(webp|png|jpe?g|gif)$/i);
+    // One that moves: a WebP, with its first frame beside it.
+    if ('still' in entry) expect([entry.image, entry.still], pageId).toEqual([`medias/banners/${pageId}.webp`, `medias/banners/${pageId}.still.webp`]);
+    for (const key of ['archetype', 'difficulty'].filter(k => k in entry)) {
+      expect(typeof entry[key], `${pageId}'s ${key}`).toBe('string');
+      expect(strip(entry[key]), `${pageId}'s ${key} still has a style tag`).toBe(entry[key]);
+    }
     if ('overview' in entry) {
       expect(typeof entry.overview, pageId).toBe('string');
       expect(strip(entry.overview), `${pageId}'s line still has a style tag`).toBe(entry.overview);
@@ -39,49 +49,21 @@ test('an entry is a banner on the site and a plain line, never a remote address 
 
 // --- THE NIGHTLY RUN ---
 //
-// The real script, run in a folder of its own (its ROOT is the folder above
-// it) with the network replaced, as tests/portrait-mirror.spec.js does for
-// portraits, so the test can write and the repo is never touched. The night
-// an editor sets the first banner is the first time this path runs for real.
+// The real script in a folder of its own (tests/helpers/banner-mirror-run.js). Its
+// pictures are small WebPs, so nothing here needs the shrinker's browser:
+// portrait-mirror.spec.js shrinks real images through the same module, and
+// banner-animated.spec.js makes the ones that move.
 const STORE = 'https://example.supabase.co/storage/v1/object/public/wiki-media';
 const para = (content) => ({ type: 'paragraph', content });
-
-function mirrorFolder({ rows, previous, files }) {
-  const os = require('os');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'banner-mirror-'));
-  const at = (...p) => path.join(tmp, ...p);
-  for (const dir of ['scripts', 'data', 'js/utility', 'medias/banners']) fs.mkdirSync(at(dir), { recursive: true });
-  for (const f of ['fetch-banners.js', 'shrink-to-webp.js']) fs.copyFileSync(path.join(ROOT, 'scripts', f), at('scripts', f));
-  // The Overview lines are stripped with the site's own tag list.
-  fs.copyFileSync(path.join(ROOT, 'js', 'utility', 'character_tabs.js'), at('js', 'utility', 'character_tabs.js'));
-  if (previous) fs.writeFileSync(at('data', 'banners.json'), JSON.stringify(previous));
-  for (const f of files || []) fs.writeFileSync(at('medias', 'banners', f), `old ${f}`);
-  // RIFF....WEBP and small, so nothing here needs the shrinker's browser:
-  // portrait-mirror.spec.js shrinks real images through the same module.
-  fs.writeFileSync(at('fake-network.js'), `
-    const rows = ${JSON.stringify(rows)};
-    globalThis.fetch = async (url) => {
-      if (url.includes('/rest/v1/page_data')) return { ok: true, status: 200, json: async () => rows };
-      if (url.includes('flaky')) throw new Error('socket hang up');
-      return { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('RIFF0000WEBPnew ' + url).buffer };
-    };`);
-  return {
-    at,
-    run: (flag = '--write') => spawnSync(process.execPath, ['--require', at('fake-network.js'), at('scripts', 'fetch-banners.js'), flag], { cwd: tmp, encoding: 'utf8' }),
-    file: (f) => fs.existsSync(at('medias', 'banners', f)) ? fs.readFileSync(at('medias', 'banners', f), 'utf8') : null,
-    manifest: () => fs.readFileSync(at('data', 'banners.json'), 'utf8'),
-    done: () => fs.rmSync(tmp, { recursive: true, force: true }),
-  };
-}
 
 test('a banner is mirrored with its line, a broken one keeps its last good copy, and a removed one loses its file', () => {
   const m = mirrorFolder({
     rows: [
-      { page_id: 'fine', desc_data: { profile: { banner: `${STORE}/fine.webp` }, overview: [para('Fine [b]line[/b].')] } },
+      { page_id: 'fine', desc_data: { profile: { banner: `${STORE}/fine.webp`, stats: [{ label: 'Archetype', value: '[i]Fisher[/i]' }, { label: 'Difficulty', value: 'Easy-Moderate' }] }, overview: [para('Fine [b]line[/b].')] } },
       // The fetch fails, and it had a banner before.
       { page_id: 'flaky', desc_data: { profile: { banner: `${STORE}/flaky.webp` }, overview: [para('Flaky line.')] } },
-      // A video set as the banner, on a character that never had one.
-      { page_id: 'first', desc_data: { profile: { banner: `${STORE}/first.mp4` } } },
+      // Something that is no picture set as the banner, on a character that never had one.
+      { page_id: 'first', desc_data: { profile: { banner: `${STORE}/first.svg` } } },
       // Its banner was taken out in the editor.
       { page_id: 'line_only', desc_data: { profile: {}, overview: [para('Only a line.')] } },
       { page_id: 'a_system_page', desc_data: { tabs: [] } },
@@ -97,7 +79,7 @@ test('a banner is mirrored with its line, a broken one keeps its last good copy,
     expect(first.status, `the run carries on:\n${first.stdout}${first.stderr}`).toBe(0);
 
     expect(JSON.parse(m.manifest())).toEqual({
-      fine: { image: 'medias/banners/fine.webp', overview: 'Fine line.' },
+      fine: { image: 'medias/banners/fine.webp', overview: 'Fine line.', archetype: 'Fisher', difficulty: 'Easy-Moderate' },
       flaky: { image: 'medias/banners/flaky.webp', overview: 'Flaky line.' },
       line_only: { overview: 'Only a line.' },
     });
@@ -118,6 +100,41 @@ test('a banner is mirrored with its line, a broken one keeps its last good copy,
     expect(m.manifest()).toBe(before);
 
     // And the offline check agrees with what was written.
+    const check = m.run('--check');
+    expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
+  } finally {
+    m.done();
+  }
+});
+
+test('a state\'s banner is a file of its own, kept, replaced and removed like a character\'s', () => {
+  const desc = (states) => ({ profile: { banner: `${STORE}/base.webp` }, modeData: states });
+  const modes = ['base', 'ultimate', 'ultimate-2', 'ultimate-3'].map(id => ({ id }));
+  const m = mirrorFolder({
+    rows: [{ page_id: 'alpha', modes, desc_data: desc({
+      ultimate: { profile: { banner: `${STORE}/first.webp` }, overview: [para('First line.')] },
+      // The fetch fails, and it had a banner before.
+      'ultimate-2': { profile: { banner: `${STORE}/flaky.webp` } },
+      // Its banner was taken out in the editor.
+      'ultimate-3': { profile: {} },
+    }) }],
+    previous: { alpha: { image: 'medias/banners/alpha.webp', modes: {
+      'ultimate-2': { image: 'medias/banners/alpha--ultimate-2.webp' }, 'ultimate-3': { image: 'medias/banners/alpha--ultimate-3.webp' },
+    } } },
+    files: ['alpha.webp', 'alpha--ultimate-2.webp', 'alpha--ultimate-3.webp'],
+  });
+  try {
+    const run = m.run();
+    expect(run.status, `${run.stdout}${run.stderr}`).toBe(0);
+    expect(JSON.parse(m.manifest())).toEqual({ alpha: { image: 'medias/banners/alpha.webp', modes: {
+      ultimate: { image: 'medias/banners/alpha--ultimate.webp', overview: 'First line.' },
+      'ultimate-2': { image: 'medias/banners/alpha--ultimate-2.webp' },
+    } } });
+    expect(m.file('alpha--ultimate.webp')).toBe(`RIFF0000WEBPnew ${STORE}/first.webp`);
+    expect(m.file('alpha--ultimate-2.webp'), 'the last good banner is kept').toBe('old alpha--ultimate-2.webp');
+    expect(m.file('alpha--ultimate-3.webp'), 'a banner taken out loses its copy').toBeNull();
+    expect(run.stdout.split('\n').filter(l => l.startsWith('::warning')).join(), 'the warning names the state').toContain('alpha--ultimate-2');
+
     const check = m.run('--check');
     expect(check.status, `${check.stdout}${check.stderr}`).toBe(0);
   } finally {

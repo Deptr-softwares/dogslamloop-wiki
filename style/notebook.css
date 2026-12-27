@@ -1,5 +1,6 @@
-/* The notebook editor (js/editor/notebook/): its bar, the page between the site's
-   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows,
+/* The notebook editor (js/editor/notebook/): its bar, the page's states and tabs above
+   it, the page between the site's two sidebars, the right one holding its contents,
+   each Block a cell, the open cell and its tools, folder rows,
    the fold arrows and a dragged list's rows, the Add Block menu, entry headings (a
    Gallery item's card among them), the profile card's and Playstyle's forms, and the
    Combo List's rows. Loaded with the notebook only.
@@ -38,33 +39,45 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar-title { display: flex; align-items: baseline; gap: 0.5rem; margin-right: auto; min-width: 0; }
 .nb-bar-title strong { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
 .nb-bar-page { color: var(--grey-88); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The site's dropdown fills its row; here it sits among buttons. */
-.nb-bar .manga-select-wrapper { flex: 0 1 14rem; width: auto; margin-bottom: 0; }
+/* The site's dropdown fills its row; here Tools sits among buttons, with one word. */
+.nb-bar .manga-select-wrapper { flex: 0 1 8rem; width: auto; margin-bottom: 0; }
 .nb-bar-btn { min-height: 32px; }
 .nb-bar-btn[hidden] { display: none; }
-/* The Tools dropdown holds one word, where the tab dropdown holds a tab's name. */
-#nb-tool-menu + .manga-select-wrapper { flex-basis: 8rem; }
 .nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
-/* Under 1400px the dropdowns give up some width, so a laptop's bar is one row and on a
-   phone Tools fits beside Undo and Redo. A name too long ends in an ellipsis. */
+/* Under 1400px Tools gives up some width, so on a phone it fits beside Undo and Redo. */
 @media (max-width: 1399px) {
-    .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
-    #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+    .nb-bar .manga-select-wrapper { flex-basis: 6.25rem; }
 }
-/* On a phone the buttons give up some padding, so the bar keeps to three rows at 390px
-   in a phone's own monospace face, which is wider than Windows'. */
+/* On a phone the buttons give up some padding, and Notes and Feedback go up beside the
+   title, so the next row still holds a submission's UPDATE SUBMISSION in a phone's own
+   monospace face, which is wider than Windows'. */
 @media (max-width: 640px) {
     .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
-    /* A state's name is short: Media fits after Tools, and the third row still holds a
-       submission's UPDATE SUBMISSION. */
-    #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
-    /* Feedback goes up beside the tab's dropdown, where the first row has room, so the
-       third still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }
-    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #nb-feedback) { order: 0; }
+    .nb-bar > :is(.nb-bar-title, #btn-notes, #nb-feedback) { order: 0; }
 }
+
+/* The page's navigation (notebook-nav.js): the reader's header with a character's
+   states and the tabs, at the top of the page's column, and a ✎ after them. With
+   Config's Page navigation buttons it stays under the bar, on the page's ground. */
+.nb-page-nav[hidden] { display: none; }
+.nb-nav-edit { align-self: center; }
+body.cfg-stick-page-nav .nb-page-nav {
+    position: sticky; top: var(--nb-bar-height, 0px); z-index: 20;
+    background: var(--bg-main);
+}
+/* Above the side by side, which hides the page: in a column of the page's width, and
+   the column stuck rather than the header in it. The page's main box stacks then. */
+body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container) { display: block; }
+.main-content-area.nb-diff-nav { padding-bottom: 0; }
+.nb-diff-nav > .nb-page-nav { margin-bottom: 0; }
+body.cfg-stick-page-nav .nb-diff-nav {
+    position: sticky; top: var(--nb-bar-height, 0px); z-index: 20;
+    background: var(--bg-main);
+}
+body.cfg-stick-page-nav .nb-diff-nav > .nb-page-nav { position: static; }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
 /* The Workspace's scope tip, under the bar. */
@@ -82,6 +95,19 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     body.notebook-on .live-preview-pane > .main-content::after { width: var(--sidebar-right-width); border-left: 2px solid var(--border-color); }
     body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::before,
     body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::after { display: none; }
+    /* The contents take the right one's place (notebook-nav.js): the reader's sidebar,
+       under the bar and as tall as the pane below it. */
+    body.notebook-on .live-preview-pane > .main-content:has(> .nb-toc)::after { display: none; }
+    body.notebook-on .live-preview-pane > .main-content > .nb-toc {
+        top: var(--nb-bar-height, 0px);
+        height: calc(var(--nb-pane-height, var(--screen-height)) - var(--nb-bar-height, 0px));
+    }
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container) > .nb-toc { display: none; }
+}
+/* Where the page has no sidebars, the reader's contents are a drawer the editor has no
+   button for. */
+@media (max-width: 1023px) {
+    body.notebook-on .live-preview-pane > .main-content > .nb-toc { display: none; }
 }
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
    place. */
@@ -363,6 +389,9 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     background: var(--grey-0a); border: 1px solid var(--grey-33); border-top: 3px solid var(--red);
     box-shadow: 4px 4px 0 var(--manga-shadow);
 }
+/* A card that lifts under the pointer (.wiki-section:hover) is a layer of its own, so the
+   rows after it would draw over what hangs out of it. */
+.wiki-section:has(:is(.nb-add-menu, .nb-profile-panel, .nb-accolade-menu, .nb-move-media-panel, .nb-card-video-panel):not([hidden])) { position: relative; z-index: 25; }
 .nb-add-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.25rem; }
 .nb-add-menu[hidden], .nb-add-menu .add-block-btn[hidden] { display: none; }
 .nb-add-menu .add-block-popup-title { grid-column: 1 / -1; }
@@ -372,17 +401,32 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
 .nb-drop-before { box-shadow: inset 4px 0 0 var(--accent-blue); }
 .nb-drop-after { box-shadow: inset -4px 0 0 var(--accent-blue); }
 
-.nb-folder { margin: 0.5rem 0; }
-.nb-folder-toggle {
-    display: flex; align-items: center; gap: 0.5rem;
-    width: 100%; min-height: 32px; padding: 0.3rem 0.6rem;
+/* A folder's row (notebook-folders.js): a click opens it, as a Block's cell, and its
+   arrow alone folds it. Open, its tools go above and its name and colour into the
+   bar, where the colour's swatch popup takes a row of its own. */
+.nb-folder { margin: 0.5rem 0; cursor: pointer; }
+.nb-folder:focus-visible { outline: none; }
+.nb-folder-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    min-height: 32px; padding: 0.3rem 0.6rem;
     background: var(--tint-3);
     border: 1px dashed var(--grey-33); border-left: 4px solid var(--folder-color, var(--grey-55));
-    color: var(--theme-text-white, var(--white)); font: inherit; text-align: left; cursor: pointer;
+    color: var(--theme-text-white, var(--white));
 }
-.nb-folder-toggle:hover, .nb-folder-toggle:focus-visible { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder:is(:hover, :focus-visible, .nb-open) > .nb-folder-bar { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder.nb-open { cursor: default; }
+.nb-folder.nb-open > .nb-folder-bar { border-style: solid; }
+.nb-folder.nb-copied > .nb-folder-bar { border-color: var(--accent-blue); border-style: solid; }
+.nb-folder-toggle {
+    min-width: 24px; min-height: 24px; padding: 0;
+    border: none; background: none; color: inherit; font: inherit; cursor: pointer;
+}
 .nb-folder-name { font-weight: bold; }
 .nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
+.nb-folder-field { display: flex; align-items: center; gap: 0.4rem; flex: 0 1 20rem; margin: 0; }
+.nb-folder-field > span { white-space: nowrap; }
+.nb-folder-field .editor-input { margin: 0; }
+.nb-folder-swatch:not(.is-none) { background: var(--folder-color); }
 
 /* A move's cell holds its Skill Card, and the card holds the move's Blocks, cells
    of their own: a pointer over one of those outlines that Block alone. */
@@ -467,6 +511,10 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
     outline: 2px solid var(--accent-blue);
     outline-offset: -2px;
 }
+/* A change list opens and closes with its card's heading. */
+[data-nb-unit] > .change-list { cursor: pointer; }
+[data-nb-unit] > .change-list:hover { outline: 1px dashed var(--accent-blue); outline-offset: 2px; }
+.nb-head.nb-open ~ .change-list { display: none; }
 .nb-head-fields { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .nb-head-field { flex: 1 1 14rem; min-width: 0; }
 .nb-head-field .editor-input { min-height: 32px; }

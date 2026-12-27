@@ -176,6 +176,9 @@ jobs:
       # data/banners.json for the roster popup and the Discord preview. Before
       # `npm run generate`, which reads it. A banner it cannot mirror keeps its
       # last good copy (or none) and is reported as a warning, like a portrait.
+      # One that moves (v1.4) becomes an animated WebP in that browser, about half
+      # a minute each: only when its file changed, and for 8 minutes a run at most,
+      # so this step cannot use up the job's 30.
       - name: Mirror hover banners into the repo
         run: node scripts/fetch-banners.js --write
 

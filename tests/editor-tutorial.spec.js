@@ -120,7 +120,7 @@ test('an h4 stays inside its step rather than starting one', async ({ page }) =>
     const steps = await page.evaluate((s) => window.__editorTutorial.buildSteps(s), EDITOR_SECTION);
     const header = steps.find(s => s.title === 'Workspace Header');
 
-    expect(header.body.join('')).toContain('The QA');
+    expect(header.body.map(part => part.text).join(' ')).toContain('The QA');
     expect(steps.map(s => s.title)).not.toContain('The QA (Quality Assurance)');
 });
 

@@ -32,6 +32,7 @@ test('the icon path is derived from the page id', async ({ page }) => {
     twoWords: window.rosterIconPath('honored_one'),
     oneWord: window.rosterIconPath('perfection'),
     threeWords: window.rosterIconPath('head_hei'),
+    secondState: window.rosterIconPath('honored_one', 2),
     empty: window.rosterIconPath(''),
     nullish: window.rosterIconPath(null),
     // Truthy, but every segment is empty. This is the ONLY input that reaches
@@ -44,6 +45,8 @@ test('the icon path is derived from the page id', async ({ page }) => {
   expect(resolved.twoWords).toBe('medias/images/HonoredOneIcon.webp');
   expect(resolved.oneWord).toBe('medias/images/PerfectionIcon.webp');
   expect(resolved.threeWords).toBe('medias/images/HeadHeiIcon.webp');
+  // An awakening state's, by its place among the character's states.
+  expect(resolved.secondState).toBe('medias/images/HonoredOneIcon2.webp');
 
   // A page with no usable id must not produce "medias/images/Icon.webp", which
   // would be a real request for a file that will never exist.
@@ -378,31 +381,3 @@ test('the name stays visible on a device that cannot hover', async ({ browser })
   await context.close();
 });
 
-// --- 6. THE WIP MARKER ---
-
-test('WIP renders as a corner marker, not as text under the name', async ({ page }) => {
-  await page.goto(ROSTER, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-
-  const wip = page.locator('.roster-wip-indicator').first();
-  await expect(wip, 'at least one WIP character is on the roster').toHaveCount(1);
-
-  // It has to survive the name being hidden: a "(WIP)" line inside a slit
-  // nobody has hovered yet tells the reader nothing. That is why it moved.
-  const box = await wip.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    const card = el.closest('.roster-card').getBoundingClientRect();
-    return {
-      visible: getComputedStyle(el).display !== 'none',
-      inTopLeft: r.left < card.left + card.width / 2 && r.top < card.top + card.height / 2,
-      w: r.width,
-    };
-  });
-
-  expect(box.visible).toBe(true);
-  expect(box.w).toBeGreaterThan(0);
-  expect(box.inTopLeft, 'the WIP marker sits in the top-left corner').toBe(true);
-
-  // The old inline tag is gone, not merely restyled.
-  await expect(page.locator('.roster-wip-tag')).toHaveCount(0);
-});

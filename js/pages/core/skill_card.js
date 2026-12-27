@@ -3,7 +3,8 @@
  * accolades and Frame Track (the timeline of its phases, under Micro Variant tabs).
  * @since v0.01
  * @touches page_data.frame_data, window.cachedMasterFrameData, FRAME_COLORS,
- *   WINDOW_COLORS and ACCOLADES (site_lookups.js), wikiClipHTML (page_render.js)
+ *   WINDOW_COLORS and ACCOLADES (site_lookups.js), wikiClipHTML (page_render.js),
+ *   desc_data.pageInfo.frameDataChecked (shownPageField, pageDay)
  * @watch the editor's Frame Data tab uses this file's scales and phase maths
  *   (FRAME_ESTIMATES, phaseWeight), so a phase measures the same in both
  * @see docs/character-page.md
@@ -692,6 +693,16 @@ async function loadMoveSection(pageId, sectionType, targetMoveId = null, pageTyp
 
         if (window.movesShowLegend(movesArray)) {
             container.innerHTML = frameDataLegendHTML(legendStartsOpen());
+        }
+
+        // The day an editor last said they checked the frame data, above it all.
+        const checked = !targetMoveId && typeof window.shownPageField === 'function' && window.shownPageField('pageInfo');
+        const day = checked && window.pageDay(checked.frameDataChecked);
+        if (day) {
+            const line = document.createElement('p');
+            line.className = 'frame-checked-line';
+            line.textContent = `Last checked in: ${day}`;
+            container.prepend(line);
         }
 
         movesArray.forEach(move => drawSkillCard(move, { pageId, pageType, sectionType }, card => container.appendChild(card)));

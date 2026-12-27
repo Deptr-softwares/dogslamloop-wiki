@@ -107,8 +107,9 @@ test('a revision approved since full-page history shows the whole page as it was
   await expect(page.locator('#tab-skills')).toContainText('Snapshot Move');
   await expect(page.locator('#tab-skills')).not.toContainText('Live Move');
 
-  expect(await page.evaluate(() => window.__rpcCalls))
-    .toEqual([{ name: 'get_page_after_revision', args: { target_revision_id: 'r-new' } }]);
+  // The page before it too, for its change list (tests/history-changes.spec.js); the game versions are asked on every load.
+  expect((await page.evaluate(() => window.__rpcCalls)).filter(c => c.name !== 'list_game_versions').sort((a, b) => a.name.localeCompare(b.name)))
+    .toEqual([{ name: 'get_page_after_revision', args: { target_revision_id: 'r-new' } }, { name: 'get_page_before_revision', args: { target_revision_id: 'r-new' } }]);
   // The parts of today's page that do not belong to a past version.
   await expect(page.locator('#history-content-area #discussion-section, #history-content-area #btn-jump-discussion')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -191,7 +192,7 @@ test('an older revision says it is partial, shows what it changed, and leaves ou
   await page.locator('#nav-counterplay').click();
   await expect(page.locator('#tab-counterplay')).toContainText('Hold block on the third hit.');
   // Not reached for an older revision: it has no approval time to ask with.
-  expect(await page.evaluate(() => window.__rpcCalls)).toEqual([]);
+  expect((await page.evaluate(() => window.__rpcCalls)).filter(c => c.name !== 'list_game_versions')).toEqual([]);
 });
 
 test('a move revision draws its own move, not today\'s moves', async ({ page }) => {

@@ -9,7 +9,7 @@
  */
 
 /**
- * page_id -> { name, url, image, hidden }, for every tier list on the site, a
+ * page_id -> { name, url, image, archetype, hidden }, for every tier list on the site, a
  * fresh Map each call over cached requests. The portrait is the same-origin copy
  * from data/portraits.json: a cross-origin image taints the canvas a tier list
  * image export draws on.
@@ -37,6 +37,7 @@ async function loadCharacterRoster() {
                 name: entry.name,
                 url: entry.url,
                 image: portraits[pageId] || entry.image,
+                archetype: entry.archetype || '',
                 // Private server only. Kept, not dropped: a certified list may
                 // rank a hidden character, so each list decides.
                 hidden: !!entry.isHidden,
@@ -191,29 +192,61 @@ window.resolveModeFrame = function(frameData, modeId) {
 };
 
 /**
- * The description data a mode draws from. `profile` alone falls back to the base:
- * it is the character's identity card, not an analysis of the kit.
+ * The description data a mode draws from: its own, with what is the character's on
+ * every mode (the Gallery, the Changelog: characterWideFields). `profile` alone falls
+ * back to the base: it is the character's identity card, not an analysis of the kit. A
+ * state with a card of its own still has the character's guide and players until it names
+ * others.
  */
 window.resolveModeDesc = function(descData, modeId) {
     const base = descData || {};
     if (window.isBaseMode(modeId)) return base;
 
     const scoped = (base.modeData && base.modeData[modeId]) || {};
-    return Object.assign({}, scoped, {
-        profile: scoped.profile || base.profile,
-    });
+    const { guide, players } = base.profile || {};
+    const own = { profile: scoped.profile ? { ...(guide && { guide }), ...(players && { players }), ...scoped.profile } : base.profile };
+    window.characterWideFields().forEach(field => { own[field] = base[field]; });
+    return Object.assign({}, scoped, own);
 };
 
 // In-flight page data requests are shared, never cached: a character page asks for
 // its one row five times at boot, and each later call still reads fresh data.
 const inFlightPageData = new Map();
 
-// The settings of the page being read, kept per page id, so a page that reads
-// another page's row never picks up that page's words.
+// What belongs to the whole page being read (PAGE_FIELDS, its clips' inputs, and when it last
+// changed), kept per page id, so a page that reads another page's row never picks up that page's.
 window.readerPageConfigs = window.readerPageConfigs || {};
-window.rememberPageConfig = function(pageId, descData) {
+window.rememberPageConfig = function(pageId, descData, updatedAt = null) {
     if (!pageId) return;
-    window.readerPageConfigs[pageId] = (descData && descData.pageConfig) || null;
+    const fields = [...Object.keys(window.PAGE_FIELDS), 'clipInputs'];
+    window.readerPageConfigs[pageId] = { ...Object.fromEntries(fields.map(field => [field, (descData || {})[field] || null])), updatedAt };
+};
+
+/**
+ * A day as a page's lines say it, "Dec 21, 2026", or '' for none.
+ * @since v1.4
+ */
+window.pageDay = function(value) {
+    // A bare day is read at noon where the reader is, so no time zone moves it a day.
+    const day = value ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value) : null;
+    return day && !Number.isNaN(day.getTime()) ? day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+};
+
+let newestGameVersion = null;
+/**
+ * The newest game version out, { version, released_at }, or null: asked once a page.
+ * @since v1.4
+ * @watch null too when it cannot be read (before the database has game versions), and
+ *   the console says why: what reads it then leaves the version out
+ */
+window.newestGameVersion = function() {
+    if (!newestGameVersion) newestGameVersion = (async () => {
+        if (!window.supabaseClient) return null;
+        const { data, error } = await window.supabaseClient.rpc('latest_game_version');
+        if (error) { console.warn('[Game version] Could not read the newest one:', error.message); return null; }
+        return (Array.isArray(data) ? data[0] : data) || null;
+    })();
+    return newestGameVersion;
 };
 
 /** A house style as Blocks, one paragraph a line, for the editor's window and the review diff. */
@@ -253,7 +286,7 @@ async function fetchCloudCharacterDataUncached(pageId) {
             return null;
         }
         
-        window.rememberPageConfig(pageId, data && data.desc_data);
+        window.rememberPageConfig(pageId, data && data.desc_data, data && data.updated_at);
         return data;
         
     } catch (err) {

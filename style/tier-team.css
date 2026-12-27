@@ -1,0 +1,120 @@
+/* The tier list team's tools under the team's list on the Tier List page: its open
+   submissions, the ones closed lately, and the team.
+   Since v1.4.
+   Touches: js/pages/tier-lists/tier-team.js, which loads this sheet with
+   style/change-list.css for a member of the team only, and draws each submission's
+   parts with the change list's classes.
+   See: docs/tier-lists.md */
+
+@layer site {
+
+.tier-team-section { margin-top: 3rem; }
+
+.tier-team-section > .ctl-subheading { margin-top: 1.5rem; }
+
+/* One submission, as one move on the changelog is drawn. */
+.tier-sub {
+    background: var(--tint-2);
+    border-left: 3px solid var(--purple);
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.9rem;
+}
+
+.tier-sub-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.tier-sub-author {
+    font-family: var(--text-mono);
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: var(--text-white);
+}
+
+.tier-sub-date {
+    font-family: var(--text-mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+}
+
+.tier-sub-score,
+.tier-sub-status {
+    font-family: var(--text-mono);
+    font-size: 0.72rem;
+    color: var(--accent-text);
+    margin-left: auto;
+}
+
+.tier-sub-note {
+    margin: 0 0 0.6rem 1rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    overflow-wrap: break-word;
+}
+
+.tier-sub-changes .diff-container { margin-bottom: 1rem; }
+
+.tier-sub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.tier-sub-more summary {
+    cursor: pointer;
+    font-family: var(--text-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.tier-sub-more[open] summary { margin-bottom: 0.6rem; }
+
+/* The team, one person a row. */
+.tier-team-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px dashed var(--border-color, var(--grey-33));
+}
+
+.tier-team-name {
+    font-family: var(--text-mono);
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--text-white);
+    overflow-wrap: anywhere;
+}
+
+.tier-team-role {
+    font-family: var(--text-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+}
+
+.tier-team-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+.tier-team-add {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    max-width: 28rem;
+}
+
+.tier-team-find { flex: 1; min-width: 0; }
+
+.tier-team-found { margin-top: 0.4rem; }
+
+}
