@@ -14,9 +14,11 @@
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
  * character's states (notebook-states.js), a system page's tabs (notebook-pages.js),
- * the bar's tools (notebook-tools.js), selecting, cutting, copying and pasting Blocks
- * (notebook-select.js), folding (notebook-folds.js) and dragging (notebook-drag.js) are
- * parts of their own, loaded after it.
+ * the tab buttons and the contents (notebook-nav.js), the bar's tools
+ * (notebook-tools.js), selecting, cutting, copying and pasting Blocks
+ * (notebook-select.js), folding (notebook-folds.js), a folder's row and its tools
+ * (notebook-folders.js) and dragging (notebook-drag.js) are parts of their own,
+ * loaded after it.
  * @since v1.3
  * @touches window.currentEditorDescData and currentEditorFrameData (written
  *   directly), loadPageDescriptions, populateTextSection, drawBlockInto,
@@ -386,19 +388,9 @@
             return;
         }
         window.collectBlockFolders(list).forEach(run => {
-            const isOpen = openFolders.has(`${section.key}|${run.name}`);
-            const row = make('div', { class: 'nb-folder' });
-            row.dataset.nbFolder = run.name;
-            const color = window.safeColor(list[run.start].folderColor);
-            if (color) row.style.setProperty('--folder-color', color);
-            const toggle = make('button', { type: 'button', class: 'nb-folder-toggle', 'aria-expanded': isOpen ? 'true' : 'false' });
-            toggle.append(
-                make('span', { class: 'nb-folder-chevron', 'aria-hidden': 'true' }, isOpen ? '▾' : '▸'),
-                make('span', { class: 'nb-folder-name' }, run.name),
-                make('span', { class: 'nb-folder-count' }, `${run.count} block${run.count === 1 ? '' : 's'}`));
-            row.appendChild(toggle);
-            cells[run.start].before(row);
-            for (let i = run.start; i <= run.end; i++) cells[i].classList.toggle('nb-folded', !isOpen);
+            cells[run.start].before(nb.folderRow(section, list, run));
+            const isShown = isFolderShown(section, run.name);
+            for (let i = run.start; i <= run.end; i++) cells[i].classList.toggle('nb-folded', !isShown);
         });
         cells.forEach((cell, i) => { if (!window.blockFolderName(list[i])) cell.classList.remove('nb-folded'); });
     }
@@ -535,6 +527,7 @@
 
     function closeAny() {
         closeBarPanel();
+        nb.closeFolder();
         closeCell();
         nb.closeMove();
         nb.closeHead();
@@ -616,10 +609,29 @@
         Object.assign(copy, clone(block));
     }
 
+    // Which folders are shown, which the folder rows (notebook-folders.js) and the tools
+    // that move a Block read and set.
+    const isFolderShown = (section, name) => openFolders.has(`${section.key}|${name}`);
+    function setFolderShown(section, name, on) {
+        if (on) openFolders.add(`${section.key}|${name}`);
+        else openFolders.delete(`${section.key}|${name}`);
+    }
+
     // A Block moved into a shut folder would vanish while open or selected.
     function showFolderOf(section, block) {
         const name = window.blockFolderName(block);
-        if (name) openFolders.add(`${section.key}|${name}`);
+        if (name) setFolderShown(section, name, true);
+    }
+
+    // Opens every shut folder that holds `el`, so it can be jumped to.
+    function showFoldersAround(el) {
+        for (let cell = el.closest('.nb-cell.nb-folded'); cell; cell = cell.parentElement.closest('.nb-cell.nb-folded')) {
+            const section = sectionByKey(cell.dataset.nbSection);
+            const block = section && (section.list() || [])[Number(cell.dataset.nbIndex)];
+            if (!block) continue;
+            showFolderOf(section, block);
+            bindSection(section);
+        }
     }
 
     function afterMove(cell) {
@@ -708,7 +720,7 @@
         const name = value === '__new' ? window.nextFolderName(list, 'New Folder') : value;
         const landed = window.assignBlockToFolder(list, open.index, name);
         if (landed < 0) return;
-        if (name) openFolders.add(`${open.section.key}|${name}`);
+        if (name) setFolderShown(open.section, name, true);
         moveOpenCell(landed);
         // The picker lists the folders as they are now.
         const pick = open && open.cell.querySelector('.nb-folder-pick');
@@ -872,6 +884,8 @@
         }
         paintHistory();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        // A heading may be new, gone or named again.
+        nb.paintContents();
     }
 
     // Showing another state is no step, but the editor makes the state's empty
@@ -940,24 +954,14 @@
         const choice = tabChoices().find(c => c.id === currentTab);
         const note = byId('nb-view-only');
         if (note) note.hidden = !choice || choice.editable;
-        const pick = byId('nb-tab');
-        if (pick) pick.value = currentTab;
+        nb.paintTabs();
     }
 
-    // The tab dropdown's choices, from the tabs as they are now.
-    function paintTabs() {
-        const pick = byId('nb-tab');
-        if (!pick) return;
-        pick.replaceChildren(...tabChoices().map(c => make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
-        pick.value = currentTab;
-    }
-
-    // After a system page's tabs themselves changed: the dropdown again, and the page
-    // drawn with `id` shown, or the first tab when that one is gone.
+    // After a system page's tabs themselves changed: the page drawn with `id` shown, or
+    // the first tab when that one is gone, and its buttons with it.
     function tabsChanged(id = currentTab) {
         const ids = tabChoices().map(c => c.id);
         currentTab = ids.includes(id) ? id : (ids[0] || null);
-        paintTabs();
         return drawPage();
     }
 
@@ -1033,7 +1037,6 @@
     function buildBar(pane) {
         const bar = make('div', { class: 'nb-bar', role: 'toolbar', 'aria-label': 'Editor' });
         const title = barTitle();
-        const tabs = make('select', { id: 'nb-tab', class: 'editor-select nb-tab', 'aria-label': 'Tab' });
         const button = (id, look, text, tip) => make('button', { type: 'button', id, class: `btn-sys ${look} nb-bar-btn`, 'data-tip': tip }, text);
         const undo = button('btn-undo', 'btn-sys-regular', '⮌', 'Undo (Ctrl+Z)');
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
@@ -1045,15 +1048,12 @@
         // Not one of them: what is open stays open beside the notes.
         const notes = byId('btn-notes');
         [notes, ...pageButtons].forEach(b => b.classList.add('nb-bar-btn'));
-        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
-            nb.mediaButton(), notes, ...pageButtons, nb.feedbackLink(), note);
+        bar.append(title, undo, redo, ...nb.toolsPicker(), nb.mediaButton(), notes, ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
         // The hidden Workspace held it, and Submit sends every tab here too.
         const tip = byId('editor-scope-tip');
         if (tip) bar.after(tip);
-        paintTabs();
         window.initializeMangaSelects();
-        byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
         // Before the button's own handler: what is open goes into the page first, so
@@ -1077,7 +1077,14 @@
             if (inPanel || opener) return;
         }
         if (t.closest('[data-nb-tab-edit]')) { nb.openTabPanel(); return; }
+        if (t.closest('[data-nb-state-edit]')) { nb.openStatePanel(); return; }
         if (t.closest('.nb-bar')) return;
+        // The page's navigation, above it (notebook-nav.js).
+        const tabButton = t.closest('[data-nb-show-tab]');
+        if (tabButton) { showTab(tabButton.dataset.nbShowTab); return; }
+        const stateChip = t.closest('[data-nb-state]');
+        if (stateChip) { nb.pickState(stateChip.dataset.nbState); return; }
+        if (t.closest('[data-nb-state-add]')) { nb.addState(); return; }
 
         // A page with no tabs has its + Add Tab on the page.
         if (t.closest('[data-nb-add-tab]')) { nb.addTab(); return; }
@@ -1134,8 +1141,9 @@
         const profile = t.closest('.nb-profile-toggle');
         if (profile) { nb.toggleProfileFold(profile); return; }
 
+        // A folder's row (notebook-folders.js).
         const folder = t.closest('.nb-folder');
-        if (folder) { toggleFolder(folder); return; }
+        if (folder) { nb.onFolderClick(e, folder); return; }
 
         const cell = t.closest('.nb-cell[data-nb-section]');
         const moveCell = nb.openMoveCell();
@@ -1169,21 +1177,6 @@
         onPaneClick({ target: e.target, clientX: touch ? touch.clientX : 0, preventDefault() {} });
     }
 
-    function toggleFolder(row) {
-        const box = row.closest('.nb-section');
-        const section = blockSections().find(s => boxOf(s) === box);
-        if (!section) return;
-        const key = `${section.key}|${row.dataset.nbFolder}`;
-        const opening = !openFolders.has(key);
-        if (!opening && open && open.section.key === section.key
-            && window.blockFolderName(section.list()[open.index]) === row.dataset.nbFolder) closeCell();
-        if (opening) openFolders.add(key);
-        else openFolders.delete(key);
-        bindSection(section);
-        const fresh = Array.from(box.querySelectorAll('.nb-folder')).find(r => r.dataset.nbFolder === row.dataset.nbFolder);
-        if (fresh) fresh.querySelector('.nb-folder-toggle').focus();
-    }
-
     function onPaneKey(e) {
         if (barPanel && barPanel.panel.contains(e.target)
             && (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('input')))) {
@@ -1191,6 +1184,7 @@
             closeBarPanel(true);
             return;
         }
+        if (nb.folderKey(e)) return;
         if (e.key === 'Escape') {
             if (addMenu && !addMenu.hidden) {
                 const back = addFor;
@@ -1278,6 +1272,7 @@
             ? (window.currentEditorTabId || 'overview')
             : (tabChoices()[0] || {}).id;
         buildBar(pane);
+        nb.startNav(pane);
         nb.startPicking(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
         pane.addEventListener('click', nb.beforeSort, true);
@@ -1288,7 +1283,9 @@
             if (!e.target.closest('[data-nb-tool="drag"]')) return;
             const moveCell = nb.openMoveCell();
             const headForm = nb.openHeadForm();
+            const folder = nb.openFolderRow();
             if (open && open.cell.contains(e.target)) dragOpen(e);
+            else if (folder && folder.contains(e.target)) nb.dragFolder(e);
             else if (moveCell && moveCell.contains(e.target)) nb.dragMove(e);
             else if (headForm && headForm.contains(e.target)) nb.dragEntry(e);
         });
@@ -1330,8 +1327,8 @@
         CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, cellsOf, withCells, dropStrayCells,
         drawList, drawSection, drawAdded, bindSection, refreshTabFooter, hydrate, closeAny, recordChange,
-        commitOpen, openPlace, showFolderOf,
+        commitOpen, openPlace, isFolderShown, setFolderShown, showFolderOf, showFoldersAround,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
-        shownTab: () => currentTab, paintTabs, tabsChanged,
+        shownTab: () => currentTab, tabChoices, tabsChanged,
     });
 })();

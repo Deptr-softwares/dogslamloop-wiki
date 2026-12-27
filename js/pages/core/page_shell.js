@@ -773,9 +773,13 @@ function anchorIdOf(rawId) {
     return String(rawId == null ? '' : rawId).replace(/^#/, '').trim();
 }
 
-// Makes a heading showable where it is: opens every closed accordion above it, and
-// switches every Section Box or multi-section card above it to its tab, by
-// clicking the tab's own button.
+/**
+ * Makes a heading showable where it is: opens every closed accordion above it, and
+ * switches every Section Box or multi-section card above it to its tab, by clicking
+ * the tab's own button.
+ * @since v1.0
+ * @watch the new editor's contents list jumps through it too (notebook-nav.js)
+ */
 function revealAnchorTarget(target) {
     let node = target.parentElement;
     while (node) {

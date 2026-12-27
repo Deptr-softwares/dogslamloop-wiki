@@ -54,8 +54,10 @@
      * and land(from, to) gets list places, `to` counted without the cell. `label` is the
      * dragged one's line. In a grid (`grid`) the pointer's row and then its side decide,
      * and the cell it lands by is marked instead: a line there would take a place in it.
+     * `away` returns what moves with the cell and is out of sight until the drop (a
+     * folder's Blocks).
      */
-    function dragCell(e, cell, peers, land, { label, stillOpen = () => cell.classList.contains('nb-open'), grid = false }) {
+    function dragCell(e, cell, peers, land, { label, stillOpen = () => cell.classList.contains('nb-open'), grid = false, away = () => [] }) {
         e.preventDefault();
         const handle = e.target.closest('[data-nb-tool="drag"]');
         if (handle && handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
@@ -67,6 +69,7 @@
         let marked = null;
         let frame = 0;
         let last = e;
+        let carried = [];
 
         const before = (ev, r) => (grid
             ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2)
@@ -122,6 +125,8 @@
                 // The handle's hint, shown or still waiting, would be drawn where the
                 // hidden handle was.
                 window.hideTooltip();
+                carried = away();
+                carried.forEach(el => el.classList.add('nb-drag-away'));
                 if (!grid) unfoldRows = foldRows(pane, cell, peers().filter(c => c !== cell), label(), ev.clientY);
             }
             aim();
@@ -134,6 +139,7 @@
             document.removeEventListener('keydown', onKey, true);
             cancelAnimationFrame(frame);
             line.remove();
+            carried.forEach(el => el.classList.remove('nb-drag-away'));
             if (marked) marked.classList.remove('nb-drop-before', 'nb-drop-after');
             const from = Number(cell.dataset.nbIndex);
             const to = slot > from ? slot - 1 : slot;

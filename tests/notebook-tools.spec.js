@@ -7,7 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { phoneMonospace } = require('./helpers/notebook');
+const { phoneMonospace, pickTab, pickState, tabButtons } = require('./helpers/notebook');
 
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
 const CHARACTER = fixture('notebook-character-page.json');
@@ -65,8 +65,7 @@ async function useTool(page, label) {
     await page.locator('#nb-tool-menu + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
 }
 async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
+    await pickTab(page, label);
 }
 const cell = (page, section, index) => page.locator(`.nb-cell[data-nb-section="${section}"][data-nb-index="${index}"]`);
 
@@ -256,8 +255,7 @@ test('Find & Replace draws the page again with its cells, as one step of Undo', 
 test("Find & Replace's own UNDO puts a state's page back, and what is typed next reaches it", async ({ page }) => {
     const STATES = fixture('notebook-states-page.json');
     const errors = await openNotebook(page, STATES.desc_data, 'character', '.nb-cell[data-nb-section]', STATES.frame_data);
-    await page.locator('#nb-state + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-state + .manga-select-wrapper .manga-option').getByText('Awakened', { exact: true }).click();
+    await pickState(page, 'Awakened');
     await expect(cell(page, 'overview', 0)).toHaveText('The awakened overview.');
 
     await replaceAll(page, 'awakened overview', 'renamed overview');
@@ -275,11 +273,11 @@ test("Find & Replace's own UNDO puts a state's page back, and what is typed next
     expect(errors).toEqual([]);
 });
 
-test("Find & Replace renames a system page's tab in the tab dropdown too", async ({ page }) => {
+test("Find & Replace renames a system page's tab on its button too", async ({ page }) => {
     const errors = await openNotebook(page, SYSTEM, 'system', '.nb-cell[data-nb-section]');
     await replaceAll(page, 'People', 'Crew');
     await page.locator('#find-replace-close').click();
-    expect(await page.locator('#nb-tab option').allTextContents()).toEqual(['Guide', 'Crew']);
+    await expect(tabButtons(page)).toHaveText(['Guide', 'Crew']);
     await showTab(page, 'Crew');
     await expect(page.locator('.nb-cell[data-nb-section="sys-1-0"]').first()).toBeVisible();
     expect(errors).toEqual([]);
@@ -379,7 +377,7 @@ test("Config offers what acts on the new editor's Blocks, and a change on its Pa
 
     await page.locator('.nb-bar #btn-editor-config').click();
     expect(await box.locator('[data-config-panel="editor"] .config-option-label').allTextContents()).toEqual([
-        'Use Legacy Editor', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
+        'Use Legacy Editor', 'Sticky top elements', 'Page navigation buttons', 'Skip delete confirmations', 'Hide Block Type dropdown', 'Hide Drag-and-drop area',
         'Hide Block Folder dropdown', 'Formatting on top', 'Compact Blocks', 'Editor sounds',
     ]);
     // No Actions: MINIMIZE ALL is the Workspace's, and the Playground has no Conflict Check.

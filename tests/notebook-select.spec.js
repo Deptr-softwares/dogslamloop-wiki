@@ -4,6 +4,7 @@
 // page's data and on the page, never by their places, which is what could go wrong.
 // The page is a made-up one opened as the Playground's draft, so nothing live is read.
 const { test, expect } = require('@playwright/test');
+const { pickTab } = require('./helpers/notebook');
 
 const para = (text, extra = {}) => ({ type: 'paragraph', content: [text], align: 'left', ...extra });
 const person = (name) => ({ type: 'collaborator', name, role: 'Editor', desc: '', links: [] });
@@ -366,8 +367,7 @@ test('an empty list takes a paste from its + Add Block, on this tab and on anoth
     await page.getByRole('menuitem', { name: 'Paste 2 Blocks' }).click();
     await expectList(page, SECOND, ['s1', 's2']);
 
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText('Other', { exact: true }).click();
+    await pickTab(page, 'Other');
     await expect(bar(page)).toBeHidden();
     await pick(page, OTHER, 0);
     await press(page, 'paste');

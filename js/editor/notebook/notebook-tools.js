@@ -76,6 +76,8 @@
         const on = !!window.isDiffModeActive;
         byId('nb-exit-diff').hidden = !on;
         document.querySelector('.nb-bar').classList.toggle('nb-diff-on', on);
+        // The tab buttons go above the side by side, which hides the page, and back.
+        nb.paintTabs();
     }
 
     // While the side by side is up it follows the tab shown and the page as changed.

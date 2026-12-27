@@ -75,9 +75,10 @@ test('a tool page is drawn as the reader draws it, its prose a list of cells and
     // The empty notes take a first Block where the reader draws them.
     await expect(page.locator('#tool-notes .nb-add-first')).toHaveCount(1);
     await expect(page.locator('#tool-mount')).toHaveAttribute('data-nb-form', 'tool');
-    // No states or tabs of its own.
-    await expect(page.locator('#nb-state, #nb-tab-edit')).toHaveCount(0);
-    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Tool page');
+    // No states or tabs of its own: one page, with no navigation above it.
+    await expect(page.locator('#nb-page-nav, #nb-state-bar, #nb-tab-edit')).toHaveCount(0);
+    // Its contents list is the reader's "On this page".
+    await expect(page.locator('.nb-toc .sidebar-master-title')).toHaveText('On this page');
     expect(errors).toEqual([]);
 });
 
@@ -156,7 +157,8 @@ test('a gallery page\'s items are cells, drawn as the reader\'s grid, its search
     await expect(page.locator('#gallery-search')).toHaveCount(1);
     await expect(page.locator('#gallery-search')).toBeHidden();
     await expect(page.locator('#gallery-count')).toHaveText('3 total');
-    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger')).toHaveText('Gallery page');
+    // One page, with no navigation above it, and no contents: a reader's has none.
+    await expect(page.locator('#nb-page-nav, .nb-toc')).toHaveCount(0);
 
     await item(page, 1).click();
     await expect(openHead(page).locator('[data-nb-field="name"]')).toHaveValue('Sit');

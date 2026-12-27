@@ -4,6 +4,7 @@
 // with no Sync. The pages are frozen fixtures opened as the Playground's draft
 // (its blank page id, which it never fetches), so no live content is read.
 const { test, expect } = require('@playwright/test');
+const { pickTab, tabButtons, shownTabButton } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -123,6 +124,8 @@ function bodiesMatch(page, lists) {
 
         const tidy = (root) => {
             root.querySelectorAll('.aggregated-contributors-footer').forEach(el => el.remove());
+            // The headings' anchors come after the drawing, for the contents list.
+            root.querySelectorAll('[id^="sec-"]').forEach(el => el.removeAttribute('id'));
             // A clip that failed is a notice by now, in one drawing and maybe not the other.
             root.querySelectorAll('.wiki-media').forEach(el => {
                 if (el.matches('.media-missing-notice') || el.querySelector('video, iframe, .media-missing-notice')) el.replaceWith(document.createElement('i'));
@@ -161,17 +164,17 @@ test('a character Overview is drawn by the reader, and every tab is edited here'
     expect(lists.map(l => [l.same, l.cells])).toEqual([[true, 3], [true, 1], [true, 1]]);
     await expect(page.locator('#tab-overview .profile-card')).toBeVisible();
 
-    // No tab is offered as view only (tests/notebook-gallery.spec.js has the Gallery).
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await expect(page.locator('#nb-tab + .manga-select-wrapper .manga-option').first()).toBeVisible();
-    expect(await page.locator('#nb-tab + .manga-select-wrapper .manga-option').allTextContents()).not.toContainEqual(expect.stringContaining('view only'));
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Gallery' }).click();
+    // Every tab has its button, as on a reader's page, and none is view only
+    // (tests/notebook-gallery.spec.js has the Gallery).
+    await expect(tabButtons(page)).toHaveText(['Overview', 'M1s', 'Skills', 'Innate', 'Combos', 'Starter Guide', 'Matchups', 'Counterplay', 'Gallery', 'Changelog']);
+    await expect(shownTabButton(page)).toHaveText('Overview');
+    await pickTab(page, 'Gallery');
+    await expect(shownTabButton(page)).toHaveText('Gallery');
     await expect(page.locator('#tab-gallery')).toBeVisible();
     await expect(page.locator('#nb-view-only')).toBeHidden();
     await expect(page.locator('#tab-overview')).toBeHidden();
     // Matchups is edited here (tests/notebook-entries.spec.js).
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Matchups' }).click();
+    await pickTab(page, 'Matchups');
     await expect(page.locator('#tab-matchups .nb-head')).toHaveCount(1);
     await expect(page.locator('#nb-view-only')).toBeHidden();
 });
@@ -329,8 +332,7 @@ test('opening and closing a Block of every type without an edit changes nothing'
     await page.locator('.nb-folder-toggle').click();
     for (const [section, count] of [[GUIDE, 11], [TEAM, 4]]) {
         if (section === TEAM) {
-            await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-            await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'People' }).click();
+            await pickTab(page, 'People');
         }
         for (let i = 0; i < count; i++) {
             await clickBlock(page, section, i);
@@ -471,7 +473,7 @@ test('a folder is a row with its name, colour and count, and shut it hides its B
     await expect(row).toHaveCount(1);
     await expect(row.locator('.nb-folder-name')).toHaveText('Tips');
     await expect(row.locator('.nb-folder-count')).toHaveText('2 blocks');
-    const edge = await row.locator('.nb-folder-toggle').evaluate(el => getComputedStyle(el).borderLeftColor);
+    const edge = await row.locator('.nb-folder-bar').evaluate(el => getComputedStyle(el).borderLeftColor);
     expect(edge).toBe('rgb(34, 197, 94)');
     await expect(cell(page, GUIDE, 7)).toBeHidden();
     await expect(cell(page, GUIDE, 8)).toBeHidden();
@@ -531,8 +533,7 @@ test('an empty list takes a first Block, which opens to be written in', async ({
 
 test('a Collaborator edited in a cell stays in its grid', async ({ page }) => {
     await openNotebook(page);
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'People' }).click();
+    await pickTab(page, 'People');
     await cell(page, TEAM, 1).click();
     await openCell(page).locator('input[data-field="name"]').fill('Card Renamed');
     await openCell(page).locator('[data-nb-tool="done"]').click();
