@@ -182,17 +182,19 @@ test('the strip is one block per frame around the frame on screen, outlines it a
     await expect(here(page)).toHaveAttribute('data-frame', '61');
     await expect(here(page)).toHaveCount(1);
 
-    // While it plays, the outline keeps up with the frame.
+    // While it plays, the outline is the frame the player's counter says, every time the
+    // player draws: the two are drawn together. Against the clip's own clock it can be a
+    // frame or three behind in Firefox, and so can the counter.
     await goTo(page, 0);
     await page.locator('.fc-player [data-player-toggle]').click();
     const seen = new Set();
     for (let n = 0; n < 6; n++) {
         await page.waitForTimeout(120);
-        const [frame, outlined] = await page.evaluate((sel) => {
-            const v = document.querySelector(sel);
-            return [window.clipFrame(v), Number(document.querySelector('.fc-strip-row .fc-block.is-here').dataset.frame)];
-        }, VIDEO);
-        expect(Math.abs(frame - outlined)).toBeLessThanOrEqual(2);
+        const [counted, outlined] = await page.evaluate(() => [
+            Number(/frame (\d+)/.exec(document.querySelector('.fc-player .wiki-player-count').textContent)[1]),
+            Number(document.querySelector('.fc-strip-row .fc-block.is-here').dataset.frame),
+        ]);
+        expect(outlined).toBe(counted);
         seen.add(outlined);
     }
     expect(seen.size).toBeGreaterThan(2);

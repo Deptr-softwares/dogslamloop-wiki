@@ -494,7 +494,10 @@
             n = Math.max(1, Math.min(length, Math.floor(strip.width / BLOCK_MIN)));
             start = Math.max(0, Math.min(length - n, frame - Math.floor(n / 2)));
         }
-        const key = JSON.stringify([start, n, frame, state.marks, state.region, shapeOf(state.tracks), state.same.size, bookmarksHere(), state.key]);
+        // What it shows, and only that: a frame check that finds nothing draws nothing.
+        const doubled = [];
+        for (let k = start; k < start + n; k++) if (state.same.get(k)) doubled.push(k);
+        const key = JSON.stringify([start, n, frame, state.marks, state.region, allTracks().map(t => [t.name, t.phases]), doubled, bookmarksHere(), state.key]);
         if (key === strip.key) return;
         Object.assign(strip, { start, n, key });
         parts.strip.replaceChildren(...allTracks().flatMap(t => [el('span', 'fc-strip-name', trackName(t.index)), stripRow(t.index, start, n, frame)]));

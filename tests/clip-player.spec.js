@@ -172,6 +172,8 @@ test('while the clip plays, the counter and the bar move with every frame', asyn
 test('on a phone every control is on the screen and none covers another', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { player } = await openPlayer(page);
+    // The controls come with the player's own file, which can land after the clip plays.
+    await expect(player.locator('.wiki-player-controls > :visible')).toHaveCount(8);
     const boxes = await player.locator('.wiki-player-controls > :visible').evaluateAll(els => els.map((el) => {
         const r = el.getBoundingClientRect();
         return { name: el.className, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
