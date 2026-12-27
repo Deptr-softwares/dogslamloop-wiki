@@ -2,12 +2,16 @@
 // can be slowed down or spep up in the video pop-up"). Driven through the pop-up a
 // reader opens, on a page with no content of its own, and read back from the <video>.
 const { test, expect } = require('@playwright/test');
+const path = require('path');
 const { CLIP, serveClips } = require('./helpers/clip');
 
-async function openPlayer(page) {
+// 120 frames at exactly 60 a second, so its last frame is the clip's last.
+const EXACT = path.join(__dirname, 'fixtures', 'frame-counter-60fps.webm');
+
+async function openPlayer(page, file) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await serveClips(page);
+    await serveClips(page, file);
     await page.route('**/rest/v1/**', r => r.abort());
     await page.goto('/characters/Template/', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.openWikiVideoModal === 'function' && typeof window.initLazyMedia === 'function');
@@ -111,6 +115,28 @@ test('on the bar, the arrows move one frame and Home and End go to the first and
     await page.keyboard.press('ArrowRight');
     await settled(page);
     expect(await frame(page)).toBe(total - 1);
+});
+
+// Chromium sends a clip asked for the time it is already on, on its last frame, to its
+// end: with Repeat on that is the first frame, and with it off one past the last.
+test('a step forward on the last frame stays there, with Repeat on and off', async ({ page }) => {
+    const { player, errors } = await openPlayer(page, EXACT);
+    const forward = player.getByRole('button', { name: 'Forward one frame' });
+    const count = player.locator('[data-player-count]');
+    await player.getByRole('slider', { name: 'Seek' }).focus();
+    await page.keyboard.press('End');
+    await settled(page);
+    const total = await video(page, v => Math.floor(v.duration * 60));
+    expect(await frame(page)).toBe(total - 1);
+    for (const repeat of ['on', 'off']) {
+        if (repeat === 'off') await player.getByRole('button', { name: 'Repeat' }).click();
+        await forward.click();
+        await settled(page);
+        await page.waitForTimeout(150);
+        expect(await frame(page), `Repeat ${repeat}`).toBe(total - 1);
+        await expect(count).toHaveText(`frame ${total - 1} / ${total}`);
+    }
+    expect(errors).toEqual([]);
 });
 
 test('a clip starts over at its end until Repeat is off', async ({ page }) => {

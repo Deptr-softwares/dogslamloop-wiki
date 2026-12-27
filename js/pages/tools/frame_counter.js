@@ -203,12 +203,16 @@
     let queue = Promise.resolve();
     const inTurn = (job) => (queue = queue.then(job, job));
 
-    // Setting the time always seeks, so seeked always comes, once the file has a frame.
+    // Once the file has a frame, a seek ends in seeked; showClipFrame says when there is
+    // no seek, since the copy is on that frame already.
     async function seek(v, frame) {
         if (v.readyState < 2) await new Promise(done => v.addEventListener('loadeddata', done, { once: true }));
         await new Promise((done) => {
             v.addEventListener('seeked', done, { once: true });
-            window.showClipFrame(v, frame);
+            if (window.showClipFrame(v, frame) === false) {
+                v.removeEventListener('seeked', done);
+                done();
+            }
         });
     }
     // The second copy's frame, at a size. Every comparison reads both of its frames
