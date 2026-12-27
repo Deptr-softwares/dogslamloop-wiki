@@ -159,13 +159,13 @@
   },
   "sky_assassin": {
     "image": "medias/banners/sky_assassin.webp",
-    "overview": "Sky Bender is an air-focused, M1 Merchant that functions as a dual archetype, being able to have a unique Install state (Temper) that changes her design to be...",
-    "archetype": "Install M1 Merchant",
-    "difficulty": "Easy-Moderate",
+    "overview": "Sky Bender is a counter-focused Reversal that functions as a dual archetype, being able to have a unique Install state (Temper) that changes her design to be...",
+    "archetype": "Install Reversal",
+    "difficulty": "Easy",
     "modes": {
       "state": {
         "overview": "With a Temper that allows her to pulverize her opponents, Sky Bender becomes the main threat on the field! Sky Bender's new kit, the clashing state that makes...",
-        "archetype": "Close In",
+        "archetype": "Agile Close In",
         "difficulty": "Very Easy"
       }
     }

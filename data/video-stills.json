@@ -3731,6 +3731,18 @@
     "h": 1080,
     "etag": "\"8adb8c3d775e42fbec1a29025bf71d81\""
   },
+  "nimblestrikeair.webm": {
+    "still": "medias/stills/af79962d6759c25f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"55e967de9742bc590d6f0f53f88f5332\""
+  },
+  "nimblestrikegroundv2.webm": {
+    "still": "medias/stills/7262fa061e398e86.webp",
+    "w": 1080,
+    "h": 1080,
+    "etag": "\"13fb021f8e29f42f5fa2de0b76bdaccf\""
+  },
   "nueflight.webm": {
     "still": "medias/stills/94af9aea7233222f.webp",
     "w": 1920,
