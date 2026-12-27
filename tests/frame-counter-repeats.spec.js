@@ -149,6 +149,14 @@ test('FIND NEXT REPEAT lands on the press of the next repeat, can be stopped, an
     await expect(page.locator('.fc-find-note')).toHaveText('');
     expect(await frameNow(page)).toBe(63);
 
+    // Pressed again before a pass is counted there, it goes on to the repeat after.
+    for (const press of [160, 290]) {
+        await find.click();
+        await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 20000 });
+        expect(Math.abs(await frameNow(page) - press)).toBeLessThanOrEqual(1);
+    }
+    await goTo(page, 63);
+
     for (const [press, after] of [[160, 183], [290, 313], [400, null]]) {
         await find.click();
         await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 20000 });

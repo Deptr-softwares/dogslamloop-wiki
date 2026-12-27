@@ -432,20 +432,24 @@ test('changing the phases asks nothing and loses nothing: a pass counted with ot
         probe.remove();
         return c;
     }));
+    // The new phase is marked like the others, to its own end.
+    await markAt(page, [45, 50]);
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '20', '5']);
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
 
-    // Put back, the pass counts again, and the marks are where they were.
+    // Put back, the pass counts again. The phase taken out was the last, so the ones
+    // before it keep their frames.
     await page.locator('[data-fc-track="0"] .fc-phase').nth(3).locator('.fc-phase-remove').click();
     await expect(row).not.toHaveClass(/is-other/);
     expect(await agreedRow(page)).toEqual(['12', '3', '20', '12', '40']);
     await expect(page.locator('.fc-other-note')).toBeHidden();
-    expect(await regionCounts(page, 0)).toEqual(['12', '3', '-']);
-    await expect(next(page)).toHaveText('Next: Recovery ends');
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '20']);
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
 
     // The opponent's track off is other phases too, and on again counts.
     await page.locator('[data-fc-track-on]').uncheck();
     await expect(row).toHaveClass(/is-other/);
     await expect(page.locator('.fc-strip-row')).toHaveCount(1);
-    await markAt(page, [45]);
     await page.locator('.fc-add-pass').click();
     // The greyed row has its counts in one cell, under its own phases.
     expect(await passRows(page)).toEqual([[], ['12', '3', '20']]);

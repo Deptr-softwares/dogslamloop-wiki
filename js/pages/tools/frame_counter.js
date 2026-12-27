@@ -952,15 +952,19 @@
         const alike = Math.max(SAME_MAX, unlike / 2);
         const score = async (f) => changedPixels(target, await greyAt(f));
         let best = null;
+        // Frames like it where the search starts are the repeat on screen, still in its
+        // Active frames: they are passed first.
+        let floor = from;
         for (let f = from; f <= to; f += FIND_STRIDE) {
             if (job.stopped) return null;
             parts.findNote.textContent = `Searching: frame ${f}`;
             const s = await score(f);
+            if (floor === f && s <= alike) { floor = f + FIND_STRIDE; continue; }
             if (best && s >= best.s) break;
             if (best || s <= alike) best = { f, s };
         }
         if (!best || job.stopped) return null;
-        for (let f = Math.max(from, best.f - FIND_STRIDE + 1); f <= Math.min(to, best.f + FIND_STRIDE - 1); f++) {
+        for (let f = Math.max(floor, best.f - FIND_STRIDE + 1); f <= Math.min(to, best.f + FIND_STRIDE - 1); f++) {
             if (job.stopped) return null;
             const s = await score(f);
             if (s < best.s) best = { f, s };
