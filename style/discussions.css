@@ -380,6 +380,11 @@
     color: var(--text-muted);
 }
 
+/* The YouTube videos a post links, opened in the site's video pop-up */
+.discussion-video {
+    margin-top: 0.5rem;
+}
+
 /* Attaching, in the composer */
 
 .discussion-attachments {

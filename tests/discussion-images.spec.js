@@ -457,3 +457,13 @@ test('the attach button, the preview and its remove button are all reachable', a
     await expect(page.locator('#discussion-section .discussion-attachment')).toHaveCount(0);
     await expect(page.locator('#discussion-section .discussion-attachments')).toBeHidden();
 });
+
+test('a YouTube link in a character\'s thread plays in the pop-up that page already has', async ({ page }) => {
+    await page.route(/^https:\/\/www\.youtube-nocookie\.com\//, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><title>player</title>' }));
+    await openThread(page, { rows: [post({ body: 'watch https://www.youtube.com/watch?v=dQw4w9WgXcQ' })] });
+    const play = page.locator('#post-p1 .discussion-video');
+    await expect(play).toHaveText('PLAY VIDEO');
+    await play.click();
+    await expect(page.locator('#wiki-video-modal iframe.wiki-guide-player')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    expect(await page.evaluate(() => document.querySelectorAll('script[src*="profile_card.js"]').length), 'not loaded a second time').toBe(1);
+});

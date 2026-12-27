@@ -453,3 +453,58 @@ test('a moderator can see what a post was called before; a reader cannot', async
     await expect(reader.locator('.forum-post-title')).toBeVisible();
     await expect(reader.locator('.discussion-edited-open')).toHaveCount(0);
 });
+
+// --- YouTube links in a post ---
+
+// Everything bound for YouTube, answered here and recorded, so a test can say what asked.
+async function watchYouTube(page) {
+    const asked = [];
+    await page.route(/^https:\/\/([\w-]+\.)?(youtube(-nocookie)?\.com|youtu\.be|ytimg\.com|googlevideo\.com)\//, r => {
+        asked.push(r.request().url());
+        return r.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><title>player</title>' });
+    });
+    return asked;
+}
+
+test('a YouTube link in a post plays in the site\'s pop-up, and nothing asks YouTube before the press', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const asked = await watchYouTube(page);
+    await openForum(page, { path: `/forum.html?post=${T1}`, threads: [thread()], messages: [message({ body: 'my combo https://youtu.be/dQw4w9WgXcQ?t=12 try it' })] });
+    const play = page.locator('#post-m1 .discussion-video');
+    await expect(play).toHaveText('PLAY VIDEO');
+    // The link stays in the words, to copy.
+    await expect(page.locator('#post-m1 .discussion-body')).toHaveText('my combo https://youtu.be/dQw4w9WgXcQ?t=12 try it');
+    expect(await page.evaluate(() => typeof window.openGuideModal), 'the pop-up\'s script waits for the press').toBe('undefined');
+    expect(asked).toEqual([]);
+
+    await play.click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('iframe.wiki-guide-player')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    await expect(modal.locator('.wiki-guide-link')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    expect(asked.every(u => u.startsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')), asked.join(' ')).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('a post\'s videos are one button that steps through them, four at most, and a link with no real id gets none', async ({ page }) => {
+    await watchYouTube(page);
+    const ids = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'];
+    await openForum(page, { path: `/forum.html?post=${T1}`, threads: [thread()], messages: [
+        message({ body: [`https://www.youtube.com/watch?v=${ids[0]}`, `https://youtu.be/${ids[0]}`, `https://youtube.com/shorts/${ids[1]}`, `https://m.youtube.com/watch?feature=share&v=${ids[2]}`, `https://www.youtube.com/live/${ids[3]}`, `https://youtu.be/${ids[4]}`].join('\n') }),
+        message({ id: 'm2', author_id: 'y', author_name: 'Mo', created_at: '2026-10-04T10:05:00Z', body: 'https://youtube.com/watch?v=short https://notyoutube.com/watch?v=fffffffffff https://evil.example/watch?v=fffffffffff' }),
+    ] });
+    await expect(page.locator('#post-m1 .discussion-video')).toHaveText('PLAY 4 VIDEOS');
+    await expect(page.locator('#post-m2 .discussion-body')).toBeVisible();
+    await expect(page.locator('#post-m2 .discussion-video')).toHaveCount(0);
+
+    await page.locator('#post-m1 .discussion-video').click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('.wiki-guide-count')).toHaveText('1 of 4');
+    await expect(modal.locator('iframe')).toHaveAttribute('src', new RegExp(`/embed/${ids[0]}\\?`));
+    for (const at of [2, 3, 4]) {
+        await modal.getByRole('button', { name: 'NEXT' }).click();
+        await expect(modal.locator('.wiki-guide-count')).toHaveText(`${at} of 4`);
+    }
+    await expect(modal.locator('iframe')).toHaveAttribute('src', new RegExp(`/embed/${ids[3]}\\?`));
+});
