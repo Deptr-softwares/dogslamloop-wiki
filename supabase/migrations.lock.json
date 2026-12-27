@@ -91,6 +91,7 @@
         "20261225000001_tier_list_team.sql": "3a22136ab70321e47e4c8826815040769ec089393e9fce5fbbe498b615c02ee8",
         "20261225000002_tier_list_order.sql": "c292ce93fdb2e5616811c21e711fcafd6afd56595ed7a6f2ab595daabe3ad61a",
         "20261226000000_tier_submission_notices.sql": "dfafc457fd4cb823939c02285031e0f5776402c1dc825c44ad14035688b565b6",
-        "20261226000001_tier_team_notices_reach_owner.sql": "b8096f02aee39d21e4368362075872a1fab3333d6475ca700e4c7999879cbfcf"
+        "20261226000001_tier_team_notices_reach_owner.sql": "b8096f02aee39d21e4368362075872a1fab3333d6475ca700e4c7999879cbfcf",
+        "20261227000000_wiki_media_audio.sql": "71a3f5aed9babcd70cebe8df4254f2fb850c19b60fbf28d0be9e0ffe6bdd9925"
     }
 }
