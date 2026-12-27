@@ -53,12 +53,10 @@
         return head;
     }
 
-    // A tab's button as the reader's page draws it.
-    function tabButton(choice, shown) {
-        const button = make('button', {
-            type: 'button', class: `btn-manga btn-manga-slanted${shown ? ' active' : ''}`,
-            role: 'tab', 'aria-selected': String(shown), 'data-nb-show-tab': choice.id,
-        });
+    // A tab's button as the reader's page draws it. Its role, aria-selected and Tab stop
+    // follow .active (the tab strips' watcher in site_utils.js).
+    function tabButton(choice) {
+        const button = make('button', { type: 'button', class: 'btn-manga btn-manga-slanted', 'data-nb-show-tab': choice.id });
         const inner = make('div', { class: 'btn-manga-content' });
         inner.appendChild(make('span', { class: 'btn-manga-text' }, choice.label));
         button.appendChild(inner);
@@ -78,13 +76,9 @@
         const list = head.querySelector('#nb-tab-nav > [role="tablist"]');
         const drawn = Array.from(list.children).map(b => `${b.dataset.nbShowTab}|${b.textContent}`).join('\n');
         if (drawn !== choices.map(c => `${c.id}|${c.label}`).join('\n')) {
-            list.replaceChildren(...choices.map(c => tabButton(c, false)));
+            list.replaceChildren(...choices.map(tabButton));
         }
-        Array.from(list.children).forEach(b => {
-            const shown = b.dataset.nbShowTab === nb.shownTab();
-            b.classList.toggle('active', shown);
-            b.setAttribute('aria-selected', String(shown));
-        });
+        Array.from(list.children).forEach(b => b.classList.toggle('active', b.dataset.nbShowTab === nb.shownTab()));
         // A system page's ✎, after its tabs: the same element each time, which the row
         // it opens hands the focus back to.
         if (isSystem()) {

@@ -234,6 +234,13 @@ test('the contents list the shown tab\'s headings as a reader\'s page does, and 
     await expect(contents(page)).toHaveText(['Character Overview', 'A new heading', 'General Strategy', 'Extra notes']);
     await page.locator('#btn-undo').click();
     await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
+    // A heading taken out by its own tool, which draws nothing again.
+    await cell(page, 'overview', 1).click();
+    await openCell(page).locator('[data-nb-tool="delete"]').click();
+    await page.locator('#editor-modal-confirm').click();
+    await expect(contents(page)).toHaveText(['Character Overview', 'General Strategy', 'Extra notes']);
+    await page.locator('#btn-undo').click();
+    await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
 
     // Another tab's, and another state's.
     await pickTab(page, 'Matchups');

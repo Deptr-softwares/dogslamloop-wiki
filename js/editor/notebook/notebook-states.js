@@ -40,7 +40,8 @@
         return editChip;
     }
 
-    // The chips as the states are now. The one focused keeps the focus.
+    // The chips as the states are now, the shown one .active, which their role and
+    // aria-selected follow (site_utils.js). The one focused keeps the focus.
     function paintStates() {
         const bar = byId('nb-state-bar');
         if (!bar) return;
@@ -48,8 +49,7 @@
         const shown = shownState();
         const list = make('div', { class: 'sub-tabs-list', role: 'tablist', 'aria-label': 'Character state' });
         list.append(...states().map(s => chip({
-            class: `character-mode-chip${s.id === shown ? ' active' : ''}`, role: 'tab',
-            'aria-selected': String(s.id === shown), 'data-nb-state': s.id, 'data-nb-key': `state:${s.id}`,
+            class: `character-mode-chip${s.id === shown ? ' active' : ''}`, 'data-nb-state': s.id, 'data-nb-key': `state:${s.id}`,
         }, s.label)));
         const parts = [list, chip({ class: 'character-mode-chip editor-mode-add', 'data-nb-state-add': '', 'data-nb-key': 'add' }, '+ STATE')];
         if (!window.isBaseMode(shown)) parts.push(stateEditChip());
