@@ -606,6 +606,16 @@
         "pageId": "create_tier_list",
         "editRole": "locked"
       }
+    },
+    {
+      "id": "Frame-Counter",
+      "name": "Frame Counter",
+      "url": "tools/frame-counter/index.html",
+      "cms_config": {
+        "pageType": "tool",
+        "pageId": "frame_counter",
+        "editRole": "open"
+      }
     }
   ],
   "Creators": [
