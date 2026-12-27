@@ -245,10 +245,17 @@ test('a pasted folder joins the one it is pasted into, and keeps its name where 
         const elsewhere = [{ type: 'paragraph', content: 'Other list.' }];
         copy(list.slice(1, 3), elsewhere);
         window.pasteCopiedBlocks(0, elsewhere);
-        return { into: names(into), elsewhere: names(elsewhere) };
+        // Two folders of one name already, as an older paste could leave: one pasted into
+        // keeps its name, and nothing that was not pasted is renamed.
+        const twice = [{ content: 'X1', folder: 'X' }, { content: 'X2', folder: 'X' }, { content: 'Loose' }, { content: 'X3', folder: 'X' }, { content: 'X4', folder: 'X' }]
+            .map(b => ({ type: 'paragraph', ...b }));
+        copy([{ type: 'paragraph', content: 'In.', folder: 'X' }], twice);
+        window.pasteCopiedBlocks(0, twice);
+        return { into: names(into), elsewhere: names(elsewhere), twice: names(twice) };
     }, BLOCKS);
     expect(pasted).toEqual({
         into: ['', 'Alpha', 'Alpha', 'Alpha', '', 'Beta', 'Beta', 'Beta', ''],
         elsewhere: ['', 'Alpha', 'Alpha'],
+        twice: ['X', 'X', 'X', '', 'X', 'X'],
     });
 });
