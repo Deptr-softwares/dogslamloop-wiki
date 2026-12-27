@@ -58,10 +58,10 @@
     // As most counted moves on the wiki are drawn: the move's track, and the other
     // player's stun once the hit lands.
     const defaultTracks = () => [
-        { on: true, phases: ['bg-tick-start', 'bg-tick-active', 'bg-tick-recov'] },
-        { on: true, phases: ['bg-tick-targetstun'] },
+        { name: 'Move track', phases: ['bg-tick-start', 'bg-tick-active', 'bg-tick-recov'] },
+        { name: 'Opponent track', phases: ['bg-tick-targetstun'] },
     ];
-    const TRACK_NAMES = ['Move track', 'Opponent track'];
+    const NAME_MAX = 40;
     // A tour step's heading, lowercased, to the part of the tool it points at.
     const TOUR_SPOTLIGHTS = {
         'phases': '.fc-phases',
@@ -138,11 +138,15 @@
 
     // --- Kept on the device ---
 
+    // A track saved switched off, which only an older save has, is left out with its
+    // marks: its counts were never kept.
+    const kept = (t, i) => i === 0 || !!(t && t.on !== false);
     function readTracks(list) {
-        if (!Array.isArray(list) || list.length !== 2) return null;
+        if (!Array.isArray(list) || !list.length) return null;
         const known = new Set(phaseTypes());
-        const tracks = list.map((t, i) => ({
-            on: i === 0 || t.on !== false,
+        const named = defaultTracks();
+        const tracks = list.filter(kept).map((t, i) => ({
+            name: typeof t.name === 'string' ? t.name.slice(0, NAME_MAX) : (named[i] ? named[i].name : ''),
             phases: (Array.isArray(t.phases) ? t.phases : []).filter(p => known.has(p)),
         }));
         return tracks.some(t => !t.phases.length) ? null : tracks;
@@ -153,9 +157,9 @@
         const own = readTracks(p.tracks) || tracks;
         const counts = p.counts.flat();
         if (counts.length !== columnsOf(own).length || !counts.every(n => Number.isInteger(n) && n >= 0)) return null;
-        const marks = Array.isArray(p.marks) && p.marks.length === 2
-            && shown(own).every(t => Array.isArray(p.marks[t.index]) && p.marks[t.index].length === t.phases.length + 1
-                && p.marks[t.index].every(Number.isInteger)) ? p.marks : null;
+        const saved = Array.isArray(p.marks) && Array.isArray(p.tracks) ? p.marks.filter((m, i) => kept(p.tracks[i], i)) : [];
+        const marks = saved.length === own.length && own.every((t, i) => Array.isArray(saved[i])
+            && saved[i].length === t.phases.length + 1 && saved[i].every(Number.isInteger)) ? saved : null;
         return {
             name: String(p.name || ''),
             key: typeof p.key === 'string' ? p.key : '',
@@ -188,20 +192,24 @@
 
     // --- Tracks, marks and counts ---
 
-    const shown = (tracks) => tracks.map((t, i) => ({ ...t, index: i })).filter(t => t.on);
-    const shownTracks = () => shown(state.tracks);
-    // The table's columns: the move's phases, then the other track's gap and phases.
+    const withIndex = (tracks) => tracks.map((t, i) => ({ ...t, index: i }));
+    const allTracks = () => withIndex(state.tracks);
+    // A track's name, or its place when it has none.
+    const nameOf = (track, t) => String(track.name || '').trim() || `Track ${t + 1}`;
+    const trackName = (t) => nameOf(state.tracks[t], t);
+    // The table's columns: the move's phases, then each other track's gap and phases.
     function columnsOf(tracks) {
         const out = [];
-        shown(tracks).forEach((t) => {
+        withIndex(tracks).forEach((t) => {
             if (t.index > 0) out.push({ track: t.index, type: GAP });
             t.phases.forEach(type => out.push({ track: t.index, type }));
         });
         return out;
     }
     const columns = () => columnsOf(state.tracks);
-    // Two passes count the same thing when the same tracks are on with the same phases.
-    const shapeOf = (tracks) => JSON.stringify(shown(tracks).map(t => [t.index, t.phases]));
+    // Two passes count the same thing when they have the same tracks with the same
+    // phases. A track's name is not part of it.
+    const shapeOf = (tracks) => JSON.stringify(tracks.map(t => t.phases));
     const fits = (pass) => shapeOf(pass.tracks) === shapeOf(state.tracks);
     const counted = () => state.passes.filter(fits);
 
@@ -215,15 +223,15 @@
         const phases = state.tracks[t].phases;
         return i < phases.length ? `${typeName(phases[i])} starts` : `${typeName(phases[phases.length - 1])} ends`;
     }
-    // MARK sets them in this order: the move's, then the other track's.
-    const markOrder = () => shownTracks().flatMap(tr => state.marks[tr.index].map((f, i) => ({ t: tr.index, i, f })));
+    // MARK sets them in this order: the move's, then each other track's.
+    const markOrder = () => allTracks().flatMap(tr => state.marks[tr.index].map((f, i) => ({ t: tr.index, i, f })));
     const nextMark = () => markOrder().find(m => m.f === null) || null;
     const regionClosed = (t, i) => state.marks[t][i] !== null && state.marks[t][i + 1] !== null;
 
     /**
      * The frames mark i of track t can be on, and the mark that sets each end: every
-     * phase keeps at least a frame, and the other track's first phase never starts
-     * before the press.
+     * phase keeps at least a frame, and no other track's first phase starts before the
+     * press.
      */
     function markLimits(t, i) {
         const own = state.marks[t];
@@ -233,8 +241,9 @@
         for (let j = i + 1; j < own.length; j++) if (own[j] !== null) { hi = { f: own[j] - (j - i), by: [t, j] }; break; }
         const press = state.marks[0][0];
         if (t > 0 && i === 0 && press !== null && press > lo.f) lo = { f: press, by: [0, 0] };
-        const hit = state.marks[1][0];
-        if (t === 0 && i === 0 && state.tracks[1].on && hit !== null && hit < hi.f) hi = { f: hit, by: [1, 0] };
+        if (t === 0 && i === 0) {
+            state.marks.forEach((m, k) => { if (k > 0 && m[0] !== null && m[0] < hi.f) hi = { f: m[0], by: [k, 0] }; });
+        }
         return { lo, hi };
     }
     function setMark(t, i, f) {
@@ -244,7 +253,7 @@
     }
 
     function countsOf(marks) {
-        return shownTracks().map((t) => {
+        return allTracks().map((t) => {
             const m = marks[t.index];
             const phases = m.slice(1).map((end, i) => end - m[i]);
             return t.index > 0 ? [m[0] - marks[0][0], ...phases] : phases;
@@ -439,7 +448,7 @@
         row.dataset.fcStripTrack = String(t);
         row.style.setProperty('--fc-blocks', String(n));
         const spans = frameSpans(t, frame);
-        const marked = new Set(t === shownTracks()[0].index ? bookmarksHere() : []);
+        const marked = new Set(t === 0 ? bookmarksHere() : []);
         for (let k = start; k < start + n; k++) {
             const span = spans.find(s => k >= s.from && k < s.to);
             let cls = 'fc-block';
@@ -488,7 +497,7 @@
         const key = JSON.stringify([start, n, frame, state.marks, state.region, shapeOf(state.tracks), state.same.size, bookmarksHere(), state.key]);
         if (key === strip.key) return;
         Object.assign(strip, { start, n, key });
-        parts.strip.replaceChildren(...shownTracks().map(t => stripRow(t.index, start, n, frame)));
+        parts.strip.replaceChildren(...allTracks().flatMap(t => [el('span', 'fc-strip-name', trackName(t.index)), stripRow(t.index, start, n, frame)]));
     }
 
     // On the press, not the click: the strip is drawn again every frame while the
@@ -553,47 +562,61 @@
             const row = el('div', 'fc-track');
             row.dataset.fcTrack = String(t);
             const head = el('div', 'fc-track-head');
-            if (t === 0) head.appendChild(el('span', 'fc-track-name', TRACK_NAMES[t]));
-            else {
-                const label = el('label', 'fc-track-name editor-checkbox-label');
-                const tick = el('input');
-                tick.type = 'checkbox';
-                tick.checked = track.on;
-                tick.dataset.fcTrackOn = '';
-                tick.addEventListener('change', () => changePhases(() => { track.on = tick.checked; }));
-                label.append(tick, ` ${TRACK_NAMES[t]}`);
-                head.appendChild(label);
+            const name = el('input', 'editor-input fc-track-name');
+            name.type = 'text';
+            name.value = track.name;
+            name.maxLength = NAME_MAX;
+            name.setAttribute('aria-label', `Track ${t + 1}, name`);
+            name.dataset.fcTrackName = String(t);
+            // Everything that shows the name, but not this list: drawing it again would
+            // take the field away from under the typing.
+            name.addEventListener('input', () => {
+                track.name = name.value;
+                save();
+                paintRegions();
+                paintPasses();
+                paintStrip();
+            });
+            head.appendChild(name);
+            if (t > 0) {
+                head.appendChild(button('btn-sys btn-sys-red fc-track-remove', '✖', () => changePhases(() => {
+                    state.tracks.splice(t, 1);
+                    state.marks.splice(t, 1);
+                }), { 'aria-label': `Remove ${trackName(t)}`, 'data-fc-remove-track': String(t) }));
             }
             row.appendChild(head);
             const chips = el('div', 'fc-phase-list');
-            if (track.on) {
-                track.phases.forEach((type, p) => {
-                    const chip = el('div', 'fc-phase');
-                    const pick = el('select', 'editor-select fc-phase-type');
-                    pick.setAttribute('aria-label', `${TRACK_NAMES[t]}, phase ${p + 1}`);
-                    phaseTypes().forEach((key) => {
-                        const option = el('option', '', typeName(key));
-                        option.value = key;
-                        option.selected = key === type;
-                        pick.appendChild(option);
-                    });
-                    pick.addEventListener('change', () => changePhases(() => { track.phases[p] = pick.value; }));
-                    chip.append(swatch(type), pick);
-                    if (track.phases.length > 1) {
-                        chip.appendChild(button('btn-sys btn-sys-regular fc-phase-remove', '✖',
-                            () => changePhases(() => removePhase(t, p)), { 'aria-label': `Remove ${typeName(type)}` }));
-                    }
-                    chips.appendChild(chip);
+            track.phases.forEach((type, p) => {
+                const chip = el('div', 'fc-phase');
+                const pick = el('select', 'editor-select fc-phase-type');
+                pick.setAttribute('aria-label', `${trackName(t)}, phase ${p + 1}`);
+                phaseTypes().forEach((key) => {
+                    const option = el('option', '', typeName(key));
+                    option.value = key;
+                    option.selected = key === type;
+                    pick.appendChild(option);
                 });
-                chips.appendChild(button('btn-sys btn-sys-blue fc-phase-add', '+ PHASE', () => changePhases(() => {
-                    // The last phase's end becomes the new one's start.
-                    track.phases.push('bg-tick-active');
-                    state.marks[t].push(null);
-                }), { 'data-fc-add-phase': String(t) }));
-            }
+                pick.addEventListener('change', () => changePhases(() => { track.phases[p] = pick.value; }));
+                chip.append(swatch(type), pick);
+                if (track.phases.length > 1) {
+                    chip.appendChild(button('btn-sys btn-sys-regular fc-phase-remove', '✖',
+                        () => changePhases(() => removePhase(t, p)), { 'aria-label': `Remove ${typeName(type)}` }));
+                }
+                chips.appendChild(chip);
+            });
+            chips.appendChild(button('btn-sys btn-sys-blue fc-phase-add', '+ PHASE', () => changePhases(() => {
+                // The last phase's end becomes the new one's start.
+                track.phases.push('bg-tick-active');
+                state.marks[t].push(null);
+            }), { 'data-fc-add-phase': String(t) }));
             row.appendChild(chips);
             box.appendChild(row);
         });
+        // A projectile, a second hitbox, a summon: as many tracks as the move needs.
+        box.appendChild(button('btn-sys btn-sys-blue fc-track-add', '+ TRACK', () => changePhases(() => {
+            state.tracks.push({ name: `Track ${state.tracks.length + 1}`, phases: ['bg-tick-active'] });
+            state.marks.push([null, null]);
+        }), { 'data-fc-add-track': '' }));
     }
 
     // The phases on either side keep their frames: the one before grows over it, or,
@@ -619,9 +642,9 @@
     function paintRegions() {
         const box = parts.regions;
         box.replaceChildren();
-        shownTracks().forEach((t) => {
+        allTracks().forEach((t) => {
             const row = el('div', 'fc-region-row');
-            row.appendChild(el('span', 'fc-region-track', TRACK_NAMES[t.index]));
+            row.appendChild(el('span', 'fc-region-track', trackName(t.index)));
             const m = state.marks[t.index];
             if (t.index > 0) {
                 const press = state.marks[0][0];
@@ -662,8 +685,8 @@
         const head = el('thead');
         const tracksRow = el('tr');
         tracksRow.append(el('th', '', ''), el('th', '', ''), el('th', '', ''));
-        shownTracks().forEach((t) => {
-            const th = el('th', 'fc-col-track', TRACK_NAMES[t.index]);
+        allTracks().forEach((t) => {
+            const th = el('th', 'fc-col-track', trackName(t.index));
             th.colSpan = cols.filter(c => c.track === t.index).length;
             tracksRow.appendChild(th);
         });
@@ -681,9 +704,8 @@
             row.append(el('td', '', String(n + 1)), el('td', 'fc-pass-name', pass.name), placeCell(pass));
             if (fits(pass)) pass.counts.flat().forEach(v => row.appendChild(el('td', 'fc-count', String(v))));
             else {
-                // Under its own phases, which are not the columns.
-                const own = columnsOf(pass.tracks).map((c, k) => `${typeName(c.type)} ${pass.counts.flat()[k]}`).join(', ');
-                const cell = el('td', 'fc-other-counts', own);
+                // Under its own tracks and phases, which are not the columns.
+                const cell = el('td', 'fc-other-counts', countsWords(pass.tracks, pass.counts));
                 cell.colSpan = cols.length;
                 row.appendChild(cell);
             }
@@ -851,11 +873,11 @@
 
     function addPass() {
         if (!state.url || nextMark()) return;
-        const marks = state.tracks.map((t, i) => (t.on ? state.marks[i].slice() : []));
+        const marks = state.marks.map(m => m.slice());
         const pass = {
             name: state.file,
             key: state.key,
-            tracks: state.tracks.map(t => ({ on: t.on, phases: t.phases.slice() })),
+            tracks: state.tracks.map(t => ({ name: t.name, phases: t.phases.slice() })),
             counts: countsOf(state.marks),
             marks,
             drops: null,
@@ -997,24 +1019,37 @@
         window.showClipFrame(video, found);
     }
 
-    /** The agreed counts as Frame Track tracks, in the Skill Card's own shape. */
+    /**
+     * The agreed counts as Frame Track tracks, in the Skill Card's own shape, each
+     * with its name as its header.
+     */
     function trackFromCounts(cols) {
-        const bars = shownTracks().map((t) => {
+        const bars = allTracks().map((t) => {
             const phases = cols.filter(c => c.track === t.index).filter(c => c.value > 0).map(c => ({
                 duration: c.value,
                 styleClass: c.type,
                 label: c.type === GAP ? '' : `${typeName(c.type)}: ${c.value}f`,
             }));
-            return { phases };
+            return { headerInfo: trackName(t.index), phases };
         });
         const length = Math.max(...bars.map(b => b.phases.reduce((sum, p) => sum + p.duration, 0)));
         return { bars, length, passes: counted().length };
     }
 
+    // A pass's counts in words, by track: "Move track (Startup 12, Active 3), ...".
+    function countsWords(tracks, counts) {
+        const cols = columnsOf(tracks);
+        const all = counts.flat();
+        return withIndex(tracks).map((t) => {
+            const words = cols.map((c, k) => ({ c, v: all[k] })).filter(x => x.c.track === t.index).map(x => `${typeName(x.c.type)} ${x.v}`);
+            return `${nameOf(t, t.index)} (${words.join(', ')})`;
+        }).join(', ');
+    }
+
     function copyText(cols) {
-        const lines = cols.filter(c => c.type !== GAP).map(c => `${typeName(c.type)}: ${c.value}f`);
+        const lines = allTracks().map(t => `${trackName(t.index)}: ${cols.filter(c => c.track === t.index && c.type !== GAP).map(c => `${typeName(c.type)} ${c.value}f`).join(', ')}`);
         const passes = counted();
-        const each = passes.map((p, n) => `${n + 1}. ${p.name}: ${columns().map((c, k) => `${typeName(c.type)} ${p.counts.flat()[k]}`).join(', ')}`);
+        const each = passes.map((p, n) => `${n + 1}. ${p.name}: ${countsWords(state.tracks, p.counts)}`);
         return [...lines, '', `${passes.length} passes:`, ...each].join('\n');
     }
 

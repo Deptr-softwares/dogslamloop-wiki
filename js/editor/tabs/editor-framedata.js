@@ -853,10 +853,13 @@ function initDawEditor(containerId, moveData, options = {}) {
         let copied = null;
         try { copied = JSON.parse(localStorage.getItem(FRAME_COUNTER_TRACK) || 'null'); } catch (e) { copied = null; }
         const known = new Set([...Object.keys(window.FRAME_COLORS || {}), 'bg-transparent']);
-        const bars = (copied && Array.isArray(copied.bars) ? copied.bars : []).map(bar => ((bar && Array.isArray(bar.phases)) ? bar.phases : [])
-            .filter(p => p && known.has(p.styleClass) && Number.isInteger(p.duration) && p.duration > 0)
-            .map(p => ({ duration: p.duration, styleClass: p.styleClass, label: String(p.label || '') })))
-            .filter(phases => phases.length);
+        // Each track's name goes with its phases, through the filter that drops an empty one.
+        const bars = (copied && Array.isArray(copied.bars) ? copied.bars : []).map(bar => ({
+            name: bar && typeof bar.headerInfo === 'string' ? bar.headerInfo.trim().slice(0, 60) : '',
+            phases: ((bar && Array.isArray(bar.phases)) ? bar.phases : [])
+                .filter(p => p && known.has(p.styleClass) && Number.isInteger(p.duration) && p.duration > 0)
+                .map(p => ({ duration: p.duration, styleClass: p.styleClass, label: String(p.label || '') })),
+        })).filter(bar => bar.phases.length);
         if (!bars.length) {
             window.editorAlert('Copy a track in the Frame Counter first.');
             return;
@@ -865,12 +868,13 @@ function initDawEditor(containerId, moveData, options = {}) {
         const old = node.bars || [];
         const counted = old.some(bar => (bar.phases || []).length);
         if (counted && !(await window.confirmDelete("Replace this Micro Variant's tracks with the copied one?", 'REPLACE'))) return;
-        node.bars = bars.map((phases, i) => {
-            const words = old[i] || { headerInfo: `Track ${i + 1}` };
+        // A track the variant has keeps its words; a new one takes the Frame Counter's name.
+        node.bars = bars.map(({ name, phases }, i) => {
+            const words = old[i] || { headerInfo: name || `Track ${i + 1}` };
             const kept = Object.fromEntries(['headerInfo', 'headerClass', 'footerInfo'].filter(k => words[k] !== undefined).map(k => [k, words[k]]));
             return { type: 'single', ...kept, phases };
         });
-        const length = Math.max(...bars.map(phases => phases.reduce((sum, p) => sum + p.duration, 0)));
+        const length = Math.max(...bars.map(bar => bar.phases.reduce((sum, p) => sum + p.duration, 0)));
         if (!counted || !(node.totalScale >= length)) node.totalScale = Math.ceil(length / 10) * 10;
         selectedBarIdx = null; selectedPhaseIdx = null;
         renderDaw();

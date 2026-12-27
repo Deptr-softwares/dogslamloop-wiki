@@ -4,7 +4,8 @@
 // The owner's pick this file holds: "Copy, then paste", in both editors. Mine, written
 // back and kept: each track keeps its words (header, colour, footer), the variant keeps
 // its scale when the track fits and is rounded up to ten when not, a variant with phases
-// asks first, and nothing copied says so.
+// asks first, and nothing copied says so. The owner's pick for named tracks ("A name
+// you type"): a track the variant does not have yet takes the Frame Counter's name.
 //
 // The playground page is tests/fixtures/notebook-moves-page.json: Jab's Standard Micro
 // Variant has one track, "Hit", of 19 frames on a scale of 40.
@@ -18,12 +19,12 @@ const CLIP = path.join(__dirname, 'fixtures', 'frame-counter-60fps.webm');
 // What COPY leaves (frame-counter.spec.js holds COPY to this shape).
 const COPIED = {
     bars: [
-        { phases: [
+        { headerInfo: 'Move track', phases: [
             { duration: 12, styleClass: 'bg-tick-start', label: 'Startup: 12f' },
             { duration: 3, styleClass: 'bg-tick-active', label: 'Active: 3f' },
             { duration: 20, styleClass: 'bg-tick-recov', label: 'Recovery: 20f' },
         ] },
-        { phases: [
+        { headerInfo: 'Opponent track', phases: [
             { duration: 12, styleClass: 'bg-transparent', label: '' },
             { duration: 40, styleClass: 'bg-tick-targetstun', label: 'Target Stun: 40f' },
         ] },
@@ -33,7 +34,7 @@ const COPIED = {
 };
 const PASTED = [
     { type: 'single', headerInfo: 'Hit', phases: COPIED.bars[0].phases },
-    { type: 'single', headerInfo: 'Track 2', phases: COPIED.bars[1].phases },
+    { type: 'single', headerInfo: 'Opponent track', phases: COPIED.bars[1].phases },
 ];
 
 async function seed(page, { notebook, copied = COPIED, tab = 'overview' }) {
@@ -117,6 +118,7 @@ test('a scale the track fits is kept, an empty Micro Variant takes the track wit
     expect((await jabStd(page)).bars).toEqual([{ type: 'single', headerInfo: 'Hit', phases: short.bars[0].phases }]);
 
     // Kick has no Micro Variant: a new one is empty, and PASTE TRACK sits by Initialize Timeline.
+    // A copy with no names gives a new track its place's.
     await page.locator('.nb-cell.nb-open > .nb-tools [data-nb-tool="done"]').click();
     await page.locator('.nb-move[data-nb-tab="m1s"][data-nb-index="2"] .skill-title').click();
     await openMove(page).locator('[data-frame-part="frames"]').click();
@@ -160,8 +162,10 @@ test('only what a Skill Card can draw is pasted, and a label is text', async ({ 
             { duration: 2.5, styleClass: 'bg-tick-active', label: 'half' },
             { duration: 4, styleClass: 'bg-tick-active', label: '<img src=x onerror="window.pwned=1">' },
         ] },
-        { phases: [] },
+        { headerInfo: 'Empty', phases: [] },
         'not a track',
+        // Its name goes with it past the empty one, as text.
+        { headerInfo: '<img src=x onerror="window.pwned=2">', phases: [{ duration: 3, styleClass: 'bg-tick-recov', label: 'r' }] },
     ] };
     await openNotebook(page, { copied: hostile });
     await openJabTrack(page);
@@ -169,7 +173,9 @@ test('only what a Skill Card can draw is pasted, and a label is text', async ({ 
     await page.locator('#editor-modal-confirm').click();
     expect((await jabStd(page)).bars).toEqual([
         { type: 'single', headerInfo: 'Hit', phases: [{ duration: 4, styleClass: 'bg-tick-active', label: '<img src=x onerror="window.pwned=1">' }] },
+        { type: 'single', headerInfo: '<img src=x onerror="window.pwned=2">', phases: [{ duration: 3, styleClass: 'bg-tick-recov', label: 'r' }] },
     ]);
+    await expect(openMove(page).locator('.bar-header-info', { hasText: 'window.pwned=2' })).toHaveText('<img src=x onerror="window.pwned=2">');
     await openMove(page).locator('.skill-right-col [data-nb-phase="0"]').first().hover();
     await expect(openMove(page).locator('img[src="x"]')).toHaveCount(0);
     expect(await page.evaluate(() => window.pwned)).toBeUndefined();

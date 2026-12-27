@@ -135,7 +135,7 @@ test('B drops a bookmark while paused and while playing, on the player\'s bar an
 test('FIND NEXT REPEAT lands on the press of the next repeat, can be stopped, and says so when there is none ahead', async ({ page }) => {
     const errors = await boot(page);
     await open(page, REPEATS, 480);
-    await page.locator('[data-fc-track-on]').uncheck();
+    await page.locator('[data-fc-remove-track="1"]').click();
     const find = page.locator('.fc-find');
     await expect(find).toBeDisabled();
     await expect(find).toHaveAttribute('data-tip', /A guess/);
