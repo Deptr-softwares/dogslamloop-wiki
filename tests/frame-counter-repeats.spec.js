@@ -89,6 +89,9 @@ test('B drops a bookmark while paused and while playing, on the player\'s bar an
     const bar = await page.locator('.wiki-player-track').boundingBox();
     const tick = await page.locator('.fc-bookmark-tick').boundingBox();
     expect(Math.abs((tick.x + tick.width / 2 - bar.x) / bar.width - 30 / 120)).toBeLessThan(0.02);
+    await goTo(page, 10);
+    await page.keyboard.press('KeyB');
+    expect(await ticks(page)).toEqual([10, 30]);
 
     await goTo(page, 50);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -97,29 +100,32 @@ test('B drops a bookmark while paused and while playing, on the player\'s bar an
     await page.keyboard.press('KeyB');
     await page.locator('.fc-player [data-player-toggle]').click();
     const marked = await ticks(page);
-    expect(marked).toHaveLength(2);
-    expect(marked[0]).toBe(30);
-    const played = marked[1];
+    expect(marked).toHaveLength(3);
+    expect(marked.slice(0, 2)).toEqual([10, 30]);
+    const played = marked[2];
     expect(played).toBeGreaterThan(50);
 
     await goTo(page, 0);
     await expect(page.locator('.fc-book-back')).toBeDisabled();
     await page.locator('.fc-book-next').click();
+    await expect.poll(() => frameNow(page)).toBe(10);
+    await page.keyboard.press('KeyN');
     await expect.poll(() => frameNow(page)).toBe(30);
     await page.keyboard.press('KeyN');
     await expect.poll(() => frameNow(page)).toBe(played);
     await expect(page.locator('.fc-book-next')).toBeDisabled();
+    // BACK goes to the nearest one before, not the first.
     await page.locator('.fc-book-back').click();
     await expect.poll(() => frameNow(page)).toBe(30);
     await page.locator('.fc-bookmark').click();
-    expect(await ticks(page)).toEqual([played]);
+    expect(await ticks(page)).toEqual([10, played]);
     await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
 
     // Kept on the device for this file only.
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 20000 });
     await open(page, CLIP);
-    expect(await ticks(page)).toEqual([played]);
+    expect(await ticks(page)).toEqual([10, played]);
     await open(page, DROPPED);
     expect(await ticks(page)).toEqual([]);
     await expect(page.locator('.fc-book-count')).toHaveText('0 bookmarks');

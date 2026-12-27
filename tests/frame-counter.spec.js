@@ -336,6 +336,26 @@ test('[ and ] put the picked phase\'s first or last frame on the frame on screen
     expect(errors).toEqual([]);
 });
 
+test('an edge dragged while the recording plays stays under the pointer', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-track-on]').uncheck();
+    await markAt(page, [10, 22, 40, 70]);
+    // Far enough in that the strip moves on as the frame does.
+    await goTo(page, 60);
+    const edge = await page.locator('[data-fc-edge="0:2"]').boundingBox();
+    const to = await block(page, 0, 30).boundingBox();
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+    await page.mouse.down();
+    await page.evaluate(sel => document.querySelector(sel).play(), VIDEO);
+    await page.waitForTimeout(400);
+    await page.mouse.move(to.x, to.y + to.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.evaluate(sel => document.querySelector(sel).pause(), VIDEO);
+    expect(await page.evaluate(sel => window.clipFrame(document.querySelector(sel)), VIDEO)).toBeGreaterThan(65);
+    expect(await regionCounts(page, 0)).toEqual(['12', '8', '40']);
+    expect(errors).toEqual([]);
+});
+
 test('each phase takes its Mode: a tie takes none, a spread over 1 frame is marked, and COPY waits for 3 passes', async ({ page }) => {
     const errors = await boot(page);
     const copy = page.locator('.fc-copy');
