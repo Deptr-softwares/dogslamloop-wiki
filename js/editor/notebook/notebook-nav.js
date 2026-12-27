@@ -94,7 +94,8 @@
         const bar = scroller && scroller.querySelector('.nb-bar');
         if (!bar) return;
         const measure = () => {
-            scroller.style.setProperty('--nb-bar-height', `${bar.offsetHeight}px`);
+            // Exact, not offsetHeight's whole pixels: Firefox draws the bar a fraction taller.
+            scroller.style.setProperty('--nb-bar-height', `${bar.getBoundingClientRect().height}px`);
             scroller.style.setProperty('--nb-pane-height', `${scroller.clientHeight}px`);
         };
         const sizes = new ResizeObserver(measure);
