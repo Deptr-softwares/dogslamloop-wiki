@@ -176,7 +176,12 @@ test('the sets are the owner\'s Kagioto and Fawn, then Claudism, and each action
     expect(await page.voices()).toBe(0);
     await pick('Submitted', '');
     expect((await kept()).soundPicks).toEqual({});
+    // Picking a set plays its own Add, from a file decoded a moment later: heard first, so
+    // it is not counted as Submitted's. The pick before it played Claudism's Submitted.
+    await page.voices();
     await pick('Set', 'fawn');
+    expect(await page.voicesSoon(), 'the set picked plays its Add').toBe(1);
+    expect(sounds).toContain('Fawn/add.wav');
     await press('Submitted');
     expect(await page.voicesSoon(), 'the set it goes back to is the one picked now').toBe(1);
     expect(sounds).toContain('Fawn/sent.wav');
