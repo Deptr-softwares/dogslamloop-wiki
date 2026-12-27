@@ -113,8 +113,8 @@
         ];
         const moved = [['Page', pickedPage, page], ['Panels', pickedPanels, panels]].filter(([, a, b]) => toHex(a) !== toHex(b)).map(([name]) => name);
         const notes = [];
-        if (moved.length) notes.push(`${moved.join(' and ')} ${moved[0] === 'Page' && moved.length === 1 ? 'is' : 'are'} drawn ${dark ? 'darker' : 'lighter'} than you picked, so text reads on ${moved.length === 1 && moved[0] === 'Page' ? 'it' : 'them'}.`);
-        if (toHex(text) !== toHex(pickedText)) notes.push(`Text is drawn ${dark ? 'lighter' : 'darker'} than you picked, so it reads.`);
+        if (moved.length) notes.push(`${moved.join(' and ')} ${moved[0] === 'Page' && moved.length === 1 ? 'is' : 'are'} drawn ${dark ? 'darker' : 'lighter'} than the text in ${moved.length === 1 && moved[0] === 'Page' ? 'it' : 'them'}.`);
+        if (toHex(text) !== toHex(pickedText)) notes.push(`Text is ${dark ? 'lighter' : 'darker'} for this customization choice.`);
         return { css: `@layer theme.sheet {\nhtml {\n    ${lines.join('\n    ')}\n}\n}\n`, notes };
     };
 

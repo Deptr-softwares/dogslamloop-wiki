@@ -18,7 +18,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `js/overseer/admin-history.js`: Page History.
 - `js/overseer/admin-media-queue.js`: the media queue and deleting a file.
 - `js/overseer/admin-reports.js`: the report queue.
-- `js/overseer/admin-styles.js`: the Styles queue, loaded the first time its tab opens.
+- `js/overseer/admin-styles.js`: the Styles queue, loaded the first time its tab opens: a waiting stylesheet as text, and the pictures that wait with a style.
 - `js/overseer/admin-users.js`, `js/overseer/admin-badge-votes.js` and `style/overseer-users.css`: the Users tab, loaded the first time it opens: finding somebody, their card, badge votes and game updates.
 - `style/admin.css`: the Overseer's look, and the owner tools' (`owner.html`).
 - Shared with the editor: `js/utility/side-by-side.js` and `js/utility/diff-markers.js` (`docs/editor.md`), and the delta engine `applyDeltaToData` in `js/utility/submission_delta.js` (`docs/page-data.md`).
@@ -55,6 +55,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 
 Newest first. One entry per decision.
 
+- **2026-12-28, v1.4, #380.** The Styles queue holds a style whose pictures wait as well as one whose stylesheet does, and one answer covers both. The pictures are shown small, each opening the full file, and a path off share_style's rule is not drawn; a stylesheet approved before is not shown again.
 - **2026-12-25, v1.4, #372.** The CHANGE LIST moved into `js/utility/change_list.js` and `style/change-list.css`, shared with History, so a change reads the same in both. Nothing changed here: four submissions' lists gave the same markup and computed style on all 139 elements before and after. Four of the five HTML writes that moved are built with `textContent` now, so the lint sees them; the field diff's escaped markup keeps its suppression.
 - **2026-12-24, v1.4, #370.** Approving a submission checks each of its parts against the version of the page it started from (`based_on`). A part nobody else changed since goes through as before. A part somebody else changed too, or one its author was told about at Submit, stops in MERGE TICKETS' box, where the reviewer keeps the live version or takes the submission's (the owner's pick, "Reviewer picks"), with what each side changed in words. Before, the second of two edits to one half of a Skill Card deleted the first once approved. Claude's calls: nothing is picked for the reviewer; the pick comes before the staff note, so nothing is asked twice; a part kept live is left out of the write and of the approved record, and every part kept live writes nothing; if the page moves while the reviewer picks, nothing is written; a merged ticket starts from the live page it was merged against.
 - **2026-12-24, v1.4, #370.** Reports: "Hide anonymous reports", a page report sent signed out says "Reported anonymously", and Missing content is a reason with its badge (the owner's wording).

@@ -277,11 +277,11 @@ test('a box whose file cannot load says so', async ({ page }) => {
   await expect(page.locator('#alert-modal-msg')).toHaveText('Could not open Site settings. Try refreshing.');
 });
 
-test('the Classic hint says the look reaches every page', async ({ page }) => {
+test('the Classic look has its hint under it', async ({ page }) => {
   await open(page);
   await page.locator('#dock-btn-settings').click();
   const hint = page.locator('label[for="site-setting-look-classic"] .site-setting-hint');
-  await expect(hint).toHaveText('A plain, dark wiki look.');
+  await expect(hint).toHaveText('A plain wiki look.');
 });
 
 // The three fonts (v1.3; the owner's note: Heading/Title text, Sub-heading text,

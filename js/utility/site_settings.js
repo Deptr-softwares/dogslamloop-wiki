@@ -115,14 +115,14 @@ window.showSiteSettings = function () {
                             <input type="radio" name="site-setting-look" id="site-setting-look-classic" value="classic" data-setting="look">
                             <span class="site-setting-text">
                                 <span class="site-setting-name">Classic</span>
-                                <span class="site-setting-hint">A plain, dark wiki look.</span>
+                                <span class="site-setting-hint">A plain wiki look.</span>
                             </span>
                         </label>
                     </fieldset>
                     <fieldset class="site-setting-group">
                         <legend class="site-setting-name">Theme</legend>
-                        <span class="site-setting-hint">The colors, over either look. Dark is each look's own.</span>
-                        <span class="site-setting-hint" id="site-setting-own-note" hidden>Your own colors are on (the Custom tab). Pick a theme to leave them.</span>
+                        <span class="site-setting-hint">Themes and such, you get it.</span>
+                        <span class="site-setting-hint" id="site-setting-own-note" hidden>Your own colors are on (the Custom tab). Pick a theme to overwrite them.</span>
                         <div class="site-setting-trays">
                             <fieldset class="site-setting-tray" id="site-setting-themes-dark"><legend class="site-setting-hint">Dark themes</legend></fieldset>
                             <fieldset class="site-setting-tray" id="site-setting-themes-light"><legend class="site-setting-hint">Light themes</legend></fieldset>
@@ -131,7 +131,7 @@ window.showSiteSettings = function () {
                             <input type="checkbox" id="site-setting-character-colors" data-setting="characterColors">
                             <span class="site-setting-text">
                                 <span class="site-setting-name">Character colors</span>
-                                <span class="site-setting-hint">In the Default look, character pages take their character's color: a dark tone on dark themes, a light one on light themes.</span>
+                                <span class="site-setting-hint">In the Default look, character pages have their character's color code as their color tone.</span>
                             </span>
                         </label>
                     </fieldset>
@@ -174,7 +174,7 @@ window.showSiteSettings = function () {
                         <div class="site-setting-font">
                             <label class="site-setting-text" for="site-setting-font-body">
                                 <span class="site-setting-name">Regular text</span>
-                                <span class="site-setting-hint">Everything else you read.</span>
+                                <span class="site-setting-hint">Everything else.</span>
                             </label>
                             <select class="editor-select" id="site-setting-font-body" data-setting="fontBody"></select>
                         </div>
@@ -187,7 +187,7 @@ window.showSiteSettings = function () {
                             <input type="checkbox" id="site-setting-own-colors">
                             <span class="site-setting-text">
                                 <span class="site-setting-name">Use my own colors</span>
-                                <span class="site-setting-hint">In place of a theme, over either look. Lines, muted text and the rest follow from these four.</span>
+                                <span class="site-setting-hint">Some of these settings are the core of the site customization, so they can overwrite your current theme.</span>
                             </span>
                         </label>
                     </fieldset>
@@ -200,7 +200,7 @@ window.showSiteSettings = function () {
                         <input type="checkbox" id="site-setting-motion-off" data-setting="motionOff">
                         <span class="site-setting-text">
                             <span class="site-setting-name">Turn off animations</span>
-                            <span class="site-setting-hint">Stops hover lifts, button sweeps, flashes and smooth scrolling. If your device is set to reduce motion, the site already follows it.</span>
+                            <span class="site-setting-hint">Stops hover lifts, button sweeps, flashes, etc.</span>
                         </span>
                     </label>
                     <label class="site-setting" for="site-setting-count-visits">

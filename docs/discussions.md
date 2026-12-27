@@ -4,7 +4,7 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 
 ## Files
 
-- `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, editing, reporting and moderation. The Forum's conversations use it too.
+- `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, YouTube links played in the Featured guide's pop-up, editing, reporting and moderation. The Forum's conversations use it too.
 - `js/pages/community/discussion-loader.js`: `loadDiscussionNear`, which loads a thread's scripts (and on the Tier List page its stylesheet) as the thread nears the screen, on a character page and the Tier List page.
 - `js/pages/core/page_boot.js`: on a character page, the jump-to-discussion button and its count, and the call that loads the thread.
 - `js/pages/community/page-report.js`: Report issue's box, loaded the first time its button under the discussion's heading is pressed (`discussionPageRow`, `page_banners.js`).
@@ -18,8 +18,9 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 - `page_discussions`: every post and reply, keyed by `page_id` (a character's page id, `tierlist` for the Tier List page, or `forum:<id>` for a Forum post). `page_discussion_edits`: what a post said before, readable by moderators alone.
 - `forum_threads`, `forum_thread_edits`: Forum posts and their earlier titles.
 - `shared_styles`: the look a Forum post in Style carries (its settings and stylesheet, and whether it is live, waiting or refused). Written only through `share_style`, `update_my_style` and `review_style`; `list_styles` reads the shop's cards and the Overseer's queue.
+- `style_pictures_held`: the pictures shared with a style by somebody without the upload permission, until a reviewer answers. Only their author and the review team read them. Written only through `share_style` and `review_style`.
 - `site_posts`: blog posts and hotfix notes, as Block lists.
-- The `discussion-media` and `discord-media` buckets: uploaded images, and pictures the relay copied off Discord.
+- The `discussion-media` and `discord-media` buckets: uploaded images, and pictures the relay copied off Discord. Without the upload permission an account may put 8 files a day in its own folder of `discussion-media` (`discussion_uploads_today`), which only a style's held pictures can use.
 - `data/emoji.json`: the emoji picker's list (`scripts/build-emoji-data.js`).
 
 ## Watch for
@@ -27,6 +28,8 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 - A post is live the moment it is sent, so its text never goes through innerHTML: text nodes and `<br>` nodes only. Every address is checked against an exact pattern and set as a property.
 - The rules live in the database (triggers, RLS and the RPCs); the browser's copies of the limits are a courtesy.
 - Only a reader's browser calls KLIPY, and only when a post is made or from the GIF picker (CLAUDE.md, Stack).
+- Nothing is asked of YouTube until PLAY VIDEO is pressed: no picture, no title. Only the id `window.youTubeId` finds in a link reaches an address.
+- A picture approved for a style goes into its opening message, which Discord's copy does not follow: the relay records no opening message of a site Forum post, so it has nothing to edit.
 - The custom emojis are named exactly as on the Discord server, and the relay's `CUSTOM_EMOJI` lists the same ones.
 - A thread that fails to load never blocks its page.
 - On a character page and the Tier List page the thread's scripts load about a screen before the reader reaches it, at once for a `#post-` link or a press of the jump button, so anything that must run at load (the jump button's count) lives in `page_boot.js`, not `discussions.js`. The Forum loads them with the page. Tests: `tests/discussion-on-approach.spec.js`, `tests/tier-list-discussion.spec.js`.
@@ -37,6 +40,8 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 
 Newest first. One entry per decision.
 
+- **2026-12-28, v1.4, #380.** A YouTube link in any post gets PLAY VIDEO under it (PLAY 3 VIDEOS for several, 4 at most), on the Forum, a character's thread and the Tier List's, Discord's posts included, and opens the Featured guide's pop-up at YouTube's privacy-enhanced address (the owner's pick, "YouTube links, every post", over uploading a clip and over Style posts only). Claude's calls: the link stays in the words as text; no thumbnail and no title, so nothing is asked of YouTube until the press; the pop-up's script loads on the first press where a page lacks it; no change to the privacy policy, which already says YouTube plays videos on some pages.
+- **2026-12-28, v1.4, #380.** Anyone signed in can add up to 4 pictures to a style they share, and without the upload permission they wait for a reviewer, unseen in the post and on the card, answered with the stylesheet in one review (the owner's pick, "Anyone, held for a reviewer", over keeping the permission and over showing them at once). Approved, they go into the opening message; refused, they are dropped and a style with no stylesheet stays live. Every other post still needs the permission. Claude's calls: 8 uploads a day without the permission; a post whose pictures wait needs words; refused pictures stay in storage, since Supabase refuses a delete made in SQL; Discord's copy does not get them, since the relay records no opening message of a site Forum post (a change to the relay, for later). Migration 20261228000000.
 - **2026-12-26, v1.4, #375.** The Tier List page has a thread, the Dogslamloop Tier List's (`docs/tier-lists.md`), loaded as the reader nears it by the same code as a character page's, which moved from `page_boot.js` into `discussion-loader.js` so the two pages share one copy. Not `page_banners.js`: that file is on seven pages with no thread, and each would have carried it.
 - **2026-12-24, v1.4, #370.** The Report issue box's reasons gain Missing content, and its words are the owner's. Signed out: "There is a limit on anonymous reports. I would like you to sign in to report instead, if possible." The database's refusals: "Say what is wrong. 500-character limit.", "This page has received too many anonymous reports already. Please sign in to send yours." and "A lot of reports just came in. Please wait for a few minutes, or try signing in and reporting instead." (migration 20261224000001).
 - **2026-12-24, v1.4, #369.** A character page has REPORT ISSUE under its discussion's heading. The owner: "a \"report issue\" button next to the discussion on every pages > a way for reader to report issues to reviewers, so readers who don't want to edit can still easily contribute", and "They don't need to sign in to report an issue, however anonymous report can get spammy, so reviewers can have an option to filter out anon reports and readers who want to actually report issues get a recommendation to sign in". Their pick: "A reason and a note" (Outdated, Wrong, Broken media or link, Other). Claude's calls: a box rather than a form in the thread, since it is about the page; the existing reports table, with a page as its target (`report_page_issue`, migration 20261224000000); one open report a person on a page, and signed out at most 5 open on a page and 20 on the site in 10 minutes; the reporter is not told the outcome. System pages have no discussion, so no button yet.

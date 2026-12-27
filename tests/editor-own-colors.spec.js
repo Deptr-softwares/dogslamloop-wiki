@@ -76,7 +76,7 @@ test('Your own colors: four pickers of the editor\'s own, apart from the site\'s
     await expect(section(page).getByRole('status')).toContainText('Panels are drawn darker');
     await pick('Panels', '#18263e');
     await pick('Text', '#202020');
-    await expect(section(page).getByRole('status')).toHaveText('Text is drawn lighter than you picked, so it reads.');
+    await expect(section(page).getByRole('status')).toHaveText('Text is lighter for this customization choice.');
     expect(await role(page, '--bg-main')).toBe('#101c30');
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-text-color')), 'the site\'s Text color would hide the picked one').toBe(false);
 
