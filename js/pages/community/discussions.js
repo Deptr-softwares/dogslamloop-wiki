@@ -1329,8 +1329,11 @@
         form.appendChild(strip);
 
         // Images only for whoever may upload: a button the bucket then refuses would only
-        // ever fail.
-        if (state.canUploadMedia) {
+        // ever fail. A box another page mounts may take them from anyone signed in, for
+        // its own insert to hold for a reviewer.
+        const attaches = state.canUploadMedia || !!overrides.anyoneAttaches;
+        if (attaches) {
+            form.dataset.attaches = 'true';
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = 'image/*';
@@ -1346,7 +1349,7 @@
         submit.type = 'submit';
         row.appendChild(submit);
 
-        if (state.canUploadMedia) {
+        if (attaches) {
             const attach = el('button', 'btn-sys btn-sys-regular discussion-attach', 'IMAGE');
             attach.type = 'button';
             attach.dataset.attachImage = 'true';
@@ -1569,8 +1572,9 @@
                 if (upErr) {
                     await discardImages(paths);
                     if (submit) submit.disabled = false;
+                    // Without the permission only the daily count refuses an upload here.
                     setStatus(/row-level security|unauthori[sz]ed/i.test(upErr.message || '')
-                        ? 'Attaching images needs the upload media permission.'
+                        ? (state.canUploadMedia ? 'Attaching images needs the upload media permission.' : 'That is all the pictures you can upload today.')
                         : `An image could not be uploaded: ${upErr.message || 'unknown error'}`, true);
                     return;
                 }
@@ -1989,7 +1993,7 @@
         // already share one. Only images are taken; pasted text is left alone.
         root.addEventListener('paste', async (e) => {
             const area = e.target.closest('.discussion-textarea');
-            if (!area || !state.canUploadMedia) return;
+            if (!area || !area.closest('.discussion-composer[data-attaches]')) return;
             const files = Array.from((e.clipboardData && e.clipboardData.files) || [])
                 .filter(f => /^image\//.test(f.type));
             if (!files.length) return;
@@ -2031,11 +2035,12 @@
     /**
      * A composer outside a thread (the Forum's NEW POST). `leading` adds the caller's
      * fields; `insert({ body, images })` receives the prepared message and returns
-     * { error }. Images, paste, KLIPY links and the limits work as in a thread.
+     * { error }. Images, paste, KLIPY links and the limits work as in a thread, and
+     * `anyoneAttaches` offers images to anyone signed in, for an insert that holds them.
      * Returns the form, or null when the reader cannot post (a prompt is drawn).
      * @since v1.0
      */
-    window.mountDiscussionComposer = async function (container, { placeholder, submitLabel, leading = [], insert } = {}) {
+    window.mountDiscussionComposer = async function (container, { placeholder, submitLabel, leading = [], insert, anyoneAttaches = false } = {}) {
         if (!container || !client()) return null;
         await Promise.all([loadViewer(), loadRulesLink()]);
         wire(container);
@@ -2043,7 +2048,7 @@
             container.appendChild(renderSignInPrompt());
             return null;
         }
-        const form = renderComposer(null, { placeholder, submitLabel });
+        const form = renderComposer(null, { placeholder, submitLabel, anyoneAttaches });
         [...leading].reverse().forEach(node => form.insertBefore(node, form.firstChild));
         form.discussionInsert = insert;
         container.appendChild(form);
@@ -2056,6 +2061,7 @@
             signedIn: isSignedIn(),
             banned: isBanned(),
             canModerate: state.canModerate,
+            canUploadMedia: state.canUploadMedia,
             userId: state.session ? state.session.user.id : null,
         };
     };

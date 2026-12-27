@@ -22,6 +22,8 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(({ styles, thread, session, role, answers }) => {
         window.__calls = [];
+        window.__from = [];
+        window.__uploads = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -37,11 +39,18 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                     client.rpc = async (name, params) => {
                         window.__calls.push({ name, params });
                         if (answers[name]) return answers[name];
-                        if (name === 'list_styles') return { data: styles.filter(s => params.p_status === 'live' || s.status === 'waiting'), error: null };
+                        if (name === 'list_styles') return { data: styles.filter(s => params.p_status === 'live' || s.status === 'waiting' || (s.held || []).length), error: null };
                         return { data: [], error: null };
                     };
-                    const rowsOf = { shared_styles: styles, forum_threads: thread ? [thread] : [], user_roles: role ? [{ user_id: session && session.user.id, role, can_moderate: false }] : [] };
+                    const rowsOf = { shared_styles: styles, style_pictures_held: styles.filter(s => s.held).map(s => ({ thread_id: s.thread_id, images: s.held })), forum_threads: thread ? [thread] : [], user_roles: role ? [{ user_id: session && session.user.id, role, can_moderate: false }] : [] };
+                    // Uploads are recorded, not sent; the address shape is Supabase's own.
+                    const realStorage = client.storage;
+                    client.storage = { from(bucket) {
+                        const real = realStorage.from(bucket);
+                        return { getPublicUrl: real.getPublicUrl.bind(real), async upload(p, blob) { window.__uploads.push({ bucket, path: p, type: blob.type }); return { data: { path: p }, error: null }; }, async remove() { return { data: [], error: null }; } };
+                    } };
                     client.from = name => {
+                        window.__from.push(name);
                         let rows = rowsOf[name] || [];
                         const q = new Proxy({}, { get(_t, prop) {
                             if (prop === 'then') return resolve => resolve({ data: rows, error: null });
@@ -245,6 +254,77 @@ test('SHARE MY STYLE sends the look that is on, and nothing that is not a look',
     expect(sent).toEqual({ p_title: 'Teal Deal', p_body: 'Hello', p_images: [], p_settings: { theme: 'light' }, p_css: 'p { color: teal; }' });
 });
 
+// Pictures from somebody without the upload permission wait for a reviewer (the database
+// holds them; probed on a real one). Here: the form offers them, and says so.
+const HELD = 'The pictures wait for a reviewer before others see them.';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+
+// Built in the page, so the picture is real without a fixture file.
+const picture = page => page.evaluateHandle(async () => {
+    const c = document.createElement('canvas');
+    c.width = 320; c.height = 200;
+    c.getContext('2d').fillRect(0, 0, 320, 200);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], 'look.png', { type: 'image/png' }));
+    return dt;
+});
+
+test('anyone signed in can add pictures to a style they share, picked or pasted, and is told they wait', async ({ page }) => {
+    const errors = await open(page, '/style-shop.html', { session: SESSION, answers: { share_style: { data: null, error: { message: 'Stopped here.' } } } });
+    await page.evaluate(() => window.siteSettings.set('theme', 'light'));
+    await page.getByRole('button', { name: 'SHARE MY STYLE' }).click();
+    const form = page.locator('#style-shop-root .discussion-composer');
+    await expect(form.getByRole('button', { name: 'IMAGE' })).toBeVisible();
+    await expect(form.locator('.style-share-hint').last()).toHaveText(HELD);
+    const files = await picture(page);
+    await form.locator('.discussion-image-input').evaluate((input, dt) => { input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); }, files);
+    await expect(form.locator('.discussion-attachment')).toHaveCount(1);
+    // A second picture of its own: the input empties the list it was given.
+    await form.locator('.discussion-textarea').evaluate((area, dt) => area.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })), await picture(page));
+    await expect(form.locator('.discussion-attachment')).toHaveCount(2);
+    await page.locator('.forum-title-input').fill('Paper');
+    await form.locator('.discussion-textarea').fill('Warm and flat');
+    await form.getByRole('button', { name: 'SHARE IT' }).click();
+    await expect(page.locator('#style-shop-root')).toContainText('Stopped here.');
+    const uploads = await page.evaluate(() => window.__uploads);
+    expect(uploads.map(u => [u.bucket, u.type])).toEqual([['discussion-media', 'image/webp'], ['discussion-media', 'image/webp']]);
+    const sent = await page.evaluate(() => window.__calls.find(c => c.name === 'share_style').params);
+    expect(sent.p_images).toEqual(uploads.map(u => u.path));
+    sent.p_images.forEach(p => expect(p).toMatch(new RegExp(`^${ME}/[A-Za-z0-9_-]{1,64}\\.webp$`)));
+    expect(errors).toEqual([]);
+});
+
+test('with the upload permission the form offers pictures and does not say they wait', async ({ page }) => {
+    await open(page, '/style-shop.html', { session: SESSION, role: 'trusted_editor' });
+    await page.evaluate(() => window.siteSettings.set('theme', 'light'));
+    await page.getByRole('button', { name: 'SHARE MY STYLE' }).click();
+    const form = page.locator('#style-shop-root .discussion-composer');
+    await expect(form.getByRole('button', { name: 'IMAGE' })).toBeVisible();
+    await expect(form.locator('.style-share-hint')).toHaveText(['Others can try it as soon as you post it.']);
+});
+
+test('one\'s own card says its pictures wait, and nobody else\'s does', async ({ page }) => {
+    await open(page, '/style-shop.html', { session: SESSION, styles: [
+        style({ title: 'Mine', is_mine: true, held: [`${ME}/a.webp`] }),
+        style({ thread_id: OTHER, title: 'Theirs' }),
+    ] });
+    await expect(cardOf(page, 'Mine').locator('.style-card-note')).toHaveText(HELD);
+    await expect(cardOf(page, 'Theirs').locator('.style-card-note')).toHaveText('');
+});
+
+for (const mine of [true, false]) {
+    test(`a post in Style ${mine ? 'tells its author the pictures wait' : 'asks a stranger for no picture that waits'}`, async ({ page }) => {
+        const thread = { id: ID, title: 'Night Shift', tag: 'Style', source: 'site', author_id: mine ? ME : OTHER, author_name: 'Kai', discord_author_handle: null, status: 'visible', created_at: '2026-12-20T10:00:00Z' };
+        const errors = await open(page, `/forum.html?post=${ID}`, { styles: [style({ held: [`${ME}/a.webp`] })], thread, session: SESSION });
+        const panel = page.locator('.style-panel');
+        await expect(panel.locator('.style-card-holds')).toHaveText('Classic look · Own colors');
+        await expect(panel.locator('.style-card-note')).toHaveText(mine ? HELD : '');
+        expect((await page.evaluate(() => window.__from)).includes('style_pictures_held')).toBe(mine);
+        expect(errors).toEqual([]);
+    });
+}
+
 test('Dusty comes with the site: it draws its own page and asks nothing of another website', async ({ page }) => {
     const outside = [];
     page.on('request', r => { const { host, protocol } = new URL(r.url()); if (/^http/.test(protocol) && !/^localhost|supabase\.co$|jsdelivr\.net$|umami\.is$/.test(host)) outside.push(r.url()); });
@@ -296,6 +376,24 @@ test('the Overseer reads a waiting stylesheet as text, and approves the version 
     await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.name === 'review_style').map(c => c.params)))
         .toEqual([{ p_thread_id: ID, p_approve: true, p_note: '', p_updated_at: '2026-12-20T10:00:00.123456+00:00' }]);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    expect(errors).toEqual([]);
+});
+
+test('the Overseer shows the pictures that wait, only the wiki\'s, and a live stylesheet is not read again', async ({ page }) => {
+    await page.route(/\/storage\/v1\/object\/public\/discussion-media\//, r => r.fulfill({ status: 200, contentType: 'image/webp', body: Buffer.alloc(0) }));
+    const held = [`${ME}/a.webp`, 'https://evil.example/x.png', `${ME}/b.jpg`];
+    const errors = await open(page, '/overseer.html', { styles: [style({ held, css: 'p { color: teal; }', css_size: 18 })], session: SESSION, role: 'reviewer', answers: { review_style: { data: 'Style approved.', error: null } } });
+    await page.locator('[data-queue-tab="styles"]').click();
+    const card = page.locator('#style-queue-container .report-card');
+    const shown = card.locator('.report-images img');
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first()).toHaveAttribute('src', new RegExp(`/storage/v1/object/public/discussion-media/${ME}/a\\.webp$`));
+    await expect(shown.nth(1)).toHaveAttribute('alt', 'Picture 2 of Night Shift');
+    await expect(card.locator('textarea')).toHaveCount(0);
+    await expect(card.locator('.report-time')).toHaveText('by Kai');
+    await expect(page.locator('[data-queue-count="styles"]')).toHaveText('1');
+    await card.getByRole('button', { name: 'APPROVE' }).click();
+    await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.name === 'review_style').map(c => c.params.p_approve))).toEqual([true]);
     expect(errors).toEqual([]);
 });
 

@@ -2,7 +2,8 @@
  * The style shop: cards of looks to try on, the form that shares one's own, a look by
  * link and by file, and the panel of a Forum post that carries a style.
  * @since v1.4
- * @touches list_styles, shared_styles, share_style, update_my_style; presets.js (loaded
+ * @touches list_styles, shared_styles, style_pictures_held, share_style, update_my_style;
+ *   presets.js (loaded
  *   on use through window.loadPresets), mountDiscussionComposer (discussions.js),
  *   style/own/dusty.css, the style that comes with the site, ?style= in the address, and
  *   the clipboard
@@ -180,8 +181,11 @@
         return press;
     }
 
+    // Pictures from somebody without the upload permission wait, and only their author is told.
+    const HELD = 'The pictures wait for a reviewer before others see them.';
     const statusWords = style => (style.status === 'waiting' ? 'Waiting for a reviewer, because it has a stylesheet. Others can try it once it is approved.'
-        : style.status === 'refused' ? `Not approved. Staff note: ${style.review_note}` : '');
+        : style.status === 'refused' ? `Not approved. Staff note: ${style.review_note}`
+        : Array.isArray(style.held) && style.held.length ? HELD : '');
 
     function card(style) {
         const box = el('article', 'style-card');
@@ -252,6 +256,7 @@
             placeholder: 'Say something about it. The first picture you add is its card…',
             submitLabel: 'SHARE IT',
             leading: [fields],
+            anyoneAttaches: true,
             insert: async ({ body, images }) => {
                 const name = title.value.trim();
                 if (!name) return { error: { message: 'Give your style a name.' } };
@@ -263,6 +268,7 @@
                 return { error: null };
             },
         });
+        if (!window.discussionViewer().canUploadMedia) fields.appendChild(el('p', 'style-share-hint', HELD));
     }
 
     async function drawCards(grid, offset = 0) {
@@ -365,11 +371,20 @@
     window.drawPostStyle = async function (box, post) {
         const { data, error } = await client().from('shared_styles').select('thread_id, settings, css, status, review_note').eq('thread_id', post.id).maybeSingle();
         if (error) throw error;
+        const viewer = window.discussionViewer();
+        const mine = !!viewer.userId && viewer.userId === post.author_id;
+        let held = null;
+        if (data && mine) {
+            const { data: waiting, error: unread } = await client().from('style_pictures_held').select('images').eq('thread_id', post.id).maybeSingle();
+            // Only a note hangs on this, so the style is drawn without it.
+            if (unread) console.warn('[Styles] Could not read the pictures that wait:', unread);
+            else held = waiting && waiting.images;
+        }
         if (!data) {
             box.textContent = 'There is no style to try here. It is waiting for a reviewer, or this post was started on Discord.';
             return;
         }
-        const style = { ...data, title: post.title, css_size: data.css ? new Blob([data.css]).size : 0 };
+        const style = { ...data, held, title: post.title, css_size: data.css ? new Blob([data.css]).size : 0 };
         const note = el('p', 'style-card-note', statusWords(style));
         note.setAttribute('role', 'status');
         const row = el('div', 'style-card-buttons');
@@ -378,8 +393,7 @@
         shop.href = 'style-shop.html';
         row.appendChild(shop);
 
-        const viewer = window.discussionViewer();
-        if (viewer.userId && viewer.userId === post.author_id && !viewer.banned) {
+        if (mine && !viewer.banned) {
             row.appendChild(button('UPDATE IT', 'green', async () => {
                 const what = el('div');
                 const preset = lookToShare(what);
