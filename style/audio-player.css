@@ -1,0 +1,84 @@
+/* The Audio Block's player (js/pages/core/audio_player.js), loaded with it, beside
+   video-player.css, whose buttons and glyphs it wears.
+   Since v1.4.
+   Touches: the markup of wikiAudioPlayerHTML (page_render.js).
+   Watch: the waveform is drawn twice, and the second copy is cut to the part played, so
+   the bars never move while it plays.
+   See: docs/block-editor.md */
+
+@layer site {
+/* The whole width of its frame, as the video player is: a frame sized to its content would
+   give the waveform, whose bars are placed over it, none. */
+.wiki-audio {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 2px solid var(--accent-blue);
+    background: var(--tint-8);
+    box-shadow: 3px 3px 0px var(--manga-shadow);
+}
+.wiki-audio-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.9rem;
+}
+.wiki-audio-wave {
+    position: relative;
+    flex: 1 1 8rem;
+    min-width: 0;
+    height: 1.9rem;
+    cursor: pointer;
+}
+.wiki-audio-wave:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wiki-audio-bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+/* The accent's text shade, not the accent: on a character page the accent is the
+   character's colour, and a dark one would vanish on the ground. */
+.wiki-audio-bar {
+    flex: 1 1 0;
+    min-height: 2px;
+    background: rgb(from var(--accent-text) r g b / 0.35);
+}
+/* The played part: the same bars in full colour, cut at the playhead. */
+.wiki-audio-bars-played { clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0); }
+.wiki-audio-bars-played .wiki-audio-bar { background: var(--accent-text); }
+/* As wide as its longest time, so the waveform does not move while it counts. */
+.wiki-audio-time {
+    min-width: 2.75rem;
+    color: var(--text-white);
+    font: 0.75rem var(--text-mono);
+    text-align: right;
+    white-space: nowrap;
+}
+.wiki-audio-speed { min-width: 2.6rem; }
+/* The volume slider, over the speaker while the pointer or the focus is on either. Its
+   padding bridges the gap, so the pointer can move up onto it. */
+.wiki-audio-sound {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+.wiki-audio-volume {
+    position: absolute;
+    right: -0.4rem;
+    bottom: 100%;
+    display: none;
+    width: 6rem;
+    padding: 0.5rem 0.4rem;
+    margin: 0;
+    background: var(--bg-main);
+    border: 2px solid var(--accent-blue);
+    accent-color: var(--accent-blue);
+}
+.wiki-audio-sound:hover .wiki-audio-volume,
+.wiki-audio-sound:focus-within .wiki-audio-volume { display: block; }
+/* A phone has its own volume buttons. */
+@media (max-width: 600px) { .wiki-audio-sound:is(:hover, :focus-within) .wiki-audio-volume { display: none; } }
+}

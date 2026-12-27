@@ -403,17 +403,20 @@ window.BLOCK_RENDERERS = Object.freeze({
                 : `<div ${getMediaAttributes(block.align, block.width)}>`
                   + window.wikiMediaPlaceholderHTML() + `</div>`;
         }
+        // A sound, played when the picture is clicked (the listener at the end of this file).
+        const sound = safeBlockUrl(block.sound);
+        const soundAttrs = sound ? ` data-wiki-sound="${window.escapeHtml(sound)}" tabindex="0"` : '';
         if (block.caption) {
             return `
                 <figure ${getMediaAttributes(block.align, block.width, 'text-align: center;')} >
-                    <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy">
+                    <img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" class="wiki-block-image" loading="lazy"${soundAttrs}>
                     <figcaption class="wiki-figcaption">
                         ${window.escapeHtml(block.caption)}
                     </figcaption>
                 </figure>
             `;
         }
-        return `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy">`;
+        return `<img src="${window.escapeHtml(safeBlockUrl(block.src))}" alt="${window.escapeHtml(block.alt || 'Wiki Image')}" ${getMediaAttributes(block.align, block.width, 'box-shadow: 4px 4px 0px var(--manga-shadow, #000);')} loading="lazy"${soundAttrs}>`;
     },
     divider(block) {
         const bData = block.data || block;
@@ -569,6 +572,7 @@ window.BLOCK_RENDERERS = Object.freeze({
     youtube: videoBlockHTML,
     video: videoBlockHTML,
     embed: videoBlockHTML,
+    audio: audioBlockHTML,
     accordion: accordionBlockHTML,
     details: accordionBlockHTML,
     // A title, an introduction and switchable tabs, each holding Blocks.
@@ -707,15 +711,17 @@ function videoBlockHTML(block) {
         }
     }
 
-    // No address: the placeholder, so the author can see the Block is there.
-    if (!mediaInnerHtml) {
-        mediaInnerHtml = window.wikiMediaPlaceholderHTML();
-    }
+    return mediaFrameHTML(bData, mediaInnerHtml);
+}
 
+// A media Block's own markup at its width and alignment, under its caption when it has
+// one. No markup: the placeholder, so the author can see the Block is there.
+function mediaFrameHTML(bData, innerHtml) {
+    const media = innerHtml || window.wikiMediaPlaceholderHTML();
     if (bData.caption) {
         return `
                 <figure ${getMediaAttributes(bData.align, bData.width, 'text-align: center;')} >
-                    ${mediaInnerHtml}
+                    ${media}
                     <figcaption class="wiki-figcaption">
                         ${window.escapeHtml(bData.caption)}
                     </figcaption>
@@ -724,10 +730,47 @@ function videoBlockHTML(block) {
     }
     return `
                 <div ${getMediaAttributes(bData.align, bData.width)}>
-                    ${mediaInnerHtml}
+                    ${media}
                 </div>
             `;
 }
+
+// An Audio Block: the file, and its waveform drawn from the bars the editor saved.
+// audio_player.js adds the controls (dressAudio).
+const AUDIO_EVEN_BARS = 40;
+function audioBlockHTML(block) {
+    const bData = block.data || block;
+    return mediaFrameHTML(bData, window.wikiAudioPlayerHTML(bData.src, bData.peaks, bData.duration));
+}
+
+/**
+ * The Audio Block's player before its controls: the file, which downloads nothing until
+ * it plays, and the waveform, drawn twice so the played part can be cut from the second.
+ * @since v1.4
+ * @param {Array} peaks the bars, 0 to 100; anything else draws even bars
+ * @param {number} duration seconds, shown until the file says its own
+ * @watch peaks and duration come from a contributor's Block: every bar is a clamped
+ *   number before it reaches the style attribute
+ */
+window.wikiAudioPlayerHTML = function (src, peaks, duration) {
+    const safe = window.escapeHtml(safeBlockUrl(src));
+    if (!safe) return '';
+    const heights = (Array.isArray(peaks) && peaks.length ? peaks.slice(0, 64) : Array(AUDIO_EVEN_BARS).fill(30))
+        .map(p => Math.max(4, Math.min(100, Math.round(Number(p) || 0))));
+    const bars = heights.map(h => `<span class="wiki-audio-bar" style="height: ${h}%"></span>`).join('');
+    const seconds = Number(duration);
+    return `
+        <div class="wiki-audio" data-wiki-audio>
+            <audio src="${safe}" preload="none"></audio>
+            <div class="wiki-audio-controls" data-duration="${isFinite(seconds) && seconds > 0 ? seconds : 0}">
+                <div class="wiki-audio-wave">
+                    <span class="wiki-audio-bars">${bars}</span>
+                    <span class="wiki-audio-bars wiki-audio-bars-played" aria-hidden="true">${bars}</span>
+                </div>
+            </div>
+        </div>
+    `;
+};
 
 // An Accordion, or a details Block (its old stored name).
 function accordionBlockHTML(block, contextClass) {
@@ -2530,6 +2573,7 @@ window.initLazyMedia = function(rootElement = document) {
         }, { rootMargin: STILL_AHEAD_MARGIN });
     }
     dressPlayers(rootElement.querySelectorAll('[data-wiki-player]'));
+    dressAudio(rootElement.querySelectorAll('[data-wiki-audio]'));
     if (hasWikiVideo(rootElement)) askForVideoStills();
     applyStills(rootElement);
 
@@ -2699,6 +2743,23 @@ async function dressPlayers(players, inputs = null) {
     }
 }
 
+// The Audio Block's controls, loaded the first time one is on the page. The buttons wear
+// the video player's look.
+async function dressAudio(boxes) {
+    if (!boxes.length) return;
+    try {
+        await Promise.all(['style/video-player.css', 'style/audio-player.css', 'js/pages/core/audio_player.js'].map(window.loadSiteFile));
+        boxes.forEach((box) => { if (box.isConnected) window.dressAudioPlayer(box); });
+    } catch (err) {
+        console.error('[Media] The audio player did not load:', err);
+        // The browser's own, so the file can still be played.
+        boxes.forEach((box) => {
+            const audio = box.querySelector('audio');
+            if (audio) audio.controls = true;
+        });
+    }
+}
+
 /**
  * Opens a clip in the video pop-up, playing.
  * @param {Array|null} [inputs] the presses to show with it, as in desc_data.clipInputs
@@ -2741,5 +2802,38 @@ if (!window.__sboxTabsBound) {
             b.classList.toggle('is-active', b === btn));
         box.querySelectorAll(':scope > [data-sbox-panel]').forEach(p =>
             p.classList.toggle('is-active', p.getAttribute('data-sbox-panel') === idx));
+    });
+}
+// A picture with a sound: a click, or Enter on it, plays the sound, and a click while it
+// plays stops it. One with data-sound-replay starts it again on every click instead, at
+// its data-sound-volume. One sound at a time. Bound once, like the tabs above.
+if (!window.__wikiSoundBound) {
+    window.__wikiSoundBound = true;
+    let sounding = null;
+    const playSound = (el) => {
+        const src = safeBlockUrl(el.getAttribute('data-wiki-sound'));
+        if (!src) return;
+        const again = sounding && sounding.el === el;
+        if (again && !sounding.audio.paused && !el.hasAttribute('data-sound-replay')) {
+            sounding.audio.pause();
+            sounding = null;
+            return;
+        }
+        if (sounding && !again) sounding.audio.pause();
+        const audio = again ? sounding.audio : new Audio(src);
+        const volume = Number(el.getAttribute('data-sound-volume'));
+        audio.volume = volume > 0 && volume <= 1 ? volume : 1;
+        audio.currentTime = 0;
+        sounding = { el, audio };
+        audio.play().catch(() => { /* the reader can press it again */ });
+    };
+    document.addEventListener('click', (e) => {
+        const el = e.target.closest && e.target.closest('[data-wiki-sound]');
+        if (el) playSound(el);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('[data-wiki-sound]')) return;
+        e.preventDefault();
+        playSound(e.target);
     });
 }

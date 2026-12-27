@@ -195,14 +195,18 @@ window.renderMediaQueue = function() {
 function buildMediaElement(path, className) {
     const { data } = window.supabaseClient.storage.from('wiki-media').getPublicUrl(path);
     const isVideo = /\.(webm|mp4|mov|ogv)$/i.test(path);
+    const isAudio = /\.(mp3|m4a|aac|ogg|opus)$/i.test(path);
 
-    const media = document.createElement(isVideo ? 'video' : 'img');
+    const media = document.createElement(isVideo ? 'video' : isAudio ? 'audio' : 'img');
     media.className = className;
     media.src = data ? data.publicUrl : '';
     if (isVideo) {
         media.controls = true;
         media.muted = true;
         media.loop = true;
+    } else if (isAudio) {
+        media.controls = true;
+        media.preload = 'metadata';
     } else {
         media.alt = path;
     }
