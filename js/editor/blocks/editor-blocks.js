@@ -819,6 +819,19 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
 
     let typingTimer;
 
+    // An Audio Block's waveform and length, measured once its address stops changing, by
+    // a file loaded the first time one is needed.
+    const audioTimers = new WeakMap();
+    function measureAudioSoon(block) {
+        clearTimeout(audioTimers.get(block));
+        audioTimers.set(block, setTimeout(() => {
+            window.loadSiteFile('js/editor/tools/editor-audio.js')
+                .then(() => window.measureAudioBlock(block))
+                .then(() => updateLivePreview())
+                .catch(err => console.warn('[Audio] The waveform was not measured:', err.message));
+        }, 600));
+    }
+
     // A table cell holds one line, also where it is a field that wraps (the new
     // editor's): Enter adds no break, and a pasted one becomes a space. An IME's
     // Enter ends its word and is left alone.
@@ -881,6 +894,8 @@ function initStrategyBlockBuilder(containerId, initialData, opts) {
             else if (field === 'combo-sequence') target.sequence = e.target.value.split(',').map(s => s.trim());
             else if (e.target.type === 'checkbox') target[field] = e.target.checked;
             else target[field] = e.target.value;
+
+            if (target.type === 'audio' && field === 'src') measureAudioSoon(target);
 
             clearTimeout(typingTimer);
             typingTimer = setTimeout(() => {

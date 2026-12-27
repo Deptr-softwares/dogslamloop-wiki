@@ -6,20 +6,20 @@
     <title>Wiki Contributor Editor</title>
     
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="style/Common.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/ColorCoding.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Buttons.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Modals.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Forms.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Badges.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Alerts.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Cards.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/FrameData.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Layout.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/Blocks.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/tierlist.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/editor.css?v=6d3cbe99">
-    <link rel="stylesheet" href="style/change-list.css?v=6d3cbe99">
+    <link rel="stylesheet" href="style/Common.css?v=792a99e5">
+    <link rel="stylesheet" href="style/ColorCoding.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Buttons.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Modals.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Forms.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Badges.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Alerts.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Cards.css?v=792a99e5">
+    <link rel="stylesheet" href="style/FrameData.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Layout.css?v=792a99e5">
+    <link rel="stylesheet" href="style/Blocks.css?v=792a99e5">
+    <link rel="stylesheet" href="style/tierlist.css?v=792a99e5">
+    <link rel="stylesheet" href="style/editor.css?v=792a99e5">
+    <link rel="stylesheet" href="style/change-list.css?v=792a99e5">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -196,6 +196,7 @@
                         <option value="all">All Media</option>
                         <option value="image">Images (WEBP/PNG/JPG)</option>
                         <option value="video">Videos & GIFs</option>
+                        <option value="audio">Audio</option>
                     </select>
                 </div>
                 
@@ -211,7 +212,7 @@
                 <div class="media-modal-footer">
                     <div id="media-upload-zone" style="margin-right: 0;">
                         <span id="media-upload-text">+ Drop files or click to upload to Cloud</span>
-                        <input type="file" id="media-file-input" class="hidden" accept="image/*,video/*" multiple>
+                        <input type="file" id="media-file-input" class="hidden" accept="image/*,video/*,.mp3,.m4a,.aac,.ogg,.opus" multiple>
                     </div>
                     
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -399,55 +400,55 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="js/utility/character_tabs.js?v=6d3cbe99"></script>
-    <script src="js/utility/input_slots.js?v=6d3cbe99"></script>
-    <script src="js/utility/site_utils.js?v=6d3cbe99"></script>
-    <script src="js/utility/site_data.js?v=6d3cbe99"></script>
-    <script src="js/utility/site_media.js?v=6d3cbe99"></script>
-    <script src="js/utility/site_account.js?v=6d3cbe99"></script>
-    <script src="js/utility/site_lookups.js?v=6d3cbe99"></script>
-    <script src="js/utility/revision_place.js?v=6d3cbe99"></script>
-    <script src="js/utility/submission_delta.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/page_shell.js?v=6d3cbe99"></script>
-    <script src="js/utility/search.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/page_banners.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/skill_card.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/page_render.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/format_tags.js?v=6d3cbe99"></script>
-    <script src="js/pages/core/profile_card.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-playground.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-dialogs.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-config.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-modes.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-core.js?v=6d3cbe99"></script>
-    <script src="js/editor/tabs/editor-tabs.js?v=6d3cbe99"></script>
-    <script src="js/editor/tabs/editor-framedata.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-folders.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/block-types.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/block-forms.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-colors.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-combo-card.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-format-toolbar.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-block-drag.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-block-selection.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-blocks.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-previews.js?v=6d3cbe99"></script>
-    <script src="js/utility/diff-markers.js?v=6d3cbe99"></script>
-    <script src="js/utility/side-by-side.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-sync.js?v=6d3cbe99"></script>
-    <script src="js/editor/core/editor-drafts.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-media.js?v=6d3cbe99"></script>
-    <script src="js/editor/tabs/editor-system.js?v=6d3cbe99"></script>
-    <script src="js/pages/types/tool_page.js?v=6d3cbe99"></script>
-    <script src="js/editor/tabs/editor-tool.js?v=6d3cbe99"></script>
-    <script src="js/pages/types/gallery.js?v=6d3cbe99"></script>
-    <script src="js/editor/tabs/editor-gallery.js?v=6d3cbe99"></script>
-    <script src="js/pages/tier-lists/tierlist.js?v=6d3cbe99"></script>
-    <script src="js/editor/blocks/editor-reorder.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-find-replace.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-writing-checks.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-notices.js?v=6d3cbe99"></script>
-    <script src="js/editor/tools/editor-tutorial.js?v=6d3cbe99"></script>
+    <script src="js/utility/character_tabs.js?v=792a99e5"></script>
+    <script src="js/utility/input_slots.js?v=792a99e5"></script>
+    <script src="js/utility/site_utils.js?v=792a99e5"></script>
+    <script src="js/utility/site_data.js?v=792a99e5"></script>
+    <script src="js/utility/site_media.js?v=792a99e5"></script>
+    <script src="js/utility/site_account.js?v=792a99e5"></script>
+    <script src="js/utility/site_lookups.js?v=792a99e5"></script>
+    <script src="js/utility/revision_place.js?v=792a99e5"></script>
+    <script src="js/utility/submission_delta.js?v=792a99e5"></script>
+    <script src="js/pages/core/page_shell.js?v=792a99e5"></script>
+    <script src="js/utility/search.js?v=792a99e5"></script>
+    <script src="js/pages/core/page_banners.js?v=792a99e5"></script>
+    <script src="js/pages/core/skill_card.js?v=792a99e5"></script>
+    <script src="js/pages/core/page_render.js?v=792a99e5"></script>
+    <script src="js/pages/core/format_tags.js?v=792a99e5"></script>
+    <script src="js/pages/core/profile_card.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-playground.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-dialogs.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-config.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-modes.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-core.js?v=792a99e5"></script>
+    <script src="js/editor/tabs/editor-tabs.js?v=792a99e5"></script>
+    <script src="js/editor/tabs/editor-framedata.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-folders.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/block-types.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/block-forms.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-colors.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-combo-card.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-format-toolbar.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-block-drag.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-block-selection.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-blocks.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-previews.js?v=792a99e5"></script>
+    <script src="js/utility/diff-markers.js?v=792a99e5"></script>
+    <script src="js/utility/side-by-side.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-sync.js?v=792a99e5"></script>
+    <script src="js/editor/core/editor-drafts.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-media.js?v=792a99e5"></script>
+    <script src="js/editor/tabs/editor-system.js?v=792a99e5"></script>
+    <script src="js/pages/types/tool_page.js?v=792a99e5"></script>
+    <script src="js/editor/tabs/editor-tool.js?v=792a99e5"></script>
+    <script src="js/pages/types/gallery.js?v=792a99e5"></script>
+    <script src="js/editor/tabs/editor-gallery.js?v=792a99e5"></script>
+    <script src="js/pages/tier-lists/tierlist.js?v=792a99e5"></script>
+    <script src="js/editor/blocks/editor-reorder.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-find-replace.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-writing-checks.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-notices.js?v=792a99e5"></script>
+    <script src="js/editor/tools/editor-tutorial.js?v=792a99e5"></script>
     <!-- END GENERATED: scripts -->
 </body>
 </html>

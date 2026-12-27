@@ -7,6 +7,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - `js/dashboards/hub_content.js`: the hubs' prose slots (from `page_data`), section headings, the Game Info panel and the step lists (from `site_meta`).
 - `js/dashboards/dashboards.js`: the computed widgets: what needs work, recent character edits, the tier snapshot, wiki stats, the terminology peek and the matchup grid.
 - `js/dashboards/home_widgets.js`: Recent Changes and the full Update Log, the FAQ, and the Credits list.
+- The Boomcat picture under Credits plays the owner's `medias/sounds/boom.wav` on every click, through the listener a picture with a sound uses (`page_render.js`, `docs/block-editor.md`).
 - `js/dashboards/home_emotes.js`: the home page's Emotes column and the box an emote opens in. Only the home page loads it.
 - `js/dashboards/hub_roster.js`: the character roster with its filters, its Awakening toggle, icons and hover banners, the home page's category columns, and the Systems directory. Only the three hubs load it.
 - `style/dashboards.css`: the three hubs' widgets, grids, columns and matchup grid, loaded by the pages that load `hub_roster.js`.
@@ -36,6 +37,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 
 Newest first. One entry per decision.
 
+- **2026-12-27, v1.4, #376.** Clicking the Boomcat picture under Credits plays the owner's boom ("Clicking on this boomcat picture in the Main Dashboard will play a boom sfx that I create myself."; their pick "Every click"), at 0.6, since readers set no volume.
 - **2026-12-24, v1.4, #368.** The Site Updates column shows the four newest entries of the Update Log; it showed two. The owner's list: "Site updates column can have 4 most recent site updates be displayed there". The column keeps its height and scrolls past it.
 
 - **2026-12-19, v1.4, #358.** Format tags in an emote's name or description are never sorted or searched by, and never printed, in the Emotes column and on the Emotes page. Two of the 40 names carry `[noauto]`, so they sorted before every other name, and the column and its box showed the tags as typed (owner's report). Both pages read a name through `galleryItemName` and `galleryItemText` (`page_render.js`), in place of a copy each.

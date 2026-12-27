@@ -195,6 +195,7 @@
         // An address is not text: a media Block's caption is diffed with every type's.
         image: null,
         video: null,
+        audio: null,
         youtube: null,
         callout: (b, oldB, newB) => {
             contentText(b, oldB, newB);

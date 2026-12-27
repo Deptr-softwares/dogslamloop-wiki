@@ -40,8 +40,9 @@
         confirmDeletes: true,
         sounds: false,
         soundVolume: 50,
-        soundSet: 'keyboard',
-        // Each action's own set, or 'off': { type: 'off', drop: 'arcade' }.
+        // The first of the owner's sets (editor-sounds.js).
+        soundSet: 'kagioto',
+        // Each action's own set, or 'off': { type: 'off', drop: 'fawn' }.
         soundPicks: Object.freeze({}),
     });
 

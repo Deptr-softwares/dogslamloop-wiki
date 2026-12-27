@@ -288,3 +288,12 @@ test('the Media Queue tab says how many files are waiting', async ({ page }) => 
     await setFilter(page, 'media-queue-status', 'all');
     await expect(page.locator('[data-queue-count="media"]')).toHaveText(String(waiting));
 });
+
+test('an audio file opens as a player a reviewer can listen to', async ({ page }) => {
+    await openQueue(page, { files: [...FILES, { name: 'Boom.mp3', metadata: { size: 40_000 }, created_at: '2026-08-12T02:00:00Z' }] });
+    await rowFor(page, 'Boom.mp3').locator('[data-action="view"]').click();
+    const audio = page.locator('#media-preview-panel audio');
+    await expect(audio).toHaveAttribute('src', 'https://example.test/Boom.mp3');
+    expect(await audio.evaluate(a => a.controls)).toBe(true);
+    await expect(page.locator('#media-preview-panel img')).toHaveCount(0);
+});

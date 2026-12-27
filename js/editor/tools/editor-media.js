@@ -135,10 +135,19 @@ async function listWikiMediaBucket() {
     }
 }
 
+// The audio files the library takes, by extension, with the type each is stored as. No
+// WebM audio: the video stills job takes every .webm for a video.
+const AUDIO_TYPES = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg' };
+const audioExtOf = (name) => {
+    const ext = (String(name).toLowerCase().match(/\.[a-z0-9]+$/) || [''])[0];
+    return Object.prototype.hasOwnProperty.call(AUDIO_TYPES, ext) ? ext : '';
+};
+
 function mediaKind(name) {
     const lower = String(name).toLowerCase();
     if (lower.endsWith('.webm') || lower.endsWith('.mp4')) return 'VIDEO';
     if (lower.endsWith('.gif')) return 'GIF';
+    if (audioExtOf(lower)) return 'AUDIO';
     return 'IMAGE';
 }
 
@@ -198,6 +207,7 @@ window.uploadWikiMedia = async function(file, onStatus = () => {}, alsoKnown = [
 
     const isVideo = file.type.startsWith('video/');
     const isGif = file.type.includes('gif');
+    const audioExt = audioExtOf(file.name);
 
     // MP4 is refused at upload only: every MP4 already on the wiki still plays and
     // is listed. Tested on the extension too, since a renamed file can arrive with an
@@ -207,8 +217,12 @@ window.uploadWikiMedia = async function(file, onStatus = () => {}, alsoKnown = [
 
 A WebM of the same clip is usually 4-5x smaller and plays exactly the same on the site. MP4s already on the wiki keep working; this only applies to new uploads.` };
     }
+    // The bucket takes these audio types alone, and refuses the rest with no reason given.
+    if (file.type.startsWith('audio/') && !audioExt) {
+        return { error: 'Audio uploads must be MP3, M4A or OGG.' };
+    }
 
-    const needsConversion = !isVideo && !isGif && originalExt !== '.webp';
+    const needsConversion = !isVideo && !isGif && !audioExt && originalExt !== '.webp';
     let finalName = baseName + (needsConversion ? '.webp' : originalExt);
 
     // The known-file list may be empty (the Gallery editor can open without the
@@ -239,7 +253,11 @@ Rename your file (e.g. append "_v2") before uploading, so you do not break pages
         }
 
         onStatus('Uploading to Cloud...');
-        const { error } = await window.supabaseClient.storage.from('wiki-media').upload(finalName, finalFile);
+        // An audio file goes up as its type by extension, carried on the file itself (a file
+        // is sent as a form, which takes its part's type from the file): a browser can give
+        // an .opus or .m4a none, and the bucket refuses a type it does not list.
+        const sending = audioExt ? new File([finalFile], finalName, { type: AUDIO_TYPES[audioExt] }) : finalFile;
+        const { error } = await window.supabaseClient.storage.from('wiki-media').upload(finalName, sending);
         // Storage's "row-level security" refusal tells nobody what to do. Here, since
         // the Gallery bin reaches it without the library's lock.
         if (error && /row-level security|unauthori[sz]ed|\b403\b/i.test(`${error.message} ${error.statusCode || ''}`)) {
@@ -437,7 +455,8 @@ window.initMediaLibrary = function() {
 
         const filteredFiles = window.currentMediaFiles.filter(file => {
             const name = file.name.toLowerCase();
-            const isAnimated = mediaKind(file.name) !== 'IMAGE';
+            const kind = mediaKind(file.name);
+            const isAnimated = kind === 'VIDEO' || kind === 'GIF';
 
             if (search.uploader) {
                 const by = window.mediaUploaderNames[file.name];
@@ -445,7 +464,8 @@ window.initMediaLibrary = function() {
             }
             if (search.words && !name.includes(search.words)) return false;
             if (filterType === 'video' && !isAnimated) return false;
-            if (filterType === 'image' && isAnimated) return false;
+            if (filterType === 'image' && kind !== 'IMAGE') return false;
+            if (filterType === 'audio' && kind !== 'AUDIO') return false;
 
             return true;
         });
@@ -501,9 +521,12 @@ window.initMediaLibrary = function() {
 
         // Escaped into the attribute like the name: a quote would close src.
         const url = window.escapeHtml(publicUrlOf(file));
-        const media = mediaKind(file.name) === 'VIDEO'
+        const kind = mediaKind(file.name);
+        const media = kind === 'VIDEO'
             ? `<video src="${url}" class="media-lib-preview-media" controls autoplay muted loop playsinline></video>`
-            : `<img src="${url}" class="media-lib-preview-media" alt="">`;
+            : kind === 'AUDIO'
+                ? `<audio src="${url}" class="media-lib-preview-media" controls preload="metadata"></audio>`
+                : `<img src="${url}" class="media-lib-preview-media" alt="">`;
         const uploader = window.mediaUploaderNames[file.name];
         const action = typeof window.mediaPickHandler === 'function'
             ? '<button type="button" class="btn-sys btn-sys-green" data-media-use>USE THIS</button>'

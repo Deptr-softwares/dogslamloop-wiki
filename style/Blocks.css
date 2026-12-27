@@ -214,6 +214,8 @@
 /* Content Blocks (generateHTMLForBlocks): media, callout tooltip content, tables,
    accordions. Square corners, like everything else on the site. */
 .wiki-block-image { width: 100%; box-shadow: 4px 4px 0px var(--manga-shadow, var(--black)); }
+/* A picture with a sound, played when it is clicked (page_render.js). */
+img[data-wiki-sound] { cursor: pointer; }
 
 .wiki-figcaption { font-family: var(--text-mono); font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic; }
 .wiki-video-embed { width: 100%; aspect-ratio: 16/9; box-shadow: 4px 4px 0px var(--manga-shadow); background: var(--grey-05); border: none; display: block; }

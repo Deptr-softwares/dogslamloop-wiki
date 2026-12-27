@@ -1,5 +1,6 @@
-/* The video player's controls (js/pages/core/video_player.js), loaded with it. The clip
-   itself and the row they stand in are in Blocks.css.
+/* The video player's controls (js/pages/core/video_player.js), loaded with it, and the
+   Audio Block player's buttons (audio_player.js). The clip itself and the row they stand
+   in are in Blocks.css.
    Since v0.15 in Blocks.css, its own file since v1.4.
    See: docs/character-page.md */
 
@@ -36,8 +37,10 @@
 }
 /* Muted: the speaker dims, with a diagonal drawn on the button, since the glyph's
    own clip would cut it away. */
-.wiki-player.is-muted .wiki-player-sound { opacity: 0.45; }
-.wiki-player.is-muted .wiki-player-mute::after {
+.wiki-player.is-muted .wiki-player-sound,
+.wiki-audio.is-muted .wiki-player-sound { opacity: 0.45; }
+.wiki-player.is-muted .wiki-player-mute::after,
+.wiki-audio.is-muted .wiki-player-mute::after {
     content: '';
     position: absolute;
     left: 12%;
@@ -58,7 +61,8 @@
 }
 /* Pause: two bars, as a gradient, since one clip-path cutting two rectangles
    depends on the fill rule. */
-.wiki-player.is-playing .wiki-player-glyph {
+.wiki-player.is-playing .wiki-player-glyph,
+.wiki-audio.is-playing .wiki-player-glyph {
     clip-path: none;
     background: linear-gradient(
         to right,

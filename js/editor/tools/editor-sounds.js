@@ -1,13 +1,16 @@
 /**
- * The editors' sounds, and their part of Config: three sets, and for each action its own
- * pick or none. Loaded only on a device that switched them on.
+ * The editors' sounds, and their part of Config: the owner's sets, each a folder of
+ * files, and Claudism, made in the browser; and for each action its own pick or none.
+ * Loaded only on a device that switched them on.
  * @since v1.4
  * @touches window.editorConfig (sounds, soundVolume, soundSet, soundPicks), the Web Audio
- *   API
- * @watch there are no sound files: each is a few oscillators and a burst of noise. The
- *   editors say what happened with window.editorSound?.('drop'), which is not there while
- *   the sounds were never on. Typing and ticking are heard here, for every field and box
- *   of the page at once.
+ *   API, medias/sounds/<set>/<action>.wav
+ * @watch a set's files are fetched once, the first time it is wanted, and an action whose
+ *   file is missing stays silent. Claudism has no files: each sound is a few oscillators.
+ *   A pick saved for a set that is gone falls back to the set, and a set that is gone to
+ *   the default. The editors say what happened with window.editorSound?.('drop'), which
+ *   is not there while the sounds were never on. Typing and ticking are heard here, for
+ *   every field and box of the page at once.
  * @see docs/editor.md
  */
 (function () {
@@ -24,22 +27,27 @@
     let audio = null;
     let out = null;
 
-    // A browser lets a page make sound once somebody has pressed something on it, and every
-    // sound here follows a press.
-    function now() {
+    // Made before any press, to decode the files into: it stays silent until resumed.
+    function context() {
         if (!audio) {
             audio = new AudioContext();
             out = audio.createGain();
             out.connect(audio.destination);
         }
-        audio.resume();
+        return audio;
+    }
+
+    // A browser lets a page make sound once somebody has pressed something on it, and every
+    // sound here follows a press.
+    function now() {
+        context().resume();
         // Squared, since loudness is heard on a curve.
         out.gain.value = (config.get('soundVolume') / 100) ** 2;
         return audio.currentTime + 0.005;
     }
 
     // One voice sliding from one pitch to another and fading over `time` seconds.
-    function tone(shape, from, to, time, loud, after = 0, cut = 0) {
+    function tone(shape, from, to, time, loud, after = 0) {
         const at = now() + after;
         const voice = audio.createOscillator();
         const fade = audio.createGain();
@@ -49,43 +57,50 @@
         fade.gain.setValueAtTime(0, at);
         fade.gain.linearRampToValueAtTime(loud, at + 0.004);
         fade.gain.exponentialRampToValueAtTime(0.0001, at + time);
-        if (cut) {
-            const dull = audio.createBiquadFilter();
-            dull.type = 'lowpass';
-            dull.frequency.value = cut;
-            voice.connect(dull).connect(fade);
-        } else voice.connect(fade);
-        fade.connect(out);
+        voice.connect(fade).connect(out);
         voice.start(at);
         voice.stop(at + time + 0.02);
     }
 
-    // A burst of noise through one band: a key, a tap, a brush.
-    function tap(band, width, time, loud, after = 0) {
-        const at = now() + after;
-        const length = Math.ceil(audio.sampleRate * time);
-        const noise = audio.createBuffer(1, length, audio.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
-        const voice = audio.createBufferSource();
-        const pass = audio.createBiquadFilter();
-        const fade = audio.createGain();
-        voice.buffer = noise;
-        pass.type = 'bandpass';
-        pass.frequency.value = band;
-        pass.Q.value = width;
-        fade.gain.value = loud;
-        voice.connect(pass).connect(fade).connect(out);
-        voice.start(at);
+    const between = (low, high) => low + Math.random() * (high - low);
+    const tune = (shape, notes, time, loud, step) => notes.forEach((note, i) => tone(shape, note, note, time, loud, i * step));
+
+    // A set's file, decoded once; null when it cannot be had.
+    const decoded = new Map();
+    function fileOf(folder, action) {
+        const key = `${folder}/${action}`;
+        if (!decoded.has(key)) {
+            const url = `${window.getRootPath()}medias/sounds/${folder}/${action}.wav`;
+            decoded.set(key, fetch(url)
+                .then(response => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`))))
+                .then(data => context().decodeAudioData(data))
+                .catch((err) => {
+                    // Silent for this action, said once in the console.
+                    console.warn(`[Sounds] ${key} did not load:`, err.message);
+                    return null;
+                }));
+        }
+        return decoded.get(key);
+    }
+    function playFile(folder, action) {
+        const at = now();
+        fileOf(folder, action).then((buffer) => {
+            if (!buffer) return;
+            const voice = audio.createBufferSource();
+            voice.buffer = buffer;
+            voice.connect(out);
+            voice.start(Math.max(at, audio.currentTime));
+        });
     }
 
-    const between = (low, high) => low + Math.random() * (high - low);
-    const tune = (shape, notes, time, loud, step, cut) => notes.forEach((note, i) => tone(shape, note, note, time, loud, i * step, cut));
-
-    // Each set has a sound for every action.
+    // Each set has a sound for every action: the owner's as files in their folder, the
+    // first of them the default (editorConfig's DEFAULTS.soundSet), and Claudism made
+    // here. Claudism keeps the key it had as Soft, so a device that picked it keeps it.
     const SETS = {
+        kagioto: { label: 'Kagioto', folder: 'Kagioto' },
+        fawn: { label: 'Fawn', folder: 'Fawn' },
         soft: {
-            label: 'Soft',
+            label: 'Claudism',
             type: () => tone('sine', between(300, 360), 180, 0.05, 0.16),
             add: () => { tone('sine', 420, 420, 0.1, 0.25); tone('sine', 630, 630, 0.16, 0.22, 0.06); },
             lift: () => tone('sine', 300, 420, 0.08, 0.22),
@@ -98,41 +113,34 @@
             sent: () => tune('sine', [523, 659, 784, 1047], 0.3, 0.22, 0.09),
             wrong: () => { tone('sine', 240, 220, 0.16, 0.3); tone('sine', 190, 170, 0.2, 0.3, 0.12); },
         },
-        keyboard: {
-            label: 'Keyboard',
-            type: () => { tap(between(1700, 2400), 1.2, 0.03, 0.7); tone('sine', 170, 90, 0.035, 0.18); },
-            add: () => { tap(1200, 1.5, 0.04, 0.8); tap(2600, 2, 0.05, 0.6, 0.06); },
-            lift: () => tap(3000, 1, 0.05, 0.5),
-            drop: () => { tap(500, 1, 0.07, 1.2); tone('sine', 120, 60, 0.09, 0.5); },
-            delete: () => tap(900, 0.6, 0.16, 0.8),
-            undo: () => { tap(2000, 2, 0.03, 0.6); tap(1400, 2, 0.03, 0.6, 0.05); },
-            tick: () => { tap(3400, 3, 0.02, 0.9); tap(2200, 3, 0.02, 0.6, 0.035); },
-            tab: () => tap(1600, 2, 0.035, 0.6),
-            saved: () => { tap(1400, 2, 0.04, 0.8); tap(2200, 2, 0.04, 0.8, 0.07); tone('sine', 880, 880, 0.16, 0.14, 0.1); },
-            sent: () => { [0, 0.06, 0.12].forEach((after, i) => tap(1200 + i * 700, 2, 0.04, 0.8, after)); tone('sine', 988, 988, 0.4, 0.18, 0.18); },
-            wrong: () => { tap(350, 1, 0.09, 1.2); tap(280, 1, 0.09, 1.2, 0.11); },
-        },
-        arcade: {
-            label: 'Arcade',
-            type: () => tone('square', between(520, 600), 480, 0.028, 0.06, 0, 3000),
-            add: () => { tone('square', 440, 440, 0.05, 0.1, 0, 4000); tone('square', 880, 880, 0.08, 0.1, 0.05, 4000); },
-            lift: () => tone('square', 330, 660, 0.07, 0.09, 0, 4000),
-            drop: () => tone('triangle', 300, 80, 0.12, 0.45),
-            delete: () => tone('sawtooth', 520, 70, 0.2, 0.11, 0, 2600),
-            undo: () => { tone('square', 660, 660, 0.035, 0.08, 0, 4000); tone('square', 520, 520, 0.05, 0.08, 0.04, 4000); },
-            tick: () => tone('square', 988, 1319, 0.06, 0.07, 0, 5000),
-            tab: () => tone('square', 700, 700, 0.03, 0.06, 0, 4000),
-            saved: () => tune('square', [660, 880], 0.09, 0.09, 0.08, 4500),
-            sent: () => tune('square', [523, 659, 784, 1047, 1319], 0.11, 0.09, 0.07, 5000),
-            wrong: () => { tone('square', 196, 185, 0.12, 0.12, 0, 2000); tone('square', 147, 139, 0.18, 0.12, 0.12, 2000); },
-        },
     };
 
-    // An action's own pick, or the set's; 'off' is in no set.
-    function play(action) {
-        const set = SETS[(config.get('soundPicks') || {})[action] || config.get('soundSet')];
-        if (set) set[action]();
+    const chosenSet = () => (SETS[config.get('soundSet')] ? config.get('soundSet') : config.DEFAULTS.soundSet);
+    // An action's own pick, '' for the set's, or 'off'.
+    const pickOf = (action) => {
+        const pick = (config.get('soundPicks') || {})[action];
+        return pick === 'off' || SETS[pick] ? pick : '';
+    };
+    function setFor(action) {
+        const pick = pickOf(action);
+        return pick === 'off' ? null : SETS[pick || chosenSet()];
     }
+
+    function play(action) {
+        const set = setFor(action);
+        if (!set) return;
+        if (set.folder) playFile(set.folder, action);
+        else set[action]();
+    }
+
+    // The files of what is picked now, fetched ahead of the first press.
+    function fetchPicked() {
+        Object.keys(ACTIONS).forEach((action) => {
+            const set = setFor(action);
+            if (set && set.folder) fileOf(set.folder, action);
+        });
+    }
+    fetchPicked();
 
     /** Plays the sound of what just happened (one of ACTIONS), while the sounds are on. */
     window.editorSound = function (action) {
@@ -188,11 +196,11 @@
         };
         host.replaceChildren(
             row('Volume', volume),
-            row('Set', picker('Set', SET_OPTIONS, config.get('soundSet'), (id) => { config.set('soundSet', id); play('add'); })),
+            row('Set', picker('Set', SET_OPTIONS, chosenSet(), (id) => { config.set('soundSet', id); fetchPicked(); play('add'); })),
             ...Object.entries(ACTIONS).map(([action, name]) => {
                 const listen = make('button', { type: 'button', class: 'btn-sys btn-sys-regular', 'aria-label': `Play ${name}`, 'data-tip': 'Play' }, '▶');
                 listen.addEventListener('click', () => play(action));
-                const pick = picker(name, [['', 'The set\'s'], ...SET_OPTIONS, ['off', 'Off']], (config.get('soundPicks') || {})[action] || '', (id) => {
+                const pick = picker(name, [['', 'The set\'s'], ...SET_OPTIONS, ['off', 'Off']], pickOf(action), (id) => {
                     const picks = { ...config.get('soundPicks'), [action]: id };
                     if (!id) delete picks[action];
                     config.set('soundPicks', picks);
