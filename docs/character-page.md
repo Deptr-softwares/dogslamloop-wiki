@@ -36,6 +36,7 @@ How a page's Blocks become HTML, and how a character page draws its tabs. Reader
 - A gallery card's clip plays when asked (`data-on-demand`), every other loop by itself (`autoplay`): `wikiClipHTML`'s `onDemand` picks, and the clip queue takes only the second kind. A first frame is judged by its pixels, never by `loadeddata`, which can come before there is a picture. Test: `tests/clip-corner-and-queue.spec.js`.
 - A clip's button carries its inputs (`data-clip-inputs`, written by `clipButtonAttributes`), so the two sides of a comparison open each with their own. Whoever draws a version that is not the page on screen says whose inputs to use (`window.comparedClipInputs`). Test: `tests/clip-inputs-review.spec.js`.
 - The player counts the game's frames, 60 a second (`clipFrame`, `clipLength`), and shows one from its middle (`showClipFrame`): a seek to its edge can land on the one before. Test: `tests/clip-player.spec.js`.
+- `showClipFrame` does not seek when the clip is on that frame already, and returns whether it seeked, since no `seeked` comes when it does not. Chromium sends a clip asked for the time it is already on, on its last frame, to its end, and with Repeat on to its first frame, so a step forward on the last frame left it. Only a clip whose last frame is its end shows it: the test uses `tests/fixtures/frame-counter-60fps.webm`.
 - Five specs read `page_render.js` as text: `block-styling-coverage`, `combo-card-sections`, `render-escaping`, `sectioned-box` and `theorybox`. Renaming a function or a class they look for fails them.
 
 ## Decisions
