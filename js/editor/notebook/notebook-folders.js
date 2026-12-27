@@ -60,7 +60,7 @@
             tool('drag', '⠿', 'Drag to move this folder'),
             tool('up', '▲', 'Move this folder up'),
             tool('down', '▼', 'Move this folder down'),
-            tool('copy', '⧉', 'Copy this folder, to paste it elsewhere'),
+            tool('copy', '⧉', 'Copy the folder'),
             tool('ungroup', '⌫', 'Remove the folder and keep every block in it'),
             doneButton());
         const label = make('label', { class: 'block-field-label-sm nb-folder-field' });

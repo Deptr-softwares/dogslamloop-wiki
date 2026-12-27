@@ -903,7 +903,7 @@
                             <h4 class="config-section-title">Page</h4>
                             <fieldset class="config-group">
                                 <legend class="config-option-label">Sticky top elements</legend>
-                                <span class="config-option-hint">Ticked ones stay on screen while the page scrolls down.</span>
+                                <span class="config-option-hint">Select which top navigation elements are stickied to the top of the editor</span>
                                 ${NOTEBOOK_STICKY_OPTIONS.map(checkbox).join('')}
                             </fieldset>
                         </section>
