@@ -401,17 +401,32 @@ input.nb-tab-field { display: inline-block; min-width: 3rem; text-align: center;
 .nb-drop-before { box-shadow: inset 4px 0 0 var(--accent-blue); }
 .nb-drop-after { box-shadow: inset -4px 0 0 var(--accent-blue); }
 
-.nb-folder { margin: 0.5rem 0; }
-.nb-folder-toggle {
-    display: flex; align-items: center; gap: 0.5rem;
-    width: 100%; min-height: 32px; padding: 0.3rem 0.6rem;
+/* A folder's row (notebook-folders.js): a click opens it, as a Block's cell, and its
+   arrow alone folds it. Open, its tools go above and its name and colour into the
+   bar, where the colour's swatch popup takes a row of its own. */
+.nb-folder { margin: 0.5rem 0; cursor: pointer; }
+.nb-folder:focus-visible { outline: none; }
+.nb-folder-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    min-height: 32px; padding: 0.3rem 0.6rem;
     background: var(--tint-3);
     border: 1px dashed var(--grey-33); border-left: 4px solid var(--folder-color, var(--grey-55));
-    color: var(--theme-text-white, var(--white)); font: inherit; text-align: left; cursor: pointer;
+    color: var(--theme-text-white, var(--white));
 }
-.nb-folder-toggle:hover, .nb-folder-toggle:focus-visible { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder:is(:hover, :focus-visible, .nb-open) > .nb-folder-bar { border-color: var(--accent-blue); border-left-color: var(--folder-color, var(--accent-blue)); }
+.nb-folder.nb-open { cursor: default; }
+.nb-folder.nb-open > .nb-folder-bar { border-style: solid; }
+.nb-folder.nb-copied > .nb-folder-bar { border-color: var(--accent-blue); border-style: solid; }
+.nb-folder-toggle {
+    min-width: 24px; min-height: 24px; padding: 0;
+    border: none; background: none; color: inherit; font: inherit; cursor: pointer;
+}
 .nb-folder-name { font-weight: bold; }
 .nb-folder-count { margin-left: auto; color: var(--grey-88); font-size: 0.8rem; }
+.nb-folder-field { display: flex; align-items: center; gap: 0.4rem; flex: 0 1 20rem; margin: 0; }
+.nb-folder-field > span { white-space: nowrap; }
+.nb-folder-field .editor-input { margin: 0; }
+.nb-folder-swatch:not(.is-none) { background: var(--folder-color); }
 
 /* A move's cell holds its Skill Card, and the card holds the move's Blocks, cells
    of their own: a pointer over one of those outlines that Block alone. */

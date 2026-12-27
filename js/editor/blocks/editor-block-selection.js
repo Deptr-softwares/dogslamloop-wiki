@@ -68,6 +68,23 @@ function reconcileAround(blocks, indices) {
         .forEach(i => window.reconcileFolderAt(blocks, i));
 }
 
+// A folder pasted where another of its name already is, and not into it, gets a name of
+// its own: two folders with one name could not be told apart. After reconcileAround,
+// which has already put a Block pasted into a folder into it.
+function nameOwnFolders(blocks, at, n) {
+    if (typeof window.blockFolderRunContaining !== 'function') return;
+    for (let i = at; i < at + n; i++) {
+        const run = window.blockFolderRunContaining(blocks, i);
+        if (!run) continue;
+        const own = run.start >= at && run.end < at + n;
+        if (own && blocks.some((b, j) => (j < run.start || j > run.end) && window.blockFolderName(b) === run.name)) {
+            const name = window.nextFolderName(blocks, run.name);
+            for (let k = run.start; k <= run.end; k++) blocks[k].folder = name;
+        }
+        i = Math.max(i, run.end);
+    }
+}
+
 // Always an array, even for one Block, so the clipboard has one shape.
 window.copiedWikiBlocks = window.copiedWikiBlocks || [];
 
@@ -117,6 +134,7 @@ window.pasteCopiedBlocks = function (afterIndex, list = null) {
     if (!list) window.saveBlockHistory();
     blocks.splice(at, 0, ...clones);
     reconcileAround(blocks, clones.map((_, k) => at + k).concat([at - 1, at + clones.length]));
+    nameOwnFolders(blocks, at, clones.length);
     return clones.length;
 };
 

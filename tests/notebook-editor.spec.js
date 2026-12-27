@@ -473,7 +473,7 @@ test('a folder is a row with its name, colour and count, and shut it hides its B
     await expect(row).toHaveCount(1);
     await expect(row.locator('.nb-folder-name')).toHaveText('Tips');
     await expect(row.locator('.nb-folder-count')).toHaveText('2 blocks');
-    const edge = await row.locator('.nb-folder-toggle').evaluate(el => getComputedStyle(el).borderLeftColor);
+    const edge = await row.locator('.nb-folder-bar').evaluate(el => getComputedStyle(el).borderLeftColor);
     expect(edge).toBe('rgb(34, 197, 94)');
     await expect(cell(page, GUIDE, 7)).toBeHidden();
     await expect(cell(page, GUIDE, 8)).toBeHidden();
