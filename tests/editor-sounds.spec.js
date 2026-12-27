@@ -4,15 +4,23 @@
 const { test, expect } = require('@playwright/test');
 const { openEditor } = require('./helpers/frozen-page');
 const { pickOption } = require('./helpers/site-dropdown');
+const { wav } = require('./helpers/wav');
 
 const words = text => ({ type: 'paragraph', content: [text], align: 'left' });
 const DESC = { profile: { stats: [], image: '' }, overview: [words('One.'), words('Two.'), words('Three.')], strategy: [], extras: [], matchups: [], counterplay: [] };
 
 // An editor with these settings on the device. page.heard() gives the actions that asked for
-// a sound since the last time, and page.voices() how many oscillators and bursts really played.
+// a sound since the last time, and page.voices() how many oscillators and files really
+// played. A set's files are a WAV made here, never the owner's own, and `sounds` lists
+// the ones asked for, as <set>/<action>.wav.
 async function open(page, { notebook = true, config = { sounds: true } } = {}) {
     const files = [];
+    const sounds = [];
     page.on('request', req => { if (/editor-sounds/.test(req.url())) files.push(req.url()); });
+    await page.route('**/medias/sounds/**', (route) => {
+        sounds.push(new URL(route.request().url()).pathname.split('/medias/sounds/')[1]);
+        return route.fulfill({ status: 200, contentType: 'audio/wav', body: wav(0.1) });
+    });
     await page.addInitScript((config) => {
         if (!localStorage.getItem('dsl_editor_config')) localStorage.setItem('dsl_editor_config', JSON.stringify(config));
         window.__voices = 0;
@@ -32,7 +40,12 @@ async function open(page, { notebook = true, config = { sounds: true } } = {}) {
     }
     page.heard = () => page.evaluate(() => window.__heard.splice(0));
     page.voices = () => page.evaluate(() => { const n = window.__voices; window.__voices = 0; return n; });
-    return { errors, files };
+    // A set's file plays once it is decoded, a moment after the press.
+    page.voicesSoon = async (atLeast = 1) => {
+        await expect.poll(() => page.evaluate(() => window.__voices)).toBeGreaterThanOrEqual(atLeast);
+        return page.voices();
+    };
+    return { errors, files, sounds };
 }
 
 async function drag(page, handle, target, side) {
@@ -60,7 +73,7 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         await page.keyboard.type('a', { delay: 60 });
         await page.keyboard.press('Backspace', { delay: 60 });
         expect(await page.heard()).toEqual(['type', 'type']);
-        expect(await page.voices(), 'and it is really played').toBeGreaterThan(0);
+        expect(await page.voicesSoon(), 'and it is really played').toBeGreaterThan(0);
 
         if (notebook) {
             await page.locator('.nb-cell.nb-open [data-nb-add]').click();
@@ -124,7 +137,7 @@ test('off by default: nothing of it is asked for, and nothing sounds', async ({ 
     await page.voices();
     await field.click();
     await page.keyboard.type('a');
-    expect(await page.voices()).toBeGreaterThan(0);
+    expect(await page.voicesSoon()).toBeGreaterThan(0);
 
     // And off again, without a reload.
     await page.click('#btn-editor-config');
@@ -138,41 +151,66 @@ test('off by default: nothing of it is asked for, and nothing sounds', async ({ 
     expect(errors).toEqual([]);
 });
 
-test('each action takes the set, a set of its own, or none, with a button to hear it', async ({ page }) => {
-    await open(page, { notebook: true, config: { sounds: true, soundSet: 'soft' } });
+test('the sets are the owner\'s Kagioto and Fawn, then Claudism, and each action takes one or none', async ({ page }) => {
+    const { sounds } = await open(page, { notebook: true, config: { sounds: true, soundSet: 'soft' } });
     await page.click('#btn-editor-config');
     const section = page.locator('[data-config-section="sounds"]');
     const pick = (name, value) => pickOption(section.locator(`select[aria-label="${name}"]`), value);
-    const play = async (name) => { await page.voices(); await section.getByRole('button', { name: `Play ${name}` }).click(); return page.voices(); };
+    const press = async (name) => { await page.voices(); await section.getByRole('button', { name: `Play ${name}` }).click(); };
     await expect(section.getByRole('button', { name: /^Play / })).toHaveCount(11);
     const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('dsl_editor_config')));
+    const setNames = await section.locator('select[aria-label="Set"] option').allTextContents();
+    expect(setNames).toEqual(['Kagioto', 'Fawn', 'Claudism']);
 
-    // Soft's Submitted is four notes, Arcade's five, Keyboard's four.
-    expect(await play('Submitted')).toBe(4);
-    await pick('Submitted', 'arcade');
-    expect((await kept()).soundPicks).toEqual({ sent: 'arcade' });
-    expect(await play('Submitted')).toBe(5);
+    // Claudism's Submitted is four notes, made here; a set of files plays its one file.
+    await press('Submitted');
+    expect(await page.voices()).toBe(4);
+    await pick('Submitted', 'kagioto');
+    expect((await kept()).soundPicks).toEqual({ sent: 'kagioto' });
+    await press('Submitted');
+    expect(await page.voicesSoon()).toBe(1);
+    expect(sounds).toContain('Kagioto/sent.wav');
     await pick('Submitted', 'off');
-    expect(await play('Submitted')).toBe(0);
+    await press('Submitted');
+    await page.waitForTimeout(200);
+    expect(await page.voices()).toBe(0);
     await pick('Submitted', '');
     expect((await kept()).soundPicks).toEqual({});
-    await pick('Set', 'arcade');
-    expect(await play('Submitted'), 'the set it goes back to is the one picked now').toBe(5);
+    await pick('Set', 'fawn');
+    await press('Submitted');
+    expect(await page.voicesSoon(), 'the set it goes back to is the one picked now').toBe(1);
+    expect(sounds).toContain('Fawn/sent.wav');
 
-    // Every sound of every set plays.
-    const each = await page.evaluate(() => {
-        const out = [];
-        for (const set of ['soft', 'keyboard', 'arcade']) {
+    // Every sound of every set plays, each of the owner's from its own file.
+    for (const set of ['kagioto', 'fawn', 'soft']) {
+        await page.evaluate((set) => {
             window.editorConfig.set('soundSet', set);
-            for (const button of document.querySelectorAll('[data-sounds-host] button[aria-label^="Play "]')) {
-                window.__voices = 0;
-                button.click();
-                out.push(window.__voices > 0);
-            }
-        }
-        return out;
-    });
-    expect(each).toEqual(Array(33).fill(true));
+            window.__voices = 0;
+            document.querySelectorAll('[data-sounds-host] button[aria-label^="Play "]').forEach(button => button.click());
+        }, set);
+        expect(await page.voicesSoon(11), set).toBeGreaterThanOrEqual(11);
+    }
+    const actions = ['type', 'add', 'lift', 'drop', 'delete', 'undo', 'tick', 'tab', 'saved', 'sent', 'wrong'];
+    for (const folder of ['Kagioto', 'Fawn']) {
+        for (const action of actions) expect(sounds, `${folder}/${action}.wav`).toContain(`${folder}/${action}.wav`);
+    }
+});
+
+test('a device that kept Keyboard or Arcade hears the default set, and a pick of one the set', async ({ page }) => {
+    const { sounds } = await open(page, { notebook: true, config: { sounds: true, soundSet: 'keyboard', soundPicks: { sent: 'arcade', drop: 'off' } } });
+    await page.click('#btn-editor-config');
+    const section = page.locator('[data-config-section="sounds"]');
+    const value = name => section.locator(`select[aria-label="${name}"]`).evaluate(el => el.value);
+    expect(await value('Set'), 'shown as the default').toBe('kagioto');
+    expect(await value('Submitted'), 'shown as the set\'s').toBe('');
+    expect(await value('Drop'), 'a pick of none is kept').toBe('off');
+    await page.voices();
+    await section.getByRole('button', { name: 'Play Submitted' }).click();
+    expect(await page.voicesSoon()).toBe(1);
+    expect(sounds).toContain('Kagioto/sent.wav');
+    await section.getByRole('button', { name: 'Play Drop' }).click();
+    await page.waitForTimeout(200);
+    expect(await page.voices()).toBe(0);
 });
 
 test('the volume is the device\'s, and nought is silent', async ({ page }) => {
