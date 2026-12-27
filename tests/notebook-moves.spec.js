@@ -580,7 +580,9 @@ test('a click on a move\'s media opens its panel, and its address, alt text, Med
     expect(await page.evaluate(() => window.panelFocused || false)).toBe(false);
     await done(page);
 
-    // A click on the media, on a shut card, opens the move on the panel.
+    // A click on the media, on a shut card, opens the move on the panel. A click at a
+    // point scrolls nothing, and the page's tab buttons put the media below the window.
+    await centre(jab.locator('.skill-media-wrapper'));
     const box = await jab.locator('.skill-media-wrapper').boundingBox();
     await page.mouse.click(box.x + 30, box.y + box.height / 2);
     await expect(panel).toBeVisible();
