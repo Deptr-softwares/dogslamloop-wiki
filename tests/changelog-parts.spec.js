@@ -83,11 +83,8 @@ test('no changelog line mentions the machinery', async () => {
     // open from the footer, and v0.20's entry names it twice for that reason.
     const leaked = lines.filter(l => /migration|RPC|RLS|(?<!privacy )policy|supabase|postgres|cache-stamp|\.js\b/i.test(l));
     expect(leaked, 'these read as a dev log, not an update').toEqual([]);
-
-    // And nobody is addressed as "you" - the only "you" a changelog could mean
-    // is the owner.
-    const addressed = lines.filter(l => /\byou\b|\byour\b/i.test(l));
-    expect(addressed, 'write about the site, not to one person').toEqual([]);
+    // "you" is allowed: it means the reader. The owner kept three such lines in
+    // v1.4's entry (2026-12-28), so a check that refused it was taken out.
 });
 
 // --- THE RENDER ---

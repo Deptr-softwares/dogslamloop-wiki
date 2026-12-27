@@ -161,7 +161,7 @@ On a draft the owner hands over: grammar and spelling only, keep their wording, 
 
 - **NEVER use an em-dash (`—`).** The owner banned it outright, 2026-09-21: *"I strictly ban the usage of the Em-dash"*. Every file and every message: site pages, commit messages, PR bodies, code comments, replies. A colon, full stop, comma or brackets always cover it. En-dashes only in numeric ranges (`#190–#199`). Older text still has them; don't sweep it in unrelated work.
 - **In a policy, licence or reference document, state the rule and stop.** No clause explaining why (owner, 2026-09-21: *"you don't need to include reasoning next to a statement... No, just no."*). A privacy policy still says what data is **for**: that is content, not justification.
-- **Text readers see is written in the owner's voice**, read off their own pages: the `writing-site-text` skill. "Never write 'you'" is a changelog rule, not a site rule.
+- **Text readers see is written in the owner's voice**, read off their own pages: the `writing-site-text` skill. In a changelog, "you" means the reader, never the owner.
 - **Media the wiki shows lives in Supabase Storage, never on Discord's CDN.** Discord attachment links expire (all four on Sky Bender were dead by 2026-09-28), and tests never fetch real media, so a dead link is invisible to them.
 
 ## Rules that load with their files

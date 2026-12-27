@@ -15,7 +15,7 @@ Grammar and spelling only. Keep their wording and register, list every edit, and
 
 Read off their own pages: the **Writing Guide** (`page_data`, `page_id = 'writing_guide'`, tabs `basics` / `character-pages` / `combos` / `frame-data`) and **Terminologies** (`page_id = 'terminologies'`, tabs `archetypes` / `mechanics`). Read those, not this summary, when the register matters.
 
-- **Write to whoever is actually reading.** Their guide says pages other than character pages *"can mention or refer to the reader"*, so "you" is right on a guide or policy page. "Never write 'you'" is a changelog rule only: in a changelog the only "you" is the owner.
+- **Write to whoever is actually reading.** Their guide says pages other than character pages *"can mention or refer to the reader"*, so "you" is right on a guide or policy page. In a changelog "you" means the reader, never the owner ([update-log.md](update-log.md), rule 2).
 - **Warm opener, then hard rules.** *"Hello! Welcome to the Writing Guide of Dogslamloop Wiki."*, and two headings later a numbered list of grounds for rejection.
 - **Named concepts, capitalised and reused.** Ground for Rejection, Combo Card, Workspace Header, M1 Merchant, Neutral. Never invent a second name for something they have named.
 - **A term, a colon, then one sentence that ends.**
