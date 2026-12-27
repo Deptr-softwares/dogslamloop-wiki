@@ -55,8 +55,9 @@
         btn.className = 'btn-manga btn-manga-slanted';
         btn.innerHTML = `<div class="btn-manga-content"><span class="btn-manga-text">${window.escapeHtml(ULTIMATE_TAB_LABEL)}</span></div>`;
 
-        // Where the tab list puts it, after the tab before it there.
-        const after = window.characterTabBefore(ULTIMATE_TAB_ID, id => !!document.getElementById(`nav-${id}`));
+        // Where the tab list puts it: after the tab before it there, which the strip has.
+        const ids = window.getCharacterTabIds({ includeInjected: true, includeOptional: true });
+        const after = ids[ids.indexOf(ULTIMATE_TAB_ID) - 1];
         if (after) document.getElementById(`nav-${after}`).insertAdjacentElement('afterend', btn);
         else nav.prepend(btn);
 

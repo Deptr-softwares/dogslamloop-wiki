@@ -237,17 +237,6 @@
         });
     };
 
-    /**
-     * Where a strip puts a tab it adds at runtime (the Ultimate tab): after the
-     * nearest tab before it in the list that the strip has, as `has(id)` says. Null
-     * when there is none, so it goes first.
-     */
-    window.characterTabBefore = function (tabId, has) {
-        const ids = window.CHARACTER_TABS.map(t => t.id);
-        for (let i = ids.indexOf(tabId) - 1; i >= 0; i--) if (has(ids[i])) return ids[i];
-        return null;
-    };
-
     /** getCharacterTabs' filters, ids only. */
     window.getCharacterTabIds = function (opts) {
         return window.getCharacterTabs(opts).map(t => t.id);

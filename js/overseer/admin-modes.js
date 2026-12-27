@@ -192,6 +192,9 @@
         }
 
         if (btn && panel) return true;
+        // Where the tab list puts it: after the tab before it there, which the strip has.
+        const ids = window.getCharacterTabIds({ includeInjected: true, editableOnly: true, includeOptional: true });
+        const after = ids[ids.indexOf(ULTIMATE_TAB_ID) - 1];
 
         if (!btn) {
             const created = document.createElement('button');
@@ -199,8 +202,6 @@
             created.className = 'btn-manga btn-manga-slanted';
             created.innerHTML = `<div class="btn-manga-content"><span class="btn-manga-text">${window.escapeHtml(ULTIMATE_TAB_LABEL)}</span></div>`;
 
-            // Where the tab list puts it, after the tab before it in this strip.
-            const after = window.characterTabBefore(ULTIMATE_TAB_ID, id => !!document.getElementById(`nav-${id}`));
             if (after) document.getElementById(`nav-${after}`).insertAdjacentElement('afterend', created);
             else nav.prepend(created);
 
@@ -214,7 +215,6 @@
             created.id = `tab-${ULTIMATE_TAB_ID}`;
             created.className = 'hidden';
 
-            const after = window.characterTabBefore(ULTIMATE_TAB_ID, id => !!document.getElementById(`tab-${id}`));
             if (after) document.getElementById(`tab-${after}`).insertAdjacentElement('afterend', created);
             else document.getElementById('preview-content-area')?.appendChild(created);
         }
