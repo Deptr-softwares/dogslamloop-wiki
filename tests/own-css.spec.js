@@ -69,7 +69,7 @@ test('a saved stylesheet is drawn at once, over the look, the theme and the site
     await expect(page.getByLabel('Your CSS')).toHaveValue(/letter-spacing: 7px/);
     await page.getByLabel('Use my own stylesheet').uncheck();
     expect(await look(page, '.site-title', 'letter-spacing')).not.toBe('7px');
-    await expect(note(page)).toContainText('still kept');
+    await expect(note(page)).toHaveText('Off, but the stylesheet is still in your settings.');
     await page.getByLabel('Use my own stylesheet').check();
     expect(await look(page, '.site-title', 'letter-spacing')).toBe('7px');
 });
@@ -120,7 +120,7 @@ test('a file is uploaded, named and used; a bad one says what is wrong and leave
     await expect(wrong(page)).toHaveText('It is 102 KB, and 100 KB is the most.');
     await upload('import.css', '.a { color: red; }\n@import "https://example.com/all.css";');
     await expect(wrong(page)).toContainText('Line 2: @import');
-    await expect(note(page)).toContainText('Not saved');
+    await expect(note(page)).toHaveText("Not saved: something's gone wrong.");
     expect(await look(page, '.site-title', 'letter-spacing'), 'the first one').toBe('5px');
     await page.reload({ waitUntil: 'networkidle' });
     expect(await look(page, '.site-title', 'letter-spacing')).toBe('5px');

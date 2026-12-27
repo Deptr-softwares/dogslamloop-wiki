@@ -98,13 +98,26 @@ test('a color text could not be read in is moved, and the box says which', async
     await pick(page, 'Page', '#10241c');
     await expect(note).toBeEmpty();
     await pick(page, 'Text', '#2a2a2a');
-    await expect(note).toHaveText('Text is drawn lighter than you picked, so it reads.');
+    await expect(note).toHaveText('Text is lighter for this customization choice.');
     await pick(page, 'Panels', '#f0f0f0');
-    await expect(note).toContainText('Panels are drawn darker than you picked, so text reads on them.');
+    await expect(note).toContainText('Panels are drawn darker than the text in them.');
     await expect(picker(page, 'Panels'), 'the pick itself stays').toHaveValue('#f0f0f0');
     await pick(page, 'Panels', '#17342a');
     await pick(page, 'Text', '#e4f2ea');
     await expect(note).toBeEmpty();
+
+    // A page dark text reads on turns each note the other way.
+    await pick(page, 'Page', '#f4f0e6');
+    await pick(page, 'Panels', '#fbf8f1');
+    await pick(page, 'Text', '#d6d6d6');
+    await expect(note).toHaveText('Text is darker for this customization choice.');
+    await pick(page, 'Panels', '#202020');
+    await expect(note).toContainText('Panels are drawn lighter than the text in them.');
+    // A grey between the two is moved itself: one ground, so "is" and "it".
+    await pick(page, 'Panels', '#fbf8f1');
+    await pick(page, 'Text', '#1a1a1a');
+    await pick(page, 'Page', '#8a8a8a');
+    await expect(note).toHaveText('Page is drawn lighter than the text in it.');
 });
 
 test('every text reads at 4.5:1 on both grounds, whatever four colors are picked, with or without a Color tone', async ({ page }) => {

@@ -175,7 +175,7 @@
         const tick = make('input', { type: 'checkbox', id: 'site-setting-own-css' });
         const label = make('label', { class: 'site-setting', for: tick.id });
         const words = make('span', { class: 'site-setting-text' });
-        words.append(make('span', { class: 'site-setting-name' }, 'Use my own stylesheet'), make('span', { class: 'site-setting-hint' }, 'CSS that only you see, over any look and theme. Use one from somebody else only if you trust it.'));
+        words.append(make('span', { class: 'site-setting-name' }, 'Use my own stylesheet'), make('span', { class: 'site-setting-hint' }, "Almost fully custom CSS, wow, don't we love personalization?"));
         label.append(tick, words);
 
         const field = make('textarea', { class: 'editor-input site-setting-css', 'aria-label': 'Your CSS', spellcheck: 'false', autocapitalize: 'off', rows: '9', placeholder: ':root { --accent-blue: hotpink; }\n.wiki-section { border-radius: 12px; }' });
@@ -209,7 +209,7 @@
         // Kept only when nothing is wrong with it: the one before stays in use until then.
         function use(css, name) {
             const { problems } = window.checkOwnCss(css);
-            if (problems.length) return say('Not saved. The text stays here for you to fix.', problems);
+            if (problems.length) return say("Not saved: something's gone wrong.", problems);
             try {
                 localStorage.setItem(KEY, css);
                 sessionStorage.removeItem(OFF);
@@ -225,7 +225,7 @@
         tick.addEventListener('change', () => {
             try { sessionStorage.removeItem(OFF); } catch (e) { /* it was never off */ }
             set('ownCss', tick.checked);
-            say(tick.checked ? `In use: ${inUse(kept())}` : 'Off. It is still kept here.');
+            say(tick.checked ? `In use: ${inUse(kept())}` : 'Off, but the stylesheet is still in your settings.');
         });
         field.addEventListener('input', () => { say('Not saved yet.'); show(); });
         save.addEventListener('click', () => use(field.value, get('ownCssName')));
@@ -256,6 +256,6 @@
 
         field.value = kept();
         show();
-        if (field.value) say(offForVisit() ? 'Off for this visit, because the address had ?safe=1 in it. Tick the box to use it again.' : get('ownCss') ? `In use: ${inUse(field.value)}` : 'Off. It is still kept here.');
+        if (field.value) say(offForVisit() ? 'Off for this visit, because the address had ?safe=1 in it. Tick the box to use it again.' : get('ownCss') ? `In use: ${inUse(field.value)}` : 'Off, but the stylesheet is still in your settings.');
     };
 })();
