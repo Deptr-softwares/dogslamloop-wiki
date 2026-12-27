@@ -35,12 +35,20 @@
      * Puts a clip on one of its frames: in the middle of it, so rounding never shows the
      * one before. The bar, the counter and the inputs go there at once, ahead of the
      * picture.
+     * @returns {boolean} whether it seeks: when the clip is on that frame already it
+     *   does not, and no seeked event comes
+     * @watch Chromium sends a clip asked for the time it is already on, on its last
+     *   frame, to its end, and with Repeat on to its first frame
      */
     window.showClipFrame = function (video, frame) {
         const last = Math.max(0, window.clipLength(video) - 1);
-        video.currentTime = (Math.max(0, Math.min(last, frame)) + 0.5) / FPS;
+        const time = (Math.max(0, Math.min(last, frame)) + 0.5) / FPS;
+        // A millisecond is well inside a frame, and covers how the browser rounds the time.
+        const moves = video.seeking || Math.abs(video.currentTime - time) > 0.001;
+        if (moves) video.currentTime = time;
         const player = video.closest('[data-wiki-player]');
         if (player && player.paintProgress) player.paintProgress();
+        return moves;
     };
 
     const glyph = (name) => make('span', { class: name, 'aria-hidden': 'true' });

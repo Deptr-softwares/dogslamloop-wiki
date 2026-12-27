@@ -1,11 +1,14 @@
-/* The Frame Counter: the recording, its difference view and zoom, the phases, the
-   marks and the passes table.
+/* The Frame Counter: the phases, the recording with its difference view, zoom, step
+   buttons and frame strip, the marks, the repeats and the passes table.
    Since v1.4.
    Touches: the tool page tools/frame-counter/, which the generator gives this sheet
    as it gives js/pages/tools/frame_counter.js; the video player's .wiki-player look
-   (Blocks.css, video-player.css).
+   (Blocks.css, video-player.css); the Skill Card's phase colours, .phase-solid
+   (ColorCoding.css), on the strip's frames.
    Watch: classes are prefixed fc-. .fc-layer sits inside the video's 2px border
    (Blocks.css), so the difference view and the zoom spot cover the picture alone.
+   The strip is drawn again every frame while the recording plays: keep its frames
+   cheap to draw.
    See: docs/frame-counter.md */
 
 @layer site {
@@ -39,7 +42,7 @@
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }
 
 .fc-view { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
-.fc-player { flex: 1 1 28rem; min-width: 0; }
+.fc-main { flex: 1 1 28rem; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .fc-stage { touch-action: manipulation; }
 .fc-layer {
     position: absolute;
@@ -69,15 +72,86 @@
 .fc-zoom[hidden] { display: none; }
 .fc-zoom-canvas { width: 240px; height: 240px; image-rendering: pixelated; }
 
-/* A frame that looks like the one before it, on the player's bar. */
-.fc-drop-tick {
+/* On the player's bar: a frame that looks like the one before it, and a bookmark. */
+.fc-drop-tick,
+.fc-bookmark-tick {
     position: absolute;
-    top: -3px;
-    bottom: -3px;
+    top: 0;
+    bottom: 0;
     width: 2px;
     margin-left: -1px;
     background: var(--red);
     pointer-events: none;
+}
+.fc-bookmark-tick { width: 3px; background: var(--fc-lit); }
+
+/* The step buttons: back on the left, on to the right, the smallest in the middle.
+   Each way stays on one line, so on a phone they are two rows. */
+.fc-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
+.fc-steps-way { display: flex; gap: 0.4rem; }
+.fc-step { min-width: 2.6rem; }
+
+/* The strip: a row of frames per track, as many as fit at 8px or more. */
+.fc-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    touch-action: none;
+    user-select: none;
+}
+.fc-strip[hidden] { display: none; }
+.fc-strip-name { font-size: 0.7rem; line-height: 1; color: var(--text-muted); }
+.fc-strip-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--fc-blocks), minmax(0, 1fr));
+    height: 1.5rem;
+    border: 1px solid var(--accent-blue);
+    background: var(--tint-8);
+}
+.fc-block { position: relative; border-right: 1px solid var(--black); cursor: pointer; }
+.fc-block.is-gap { box-shadow: inset 0 -3px 0 var(--border-color); }
+.fc-block.is-open { opacity: 0.5; }
+.fc-block.is-here { outline: 2px solid var(--text-primary); outline-offset: -2px; z-index: 1; }
+.fc-block.is-same::after,
+.fc-block.is-bookmark::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    pointer-events: none;
+}
+.fc-block.is-same::after { bottom: 0; background: var(--red); }
+.fc-block.is-bookmark::before { top: 0; background: var(--fc-lit); }
+.fc-strip-pick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    box-sizing: border-box;
+    border: 2px solid var(--fc-lit);
+    pointer-events: none;
+    z-index: 2;
+}
+/* A phase's edge, wider than it looks so a finger can hold it. */
+.fc-strip-edge {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 14px;
+    margin-left: -7px;
+    cursor: ew-resize;
+    z-index: 3;
+    touch-action: none;
+}
+.fc-strip-edge::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--text-primary);
 }
 .fc-frame-note { margin: 0; font-size: 0.85rem; color: var(--red-text); }
 .fc-frame-note[hidden] { display: none; }
@@ -94,9 +168,11 @@
 }
 
 .fc-phases { display: flex; flex-direction: column; gap: 0.75rem; }
-.fc-track { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-.fc-track-head { min-width: 10rem; }
-.fc-track-name { font-weight: bold; font-size: 0.85rem; }
+/* A track's name, then its phases under it, at every width. */
+.fc-track { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.fc-track-head { display: flex; align-items: center; gap: 0.4rem; }
+.fc-track-name { width: 11rem; font-weight: bold; }
+.fc-track-add { align-self: flex-start; }
 .fc-phase-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .fc-phase {
     display: flex;
@@ -109,31 +185,37 @@
 .fc-phase .manga-select-wrapper,
 .fc-phase-type { min-width: 9rem; }
 
-.fc-marks { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
-.fc-mark-group { display: flex; flex-direction: column; gap: 0.35rem; min-width: 16rem; }
-.fc-mark-group-name { font-weight: bold; font-size: 0.85rem; }
-.fc-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.fc-mark-pick {
-    display: flex;
-    flex: 1 1 auto;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.35rem 0.6rem;
+.fc-section-line { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+.fc-next { margin: 0; font-weight: bold; font-size: 0.9rem; }
+
+/* Each phase marked so far, with its count: pressed, it is the one [ and ] move. */
+.fc-regions { display: flex; flex-direction: column; gap: 0.4rem; }
+.fc-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.fc-region-track { min-width: 8rem; font-weight: bold; font-size: 0.85rem; }
+.fc-region {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
     border: 1px solid var(--border-color);
     background: transparent;
     color: var(--text-primary);
     font: inherit;
     font-size: 0.85rem;
-    text-align: left;
-    cursor: pointer;
 }
-.fc-mark.is-picked .fc-mark-pick { border-color: var(--accent-blue); box-shadow: inset 3px 0 0 var(--accent-blue); }
-.fc-mark-pick:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.fc-mark-frame { font-family: var(--text-mono); color: var(--text-muted); }
-.fc-mark.is-wrong .fc-mark-pick { border-color: var(--red); }
-.fc-mark-problem { flex-basis: 100%; font-size: 0.75rem; color: var(--red-text); }
+button.fc-region { cursor: pointer; }
+button.fc-region:disabled { cursor: default; color: var(--text-muted); }
+.fc-region.is-picked { border-color: var(--fc-lit); box-shadow: inset 0 0 0 1px var(--fc-lit); }
+.fc-region:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.fc-region .legend-swatch { width: 0.75rem; height: 0.75rem; flex: 0 0 auto; }
+.fc-region-count { font-family: var(--text-mono); }
+
 .fc-mark-actions,
+.fc-repeat-actions,
 .fc-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.fc-mark-note { font-size: 0.8rem; color: var(--red-text); }
+.fc-book-count,
+.fc-find-note { font-size: 0.8rem; color: var(--text-muted); }
 
 .fc-table-scroll { overflow-x: auto; background: var(--bg-secondary); }
 .fc-passes { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -149,5 +231,12 @@
 .fc-agreed .fc-count { font-weight: bold; }
 .fc-count.is-tie,
 .fc-count.is-spread { color: var(--yellow-text); }
+.fc-pass-place { display: flex; align-items: center; gap: 0.5rem; }
+.fc-pass-frames { font-family: var(--text-mono); }
+/* Counted with other phases: kept, and left out of the Mode. */
+.fc-passes tr.is-other { color: var(--text-muted); }
+.fc-other-counts { font-style: italic; }
+.fc-other-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+.fc-other-note[hidden] { display: none; }
 
 }

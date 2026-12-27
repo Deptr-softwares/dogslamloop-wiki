@@ -192,6 +192,9 @@
         }
 
         if (btn && panel) return true;
+        // Where the tab list puts it: after the tab before it there, which the strip has.
+        const ids = window.getCharacterTabIds({ includeInjected: true, editableOnly: true, includeOptional: true });
+        const after = ids[ids.indexOf(ULTIMATE_TAB_ID) - 1];
 
         if (!btn) {
             const created = document.createElement('button');
@@ -199,9 +202,8 @@
             created.className = 'btn-manga btn-manga-slanted';
             created.innerHTML = `<div class="btn-manga-content"><span class="btn-manga-text">${window.escapeHtml(ULTIMATE_TAB_LABEL)}</span></div>`;
 
-            const counterplayBtn = document.getElementById('nav-counterplay');
-            if (counterplayBtn) counterplayBtn.insertAdjacentElement('afterend', created);
-            else nav.appendChild(created);
+            if (after) document.getElementById(`nav-${after}`).insertAdjacentElement('afterend', created);
+            else nav.prepend(created);
 
             created.addEventListener('click', () => {
                 if (typeof updateAdminTOC === 'function') setTimeout(updateAdminTOC, 150);
@@ -213,8 +215,7 @@
             created.id = `tab-${ULTIMATE_TAB_ID}`;
             created.className = 'hidden';
 
-            const counterplayPanel = document.getElementById('tab-counterplay');
-            if (counterplayPanel) counterplayPanel.insertAdjacentElement('afterend', created);
+            if (after) document.getElementById(`tab-${after}`).insertAdjacentElement('afterend', created);
             else document.getElementById('preview-content-area')?.appendChild(created);
         }
 

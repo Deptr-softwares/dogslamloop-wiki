@@ -47,7 +47,6 @@
     function injectUltimateTab() {
         if (document.getElementById(`tab-${ULTIMATE_TAB_ID}`)) return false;
 
-        const counterplayBtn = document.getElementById('nav-counterplay');
         const nav = document.querySelector('.character-nav');
         if (!nav) return false;
 
@@ -56,17 +55,18 @@
         btn.className = 'btn-manga btn-manga-slanted';
         btn.innerHTML = `<div class="btn-manga-content"><span class="btn-manga-text">${window.escapeHtml(ULTIMATE_TAB_LABEL)}</span></div>`;
 
-        // After Counterplay, leaving Gallery last: past the media, an Ultimate tab would be
-        // the one tab nobody scrolls to.
-        if (counterplayBtn) counterplayBtn.insertAdjacentElement('afterend', btn);
-        else nav.appendChild(btn);
+        // Where the tab list puts it: after the tab before it there, which the strip has.
+        const ids = window.getCharacterTabIds({ includeInjected: true, includeOptional: true });
+        const after = ids[ids.indexOf(ULTIMATE_TAB_ID) - 1];
+        if (after) document.getElementById(`nav-${after}`).insertAdjacentElement('afterend', btn);
+        else nav.prepend(btn);
 
         const panel = document.createElement('div');
         panel.id = `tab-${ULTIMATE_TAB_ID}`;
         panel.className = 'vessel-content hidden';
 
-        const counterplayPanel = document.getElementById('tab-counterplay');
-        if (counterplayPanel) counterplayPanel.insertAdjacentElement('afterend', panel);
+        const afterPanel = after && document.getElementById(`tab-${after}`);
+        if (afterPanel) afterPanel.insertAdjacentElement('afterend', panel);
         else document.querySelector('.main-content-area')?.appendChild(panel);
 
         if (typeof window.setupTabs === 'function') {

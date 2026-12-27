@@ -298,6 +298,15 @@ test('a base-only character\'s Ultimate tab renders in the preview', async ({ pa
 
     await expect(page.locator('#nav-ultimateAtk')).toBeVisible();
     await expect(page.locator('#preview-mode-bar'), 'no states declared, so no toggle').toBeHidden();
+    // Where the tab list puts it, after Innate (the owner, 2026-12-27).
+    const strip = await page.evaluate(() => ({
+        drawn: Array.from(document.querySelectorAll('#preview-tab-nav > button')).map(b => b.id.slice(4)),
+        listed: window.getCharacterTabIds({ includeInjected: true, editableOnly: true }),
+    }));
+    expect(strip.drawn).toEqual(strip.listed);
+    const at = strip.drawn.indexOf('ultimateAtk');
+    expect(strip.drawn[at - 1]).toBe('specials');
+    expect(strip.drawn[at + 1]).toBe('combos');
 
     const marked = await page.evaluate(() => ({
         changedTabs: window.changedTabs,

@@ -68,9 +68,10 @@ const boxesOf = (card) => card.locator('.change-list .playstyle-col').evaluateAl
     none: col.querySelector('.change-list-none')?.textContent || null,
 })));
 
-test('every character has the tab, last in the strip', () => {
+test('every character has the tab, just before Gallery at the end of the strip', () => {
     const ids = vocab.getCharacterTabIds({ editableOnly: true });
-    expect(ids[ids.length - 1]).toBe('changelog');
+    expect(ids[ids.length - 2]).toBe('changelog');
+    expect(ids[ids.length - 1]).toBe('gallery');
     expect(vocab.getTabIntro('changelog').label).toBe('Read First');
     // The order code finds an entry by the field names it knows, title among them.
     expect(vocab.getKeyedSectionByTab('changelog').keyField).toBe('title');

@@ -2,16 +2,21 @@
 // the reader's own computer, over several passes, and copied as a Frame Track.
 //
 // The owner's calls this file holds the tool to: each phase takes the count seen most
-// often, copying waits for 3 passes, and a tie or passes more than 1 frame apart is
-// marked; the extras are a frame drop check, a difference view and a zoom. Mine,
-// written back and kept: the recording is never uploaded; a pass is a mark at the
-// first frame of each phase and one at the frame after the last; the opponent's track
-// starts at the same press, so its gap comes by itself.
+// often (the Mode), copying waits for 3 passes, and a tie or passes more than 1 frame
+// apart is marked; the extras are a frame drop check, a difference view and a zoom;
+// steps of 1, 5, 10, 25, 60 and 100 frames each way; the Phases first, above OPEN A
+// RECORDING, with their line on what to set first; a strip under the player, one block
+// per frame, the marked phases in their colours; MARK in order, a phase fixed on the
+// strip; a change of phases loses nothing, and a pass counted with other phases is set
+// apart. Mine, written back and kept: the recording is never uploaded; a pass is a mark
+// at the first frame of each phase and one at the frame after the last; the opponent's
+// track starts at the same press, so its gap comes by itself; [ and ] put the picked
+// phase's first or last frame on the frame on screen.
 //
 // The recordings are frozen fixtures (tests/fixtures/frame-counter-clips.make.js says
 // how they were made): 120 frames at 60 a second, each showing its own number as eight
 // squares, and a white bar that moves 4px a frame. The dropped one repeats frame 39
-// where frame 40 would be.
+// where frame 40 would be. The long-recording parts are frame-counter-repeats.spec.js.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const path = require('path');
@@ -26,7 +31,7 @@ async function boot(page, clip = CLIP) {
     page.on('pageerror', e => errors.push(e.message));
     await page.setViewportSize({ width: 1400, height: 1200 });
     await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.fc-tool .wiki-player-controls .fc-step').first()).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 20000 });
     if (clip) await open(page, clip);
     return errors;
 }
@@ -76,16 +81,56 @@ async function pass(page, [press, active, recovery, end, hit, stunEnd]) {
 const passRows = (page) => page.locator('.fc-passes tbody tr').evaluateAll(rows => rows.map(r => Array.from(r.querySelectorAll('.fc-count')).map(c => c.textContent)));
 const agreedRow = (page) => page.locator('.fc-agreed .fc-count').allTextContents();
 const agreeRow = (page) => page.locator('.fc-agree .fc-count').allTextContents();
+const block = (page, t, k) => page.locator(`.fc-strip-row[data-fc-strip-track="${t}"] .fc-block[data-frame="${k}"]`);
+const here = (page) => page.locator('.fc-strip-row[data-fc-strip-track="0"] .fc-block.is-here');
+const next = (page) => page.locator('.fc-next');
+const region = (page, t, i) => page.locator(`[data-fc-region="${t}:${i}"]`);
+const regionCounts = (page, t) => page.locator(`.fc-region-row:nth-child(${t + 1}) .fc-region-count`).allTextContents();
+const note = (page) => page.locator('.fc-mark-note');
+// A palette variable as the browser paints it, and that it reached the browser at all.
+async function painted(page, variable) {
+    return page.evaluate((v) => {
+        const probe = document.createElement('div');
+        probe.style.background = `var(${v})`;
+        document.querySelector('.fc-tool').appendChild(probe);
+        const out = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return out;
+    }, variable);
+}
+const backgroundOf = (loc) => loc.evaluate(e => getComputedStyle(e).backgroundColor);
+// The strip on screen, as a reader has it before pointing at it.
+const stripInView = (page) => page.locator('.fc-strip').scrollIntoViewIfNeeded();
+// A phase picked in the site's dropdown, by the field's name.
+async function pickPhase(page, name, label) {
+    await page.getByRole('combobox', { name }).click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+}
 
-test('a recording opens in the page and is never uploaded, and every step lands on the frame the counter names', async ({ page }) => {
+test('a recording opens in the page and is never uploaded, and every step button and key lands on the frame it names, stopping at the first and the last', async ({ page }) => {
     const sent = [];
     page.on('request', r => { if (['POST', 'PUT'].includes(r.method())) sent.push(r.url()); });
     const errors = await boot(page);
     expect(await page.locator(VIDEO).evaluate(v => v.currentSrc)).toMatch(/^blob:/);
     await expect(page.locator('.fc-file-name')).toHaveText('frame-counter-60fps.webm');
+    // Twelve, the smallest in the middle.
+    expect(await page.locator('.fc-steps .fc-step').evaluateAll(b => b.map(x => x.textContent)))
+        .toEqual(['-100', '-60', '-25', '-10', '-5', '-1', '+1', '+5', '+10', '+25', '+60', '+100']);
+
+    const moves = [
+        [50, 1, 51], [50, -1, 49], [50, 5, 55], [50, -5, 45], [50, 10, 60], [50, -10, 40], [50, 25, 75], [50, -25, 25],
+        [50, 60, 110], [60, -60, 0], [10, 100, 110], [100, -100, 0],
+        // The first and the last frame hold.
+        [110, 25, 119], [3, -5, 0], [119, 1, 119], [0, -1, 0], [30, 100, 119], [90, -100, 0],
+    ];
+    for (const [from, by, to] of moves) {
+        await goTo(page, from);
+        await page.locator(`[data-fc-step="${by}"]`).click();
+        await expectFrame(page, to);
+        expect(await shownCode(page), `${from} ${by > 0 ? '+' : ''}${by}`).toBe(to);
+    }
 
     await goTo(page, 20);
-    expect(await shownCode(page)).toBe(20);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     const steps = [['Period', 21], ['Period', 22], ['Comma', 21], ['Shift+Period', 31], ['Shift+Comma', 21]];
     for (const [key, n] of steps) {
@@ -93,68 +138,242 @@ test('a recording opens in the page and is never uploaded, and every step lands 
         await expectFrame(page, n);
         expect(await shownCode(page), key).toBe(n);
     }
-    await page.locator('[data-fc-step="10"]').click();
-    await expectFrame(page, 31);
-    expect(await shownCode(page)).toBe(31);
-    await page.locator('[data-fc-step="-10"]').click();
-    await page.locator('[data-fc-step="-10"]').click();
-    await expectFrame(page, 11);
-    expect(await shownCode(page)).toBe(11);
     // The player's own one-frame buttons count the same frames.
     await page.locator('.fc-player [data-player-step="1"]').click();
-    await expectFrame(page, 12);
-    expect(await shownCode(page)).toBe(12);
+    await expectFrame(page, 22);
+    expect(await shownCode(page)).toBe(22);
     expect(sent).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('the phases come first, above OPEN A RECORDING, with the line on what to set first', async ({ page }) => {
+    const errors = await boot(page, null);
+    const phases = page.locator('.fc-phasing');
+    await expect(phases.locator('.fc-section-title')).toHaveText('Phases');
+    await expect(phases.locator('.fc-section-line')).toContainText('You need to define the move segments/phases first');
+    const order = await page.evaluate(() => {
+        const [a, b] = [document.querySelector('.fc-phasing'), document.querySelector('.fc-open')];
+        return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order).toBe(true);
+    const [p, o] = [await page.locator('.fc-phases').boundingBox(), await page.locator('.fc-open').boundingBox()];
+    expect(p.y + p.height).toBeLessThanOrEqual(o.y);
+    expect(errors).toEqual([]);
+});
+
+test('the strip is one block per frame around the frame on screen, outlines it after a step and while playing, and a click shows that frame', async ({ page }) => {
+    const errors = await boot(page, null);
+    await expect(page.locator('.fc-strip')).toBeHidden();
+    await open(page, CLIP);
+    await goTo(page, 60);
+    const blocks = page.locator('.fc-strip-row[data-fc-strip-track="0"] .fc-block');
+    const fits = await page.locator('.fc-main').evaluate(m => Math.floor(m.clientWidth / 8));
+    const frames = await blocks.evaluateAll(b => b.map(x => Number(x.dataset.frame)));
+    expect(frames.length).toBe(Math.min(120, fits));
+    // In order, one apart, with the frame on screen in the middle.
+    frames.forEach((f, i) => expect(f).toBe(frames[0] + i));
+    await expect(here(page)).toHaveAttribute('data-frame', '60');
+    expect(Math.abs(frames.indexOf(60) - Math.floor(frames.length / 2))).toBeLessThanOrEqual(1);
+    expect((await blocks.first().boundingBox()).width).toBeGreaterThanOrEqual(7.5);
+    // The opponent's row is the same frames.
+    expect(await page.locator('.fc-strip-row[data-fc-strip-track="1"] .fc-block').count()).toBe(frames.length);
+
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Period');
+    await expectFrame(page, 61);
+    await expect(here(page)).toHaveAttribute('data-frame', '61');
+    await expect(here(page)).toHaveCount(1);
+
+    // While it plays, the outline is the frame the player's counter says, every time the
+    // player draws: the two are drawn together. Against the clip's own clock it can be a
+    // frame or three behind in Firefox, and so can the counter.
+    await goTo(page, 0);
+    await page.locator('.fc-player [data-player-toggle]').click();
+    const seen = new Set();
+    for (let n = 0; n < 6; n++) {
+        await page.waitForTimeout(120);
+        const [counted, outlined] = await page.evaluate(() => [
+            Number(/frame (\d+)/.exec(document.querySelector('.fc-player .wiki-player-count').textContent)[1]),
+            Number(document.querySelector('.fc-strip-row .fc-block.is-here').dataset.frame),
+        ]);
+        expect(outlined).toBe(counted);
+        seen.add(outlined);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+    await page.locator('.fc-player [data-player-toggle]').click();
+    const stopped = await page.evaluate(sel => window.clipFrame(document.querySelector(sel)), VIDEO);
+    await expect(here(page)).toHaveAttribute('data-frame', String(stopped));
+
+    await goTo(page, 50);
+    await stripInView(page);
+    const target = await block(page, 0, 38).boundingBox();
+    await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+    await expectFrame(page, 38);
+    expect(await shownCode(page)).toBe(38);
+    await expect(here(page)).toHaveAttribute('data-frame', '38');
+
+    // On a phone: fewer frames, none narrower than 8px, and no sideways scroll.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect.poll(() => blocks.count()).toBeLessThan(frames.length);
+    expect((await blocks.first().boundingBox()).width).toBeGreaterThanOrEqual(7.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(errors).toEqual([]);
+});
+
+test('MARK sets each boundary in order, each phase shows on the strip in the Skill Card\'s colour with its count, and a mark out of order is refused', async ({ page }) => {
+    const errors = await boot(page);
+    await expect(next(page)).toHaveText('Next: Startup starts');
+    await markAt(page, [10]);
+    await expect(next(page)).toHaveText('Next: Active starts');
+    // The phase being marked runs up to the frame on screen.
+    await goTo(page, 15);
+    await expect(block(page, 0, 12)).toHaveClass(/is-open/);
+    await expect(block(page, 0, 15)).not.toHaveClass(/is-open/);
+    await markAt(page, [22]);
+
+    const startup = await painted(page, '--frame-color-start');
+    expect(startup).not.toBe('rgba(0, 0, 0, 0)');
+    for (const k of [10, 15, 21]) {
+        await expect(block(page, 0, k)).toHaveClass(/bg-tick-start/);
+        expect(await backgroundOf(block(page, 0, k)), `frame ${k}`).toBe(startup);
+    }
+    for (const k of [9, 22]) expect(await backgroundOf(block(page, 0, k)), `frame ${k}`).not.toBe(startup);
+    await expect(region(page, 0, 0)).toContainText('Startup 12');
+
+    // Recovery cannot start before Active did.
+    await goTo(page, 20);
+    await page.keyboard.press('KeyM');
+    await expect(note(page)).toHaveText('Recovery starts must be after Active starts.');
+    await expect(next(page)).toHaveText('Next: Recovery starts');
+    await markAt(page, [25, 45]);
+    await expect(note(page)).toHaveText('');
+    const active = await painted(page, '--frame-color-active');
+    const recovery = await painted(page, '--frame-color-recov');
+    expect(await backgroundOf(block(page, 0, 23))).toBe(active);
+    expect(await backgroundOf(block(page, 0, 44))).toBe(recovery);
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '20']);
+    // The hit cannot come before the press.
+    await goTo(page, 5);
+    await page.keyboard.press('KeyM');
+    await expect(note(page)).toHaveText('Target Stun starts must not be before Startup starts.');
+
+    // Backspace and TAKE BACK unset the last mark set.
+    await markAt(page, [22]);
+    await expect(next(page)).toHaveText('Next: Target Stun ends');
+    await page.keyboard.press('Backspace');
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
+    await page.locator('.fc-mark-actions').getByText('TAKE BACK').click();
+    await expect(next(page)).toHaveText('Next: Recovery ends');
+    await expect(region(page, 0, 2)).toBeDisabled();
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '-']);
     expect(errors).toEqual([]);
 });
 
 test('a pass counts the gaps between its marks, and the opponent\'s gap comes from the press', async ({ page }) => {
     const errors = await boot(page);
     await expect(page.locator('.fc-add-pass')).toBeDisabled();
-    // MARK sets the picked mark and moves on to the next one not set.
     await markAt(page, [10, 22, 25, 45]);
-    await expect(page.locator('.fc-mark.is-picked .fc-mark-name')).toHaveText('Target Stun starts');
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
     await markAt(page, [22]);
     await expect(page.locator('.fc-add-pass')).toBeDisabled();
     await markAt(page, [62]);
+    await expect(next(page)).toHaveText('Next: ADD PASS');
+    expect(await regionCounts(page, 1)).toEqual(['12', '40']);
     await page.locator('.fc-add-pass').click();
     expect(await passRows(page)).toEqual([['12', '3', '20', '12', '40']]);
     // The marks start again for the next pass.
-    await expect(page.locator('.fc-mark-frame').first()).toHaveText('-');
-    await expect(page.locator('.fc-mark.is-picked .fc-mark-name')).toHaveText('Startup starts');
+    await expect(next(page)).toHaveText('Next: Startup starts');
+    expect(await regionCounts(page, 0)).toEqual(['-', '-', '-']);
     expect(errors).toEqual([]);
 });
 
-test('a mark before the one it follows is refused, and TAKE BACK or Backspace unsets the last one', async ({ page }) => {
+test('[ and ] put the picked phase\'s first or last frame on the frame on screen, a phase never goes below a frame, and dragging its edge moves it', async ({ page }) => {
     const errors = await boot(page);
-    await markAt(page, [30, 20]);
-    const active = page.locator('.fc-mark', { has: page.locator('[data-fc-mark="0:1"]') });
-    await expect(active).toHaveClass(/is-wrong/);
-    await expect(active.locator('.fc-mark-problem')).toHaveText('Must be after Startup starts');
-    // A hit before the press is refused too.
-    await page.locator('[data-fc-mark="1:0"]').click();
-    await markAt(page, [10]);
-    await expect(page.locator('.fc-mark', { has: page.locator('[data-fc-mark="1:0"]') })).toHaveClass(/is-wrong/);
+    await page.locator('[data-fc-remove-track="1"]').click();
+    await markAt(page, [10, 22, 25, 45]);
+    await goTo(page, 20);
+    await page.keyboard.press('BracketLeft');
+    await expect(note(page)).toHaveText('Click a phase on the strip first.');
 
-    await page.keyboard.press('Backspace');
-    await expect(page.locator('[data-fc-mark="1:0"] .fc-mark-frame')).toHaveText('-');
-    await page.locator('.fc-mark-actions').getByText('TAKE BACK').click();
-    await expect(page.locator('[data-fc-mark="0:1"] .fc-mark-frame')).toHaveText('-');
-    await expect(active).not.toHaveClass(/is-wrong/);
-    // Picked again, it is marked again where the clip is now.
-    await page.locator('[data-fc-mark="0:0"]').click();
-    await markAt(page, [5]);
-    await expect(page.locator('[data-fc-mark="0:0"] .fc-mark-frame')).toHaveText('frame 5');
-    // GO shows a mark's frame.
+    // A click on the strip picks the phase there.
+    await stripInView(page);
+    const at = await block(page, 0, 23).boundingBox();
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await expectFrame(page, 23);
+    await expect(region(page, 0, 1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.fc-strip-pick')).toHaveCount(1);
+    await goTo(page, 20);
+    await page.keyboard.press('BracketLeft');
+    expect(await regionCounts(page, 0)).toEqual(['10', '5', '20']);
+    await goTo(page, 30);
+    await page.keyboard.press('BracketRight');
+    expect(await regionCounts(page, 0)).toEqual(['10', '11', '14']);
+    // Recovery keeps a frame, and so does Startup.
     await goTo(page, 50);
-    await page.locator('.fc-mark', { has: page.locator('[data-fc-mark="0:0"]') }).locator('.fc-mark-go').click();
-    await expectFrame(page, 5);
+    await page.keyboard.press('BracketRight');
+    expect(await regionCounts(page, 0)).toEqual(['10', '24', '1']);
+    await goTo(page, 3);
+    await page.keyboard.press('BracketLeft');
+    expect(await regionCounts(page, 0)).toEqual(['1', '33', '1']);
+
+    // The buttons pick a phase too.
+    await region(page, 0, 0).click();
+    await expect(region(page, 0, 0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(region(page, 0, 1)).toHaveAttribute('aria-pressed', 'false');
+    await goTo(page, 15);
+    await page.keyboard.press('BracketRight');
+    expect(await regionCounts(page, 0)).toEqual(['6', '28', '1']);
+
+    // Dragging the edge between Startup and Active, with the pointer.
+    await goTo(page, 30);
+    const edge = page.locator('[data-fc-edge="0:1"]');
+    await stripInView(page);
+    const from = await edge.boundingBox();
+    const to = await block(page, 0, 20).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y + to.height / 2, { steps: 6 });
+    await page.mouse.up();
+    expect(await regionCounts(page, 0)).toEqual(['10', '24', '1']);
+    // Never past the phase before it.
+    const left = await block(page, 0, 2).boundingBox();
+    const now = await edge.boundingBox();
+    await page.mouse.move(now.x + now.width / 2, now.y + now.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(left.x, left.y + left.height / 2, { steps: 6 });
+    await page.mouse.up();
+    expect(await regionCounts(page, 0)).toEqual(['1', '33', '1']);
+    await page.locator('.fc-add-pass').click();
+    expect(await passRows(page)).toEqual([['1', '33', '1']]);
     expect(errors).toEqual([]);
 });
 
-test('each phase takes the count seen most often: a tie takes none, a spread over 1 frame is marked, and COPY waits for 3 passes', async ({ page }) => {
+test('an edge dragged while the recording plays stays under the pointer', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-remove-track="1"]').click();
+    await markAt(page, [10, 22, 40, 70]);
+    // Far enough in that the strip moves on as the frame does.
+    await goTo(page, 60);
+    await stripInView(page);
+    const edge = await page.locator('[data-fc-edge="0:2"]').boundingBox();
+    const to = await block(page, 0, 30).boundingBox();
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+    await page.mouse.down();
+    await page.evaluate(sel => document.querySelector(sel).play(), VIDEO);
+    await page.waitForTimeout(400);
+    await page.mouse.move(to.x, to.y + to.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.evaluate(sel => document.querySelector(sel).pause(), VIDEO);
+    expect(await page.evaluate(sel => window.clipFrame(document.querySelector(sel)), VIDEO)).toBeGreaterThan(65);
+    expect(await regionCounts(page, 0)).toEqual(['12', '8', '40']);
+    expect(errors).toEqual([]);
+});
+
+test('each phase takes its Mode: a tie takes none, a spread over 1 frame is marked, and COPY waits for 3 passes', async ({ page }) => {
     const errors = await boot(page);
     const copy = page.locator('.fc-copy');
+    await expect(page.locator('.fc-agreed th')).toHaveText('Mode');
+    await expect(page.locator('.fc-agree th')).toHaveText('Mode\'s ratio');
     await pass(page, [10, 22, 25, 45, 22, 62]);
     await pass(page, [10, 23, 26, 45, 23, 62]);
     await expect(copy).toBeDisabled();
@@ -194,12 +413,12 @@ test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on t
     const kept = JSON.parse(await page.evaluate(() => localStorage.getItem('dsl_frame_counter_track')));
     expect(kept).toEqual({
         bars: [
-            { phases: [
+            { headerInfo: 'Move track', phases: [
                 { duration: 12, styleClass: 'bg-tick-start', label: 'Startup: 12f' },
                 { duration: 3, styleClass: 'bg-tick-active', label: 'Active: 3f' },
                 { duration: 20, styleClass: 'bg-tick-recov', label: 'Recovery: 20f' },
             ] },
-            { phases: [
+            { headerInfo: 'Opponent track', phases: [
                 { duration: 12, styleClass: 'bg-transparent', label: '' },
                 { duration: 40, styleClass: 'bg-tick-targetstun', label: 'Target Stun: 40f' },
             ] },
@@ -210,51 +429,148 @@ test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on t
     // Windows' clipboard gives the lines back with \r\n.
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text.split(/\r?\n/)).toEqual([
-        'Startup: 12f', 'Active: 3f', 'Recovery: 20f', 'Target Stun: 40f', '', '3 passes:',
-        '1. frame-counter-60fps.webm: Startup 12, Active 3, Recovery 20, Gap 12, Target Stun 40',
-        '2. frame-counter-60fps.webm: Startup 13, Active 3, Recovery 19, Gap 13, Target Stun 39',
-        '3. frame-counter-60fps.webm: Startup 12, Active 3, Recovery 20, Gap 12, Target Stun 40',
+        'Move track: Startup 12f, Active 3f, Recovery 20f', 'Opponent track: Target Stun 40f', '', '3 passes:',
+        '1. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',
+        '2. frame-counter-60fps.webm: Move track (Startup 13, Active 3, Recovery 19), Opponent track (Gap 13, Target Stun 39)',
+        '3. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',
     ]);
     expect(errors).toEqual([]);
 });
 
-test('phases come from the Skill Card\'s types; changing them asks first and clears the passes, and the opponent\'s track can be off', async ({ page }) => {
+test('changing the phases asks nothing and loses nothing: a pass counted with other phases is greyed and left out of the Mode until they are back, and marks on phases that did not change stay', async ({ page }) => {
     const errors = await boot(page);
     const types = await page.locator('.fc-phase-type').first().locator('option').evaluateAll(o => o.map(x => x.value));
     expect(types).toEqual(await page.evaluate(() => Object.keys(window.FRAME_COLORS)));
     await pass(page, [10, 22, 25, 45, 22, 62]);
-
-    // Called off, nothing changes.
-    await page.locator('[data-fc-add-phase="0"]').click();
-    await page.locator('#site-confirm-cancel').click();
-    await expect(page.locator('[data-fc-track="0"] .fc-phase')).toHaveCount(3);
-    expect(await passRows(page)).toHaveLength(1);
+    await markAt(page, [10, 22, 25]);
+    const row = page.locator('.fc-passes tbody tr').first();
 
     await page.locator('[data-fc-add-phase="0"]').click();
-    await page.locator('#site-confirm-ok').click();
-    await expect(page.locator('[data-fc-track="0"] .fc-phase')).toHaveCount(4);
-    expect(await passRows(page)).toHaveLength(0);
-    await expect(page.locator('.fc-mark-group').first().locator('.fc-mark')).toHaveCount(5);
-
-    // Nothing counted yet, so no question.
-    await page.locator('[data-fc-track-on]').uncheck();
     await expect(page.locator('#site-confirm-ok')).toBeHidden();
-    await expect(page.locator('.fc-mark-group')).toHaveCount(1);
-    await expect(page.locator('[data-fc-track="1"] .fc-phase')).toHaveCount(0);
-    await markAt(page, [10, 22, 25, 30, 45]);
+    await expect(page.locator('[data-fc-track="0"] .fc-phase')).toHaveCount(4);
+    await expect(row).toHaveClass(/is-other/);
+    await expect(row.locator('.fc-other-counts')).toHaveText('Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)');
+    expect(await agreedRow(page)).toEqual(['-', '-', '-', '-', '-', '-']);
+    await expect(page.locator('.fc-other-note')).toBeVisible();
+    await expect(page.locator('.fc-copy-note')).toHaveText('COPY needs 3 passes with these phases.');
+    // Startup and Active kept their marks; the new phase starts where Recovery would have.
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '-', '-']);
+    await expect(next(page)).toHaveText('Next: Active starts');
+    // The greyed row is still readable text.
+    expect(await row.evaluate(r => getComputedStyle(r).color)).toBe(await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--text-muted)';
+        document.querySelector('.fc-tool').appendChild(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+    }));
+    // The new phase is marked like the others, to its own end.
+    await markAt(page, [45, 50]);
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '20', '5']);
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
+
+    // Put back, the pass counts again. The phase taken out was the last, so the ones
+    // before it keep their frames.
+    await page.locator('[data-fc-track="0"] .fc-phase').nth(3).locator('.fc-phase-remove').click();
+    await expect(row).not.toHaveClass(/is-other/);
+    expect(await agreedRow(page)).toEqual(['12', '3', '20', '12', '40']);
+    await expect(page.locator('.fc-other-note')).toBeHidden();
+    expect(await regionCounts(page, 0)).toEqual(['12', '3', '20']);
+    await expect(next(page)).toHaveText('Next: Target Stun starts');
+
+    // The opponent's track taken out is other phases too, and a track put back with the
+    // same phase counts again, whatever it is called.
+    await page.locator('[data-fc-remove-track="1"]').click();
+    await expect(row).toHaveClass(/is-other/);
+    await expect(page.locator('.fc-strip-row')).toHaveCount(1);
     await page.locator('.fc-add-pass').click();
-    expect(await passRows(page)).toEqual([['12', '3', '5', '15']]);
+    // The greyed row has its counts in one cell, under its own phases.
+    expect(await passRows(page)).toEqual([[], ['12', '3', '20']]);
+    expect(await agreedRow(page)).toEqual(['12', '3', '20']);
+    await page.locator('[data-fc-add-track]').click();
+    await expect(page.locator('[data-fc-track-name="1"]')).toHaveValue('Track 2');
+    await pickPhase(page, 'Track 2, phase 1', 'Target Stun');
+    expect(await agreedRow(page)).toEqual(['12', '3', '20', '12', '40']);
+    await expect(page.locator('.fc-passes tbody tr').nth(1)).toHaveClass(/is-other/);
     expect(errors).toEqual([]);
 });
 
-test('the phases and passes are kept on the device, and the marks are not', async ({ page }) => {
+test('a move has as many tracks as it needs, each with its name, every one counted from the same press', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-add-track]').click();
+    const projectile = page.locator('[data-fc-track-name="2"]');
+    await expect(projectile).toHaveValue('Track 3');
+    await projectile.fill('Projectile');
+    await projectile.press('m');
+    await expect(projectile).toHaveValue('Projectilem');
+    await projectile.fill('Projectile');
+    await projectile.blur();
+    await expect(page.locator('[data-fc-track="2"] .fc-phase')).toHaveCount(1);
+    // Typing in the name is not a key for the tool: M there is a letter.
+    await expect(next(page)).toHaveText('Next: Startup starts');
+
+    await markAt(page, [10, 22, 25, 45, 30, 70]);
+    await expect(next(page)).toHaveText('Next: Active starts');
+    // No track's first phase comes before the press.
+    await goTo(page, 5);
+    await page.keyboard.press('KeyM');
+    await expect(note(page)).toHaveText('Active starts must not be before Startup starts.');
+    await markAt(page, [20, 30]);
+    await expect(next(page)).toHaveText('Next: ADD PASS');
+    expect(await page.locator('.fc-region-track').allTextContents()).toEqual(['Move track', 'Opponent track', 'Projectile']);
+    expect(await regionCounts(page, 2)).toEqual(['10', '10']);
+    expect(await page.locator('.fc-strip-name').allTextContents()).toEqual(['Move track', 'Opponent track', 'Projectile']);
+    await expect(page.locator('.fc-strip-row')).toHaveCount(3);
+    // The press can move no later than the first frame of any other track.
+    await region(page, 0, 0).click();
+    await goTo(page, 28);
+    await page.keyboard.press('BracketLeft');
+    expect(await regionCounts(page, 0)).toEqual(['2', '3', '20']);
+    await goTo(page, 10);
+    await page.keyboard.press('BracketLeft');
+    await page.locator('.fc-add-pass').click();
+    for (let n = 0; n < 2; n++) {
+        await markAt(page, [10, 22, 25, 45, 30, 70, 20, 30]);
+        await page.locator('.fc-add-pass').click();
+    }
+    expect(await passRows(page)).toEqual([['12', '3', '20', '20', '40', '10', '10'], ['12', '3', '20', '20', '40', '10', '10'], ['12', '3', '20', '20', '40', '10', '10']]);
+    expect(await page.locator('.fc-col-track').allTextContents()).toEqual(['Move track', 'Opponent track', 'Projectile']);
+    // A name is not what a pass counted, so renaming keeps every pass in the Mode.
+    await projectile.fill('Shot');
+    await expect(page.locator('.fc-col-track').last()).toHaveText('Shot');
+    expect(await agreedRow(page)).toEqual(['12', '3', '20', '20', '40', '10', '10']);
+    await page.locator('.fc-copy').click();
+    const kept = JSON.parse(await page.evaluate(() => localStorage.getItem('dsl_frame_counter_track')));
+    expect(kept.bars.map(b => b.headerInfo)).toEqual(['Move track', 'Opponent track', 'Shot']);
+    expect(kept.bars[2].phases).toEqual([
+        { duration: 10, styleClass: 'bg-transparent', label: '' },
+        { duration: 10, styleClass: 'bg-tick-active', label: 'Active: 10f' },
+    ]);
+
+    // A track taken out from the middle takes its marks with it, and the passes are
+    // set apart.
+    await markAt(page, [10, 22, 25, 45, 30]);
+    await page.locator('[data-fc-remove-track="1"]').click();
+    expect(await page.locator('.fc-region-track').allTextContents()).toEqual(['Move track', 'Shot']);
+    expect(await regionCounts(page, 1)).toEqual(['-', '-']);
+    await expect(next(page)).toHaveText('Next: Active starts');
+    await expect(page.locator('.fc-passes tbody tr.is-other')).toHaveCount(3);
+    expect(errors).toEqual([]);
+});
+
+test('the phases and passes are kept on the device with the phases each was counted with, and the marks are not', async ({ page }) => {
     const errors = await boot(page);
     await pass(page, [10, 22, 25, 45, 22, 62]);
+    await page.locator('[data-fc-add-phase="1"]').click();
     await markAt(page, [12]);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('.fc-passes tbody tr')).toHaveCount(1, { timeout: 20000 });
+    await expect(page.locator('[data-fc-track="1"] .fc-phase')).toHaveCount(2);
+    await expect(page.locator('.fc-passes tbody tr').first()).toHaveClass(/is-other/);
+    await page.locator('[data-fc-track="1"] .fc-phase').nth(1).locator('.fc-phase-remove').click();
     expect(await passRows(page)).toEqual([['12', '3', '20', '12', '40']]);
-    await expect(page.locator('.fc-mark-frame').first()).toHaveText('-');
+    await expect(next(page)).toHaveText('Next: Startup starts');
     await page.locator('.fc-copy-row').getByText('CLEAR').click();
     await page.locator('#site-confirm-ok').click();
     await expect(page.locator('.fc-passes tbody tr')).toHaveCount(0);
@@ -264,7 +580,23 @@ test('the phases and passes are kept on the device, and the marks are not', asyn
     expect(errors).toEqual([]);
 });
 
-test('the frame drop check marks a frame that looks like the one before, on the pass, the bar and the frame, and nothing on a clean recording', async ({ page }) => {
+test('passes kept before a pass had its own phases are read as counted with the phases saved beside them', async ({ page }) => {
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('fc-old')) return;
+        sessionStorage.setItem('fc-old', '1');
+        localStorage.setItem('dsl_frame_counter', JSON.stringify({
+            tracks: [{ on: true, phases: ['bg-tick-start', 'bg-tick-active'] }, { on: false, phases: ['bg-tick-targetstun'] }],
+            passes: [{ name: 'old.webm', counts: [[7, 2]], drops: [] }, { name: 'broken.webm', counts: [[7, 2, 9]] }],
+        }));
+    });
+    const errors = await boot(page, null);
+    expect(await passRows(page)).toEqual([['7', '2']]);
+    await expect(page.locator('.fc-passes tbody tr').first()).not.toHaveClass(/is-other/);
+    await expect(page.locator('.fc-passes tbody tr .fc-pass-name')).toHaveText('old.webm');
+    expect(errors).toEqual([]);
+});
+
+test('the frame drop check marks a frame that looks like the one before, on the pass, the bar, the strip and the frame, and nothing on a clean recording', async ({ page }) => {
     const errors = await boot(page, DROPPED);
     await pass(page, [30, 35, 38, 50, 35, 55]);
     const drops = page.locator('.fc-passes tbody tr .fc-pass-drops');
@@ -274,6 +606,8 @@ test('the frame drop check marks a frame that looks like the one before, on the 
     await expect(page.locator('.fc-drop-tick')).toHaveAttribute('data-frame', '40');
     await goTo(page, 40);
     await expect(page.locator('.fc-frame-note')).toBeVisible();
+    await expect(block(page, 0, 40)).toHaveClass(/is-same/);
+    await expect(block(page, 0, 41)).not.toHaveClass(/is-same/);
     await goTo(page, 41);
     await expect(page.locator('.fc-frame-note')).toBeHidden();
     // Stepping onto it finds it too, before any pass covers it.
@@ -284,6 +618,7 @@ test('the frame drop check marks a frame that looks like the one before, on the 
     await expectFrame(page, 40);
     await expect(page.locator('.fc-frame-note')).toBeVisible();
     await expect(page.locator('.fc-drop-tick[data-frame="40"]')).toHaveCount(1);
+    await expect(block(page, 0, 40)).toHaveClass(/is-same/);
 
     await open(page, CLIP);
     await pass(page, [30, 35, 38, 50, 35, 55]);
@@ -291,6 +626,7 @@ test('the frame drop check marks a frame that looks like the one before, on the 
     await expect(page.locator('.fc-drop-tick')).toHaveCount(0);
     await goTo(page, 40);
     await expect(page.locator('.fc-frame-note')).toBeHidden();
+    await expect(page.locator('.fc-block.is-same')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
@@ -393,9 +729,16 @@ test('a file\'s name is shown as text, never markup', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test('axe finds nothing on the tool with a pass counted', async ({ page }) => {
+test('axe finds nothing on the tool with a pass counted, one set apart, a phase picked and a bookmark', async ({ page }) => {
     const errors = await boot(page);
     await pass(page, [10, 22, 25, 45, 22, 62]);
+    await page.locator('[data-fc-remove-track="1"]').click();
+    await markAt(page, [10, 22, 25, 45]);
+    await page.locator('.fc-add-pass').click();
+    await markAt(page, [10, 22]);
+    await page.locator('[data-fc-add-track]').click();
+    await region(page, 0, 0).click();
+    await page.keyboard.press('KeyB');
     await page.locator('.fc-switches').getByText('Zoom').click();
     const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
