@@ -7,12 +7,8 @@
    See: docs/block-editor.md */
 
 @layer site {
-/* The whole width of its frame, as the video player is: a frame sized to its content would
-   give the waveform, whose bars are placed over it, none. */
 .wiki-audio {
     display: block;
-    box-sizing: border-box;
-    width: 100%;
     padding: 0.6rem 0.75rem;
     border: 2px solid var(--accent-blue);
     background: var(--tint-8);

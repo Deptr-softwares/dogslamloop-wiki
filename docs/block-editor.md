@@ -16,11 +16,14 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - `js/editor/blocks/editor-reorder.js`: reorder and insert in place on every list strip (moves, matchups, sections, combo groups and the rest).
 - `js/editor/tools/editor-find-replace.js`: Find and Replace across a whole page.
 - `js/editor/tools/editor-media.js`: the Media Library, uploads, and the picker the Gallery bin opens.
+- `js/editor/tools/editor-audio.js`: an Audio Block's waveform and length, worked out from its file when its address is set. Loaded the first time one is.
+- `js/pages/core/audio_player.js` and `style/audio-player.css`: the Audio Block's player, loaded the first time one is on the page (`page_render.js` draws the file and its bars).
 
 ## Data
 
 - `page_data.desc_data`: the Blocks. A Block's `folder` and `folderColor` are editor-only: the page renderer reads named fields and never these.
-- The `wiki-media` bucket: uploaded media. `media_uploads`: who uploaded each file. `can_upload_media()`: whether the signed-in editor may upload.
+- The `wiki-media` bucket: uploaded media: pictures, WebM and MP4 video, and MP3, M4A and OGG audio (migration 20261227000000). `media_uploads`: who uploaded each file. `can_upload_media()`: whether the signed-in editor may upload.
+- An Audio Block keeps `peaks` (its waveform: 48 bars from 0 to 100, the loudest at 100) and `duration` (seconds) beside its `src`. An Image Block's `sound` is a file played when the picture is clicked.
 - `localStorage` `dsl_recent_colors`: the Recent colours row, per device.
 
 ## Watch for
@@ -32,6 +35,9 @@ The Workspace's list of Blocks: their forms, the format toolbar, the colour popu
 - `initStrategyBlockBuilder` wires the format toolbar, dragging, selection and the clipboard through their `init` functions, called where their code always stood: listeners on one element run in the order they were added, and the Ctrl-click one stops the rest. The rest of the builder is one closure on purpose: its parts share its local variables.
 - A new Block type starts in `block-types.js`. Each part that handles a type is a lookup keyed by it in that part's own file (drawing: `BLOCK_RENDERERS`, `page_render.js`; marking a change: `BLOCK_DIFFS`, `diff-markers.js`), and `tests/block-types.spec.js` names each one that lacks the new type. A type's key is stored in every page that uses it: never rename one.
 - What counts as text is `window.NOT_TEXT_FIELDS` in `character_tabs.js`: Find and Replace, the writing checks and the search index all read it, so a field added there leaves all three. `tests/block-types.spec.js` checks search and Find and Replace read the same text in every Block type.
+- An Audio Block's waveform is worked out once in the editor and saved with it, so a reader's page draws it without the file, which loads only when played. A Block with no bars draws even ones. Bars are clamped to whole numbers from 4 to 100 before they reach a style.
+- No WebM audio: the video stills job (`scripts/fetch-video-stills.js`) takes every `.webm` in the bucket for a video. An audio file goes up as the type its extension names, carried on the file itself, since Storage sends a file as a form and takes the type from it.
+- A picture with a sound, and the Boomcat picture on the home page, share one listener at the end of `page_render.js`: a click or Enter plays, a click while playing stops, and `data-sound-replay` starts it again instead. Nothing marks such a picture but the hand cursor.
 - owner.html and tier-editor.html load `editor-blocks.js` without `editor-core.js`, so `customConfirm` and `editorAlert` are missing there and the code checks for them.
 - The notebook editor opens a Block with `initStrategyBlockBuilder` in `'cell'` mode, over that one Block: no history row, and at the Block's own level no folder shell, drag handle, card buttons or Add Block, since the notebook draws its tools (`docs/notebook-editor.md`). Inside a container's Blocks the card is as in the Workspace. At the Block's own level the notebook lays the card out itself, by CSS over this markup (`notebook.css`), so a form's markup is the one both editors draw.
 - A textarea grows to fit and stops at its own `max-height` (260px, `editor.css`), which the notebook's open Block lifts for what the Block holds. The sizing reads that value (`measureAndSize`), so the CSS and the code cannot disagree, and counts the field's border, since its height is the border box's.

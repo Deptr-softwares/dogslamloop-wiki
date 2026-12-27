@@ -23,7 +23,7 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
 - `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button, and the House Style box. Loaded when Config or the box opens.
 - `js/editor/tools/editor-notes.js` and `style/editor-notes.css`: the notepad, loaded the first time its button opens it.
-- `js/editor/tools/editor-sounds.js` and `style/editor-sounds.css`: the sounds, loaded only on a device that has them on.
+- `js/editor/tools/editor-sounds.js` and `style/editor-sounds.css`: the sounds, loaded only on a device that has them on. The owner's sets are files, `medias/sounds/<set>/<action>.wav`; Claudism is made in the browser.
 - `js/editor/tools/editor-own-colors.js`: the editor's own colors in Config, loaded when Config opens, with the site's pickers (`site_styles.js`).
 - `js/editor/tools/editor-conflict-check.js`: the Edit Conflict Check, loaded when its button is pressed, with `js/utility/change_words.js`, which names each part of a page in words.
 - `js/editor/tabs/editor-guide-players.js`: the featured guide's and the players' fields, in both editors' Profile forms. Loaded when one opens (`guideAndPlayersForm`, `editor-tabs.js`).
@@ -62,7 +62,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - With the notebook editor on, `updateLivePreview` and the Block buffer's sync hand over to it (`window.notebookEditor`, `docs/notebook-editor.md`).
 
 - The notepad is the one window that is not a `dialog.site-dialog`: it floats beside what is being edited, and a site dialog covers the page and takes the keys. It stops its own `keydown` events, so the editor's Ctrl+Z and Delete never act on a press made in it.
-- A new action that should make a sound calls `window.editorSound?.('<action>')` where it happens, and `ACTIONS` and each of `SETS` (`editor-sounds.js`) get an entry. The function is not there while the sounds were never on. Test: `tests/editor-sounds.spec.js`.
+- A new action that should make a sound calls `window.editorSound?.('<action>')` where it happens, `ACTIONS` and Claudism (`SETS.soft`, `editor-sounds.js`) get an entry, and each of the owner's sets a file named for it, or that set stays silent there.
+- A set's key is stored on devices (`soundSet`, `soundPicks`): Claudism keeps `soft`, its key as Soft, and a key no set has any more falls back, a set to the default (`DEFAULTS.soundSet`, the first of the owner's) and a pick to the set. The function is not there while the sounds were never on. Test: `tests/editor-sounds.spec.js`.
 - The editor's own colors are Site Settings keys (`editorTheme` and the rest, `docs/shared-code.md`), not Config's: the script in `edit.html`'s `<head>` reads them before the page is drawn (`EDITOR_COLORS`, `scripts/page-scripts.js`). Once one is picked, the color of the character being edited gives way. The tier editor follows the site. Test: `tests/editor-own-colors.spec.js`.
 - A checkbox in a note is a character of its text (☐ or ☑). The field's own letters are transparent, and `.notes-paper` under it draws the same text with the boxes, so both take every measure of the type from one rule. Test: `tests/editor-notes.spec.js`.
 - A draft kept with the account is saved by page, kind and `version`. When no row answers, another device saved since this one read it, and the editor asks which to keep: nothing is written over until a pick. A visit whose read of the account failed, or gave no list, keeps its drafts in the browser only. Test: `tests/account-drafts.spec.js`.

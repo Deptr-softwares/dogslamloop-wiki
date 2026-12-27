@@ -595,10 +595,12 @@
         // Structure and enums.
         'type', 'align', 'size', 'style', 'intent', 'layout', 'width', 'alignment',
         'padding', 'controls', 'difficulty', 'status', 'tier', 'importance',
+        // An Audio Block's waveform and length, worked out from its file.
+        'peaks', 'duration',
         // A colour: renaming "Red" would make the bar's value invalid, and no bar.
         'sideBar',
         // Links and media.
-        'src', 'videoId', 'video', 'image', 'media', 'url', 'urls', 'href', 'thumbnail',
+        'src', 'videoId', 'video', 'image', 'media', 'url', 'urls', 'href', 'thumbnail', 'sound',
         // Credit and identity.
         'author', 'uploader', 'id', 'uid', 'anchor', 'tabId',
         // Editor-only organisation: renaming a folder would regroup the Block list.

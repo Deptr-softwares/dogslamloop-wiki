@@ -137,8 +137,13 @@ test('starting one Audio Block stops another', async ({ page }) => {
     const boxes = page.locator('#tab-overview .wiki-audio');
     await boxes.nth(0).locator('.wiki-audio-toggle').click();
     await expect(boxes.nth(0)).toHaveClass(/is-playing/);
+    await expect.poll(() => boxes.nth(0).locator('audio').evaluate(a => a.currentTime)).toBeGreaterThan(0);
     await boxes.nth(1).locator('.wiki-audio-toggle').click();
     await expect(boxes.nth(1)).toHaveClass(/is-playing/);
+    // At once, well before the first file's two seconds are up.
+    const first = await boxes.nth(0).locator('audio').evaluate(a => ({ paused: a.paused, at: a.currentTime }));
+    expect(first.paused).toBe(true);
+    expect(first.at).toBeLessThan(1.5);
     await expect(boxes.nth(0)).not.toHaveClass(/is-playing/);
 });
 
@@ -235,13 +240,15 @@ test('the library takes MP3, M4A and OGG as audio, and refuses other audio with 
     await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.uploadWikiMedia === 'function' && window.supabaseClient);
     const result = await page.evaluate(async () => {
-        const up = (name, type) => window.uploadWikiMedia(new File([new Uint8Array(16)], name, { type }));
+        const said = [];
+        const up = (name, type) => window.uploadWikiMedia(new File([new Uint8Array(16)], name, { type }), (line) => said.push(line));
         return {
             wav: await up('a.wav', 'audio/wav'),
             webm: await up('b.webm', 'audio/webm'),
             mp3: await up('c.mp3', 'audio/mpeg'),
             opus: await up('d.opus', ''),
             m4a: await up('e.m4a', 'audio/x-m4a'),
+            said,
         };
     });
     expect(result.wav.error).toBe('Audio uploads must be MP3, M4A or OGG.');
@@ -249,4 +256,6 @@ test('the library takes MP3, M4A and OGG as audio, and refuses other audio with 
     for (const ok of ['mp3', 'opus', 'm4a']) expect(result[ok].error, ok).toBeUndefined();
     // Kept as they are, never made into a picture, and sent as the type the bucket lists.
     expect(sent).toEqual([['c.mp3', 'audio/mpeg'], ['d.opus', 'audio/ogg'], ['e.m4a', 'audio/mp4']]);
+    expect(result.said, 'no picture conversion is tried on a sound').not.toContain('Converting image to WEBP...');
+    expect(result.said).toContain('Uploading to Cloud...');
 });
