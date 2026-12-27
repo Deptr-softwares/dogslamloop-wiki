@@ -4,7 +4,7 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 
 ## Files
 
-- `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, editing, reporting and moderation. The Forum's conversations use it too.
+- `js/pages/community/discussions.js`: threads, posts and replies, images, KLIPY GIFs and the GIF picker, YouTube links played in the Featured guide's pop-up, editing, reporting and moderation. The Forum's conversations use it too.
 - `js/pages/community/discussion-loader.js`: `loadDiscussionNear`, which loads a thread's scripts (and on the Tier List page its stylesheet) as the thread nears the screen, on a character page and the Tier List page.
 - `js/pages/core/page_boot.js`: on a character page, the jump-to-discussion button and its count, and the call that loads the thread.
 - `js/pages/community/page-report.js`: Report issue's box, loaded the first time its button under the discussion's heading is pressed (`discussionPageRow`, `page_banners.js`).
@@ -18,8 +18,9 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 - `page_discussions`: every post and reply, keyed by `page_id` (a character's page id, `tierlist` for the Tier List page, or `forum:<id>` for a Forum post). `page_discussion_edits`: what a post said before, readable by moderators alone.
 - `forum_threads`, `forum_thread_edits`: Forum posts and their earlier titles.
 - `shared_styles`: the look a Forum post in Style carries (its settings and stylesheet, and whether it is live, waiting or refused). Written only through `share_style`, `update_my_style` and `review_style`; `list_styles` reads the shop's cards and the Overseer's queue.
+- `style_pictures_held`: the pictures shared with a style by somebody without the upload permission, until a reviewer answers. Only their author and the review team read them. Written only through `share_style` and `review_style`.
 - `site_posts`: blog posts and hotfix notes, as Block lists.
-- The `discussion-media` and `discord-media` buckets: uploaded images, and pictures the relay copied off Discord.
+- The `discussion-media` and `discord-media` buckets: uploaded images, and pictures the relay copied off Discord. Without the upload permission an account may put 8 files a day in its own folder of `discussion-media` (`discussion_uploads_today`), which only a style's held pictures can use.
 - `data/emoji.json`: the emoji picker's list (`scripts/build-emoji-data.js`).
 
 ## Watch for
@@ -27,6 +28,8 @@ Where readers write: a character page's discussion thread, the Tier List page's,
 - A post is live the moment it is sent, so its text never goes through innerHTML: text nodes and `<br>` nodes only. Every address is checked against an exact pattern and set as a property.
 - The rules live in the database (triggers, RLS and the RPCs); the browser's copies of the limits are a courtesy.
 - Only a reader's browser calls KLIPY, and only when a post is made or from the GIF picker (CLAUDE.md, Stack).
+- Nothing is asked of YouTube until PLAY VIDEO is pressed: no picture, no title. Only the id `window.youTubeId` finds in a link reaches an address.
+- A picture approved for a style goes into its opening message, which Discord's copy does not follow: the relay records no opening message of a site Forum post, so it has nothing to edit.
 - The custom emojis are named exactly as on the Discord server, and the relay's `CUSTOM_EMOJI` lists the same ones.
 - A thread that fails to load never blocks its page.
 - On a character page and the Tier List page the thread's scripts load about a screen before the reader reaches it, at once for a `#post-` link or a press of the jump button, so anything that must run at load (the jump button's count) lives in `page_boot.js`, not `discussions.js`. The Forum loads them with the page. Tests: `tests/discussion-on-approach.spec.js`, `tests/tier-list-discussion.spec.js`.

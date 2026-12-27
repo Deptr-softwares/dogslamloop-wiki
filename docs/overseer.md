@@ -18,7 +18,7 @@ overseer.html, the staff page: the revision queue, the media queue, the report q
 - `js/overseer/admin-history.js`: Page History.
 - `js/overseer/admin-media-queue.js`: the media queue and deleting a file.
 - `js/overseer/admin-reports.js`: the report queue.
-- `js/overseer/admin-styles.js`: the Styles queue, loaded the first time its tab opens.
+- `js/overseer/admin-styles.js`: the Styles queue, loaded the first time its tab opens: a waiting stylesheet as text, and the pictures that wait with a style.
 - `js/overseer/admin-users.js`, `js/overseer/admin-badge-votes.js` and `style/overseer-users.css`: the Users tab, loaded the first time it opens: finding somebody, their card, badge votes and game updates.
 - `style/admin.css`: the Overseer's look, and the owner tools' (`owner.html`).
 - Shared with the editor: `js/utility/side-by-side.js` and `js/utility/diff-markers.js` (`docs/editor.md`), and the delta engine `applyDeltaToData` in `js/utility/submission_delta.js` (`docs/page-data.md`).
