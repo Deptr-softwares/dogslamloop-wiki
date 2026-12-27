@@ -51,6 +51,9 @@ const openCell = (page) => page.locator('.nb-cell.nb-open');
 const rect = (locator) => locator.evaluate(el => el.getBoundingClientRect().toJSON());
 const barBottom = (page) => page.locator('.nb-bar').evaluate(el => el.getBoundingClientRect().bottom);
 const scrollPane = (page, top) => pane(page).evaluate((el, top) => { el.scrollTop = top; }, top);
+// Two frames, so a repaint the page queued earlier has run: a headless browser draws
+// no frame while nothing changes.
+const frames = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const toolsTrigger = (page) => page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger');
 async function useTool(page, label) {
     await toolsTrigger(page).click();
@@ -236,6 +239,7 @@ test('the contents list the shown tab\'s headings as a reader\'s page does, and 
     await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
     // A heading taken out by its own tool, which draws nothing again.
     await cell(page, 'overview', 1).click();
+    await frames(page);
     await openCell(page).locator('[data-nb-tool="delete"]').click();
     await page.locator('#editor-modal-confirm').click();
     await expect(contents(page)).toHaveText(['Character Overview', 'General Strategy', 'Extra notes']);
