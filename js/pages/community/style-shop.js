@@ -16,7 +16,7 @@
     const MAX_TITLE = 100;
     const PICTURE = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.(webp|jpg)$/;
     // Every style here is somebody's post but this one, so the shop is never empty.
-    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Dressed up as a certain other fighting game wiki. Nothing moves.' };
+    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Hmmmmm, I wonder what this style references; it could be a W larp.' };
 
     const client = () => window.supabaseClient;
     const el = (tag, className, text) => {
@@ -285,7 +285,7 @@
         if (!root || !client()) return;
         const header = el('header', 'home-main-header forum-header');
         header.appendChild(el('h1', 'home-main-title', 'Style Shop'));
-        root.append(header, el('p', 'style-shop-words', 'Looks for the wiki, made by the people who read it. Try one on, then keep it or go back to yours.'));
+        root.append(header, el('p', 'style-shop-words', 'Wow, are you here for some ... personalization slop? Heh, I could read you like a book.'));
         try {
             await window.loadPresets();
         } catch (e) {
