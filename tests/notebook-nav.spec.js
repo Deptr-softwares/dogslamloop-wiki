@@ -51,9 +51,13 @@ const openCell = (page) => page.locator('.nb-cell.nb-open');
 const rect = (locator) => locator.evaluate(el => el.getBoundingClientRect().toJSON());
 const barBottom = (page) => page.locator('.nb-bar').evaluate(el => el.getBoundingClientRect().bottom);
 const scrollPane = (page, top) => pane(page).evaluate((el, top) => { el.scrollTop = top; }, top);
-// Two frames, so a repaint the page queued earlier has run: a headless browser draws
-// no frame while nothing changes.
-const frames = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+// Until what the last drawing queued has run: the reader's renderer refreshes the
+// contents 100 and 400ms after it draws, and a headless browser draws no frame while
+// nothing changes. A check after it sees only what the change it makes repaints.
+async function settled(page) {
+    await page.waitForTimeout(600);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 const toolsTrigger = (page) => page.locator('#nb-tool-menu + .manga-select-wrapper .manga-select-trigger');
 async function useTool(page, label) {
     await toolsTrigger(page).click();
@@ -230,19 +234,20 @@ test('the contents list the shown tab\'s headings as a reader\'s page does, and 
     await expect(contents(page)).toHaveText(theirs.map(t => t.trim()));
     expect(theirs.map(t => t.trim())).toEqual(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
 
+    // A heading taken out by its own tool, which draws nothing again.
+    await settled(page);
+    await cell(page, 'overview', 1).click();
+    await openCell(page).locator('[data-nb-tool="delete"]').click();
+    await page.locator('#editor-modal-confirm').click();
+    await expect(contents(page)).toHaveText(['Character Overview', 'General Strategy', 'Extra notes']);
+    await page.locator('#btn-undo').click();
+    await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
+
     // A heading's new words, once it closes.
     await cell(page, 'overview', 1).click();
     await openCell(page).locator('.block-body input[type="text"], .block-body textarea').first().fill('A new heading');
     await openCell(page).locator('[data-nb-tool="done"]').click();
     await expect(contents(page)).toHaveText(['Character Overview', 'A new heading', 'General Strategy', 'Extra notes']);
-    await page.locator('#btn-undo').click();
-    await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
-    // A heading taken out by its own tool, which draws nothing again.
-    await cell(page, 'overview', 1).click();
-    await frames(page);
-    await openCell(page).locator('[data-nb-tool="delete"]').click();
-    await page.locator('#editor-modal-confirm').click();
-    await expect(contents(page)).toHaveText(['Character Overview', 'General Strategy', 'Extra notes']);
     await page.locator('#btn-undo').click();
     await expect(contents(page)).toHaveText(['Character Overview', 'A heading', 'General Strategy', 'Extra notes']);
 
