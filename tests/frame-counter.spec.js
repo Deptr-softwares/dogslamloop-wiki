@@ -99,6 +99,8 @@ async function painted(page, variable) {
     }, variable);
 }
 const backgroundOf = (loc) => loc.evaluate(e => getComputedStyle(e).backgroundColor);
+// The strip on screen, as a reader has it before pointing at it.
+const stripInView = (page) => page.locator('.fc-strip').scrollIntoViewIfNeeded();
 // A phase picked in the site's dropdown, by the field's name.
 async function pickPhase(page, name, label) {
     await page.getByRole('combobox', { name }).click();
@@ -203,6 +205,7 @@ test('the strip is one block per frame around the frame on screen, outlines it a
     await expect(here(page)).toHaveAttribute('data-frame', String(stopped));
 
     await goTo(page, 50);
+    await stripInView(page);
     const target = await block(page, 0, 38).boundingBox();
     await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     await expectFrame(page, 38);
@@ -293,6 +296,7 @@ test('[ and ] put the picked phase\'s first or last frame on the frame on screen
     await expect(note(page)).toHaveText('Click a phase on the strip first.');
 
     // A click on the strip picks the phase there.
+    await stripInView(page);
     const at = await block(page, 0, 23).boundingBox();
     await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
     await expectFrame(page, 23);
@@ -323,6 +327,7 @@ test('[ and ] put the picked phase\'s first or last frame on the frame on screen
     // Dragging the edge between Startup and Active, with the pointer.
     await goTo(page, 30);
     const edge = page.locator('[data-fc-edge="0:1"]');
+    await stripInView(page);
     const from = await edge.boundingBox();
     const to = await block(page, 0, 20).boundingBox();
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -349,6 +354,7 @@ test('an edge dragged while the recording plays stays under the pointer', async 
     await markAt(page, [10, 22, 40, 70]);
     // Far enough in that the strip moves on as the frame does.
     await goTo(page, 60);
+    await stripInView(page);
     const edge = await page.locator('[data-fc-edge="0:2"]').boundingBox();
     const to = await block(page, 0, 30).boundingBox();
     await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);

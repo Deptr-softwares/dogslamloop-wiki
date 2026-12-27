@@ -27,7 +27,7 @@ async function boot(page) {
     page.on('pageerror', e => errors.push(e.message));
     await page.setViewportSize({ width: 1400, height: 1200 });
     await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 30000 });
     return errors;
 }
 async function open(page, clip, frames = 120) {
@@ -123,7 +123,7 @@ test('B drops a bookmark while paused and while playing, on the player\'s bar an
 
     // Kept on the device for this file only.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 30000 });
     await open(page, CLIP);
     expect(await ticks(page)).toEqual([10, played]);
     await open(page, DROPPED);
@@ -133,6 +133,9 @@ test('B drops a bookmark while paused and while playing, on the player\'s bar an
 });
 
 test('FIND NEXT REPEAT lands on the press of the next repeat, can be stopped, and says so when there is none ahead', async ({ page }) => {
+    // Firefox seeks the second copy 10 to 25 times slower than Chromium: a search here
+    // takes up to 6 seconds there, against a quarter of a second.
+    test.setTimeout(120000);
     const errors = await boot(page);
     await open(page, REPEATS, 480);
     await page.locator('[data-fc-remove-track="1"]').click();
@@ -158,14 +161,14 @@ test('FIND NEXT REPEAT lands on the press of the next repeat, can be stopped, an
     // Pressed again before a pass is counted there, it goes on to the repeat after.
     for (const press of [160, 290]) {
         await find.click();
-        await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 20000 });
+        await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 30000 });
         expect(Math.abs(await frameNow(page) - press)).toBeLessThanOrEqual(1);
     }
     await goTo(page, 63);
 
     for (const [press, after] of [[160, 183], [290, 313], [400, null]]) {
         await find.click();
-        await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 20000 });
+        await expect(find).toHaveText('FIND NEXT REPEAT', { timeout: 30000 });
         const landed = await frameNow(page);
         expect(Math.abs(landed - press), `found ${landed}, the press is ${press}`).toBeLessThanOrEqual(1);
         await expect(page.locator('.fc-find-note')).toHaveText(`Frame ${landed} looks like the next repeat.`);
@@ -173,7 +176,7 @@ test('FIND NEXT REPEAT lands on the press of the next repeat, can be stopped, an
         if (after) await expect.poll(() => frameNow(page)).toBe(after);
     }
     await find.click();
-    await expect(page.locator('.fc-find-note')).toHaveText('No repeat found ahead.', { timeout: 20000 });
+    await expect(page.locator('.fc-find-note')).toHaveText('No repeat found ahead.', { timeout: 30000 });
     expect(await frameNow(page)).toBe(423);
     expect(errors).toEqual([]);
 });
