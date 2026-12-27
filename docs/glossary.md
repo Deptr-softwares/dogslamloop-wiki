@@ -11,6 +11,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Skill Card: a move's box on a character page | the Frame Data Engine | a move in `page_data.frame_data` | `skill_card.js` |
 | Frame Track: a move's timeline of phases, in its Skill Card and the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
 | Micro Variant | `daw-variant-*` | a move's variants | `editor-framedata.js` |
+| Frame Counter (a tool page); a pass: one count of a move, a mark per phase | `frame_counter`, `.fc-*` classes | `dsl_frame_counter` and `dsl_frame_counter_track` on the device | `frame_counter.js` |
 | A phase's colour (Startup, Active, Recovery and the rest) | `bg-tick-start`, `bg-tick-active`, `bg-tick-recov` and six more | the class name itself, stored in each phase | `ColorCoding.css` |
 | The page's text: Overview, Strategy, Matchups, Profile and the rest | the description, `desc_data` | `page_data.desc_data` | `page_render.js` |
 | Format tags: `[b]`, `[color=]`, `[url=]`, `[icon=]` and the rest | shortcodes; the list is `window.FORMAT_TAGS` | inside any text field | `character_tabs.js` (`FORMAT_TAGS`, `stripStyleShortcodes`), `format_tags.js` (`FORMAT_TAG_HTML`), `editor-writing-checks.js` |

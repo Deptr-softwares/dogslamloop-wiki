@@ -2626,9 +2626,10 @@ const MISSING_MEDIA_TARGETS = [
 
 function showMissingMedia(el) {
     if (!el || !el.isConnected || !el.matches(MISSING_MEDIA_TARGETS)) return;
-    // A media element with no source has not failed, it has not started.
+    // A media element with no source has not failed, it has not started. A blob: is the
+    // reader's own file, not a dead link.
     const src = el.currentSrc || el.getAttribute('src') || '';
-    if (!src) return;
+    if (!src || src.startsWith('blob:')) return;
 
     const notice = document.createElement('div');
     notice.className = 'media-missing-notice';

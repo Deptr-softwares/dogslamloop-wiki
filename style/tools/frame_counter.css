@@ -1,0 +1,153 @@
+/* The Frame Counter: the recording, its difference view and zoom, the phases, the
+   marks and the passes table.
+   Since v1.4.
+   Touches: the tool page tools/frame-counter/, which the generator gives this sheet
+   as it gives js/pages/tools/frame_counter.js; the video player's .wiki-player look
+   (Blocks.css, video-player.css).
+   Watch: classes are prefixed fc-. .fc-layer sits inside the video's 2px border
+   (Blocks.css), so the difference view and the zoom spot cover the picture alone.
+   See: docs/frame-counter.md */
+
+@layer site {
+
+/* .tool-frame lines its children up at the start, so the tool asks for the whole
+   width. */
+.fc-tool {
+    --fc-lit: var(--yellow);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+}
+
+/* The second copy that reads frames: in the page, so it decodes, but never seen. */
+.fc-scanner {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fc-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.fc-tour-btn { margin-left: auto; }
+.fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.fc-file-note,
+.fc-copy-note { font-size: 0.8rem; color: var(--red-text); }
+
+.fc-view { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+.fc-player { flex: 1 1 28rem; min-width: 0; }
+.fc-stage { touch-action: manipulation; }
+.fc-layer {
+    position: absolute;
+    inset: 2px;
+    pointer-events: none;
+}
+.fc-diff {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.fc-diff[hidden],
+.wiki-player.is-playing .fc-diff { display: none; }
+.fc-zoom-spot {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid var(--fc-lit);
+}
+.fc-zoom-spot[hidden] { display: none; }
+.fc-zoom {
+    flex: 0 0 auto;
+    border: 2px solid var(--accent-blue);
+    box-shadow: 4px 4px 0px var(--manga-shadow);
+    background: var(--black);
+    line-height: 0;
+}
+.fc-zoom[hidden] { display: none; }
+.fc-zoom-canvas { width: 240px; height: 240px; image-rendering: pixelated; }
+
+/* A frame that looks like the one before it, on the player's bar. */
+.fc-drop-tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--red);
+    pointer-events: none;
+}
+.fc-frame-note { margin: 0; font-size: 0.85rem; color: var(--red-text); }
+.fc-frame-note[hidden] { display: none; }
+
+.fc-switches { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.fc-section { display: flex; flex-direction: column; gap: 0.6rem; }
+.fc-section-title {
+    margin: 0;
+    font-family: var(--font-label), sans-serif;
+    font-size: 1rem;
+    color: var(--accent-text);
+    text-transform: uppercase;
+}
+
+.fc-phases { display: flex; flex-direction: column; gap: 0.75rem; }
+.fc-track { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.fc-track-head { min-width: 10rem; }
+.fc-track-name { font-weight: bold; font-size: 0.85rem; }
+.fc-phase-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.fc-phase {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.35rem;
+    border: 1px solid var(--border-color);
+}
+.fc-phase .legend-swatch { width: 0.75rem; height: 0.75rem; flex: 0 0 auto; }
+.fc-phase .manga-select-wrapper,
+.fc-phase-type { min-width: 9rem; }
+
+.fc-marks { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.fc-mark-group { display: flex; flex-direction: column; gap: 0.35rem; min-width: 16rem; }
+.fc-mark-group-name { font-weight: bold; font-size: 0.85rem; }
+.fc-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.fc-mark-pick {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+}
+.fc-mark.is-picked .fc-mark-pick { border-color: var(--accent-blue); box-shadow: inset 3px 0 0 var(--accent-blue); }
+.fc-mark-pick:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.fc-mark-frame { font-family: var(--text-mono); color: var(--text-muted); }
+.fc-mark.is-wrong .fc-mark-pick { border-color: var(--red); }
+.fc-mark-problem { flex-basis: 100%; font-size: 0.75rem; color: var(--red-text); }
+.fc-mark-actions,
+.fc-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+
+.fc-table-scroll { overflow-x: auto; background: var(--bg-secondary); }
+.fc-passes { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.fc-passes :is(th, td) { padding: 0.4rem 0.6rem; white-space: nowrap; text-align: left; }
+.fc-passes thead tr { background: var(--bg-main); border-bottom: 2px solid var(--border-color); }
+.fc-passes thead th { font-family: var(--font-label), sans-serif; color: var(--accent-text); text-transform: uppercase; font-size: 0.75rem; }
+.fc-passes tbody tr { border-bottom: 1px dashed var(--border-color); }
+.fc-passes tfoot th { color: var(--accent-text); font-size: 0.75rem; text-transform: uppercase; }
+.fc-col-track { color: var(--accent-text); }
+.fc-pass-name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.fc-count { text-align: center; font-family: var(--text-mono); }
+.fc-pass-drops.has-drops { color: var(--red-text); }
+.fc-agreed .fc-count { font-weight: bold; }
+.fc-count.is-tie,
+.fc-count.is-spread { color: var(--yellow-text); }
+
+}

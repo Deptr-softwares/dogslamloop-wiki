@@ -18,7 +18,8 @@ edit.html: where editors write a page and send it for review. The header and its
 - `js/editor/tools/editor-playground.js`: the Editor Playground.
 - `js/pages/tools/editor_playground.js`: the Playground's own page in the Tools menu, which opens it.
 - `js/editor/tools/editor-notices.js`: the first-visit notices.
-- `js/editor/tools/editor-tutorial.js`: the tour and the Manual of Style.
+- `js/editor/tools/editor-tutorial.js`: the editor's tour (its steps from the Writing Guide) and the Manual of Style.
+- `js/utility/site_tour.js` and `style/site-tour.css`: the tour itself, the dim, the cut-out and the box, which the Frame Counter's tour uses too (`docs/frame-counter.md`).
 - `js/editor/tools/editor-writing-checks.js`: the writing checks.
 - `js/editor/tools/editor-media.js`: the Media Library, and the video pop-up's Edit inputs button (`offerInputEditing`).
 - `js/editor/tools/editor-page-marks.js`: the Badges, Banners and Custom icons parts of Config > Page, on every page with an Edit button, and the House Style box. Loaded when Config or the box opens.
@@ -74,6 +75,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-27, v1.4, #378.** The tour is its own file, `js/utility/site_tour.js` with `style/site-tour.css`, so the Frame Counter's tour is the same one; the editor's tutorial keeps reading the Writing Guide and keeps its function names. Its box is built from elements with its words as text, where it was one HTML string with a lint exception. Claude's call.
 - **2026-12-27, v1.4, #376.** The editor sounds are the owner's ("The editor sounds are decided by you, which I think might not be the best thing? I want to make and decide these myself"; then "A set of mine with its own name that I decide. Remove Keyboard and Arcade and rename Soft to Claudism. I might also make a second set for the contributor who suggested it."): Kagioto, the default, and Fawn, as WAV files, then Claudism. Reverses #363's three sets made in the browser. Claude's calls: Claudism keeps Soft's stored key; a set or a pick that is gone falls back; a set's files load once, only for the sets in use.
 - **2026-12-25, v1.4, #372.** Undo one edit, from History's UNDO THIS EDIT, in this batch (the owner's pick, "In this batch"; Claude had recommended a batch of its own). It goes through the queue ("Through the queue"), for anyone who can submit to the page ("Anyone who can submit"; Claude had recommended review staff), and a part changed since is asked about one at a time ("Ask, part by part"). RESTORE stays the staff's whole-page tool. The parts are what turns the page right after the edit back into the page right before it, so an approval that kept some live parts undoes only what it merged. Claude's calls: the changelog starts "Undo of #ABCD1234", and the draft keeps the undo through a refresh.
 - **2026-12-25, v1.4, #372.** The cloud draft messages in the owner's wording, and "cloud draft" as the screen's name for a draft kept with the account. An error comes first in brackets, then on its own line what it means, in the Drafts list too.
