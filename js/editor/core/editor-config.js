@@ -33,6 +33,8 @@
         stickPageNav: true,
         stickSectionNav: false,
         stickActions: false,
+        // The new editor's own: its states and tabs scroll with its page unless ticked.
+        stickNotebookNav: false,
         disablePreview: false,
         previewFollows: false,
         previewOnSync: false,
@@ -53,6 +55,7 @@
         hideFolderPicker: 'cfg-hide-folder-picker',
         formattingOnTop: 'cfg-format-top',
         compactBlocks: 'cfg-compact-blocks',
+        stickNotebookNav: 'cfg-stick-page-nav',
         disablePreview: 'cfg-no-preview',
         previewJump: 'cfg-preview-jump',
     };
@@ -838,6 +841,10 @@
         { key: 'stickSectionNav', label: 'Sections navigation buttons' },
         { key: 'stickActions', label: 'Workspace basic actions (Undo, Redo, Clear All, Create Folder)' },
     ];
+    // The new editor's: the states and tabs above its page.
+    const NOTEBOOK_STICKY_OPTIONS = [
+        { key: 'stickNotebookNav', label: 'Page navigation buttons' },
+    ];
 
     function checkbox(opt) {
         const ticked = opt.invert ? !get(opt.key) : get(opt.key);
@@ -861,9 +868,10 @@
 
         const withPage = pageMarksHere();
         // The notebook editor (js/editor/notebook/) has no Workspace and no Preview
-        // Panel: the Block settings reach the Blocks it opens, and the rest have nothing
-        // there to act on. Actions' MINIMIZE ALL acts on the Workspace's Blocks, and the
-        // Playground has no queue to check for conflicts.
+        // Panel: the Block settings reach the Blocks it opens, its page's states and tabs
+        // can stay on screen, and the rest have nothing there to act on. Actions' MINIMIZE
+        // ALL acts on the Workspace's Blocks, and the Playground has no queue to check for
+        // conflicts.
         const notebook = !!window.notebookEditor;
         const blockActions = !notebook;
         const conflictCheck = !window.editorPlayground;
@@ -891,6 +899,14 @@
                             <h4 class="config-section-title">Colors</h4>
                             <div class="config-words" data-colors-host></div>
                         </section>${notebook ? `
+                        <section class="config-section" data-config-section="page">
+                            <h4 class="config-section-title">Page</h4>
+                            <fieldset class="config-group">
+                                <legend class="config-option-label">Sticky top elements</legend>
+                                <span class="config-option-hint">Ticked ones stay on screen while the page scrolls down.</span>
+                                ${NOTEBOOK_STICKY_OPTIONS.map(checkbox).join('')}
+                            </fieldset>
+                        </section>
                         <section class="config-section" data-config-section="block">
                             <h4 class="config-section-title">Block</h4>
                             ${[...WORKSPACE_OPTIONS, ...BLOCK_OPTIONS].filter(opt => !opt.workspaceOnly).map(checkbox).join('')}

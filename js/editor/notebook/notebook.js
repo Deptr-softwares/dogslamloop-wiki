@@ -14,7 +14,8 @@
  * profile card and Playstyle (notebook-forms.js), the open profile card
  * (notebook-profile.js), the Combo List and Tech List rows (notebook-tables.js), a
  * character's states (notebook-states.js), a system page's tabs (notebook-pages.js),
- * the bar's tools (notebook-tools.js), selecting, cutting, copying and pasting Blocks
+ * the tab buttons and the contents (notebook-nav.js), the bar's tools
+ * (notebook-tools.js), selecting, cutting, copying and pasting Blocks
  * (notebook-select.js), folding (notebook-folds.js) and dragging (notebook-drag.js) are
  * parts of their own, loaded after it.
  * @since v1.3
@@ -622,6 +623,17 @@
         if (name) openFolders.add(`${section.key}|${name}`);
     }
 
+    // Opens every shut folder that holds `el`, so it can be jumped to.
+    function showFoldersAround(el) {
+        for (let cell = el.closest('.nb-cell.nb-folded'); cell; cell = cell.parentElement.closest('.nb-cell.nb-folded')) {
+            const section = sectionByKey(cell.dataset.nbSection);
+            const block = section && (section.list() || [])[Number(cell.dataset.nbIndex)];
+            if (!block) continue;
+            showFolderOf(section, block);
+            bindSection(section);
+        }
+    }
+
     function afterMove(cell) {
         syncOpenFolder();
         showFolderOf(open.section, open.section.list()[open.index]);
@@ -872,6 +884,8 @@
         }
         paintHistory();
         if (typeof window.saveLocalDraft === 'function') window.saveLocalDraft();
+        // A heading may be new, gone or named again.
+        nb.paintContents();
     }
 
     // Showing another state is no step, but the editor makes the state's empty
@@ -940,24 +954,14 @@
         const choice = tabChoices().find(c => c.id === currentTab);
         const note = byId('nb-view-only');
         if (note) note.hidden = !choice || choice.editable;
-        const pick = byId('nb-tab');
-        if (pick) pick.value = currentTab;
+        nb.paintTabs();
     }
 
-    // The tab dropdown's choices, from the tabs as they are now.
-    function paintTabs() {
-        const pick = byId('nb-tab');
-        if (!pick) return;
-        pick.replaceChildren(...tabChoices().map(c => make('option', { value: c.id }, c.editable ? c.label : `${c.label} (view only)`)));
-        pick.value = currentTab;
-    }
-
-    // After a system page's tabs themselves changed: the dropdown again, and the page
-    // drawn with `id` shown, or the first tab when that one is gone.
+    // After a system page's tabs themselves changed: the page drawn with `id` shown, or
+    // the first tab when that one is gone, and its buttons with it.
     function tabsChanged(id = currentTab) {
         const ids = tabChoices().map(c => c.id);
         currentTab = ids.includes(id) ? id : (ids[0] || null);
-        paintTabs();
         return drawPage();
     }
 
@@ -1033,7 +1037,6 @@
     function buildBar(pane) {
         const bar = make('div', { class: 'nb-bar', role: 'toolbar', 'aria-label': 'Editor' });
         const title = barTitle();
-        const tabs = make('select', { id: 'nb-tab', class: 'editor-select nb-tab', 'aria-label': 'Tab' });
         const button = (id, look, text, tip) => make('button', { type: 'button', id, class: `btn-sys ${look} nb-bar-btn`, 'data-tip': tip }, text);
         const undo = button('btn-undo', 'btn-sys-regular', '⮌', 'Undo (Ctrl+Z)');
         const redo = button('btn-redo', 'btn-sys-regular', '⮎', 'Redo (Ctrl+Y)');
@@ -1045,15 +1048,12 @@
         // Not one of them: what is open stays open beside the notes.
         const notes = byId('btn-notes');
         [notes, ...pageButtons].forEach(b => b.classList.add('nb-bar-btn'));
-        bar.append(title, tabs, ...nb.tabButton(), ...nb.statePicker(), undo, redo, ...nb.toolsPicker(),
-            nb.mediaButton(), notes, ...pageButtons, nb.feedbackLink(), note);
+        bar.append(title, undo, redo, ...nb.toolsPicker(), nb.mediaButton(), notes, ...pageButtons, nb.feedbackLink(), note);
         pane.prepend(bar);
         // The hidden Workspace held it, and Submit sends every tab here too.
         const tip = byId('editor-scope-tip');
         if (tip) bar.after(tip);
-        paintTabs();
         window.initializeMangaSelects();
-        byId('nb-tab').addEventListener('change', (e) => showTab(e.target.value));
         byId('btn-undo').addEventListener('click', () => stepHistory(-1));
         byId('btn-redo').addEventListener('click', () => stepHistory(1));
         // Before the button's own handler: what is open goes into the page first, so
@@ -1077,7 +1077,14 @@
             if (inPanel || opener) return;
         }
         if (t.closest('[data-nb-tab-edit]')) { nb.openTabPanel(); return; }
+        if (t.closest('[data-nb-state-edit]')) { nb.openStatePanel(); return; }
         if (t.closest('.nb-bar')) return;
+        // The page's navigation, above it (notebook-nav.js).
+        const tabButton = t.closest('[data-nb-show-tab]');
+        if (tabButton) { showTab(tabButton.dataset.nbShowTab); return; }
+        const stateChip = t.closest('[data-nb-state]');
+        if (stateChip) { nb.pickState(stateChip.dataset.nbState); return; }
+        if (t.closest('[data-nb-state-add]')) { nb.addState(); return; }
 
         // A page with no tabs has its + Add Tab on the page.
         if (t.closest('[data-nb-add-tab]')) { nb.addTab(); return; }
@@ -1278,6 +1285,7 @@
             ? (window.currentEditorTabId || 'overview')
             : (tabChoices()[0] || {}).id;
         buildBar(pane);
+        nb.startNav(pane);
         nb.startPicking(pane);
         pane.addEventListener('click', nb.onEditMoveButton, true);
         pane.addEventListener('click', nb.beforeSort, true);
@@ -1330,8 +1338,8 @@
         CELL_CONTROLS, byId, pageKind, isSystem, isCharacter, data, isMoveTab, movesOf, ownMoves, moveCells,
         make, tool, doneButton, addRow, blockSections, sectionByKey, cellsOf, withCells, dropStrayCells,
         drawList, drawSection, drawAdded, bindSection, refreshTabFooter, hydrate, closeAny, recordChange,
-        commitOpen, openPlace, showFolderOf,
+        commitOpen, openPlace, showFolderOf, showFoldersAround,
         keepSwitch, openBarPanel, shownState, shownData, characterData: masterDesc,
-        shownTab: () => currentTab, paintTabs, tabsChanged,
+        shownTab: () => currentTab, tabChoices, tabsChanged,
     });
 })();

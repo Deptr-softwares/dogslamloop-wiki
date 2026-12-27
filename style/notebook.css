@@ -1,5 +1,6 @@
-/* The notebook editor (js/editor/notebook/): its bar, the page between the site's
-   two sidebars drawn empty, each Block a cell, the open cell and its tools, folder rows,
+/* The notebook editor (js/editor/notebook/): its bar, the page's states and tabs above
+   it, the page between the site's two sidebars, the right one holding its contents,
+   each Block a cell, the open cell and its tools, folder rows,
    the fold arrows and a dragged list's rows, the Add Block menu, entry headings (a
    Gallery item's card among them), the profile card's and Playstyle's forms, and the
    Combo List's rows. Loaded with the notebook only.
@@ -38,34 +39,45 @@ body.notebook-on .editor-layout-split > .live-preview-pane {
 .nb-bar-title { display: flex; align-items: baseline; gap: 0.5rem; margin-right: auto; min-width: 0; }
 .nb-bar-title strong { color: var(--yellow-text); font-family: var(--text-mono); font-size: 0.75rem; text-transform: uppercase; }
 .nb-bar-page { color: var(--grey-88); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The site's dropdown fills its row; here it sits among buttons. */
-.nb-bar .manga-select-wrapper { flex: 0 1 14rem; width: auto; margin-bottom: 0; }
+/* The site's dropdown fills its row; here Tools sits among buttons, with one word. */
+.nb-bar .manga-select-wrapper { flex: 0 1 8rem; width: auto; margin-bottom: 0; }
 .nb-bar-btn { min-height: 32px; }
 .nb-bar-btn[hidden] { display: none; }
-/* The Tools dropdown holds one word, where the tab dropdown holds a tab's name. */
-#nb-tool-menu + .manga-select-wrapper { flex-basis: 8rem; }
 .nb-bar.nb-diff-on #nb-tool-menu + .manga-select-wrapper { display: none; }
 /* The side by side's WORKSPACE button: the notebook has no Workspace to bring back. */
 body.notebook-on .sbs-workspace-toggle { display: none; }
-/* Under 1400px the dropdowns give up some width, so a laptop's bar is one row and on a
-   phone Tools fits beside Undo and Redo. A name too long ends in an ellipsis. */
+/* Under 1400px Tools gives up some width, so on a phone it fits beside Undo and Redo. */
 @media (max-width: 1399px) {
-    .nb-bar .manga-select-wrapper { flex-basis: 11rem; }
-    #nb-tool-menu + .manga-select-wrapper { flex-basis: 6.25rem; }
+    .nb-bar .manga-select-wrapper { flex-basis: 6.25rem; }
 }
-/* On a phone the buttons give up some padding, so the bar keeps to three rows at 390px
-   in a phone's own monospace face, which is wider than Windows'. */
+/* On a phone the buttons give up some padding, and Notes and Feedback go up beside the
+   title, so the next row still holds a submission's UPDATE SUBMISSION in a phone's own
+   monospace face, which is wider than Windows'. */
 @media (max-width: 640px) {
     .nb-bar > .nb-bar-btn { padding-inline: 0.4rem; }
-    /* A state's name is short: Media fits after Tools, and the third row still holds a
-       submission's UPDATE SUBMISSION. */
-    #nb-state + .manga-select-wrapper { flex-basis: 7.5rem; }
-    /* Notes and Feedback go up beside the tab's dropdown, which takes the room they leave,
-       so the third row still holds a submission's UPDATE SUBMISSION. */
     .nb-bar > * { order: 1; }
-    .nb-bar > :is(.nb-bar-title, #nb-tab + .manga-select-wrapper, #btn-notes, #nb-feedback) { order: 0; }
-    #nb-tab + .manga-select-wrapper { flex: 1 1 8rem; }
+    .nb-bar > :is(.nb-bar-title, #btn-notes, #nb-feedback) { order: 0; }
 }
+
+/* The page's navigation (notebook-nav.js): the reader's header with a character's
+   states and the tabs, at the top of the page's column, and a ✎ after them. With
+   Config's Page navigation buttons it stays under the bar, on the page's ground. */
+.nb-page-nav[hidden] { display: none; }
+.nb-nav-edit { align-self: center; }
+body.cfg-stick-page-nav .nb-page-nav {
+    position: sticky; top: var(--nb-bar-height, 0px); z-index: 20;
+    background: var(--bg-main);
+}
+/* Above the side by side, which hides the page: in a column of the page's width, and
+   the column stuck rather than the header in it. The page's main box stacks then. */
+body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container) { display: block; }
+.main-content-area.nb-diff-nav { padding-bottom: 0; }
+.nb-diff-nav > .nb-page-nav { margin-bottom: 0; }
+body.cfg-stick-page-nav .nb-diff-nav {
+    position: sticky; top: var(--nb-bar-height, 0px); z-index: 20;
+    background: var(--bg-main);
+}
+body.cfg-stick-page-nav .nb-diff-nav > .nb-page-nav { position: static; }
 .nb-view-only { flex-basis: 100%; margin: 0; color: var(--grey-88); font-size: 0.8rem; }
 .nb-view-only[hidden] { display: none; }
 /* The Workspace's scope tip, under the bar. */
@@ -83,6 +95,19 @@ body.notebook-on .sbs-workspace-toggle { display: none; }
     body.notebook-on .live-preview-pane > .main-content::after { width: var(--sidebar-right-width); border-left: 2px solid var(--border-color); }
     body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::before,
     body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container)::after { display: none; }
+    /* The contents take the right one's place (notebook-nav.js): the reader's sidebar,
+       under the bar and as tall as the pane below it. */
+    body.notebook-on .live-preview-pane > .main-content:has(> .nb-toc)::after { display: none; }
+    body.notebook-on .live-preview-pane > .main-content > .nb-toc {
+        top: var(--nb-bar-height, 0px);
+        height: calc(var(--nb-pane-height, var(--screen-height)) - var(--nb-bar-height, 0px));
+    }
+    body.notebook-on .live-preview-pane > .main-content:has(#diff-view-container) > .nb-toc { display: none; }
+}
+/* Where the page has no sidebars, the reader's contents are a drawer the editor has no
+   button for. */
+@media (max-width: 1023px) {
+    body.notebook-on .live-preview-pane > .main-content > .nb-toc { display: none; }
 }
 /* The row under the bar for the page's own fields: a state's name, a tab's name and
    place. */

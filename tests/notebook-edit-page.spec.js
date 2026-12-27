@@ -199,7 +199,7 @@ test('the Playground switches in Config too, and its banner has no switch of its
     // Its header's own buttons, as edit.html's: Drafts and Save stay hidden here.
     await expect(page.locator('.nb-bar-title')).toHaveText('PlaygroundA blank character page.');
     expect(await page.locator('.nb-bar > button:visible, .nb-bar > a:visible').allTextContents())
-        .toEqual(['Tab…', '⮌', '⮎', 'Media', 'Notes', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
+        .toEqual(['⮌', '⮎', 'Media', 'Notes', 'Config', 'Cancel', 'New', 'Pull', 'Feedback']);
     expect(errors).toEqual([]);
 });
 
@@ -382,12 +382,12 @@ test('at 390px a submission\'s bar, with UPDATE SUBMISSION, keeps to 3 rows, eac
     await phoneMonospace(page);
     await expect(page.locator('#submit-payload-btn')).toHaveText('UPDATE SUBMISSION');
     expect(await barRows(page)).toBeLessThanOrEqual(3);
-    // Feedback goes up to the first row, where there is room, and ends it, as it ends
-    // the bar on a computer.
-    const [tab, feedback, submit] = await page.evaluate(() => ['#nb-tab + .manga-select-wrapper', '#nb-feedback', '#submit-payload-btn']
+    // Feedback goes up to the first row, beside the title, where there is room, and ends
+    // it, as it ends the bar on a computer.
+    const [title, feedback, submit] = await page.evaluate(() => ['.nb-bar-title', '#nb-feedback', '#submit-payload-btn']
         .map(sel => document.querySelector(sel).getBoundingClientRect().toJSON()));
-    expect(Math.abs(feedback.top - tab.top)).toBeLessThanOrEqual(6);
-    expect(feedback.left).toBeGreaterThanOrEqual(tab.right);
+    expect(Math.abs((feedback.top + feedback.bottom) / 2 - (title.top + title.bottom) / 2)).toBeLessThanOrEqual(6);
+    expect(feedback.left).toBeGreaterThanOrEqual(title.right);
     expect(submit.top).toBeGreaterThan(feedback.bottom);
     await page.locator('#nb-feedback').click({ trial: true });
     await page.locator('#submit-payload-btn').click({ trial: true });

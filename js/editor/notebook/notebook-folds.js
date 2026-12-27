@@ -60,6 +60,14 @@
 
     const toggleFold = (arrow) => setFold(arrow, !isFolded(arrows.get(arrow)));
 
+    // Shows every folded Block, move or entry that holds `el`, so it can be jumped to.
+    function showAround(el) {
+        document.querySelectorAll('.live-preview-pane .nb-fold').forEach(arrow => {
+            const it = arrows.get(arrow);
+            if (it && it.holder.contains(el) && isFolded(it)) setFold(arrow, false);
+        });
+    }
+
     // For what is about to open, whose arrow may not be drawn.
     const unfold = (thing) => folds.set(thing, false);
 
@@ -109,5 +117,5 @@
         }));
     }
 
-    nb.share({ dressFold, toggleFold, unfold, foldAll, foldKey, keepFolds });
+    nb.share({ dressFold, toggleFold, unfold, showAround, foldAll, foldKey, keepFolds });
 })();

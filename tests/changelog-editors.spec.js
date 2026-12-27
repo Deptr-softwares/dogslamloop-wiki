@@ -4,7 +4,7 @@
 //
 // Frozen pages opened as the Playground's draft, so no live content is read.
 const { test, expect } = require('@playwright/test');
-const { readerAndMine } = require('./helpers/notebook');
+const { readerAndMine, pickTab, pickState } = require('./helpers/notebook');
 
 const words = (text) => [{ type: 'paragraph', content: [text], align: 'left' }];
 const CARDS = [
@@ -43,16 +43,14 @@ async function open(page, desc, { notebook, state = null }) {
     });
     if (state) {
         if (notebook) {
-            await page.locator('#nb-state + .manga-select-wrapper .manga-select-trigger').click();
-            await page.locator('#nb-state + .manga-select-wrapper .manga-option', { hasText: state }).click();
+            await pickState(page, state);
         } else {
             await page.locator('#editor-mode-bar .character-mode-chip', { hasText: state }).click();
         }
         await expect.poll(() => page.evaluate(() => window.editorActiveMode)).toBe('shrine');
     }
     if (notebook) {
-        await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-        await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText('Changelog', { exact: true }).click();
+        await pickTab(page, 'Changelog');
     } else await page.locator('#edit-nav-changelog').click();
     await expect(page.locator('#tab-changelog')).toBeVisible();
     return errors;

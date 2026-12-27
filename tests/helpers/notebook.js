@@ -2,7 +2,8 @@
 // notebook adds, beside the reader's own drawing of the same data into the same
 // place. Media is left out: a clip's source and still arrive on the page's own
 // schedule. So is what the page's later passes add: links on character names and
-// their icons' names, once the roster is in, and a Section Box's tab roles.
+// their icons' names, once the roster is in, a Section Box's tab roles, and the
+// headings' anchors, which the contents list names.
 // `tab` 'strategy' is the Overview's General Strategy alone.
 function readerAndMine(page, tab) {
     return page.evaluate((tab) => {
@@ -13,6 +14,7 @@ function readerAndMine(page, tab) {
             root.querySelectorAll('.sc-linked').forEach(el => el.classList.remove('sc-linked'));
             root.querySelectorAll('.text-icon-character').forEach(el => ['alt', 'data-tip'].forEach(a => el.removeAttribute(a)));
             root.querySelectorAll('.sbox-tab').forEach(el => ['role', 'aria-selected', 'tabindex', 'aria-controls'].forEach(a => el.removeAttribute(a)));
+            root.querySelectorAll('[id^="sec-"]').forEach(el => el.removeAttribute('id'));
             // And a heading's measured width, set once it is laid out (site_utils.js).
             root.querySelectorAll('[style*="--title-words"]').forEach(el => {
                 el.style.removeProperty('--title-words');
@@ -67,4 +69,13 @@ function phoneMonospace(page) {
     return page.addStyleTag({ content: ':root { --face-mono: "Courier New", monospace; }' });
 }
 
-module.exports = { readerAndMine, phoneMonospace };
+// The tab buttons and a character's state chips above the page, as a reader's page
+// has them, picked by their words.
+const tabButtons = (page) => page.locator('#nb-tab-nav [data-nb-show-tab]');
+const shownTabButton = (page) => page.locator('#nb-tab-nav [data-nb-show-tab][aria-selected="true"]');
+const stateChips = (page) => page.locator('#nb-state-bar [data-nb-state]');
+const shownStateChip = (page) => page.locator('#nb-state-bar [data-nb-state][aria-selected="true"]');
+const pickTab = (page, label) => tabButtons(page).getByText(label, { exact: true }).click();
+const pickState = (page, label) => stateChips(page).getByText(label, { exact: true }).click();
+
+module.exports = { readerAndMine, phoneMonospace, tabButtons, shownTabButton, stateChips, shownStateChip, pickTab, pickState };

@@ -6,6 +6,7 @@
 // Playground's draft (its blank page id, which it never fetches), so no live content
 // is read; its clip is a file in the repo, which the dev server serves.
 const { test, expect } = require('@playwright/test');
+const { pickTab } = require('./helpers/notebook');
 const fs = require('fs');
 const path = require('path');
 
@@ -32,10 +33,9 @@ async function openNotebook(page, desc = PAGE) {
     return errors;
 }
 
-// Through the bar's own tab picker.
+// Through the tab buttons above the page.
 async function showTab(page, label) {
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option').getByText(label, { exact: true }).click();
+    await pickTab(page, label);
 }
 
 async function showMoves(page) {
@@ -88,6 +88,8 @@ test('a move tab draws as the reader\'s, each Skill Card a cell and its Blocks c
             const copy = card.cloneNode(true);
             copy.querySelectorAll('[id^="strategy-"], .skill-media-wrapper').forEach(el => el.replaceChildren());
             copy.querySelectorAll('[id^="strategy-"]').forEach(el => el.removeAttribute('class'));
+            // The headings' anchors come after the drawing, for the contents list.
+            copy.querySelectorAll('[id^="sec-"]').forEach(el => el.removeAttribute('id'));
             [copy, ...copy.querySelectorAll('*')].forEach(el => Object.keys(el.dataset)
                 .filter(k => k.startsWith('nb')).forEach(k => delete el.dataset[k]));
             return copy.outerHTML;

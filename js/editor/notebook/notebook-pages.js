@@ -1,9 +1,9 @@
 /**
- * The notebook editor's tabs of a system page (a tool or gallery page has none): a
- * Tab button beside the tab dropdown opens the shown tab's name, its place among the
- * tabs, its delete and + Add Tab in a row under the bar, and a page with no tabs gets
- * + Add Tab where its tabs would be. Its sections are entries (notebook-entries.js). A
- * part of the notebook (notebook.js), which loads first and calls these.
+ * The notebook editor's tabs of a system page (a tool or gallery page has none): a ✎
+ * after the tab buttons opens the shown tab's name, its place among the tabs, its
+ * delete and + Add Tab in a row under the bar, and a page with no tabs gets + Add Tab
+ * where its tabs would be. Its sections are entries (notebook-entries.js). A part of
+ * the notebook (notebook.js), which loads first and calls these.
  * @since v1.3
  * @touches desc_data.tabs (written directly), newSystemTab and renameSystemTab
  *   (editor-system.js), confirmDelete, window.notebookParts
@@ -21,17 +21,21 @@
     const tabs = () => data().tabs || [];
     const shownIndex = () => tabs().findIndex(t => t.tabId === shownTab());
 
-    // The button, for the bar to place beside the tab dropdown; none on a character page.
-    function tabButton() {
-        if (!isSystem()) return [];
-        return [make('button', {
-            type: 'button', id: 'nb-tab-edit', class: 'btn-sys btn-sys-regular nb-bar-btn', 'data-nb-tab-edit': '',
+    // The ✎ (the site's pencil), made once, for the tab buttons to end with
+    // (notebook-nav.js).
+    function tabEditButton() {
+        const made = byId('nb-tab-edit');
+        if (made) return made;
+        const button = make('button', {
+            type: 'button', id: 'nb-tab-edit', class: 'btn-sys btn-sys-regular nb-nav-edit', 'data-nb-tab-edit': '',
             'aria-label': 'This tab', 'data-tip': 'Rename, move or delete this tab, or add one',
-        }, 'Tab…')];
+        });
+        button.appendChild(window.uiIcon('edit'));
+        return button;
     }
 
-    // The shown tab's row under the bar. Typing renames it in the dropdown at once;
-    // closing makes the name one step of Undo.
+    // The shown tab's row under the bar. Typing renames its button at once; closing
+    // makes the name one step of Undo.
     function openTabPanel(fresh = false) {
         const tab = tabs()[shownIndex()];
         if (!tab) return;
@@ -130,5 +134,5 @@
         if (page) page.prepend(row);
     }
 
-    nb.share({ tabButton, openTabPanel, addTab, markNoTabs });
+    nb.share({ tabEditButton, openTabPanel, addTab, markNoTabs });
 })();

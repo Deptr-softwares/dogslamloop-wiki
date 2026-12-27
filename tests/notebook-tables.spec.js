@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { readerAndMine } = require('./helpers/notebook');
+const { readerAndMine, pickTab } = require('./helpers/notebook');
 
 const BASE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notebook-entries-page.json'), 'utf8'));
 // Three tables, one empty. The first keeps the fixture's table note, which no
@@ -44,8 +44,7 @@ async function openCombos(page) {
     await seed(page);
     await page.goto('/edit.html?playground', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('body.notebook-on .nb-cell[data-nb-section]');
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-select-trigger').click();
-    await page.locator('#nb-tab + .manga-select-wrapper .manga-option', { hasText: 'Combos' }).first().click();
+    await pickTab(page, 'Combos');
     await expect(page.locator('#tab-combos')).toBeVisible();
     return errors;
 }

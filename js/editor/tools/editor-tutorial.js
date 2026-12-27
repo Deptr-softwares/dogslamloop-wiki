@@ -35,7 +35,7 @@
     // of its own.
     const NOTEBOOK_SPOTLIGHTS = {
         'editor bar': '.nb-bar',
-        'tabs and states': '#nb-tab + .manga-select-wrapper',
+        'tabs and states': '#nb-page-nav',
         'cells': '.nb-cell[data-nb-section]',
         'undo and redo': '.nb-bar #btn-undo',
         'tools': '#nb-tool-menu + .manga-select-wrapper',

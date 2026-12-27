@@ -107,7 +107,7 @@ for (const [name, notebook] of [['the new editor', true], ['the legacy editor', 
         await expect.poll(() => page.evaluate(() => window.__heard.length)).toBe(1);
         expect(await page.heard()).toEqual(['delete']);
 
-        if (notebook) await page.evaluate(() => { const tab = document.getElementById('nb-tab'); tab.value = 'matchups'; tab.dispatchEvent(new Event('change', { bubbles: true })); });
+        if (notebook) await page.click('#nb-tab-nav [data-nb-show-tab="matchups"]');
         else await page.click('#edit-nav-matchups');
         expect(await page.heard()).toEqual(['tab']);
 
