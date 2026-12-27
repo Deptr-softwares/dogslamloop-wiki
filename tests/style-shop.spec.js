@@ -17,10 +17,10 @@ const style = (over = {}) => ({
     css_size: null, css: null, status: 'live', review_note: '', picture: null, replies: 2, updated_at: '2026-12-20T10:00:00.123456+00:00', ...over,
 });
 
-async function open(page, url, { styles = [], thread = null, session = null, role = null, answers = {} } = {}) {
+async function open(page, url, { styles = [], thread = null, session = null, role = null, answers = {}, uploadError = null } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ styles, thread, session, role, answers }) => {
+    await page.addInitScript(({ styles, thread, session, role, answers, uploadError }) => {
         window.__calls = [];
         window.__from = [];
         window.__uploads = [];
@@ -47,7 +47,7 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                     const realStorage = client.storage;
                     client.storage = { from(bucket) {
                         const real = realStorage.from(bucket);
-                        return { getPublicUrl: real.getPublicUrl.bind(real), async upload(p, blob) { window.__uploads.push({ bucket, path: p, type: blob.type }); return { data: { path: p }, error: null }; }, async remove() { return { data: [], error: null }; } };
+                        return { getPublicUrl: real.getPublicUrl.bind(real), async upload(p, blob) { if (uploadError) return { data: null, error: { message: uploadError } }; window.__uploads.push({ bucket, path: p, type: blob.type }); return { data: { path: p }, error: null }; }, async remove() { return { data: [], error: null }; } };
                     } };
                     client.from = name => {
                         window.__from.push(name);
@@ -65,7 +65,7 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                 };
             },
         });
-    }, { styles, thread, session, role, answers });
+    }, { styles, thread, session, role, answers, uploadError });
     await page.goto(url, { waitUntil: 'networkidle' });
     return errors;
 }
@@ -293,6 +293,19 @@ test('anyone signed in can add pictures to a style they share, picked or pasted,
     expect(sent.p_images).toEqual(uploads.map(u => u.path));
     sent.p_images.forEach(p => expect(p).toMatch(new RegExp(`^${ME}/[A-Za-z0-9_-]{1,64}\\.webp$`)));
     expect(errors).toEqual([]);
+});
+
+test('a day\'s last picture gone, Storage\'s refusal reads as that, not as a missing permission', async ({ page }) => {
+    await open(page, '/style-shop.html', { session: SESSION, uploadError: 'new row violates row-level security policy' });
+    await page.evaluate(() => window.siteSettings.set('theme', 'light'));
+    await page.getByRole('button', { name: 'SHARE MY STYLE' }).click();
+    const form = page.locator('#style-shop-root .discussion-composer');
+    await form.locator('.discussion-image-input').evaluate((input, dt) => { input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); }, await picture(page));
+    await page.locator('.forum-title-input').fill('Paper');
+    await form.locator('.discussion-textarea').fill('Warm and flat');
+    await form.getByRole('button', { name: 'SHARE IT' }).click();
+    await expect(form.locator('.discussion-composer-status')).toHaveText('That is all the pictures you can upload today.');
+    expect(await page.evaluate(() => window.__calls.some(c => c.name === 'share_style'))).toBe(false);
 });
 
 test('with the upload permission the form offers pictures and does not say they wait', async ({ page }) => {
