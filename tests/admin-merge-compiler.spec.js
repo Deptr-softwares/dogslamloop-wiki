@@ -24,12 +24,15 @@ test('real bug fix: merge compiler detects array conflicts by identity, not posi
   const result = await page.evaluate(async () => {
     // overseer.html's RBAC gate wiped document.body for this logged-out
     // visitor - reconstruct just the DOM openMergeCompiler actually reads.
+    // The script tag is markup and does not run: loadSiteFile reads the site's address
+    // from it to load the words the box uses.
     document.body.innerHTML = `
       <dialog id="compiler-modal-overlay">
         <h3>SMART COMPILER: <span id="compiler-char-name"></span></h3>
         <div id="compiler-modal-body"></div>
         <button id="btn-compiler-confirm"></button>
       </dialog>
+      <script src="js/utility/site_utils.js"></script>
     `;
 
     const liveDesc = {
@@ -73,7 +76,6 @@ test('real bug fix: merge compiler detects array conflicts by identity, not posi
     const cards = Array.from(document.querySelectorAll('.compiler-conflict-card')).map(card => {
       const select = card.querySelector('select');
       return {
-        sectionId: select ? select.id.replace('compiler-sel-', '') : null,
         title: card.querySelector('.compiler-conflict-title')?.textContent || '',
         // Number of real choices excluding the always-present "[DISCARD] Keep current live data" option.
         ticketOptionCount: select ? select.options.length - 1 : 0,
@@ -89,14 +91,12 @@ test('real bug fix: merge compiler detects array conflicts by identity, not posi
   // at the array's old last index).
   expect(result.cards).toHaveLength(2);
 
-  const bCard = result.cards.find(c => c.sectionId === 'matchups_B');
-  const cCard = result.cards.find(c => c.sectionId === 'matchups_C');
+  const bCard = result.cards.find(c => c.title === 'Matchup "B"');
+  const cCard = result.cards.find(c => c.title === 'Matchup "C"');
 
   expect(bCard, 'conflict for the deleted matchup (B) should exist, correctly identified').toBeTruthy();
-  expect(bCard.title).toContain('B');
   expect(bCard.ticketOptionCount).toBe(1);
 
   expect(cCard, 'conflict for the edited matchup (C) should exist, correctly identified').toBeTruthy();
-  expect(cCard.title).toContain('C');
   expect(cCard.ticketOptionCount).toBe(1);
 });

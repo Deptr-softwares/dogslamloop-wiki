@@ -740,12 +740,15 @@ test('a merge keeps a page settings change alongside a system section edit', asy
       tabs: [{ tabId: 'basics', tabLabel: 'Basics',
         sections: [{ sectionTitle: 'Intro', layout: 'full', blocks: [{ type: 'paragraph', content: 'live' }] }] }],
     };
+    // The script tag is markup and does not run: loadSiteFile reads the site's address
+    // from it to load the words the box uses.
     document.body.innerHTML = `
       <dialog id="compiler-modal-overlay">
         <h3>SMART COMPILER: <span id="compiler-char-name"></span></h3>
         <div id="compiler-modal-body"></div>
         <button id="btn-compiler-confirm"></button>
-      </dialog>`;
+      </dialog>
+      <script src="js/utility/site_utils.js"></script>`;
     const captured = { update: null };
     window.supabaseClient = {
       from(table) {

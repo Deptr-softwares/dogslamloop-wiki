@@ -33,12 +33,15 @@ const LIVE_FRAME = {
 
 async function compileMerge(page, queue) {
   return page.evaluate(async ({ liveDesc, liveFrame, queue }) => {
+    // The script tag is markup and does not run: loadSiteFile reads the site's address
+    // from it to load the words the box uses.
     document.body.innerHTML = `
       <dialog id="compiler-modal-overlay">
         <h3>SMART COMPILER: <span id="compiler-char-name"></span></h3>
         <div id="compiler-modal-body"></div>
         <button id="btn-compiler-confirm"></button>
       </dialog>
+      <script src="js/utility/site_utils.js"></script>
     `;
 
     const captured = { update: null, updateId: null, deletedIds: null };
@@ -116,7 +119,7 @@ test('a state edit shows up as its own conflict, labelled with the state', async
   // different sections of different kits and must never be offered as
   // alternatives to each other.
   expect(sections).toContain('Character Overview');
-  expect(sections).toContain('[ULTIMATE] Matchup: A');
+  expect(sections).toContain('Matchup "A" (Malevolent Shrine state)');
 });
 
 test('the merged ticket carries the state edit as a mode-wrapped delta', async ({ page }) => {

@@ -176,7 +176,7 @@ test('the success messages are toasts, never boxes', () => {
   const SUCCESSES = [
     'You are signed in.', 'Replaced ${count} occurrence(s).', 'Your submission is updated.',
     'Revision approved and merged', 'Revision declined and author notified.',
-    'Version restored - the page is now live', 'Successfully merged ${selectedTicketIds.size} tickets!',
+    'Version restored - the page is now live', 'Successfully merged ${chosenTickets.length} ticket',
   ];
   for (const words of SUCCESSES) {
     expect(source, `"${words}" is still in the code`).toContain(words);

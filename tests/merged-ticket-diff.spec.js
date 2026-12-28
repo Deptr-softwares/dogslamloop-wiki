@@ -172,14 +172,13 @@ test('the merge compiler never emits a null key again', () => {
     const path = require('path');
     const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'overseer', 'admin-merge-compiler.js'), 'utf8');
 
-    // Anchored forward from pushDelta itself. Slicing to `conflicts.forEach`
-    // silently produced an empty string, because an earlier one appears above
-    // this point in the file — and an empty haystack fails every match for the
-    // wrong reason.
-    const start = src.indexOf('const pushDelta =');
-    expect(start, 'pushDelta not found — this test is reading the wrong file').toBeGreaterThan(-1);
-    const push = src.slice(start, start + 400);
+    // Anchored forward from where each submission's parts are read: every part's key
+    // is made there, so a null one becomes 'full' for every scope. An anchor that is
+    // not found would leave an empty haystack failing every match for the wrong reason.
+    const start = src.indexOf('window.submissionEdits(ticket).forEach');
+    expect(start, 'the parts are not read here: this test is reading the wrong file').toBeGreaterThan(-1);
+    const parts = src.slice(start, start + 400);
 
-    expect(push, 'the plain branch must normalise its key too, not only the mode branch')
-        .toMatch(/:\s*\{\s*scope,\s*key:\s*normaliseKey\(key\)/);
+    expect(parts, 'a null key is sent as full')
+        .toMatch(/key:\s*sent\.key === null \|\| sent\.key === undefined \? 'full' : sent\.key/);
 });

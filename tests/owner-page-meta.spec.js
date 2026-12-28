@@ -128,7 +128,7 @@ test('page details loads a character with all its fields', async ({ page }) => {
     const flags = await page.locator('.page-meta-checkbox').evaluateAll(
         els => els.map(e => e.getAttribute('data-column')).sort());
     expect(flags).toEqual(
-        ['is_base_only', 'is_ea', 'is_hidden', 'is_missing_media', 'is_subjective', 'is_wip']);
+        ['is_base_only', 'is_ea', 'is_hidden', 'is_missing_media', 'is_search_only', 'is_subjective', 'is_wip']);
     await expect(page.locator('#page-meta-character-fields')).toBeVisible();
     await expect(page.locator('#page-meta-archetype')).toHaveValue('TBD');
     expect(errors).toEqual([]);
@@ -147,7 +147,7 @@ test('character-only fields are hidden for a system page', async ({ page }) => {
     const sysFlags = await page.locator('.page-meta-checkbox').evaluateAll(
         els => els.map(e => e.getAttribute('data-column')).sort());
     expect(sysFlags).toEqual(
-        ['is_base_only', 'is_ea', 'is_hidden', 'is_missing_media', 'is_subjective', 'is_wip']);
+        ['is_base_only', 'is_ea', 'is_hidden', 'is_missing_media', 'is_search_only', 'is_subjective', 'is_wip']);
     await expect(page.locator('.page-meta-checkbox[data-column="is_wip"]')).toBeChecked();
 });
 
@@ -158,6 +158,7 @@ test('saving writes the flags and the character fields', async ({ page }) => {
 
     await page.locator('.page-meta-checkbox[data-column="is_wip"]').check();
     await page.locator('.page-meta-checkbox[data-column="is_ea"]').check();
+    await page.locator('.page-meta-checkbox[data-column="is_search_only"]').check();
     await page.fill('#page-meta-archetype', 'Rushdown');
     await page.fill('#page-meta-release', '2026-04-12');
     await page.click('#btn-save-page-meta');
@@ -170,6 +171,7 @@ test('saving writes the flags and the character fields', async ({ page }) => {
     expect(writes[0].payload.is_wip).toBe(true);
     expect(writes[0].payload.is_ea).toBe(true);
     expect(writes[0].payload.is_base_only).toBe(false);
+    expect(writes[0].payload.is_search_only).toBe(true);
     expect(writes[0].payload.archetype).toBe('Rushdown');
     // The column is gone (v1.0 Part 3), so a save naming it would fail.
     expect(Object.keys(writes[0].payload)).not.toContain('tier');

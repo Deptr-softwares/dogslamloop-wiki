@@ -61,12 +61,15 @@ async function compileMerge(page, live, tickets) {
   return page.evaluate(async ({ live, tickets }) => {
     // The RBAC gate empties the page for a visitor who is not signed in: only what
     // the compiler reads is put back.
+    // The script tag is markup and does not run: loadSiteFile reads the site's address
+    // from it to load the words the box uses.
     document.body.innerHTML = `
       <dialog id="compiler-modal-overlay">
         <h3>MERGE COMPILER: <span id="compiler-char-name"></span></h3>
         <div id="compiler-modal-body"></div>
         <button id="btn-compiler-confirm"></button>
-      </dialog>`;
+      </dialog>
+      <script src="js/utility/site_utils.js"></script>`;
     const captured = {};
     window.supabaseClient = {
       from(table) {
@@ -207,7 +210,7 @@ test('a merged ticket on an empty page carries each new tab under its own name',
   ]);
 
   expect(out.alert).toBe('');
-  expect(out.cards).toContain('Tab: Public Items');
+  expect(out.cards).toContain('Tab "Public Items"');
   expect(out.deltas.map(d => `${d.scope} ${d.key}`)).toContain('system_tab public-items');
   expect(readTabs((await approve(page, {}, {}, out.deltas)).desc)).toEqual([
     { id: 'public-items', label: 'Public Items', sections: ['Shield'] },
@@ -227,7 +230,7 @@ test('a merged tab rename leaves the order of its sections alone', async ({ page
     ] },
   ]);
 
-  expect(out.cards).toEqual(['Tab: The Basics']);
+  expect(out.cards).toEqual(['Tab "The Basics"']);
   expect(readTabs((await approve(page, live, {}, out.deltas)).desc))
     .toEqual([{ id: 'basics', label: 'The Basics', sections: ['First', 'Second'] }]);
 });
@@ -326,13 +329,19 @@ test('a reviewer updating a card with no strategies sends the card alone', async
 
 test('a merged pick that changes nothing on a card never deletes it', async ({ page }) => {
   // A ticket from before this fix: both halves, the card as it is and an empty list
-  // for a move that has no strategies.
+  // for a move that has no strategies. Beside an edit that does change the page, so
+  // there is a ticket to make.
   const live = { desc_data: {}, frame_data: LIVE_FRAME };
   const out = await compileMerge(page, live, [
-    { author: 'Alice', deltas: [{ scope: 'move', key: 'skills::blast', payload: { frame_data: LIVE_FRAME.skills[0], desc_data: [] } }] },
+    { author: 'Alice', deltas: [
+      { scope: 'move', key: 'skills::blast', payload: { frame_data: LIVE_FRAME.skills[0], desc_data: [] } },
+      { scope: 'overview', key: 'full', payload: ['New overview'] },
+    ] },
   ]);
 
-  expect(out.deltas.filter(d => d.scope === 'move' && d.payload === null)).toEqual([]);
+  // Not offered, so it cannot be picked or sent.
+  expect(out.cards).toEqual(['Character Overview']);
+  expect(out.deltas.filter(d => d.scope === 'move')).toEqual([]);
   const after = await approve(page, {}, LIVE_FRAME, out.deltas);
   expect(after.frame.skills).toEqual(LIVE_FRAME.skills);
 });

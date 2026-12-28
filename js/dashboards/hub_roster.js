@@ -61,7 +61,7 @@ window.initRosterFilters = async function() {
         if (window.fetchJson) navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
         else { const res = await fetch(`${rootPath}data/navigation.json`); navData = await res.json(); }
         
-        masterRosterData = navData["Characters"] || [];
+        masterRosterData = window.listedPages(navData)["Characters"] || [];
     } catch(e) { console.error("Roster Data Error:", e); return; }
 
     if (masterRosterData.length === 0) return;
@@ -461,7 +461,7 @@ window.buildCategoryColumn = async function(containerId, categories, { leaveOut 
 
     try {
         const rootPath = window.getRootPath ? window.getRootPath() : './';
-        const navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
+        const navData = window.listedPages(await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true }));
 
         const populated = groups
             .map(name => ({ name, items: ((navData && navData[name]) || []).filter(item => !leaveOut.includes(item.cms_config && item.cms_config.pageId)) }))
@@ -546,6 +546,7 @@ window.buildSystemsDirectory = async function(containerId, options) {
         let navData;
         if (window.fetchJson) navData = await window.fetchJson(`${rootPath}data/navigation.json`, { cache: true });
         else { const res = await fetch(`${rootPath}data/navigation.json`); navData = await res.json(); }
+        navData = window.listedPages(navData);
 
         // Category names come from site_pages.category too: escaped like page names.
 

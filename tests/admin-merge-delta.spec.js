@@ -34,12 +34,15 @@ async function compileMerge(page) {
   return page.evaluate(async ({ liveDesc, liveFrame }) => {
     // overseer.html's RBAC gate wipes document.body for this logged-out visitor -
     // rebuild only the DOM openMergeCompiler actually reads.
+    // The script tag is markup and does not run: loadSiteFile reads the site's address
+    // from it to load the words the box uses.
     document.body.innerHTML = `
       <dialog id="compiler-modal-overlay">
         <h3>SMART COMPILER: <span id="compiler-char-name"></span></h3>
         <div id="compiler-modal-body"></div>
         <button id="btn-compiler-confirm"></button>
       </dialog>
+      <script src="js/utility/site_utils.js"></script>
     `;
 
     const captured = { update: null, updateId: null, deletedIds: null };

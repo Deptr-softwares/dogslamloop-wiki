@@ -61,6 +61,9 @@ const NAV_FLAGS = {
     is_base_only: 'isBaseOnly',
     is_missing_media: 'isMissingMedia',
     is_subjective: 'isSubjective',
+    // Kept in the file, where search, the stubs and the sitemap read it; the lists
+    // of pages leave it out (listedPages, site_utils.js).
+    is_search_only: 'isSearchOnly',
 };
 
 /**
