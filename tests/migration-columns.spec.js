@@ -37,7 +37,9 @@ function stripNoise(sql) {
         .replace(/--[^\n]*/g, ' ')
         .replace(/\/\*[\s\S]*?\*\//g, ' ')
         .replace(/\$\$[\s\S]*?\$\$/g, m => m)   // keep function bodies: they contain the bug
-        .replace(/'(?:[^']|'')*'/g, "''");
+        // One pass, left to right, so a quoted name with an apostrophe in it
+        // ("the review team's") does not open a string and blank what follows.
+        .replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/g, m => (m[0] === '"' ? m : "''"));
 }
 
 // table -> Set(columns), built from CREATE TABLE and ALTER TABLE ADD COLUMN.

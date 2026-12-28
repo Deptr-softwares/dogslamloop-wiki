@@ -8,8 +8,9 @@
  *   make_viewer(), lift_viewer(), usersTabEl and its helpers (admin-users.js),
  *   adminConfirm and adminAlert (admin-core.js)
  * @watch who may do what is the database's rule: the buttons only follow it, and MAKE
- *   VIEWER shows only when strike_standing() gives no reason against it. A reason is
- *   somebody else's text: textContent throughout.
+ *   VIEWER and LIFT VIEWER show only when strike_standing() gives no reason against
+ *   them (a Viewer set in the owner tools is lifted there). A reason is somebody
+ *   else's text: textContent throughout.
  * @see docs/overseer.md
  */
 (function () {
@@ -81,14 +82,17 @@
             rpc('strike_standing', { p_user_id: userId }),
         ]);
         const row = (standing.data || [])[0] || {};
-        return { error: live.error || standing.error, strikes: live.data || [], role: row.account_role, refusal: row.make_viewer_refusal };
+        return {
+            error: live.error || standing.error, strikes: live.data || [], role: row.account_role,
+            refusal: row.make_viewer_refusal, liftRefusal: row.lift_viewer_refusal,
+        };
     };
 
     /**
      * The STRIKES box on somebody's card, from what loadStrikes() read.
      * @since v1.5
      */
-    window.strikeSection = function ({ error, strikes, role, refusal }, { userId, name, redraw }) {
+    window.strikeSection = function ({ error, strikes, refusal, liftRefusal }, { userId, name, redraw }) {
         const box = el('section', 'user-pane-box user-strikes', '', el('h4', '', 'STRIKES'));
         if (error) {
             box.append(el('p', 'admin-error-text', window.usersTabError(error)));
@@ -109,7 +113,7 @@
                 act(() => rpc('make_viewer', { p_user_id: userId }), redraw);
             }));
         }
-        if (role === 'viewer') {
+        if (liftRefusal === null) {
             actions.append(button('LIFT VIEWER', 'green', async () => {
                 if (!(await window.adminConfirm(`Lift ${name}'s Viewer? They get back the role they had.`))) return;
                 act(() => rpc('lift_viewer', { p_user_id: userId }), redraw);
