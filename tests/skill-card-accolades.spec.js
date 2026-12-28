@@ -102,10 +102,13 @@ test.describe('on a 2x screen', () => {
     await expect(icon).toBeVisible();
     const box = await icon.boundingBox();
     expect([box.width, box.height]).toEqual([16, 16]);
+    // A margin round it: at a position between two screen pixels the browser paints
+    // it on one of them, which its box does not say, so the check finds where.
     const onDevicePixel = (v) => Math.round(v * 2) / 2;
-    const shot = await page.screenshot({ clip: { x: onDevicePixel(box.x), y: onDevicePixel(box.y), width: 16, height: 16 } });
+    const MARGIN = 2;
+    const shot = await page.screenshot({ clip: { x: onDevicePixel(box.x) - MARGIN, y: onDevicePixel(box.y) - MARGIN, width: 16 + 2 * MARGIN, height: 16 + 2 * MARGIN } });
 
-    const result = await page.evaluate(async (b64) => {
+    const result = await page.evaluate(async ({ b64, margin }) => {
         const load = (src) => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
         const pixels = (img) => {
             const c = document.createElement('canvas');
@@ -120,28 +123,38 @@ test.describe('on a 2x screen', () => {
         const ground = channels(getComputedStyle(badge).backgroundColor);
         const drawn = pixels(await load('data:image/png;base64,' + b64));
         const source = pixels(await load('/medias/icons/accolades/blockbreak.png'));
-        let wrong = 0;
-        let blurred = 0;
-        const shades = new Set();
-        for (let y = 0; y < 16; y++) {
-            for (let x = 0; x < 16; x++) {
-                const i = (y * 16 + x) * 4;
-                const alpha = source.data[i + 3] / 255;
-                const want = [0, 1, 2].map(c => Math.round(source.data[i + c] * tint[c] / 255 * alpha + ground[c] * (1 - alpha)));
-                // The source pixel's 2x2 block of screen pixels.
-                const block = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => {
-                    const j = ((y * 2 + dy) * drawn.width + (x * 2 + dx)) * 4;
-                    return [drawn.data[j], drawn.data[j + 1], drawn.data[j + 2]];
-                });
-                if (block.some(p => p.join() !== block[0].join())) blurred++;
-                if (want.some((v, c) => Math.abs(v - block[0][c]) > 3)) wrong++;
-                if (alpha) shades.add(block[0].join());
+        // The icon laid at one place in the shot, its top left corner `ox`, `oy` screen
+        // pixels in.
+        const at = (ox, oy) => {
+            let wrong = 0;
+            let blurred = 0;
+            const shades = new Set();
+            for (let y = 0; y < 16; y++) {
+                for (let x = 0; x < 16; x++) {
+                    const i = (y * 16 + x) * 4;
+                    const alpha = source.data[i + 3] / 255;
+                    const want = [0, 1, 2].map(c => Math.round(source.data[i + c] * tint[c] / 255 * alpha + ground[c] * (1 - alpha)));
+                    // The source pixel's 2x2 block of screen pixels.
+                    const block = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => {
+                        const j = ((oy + y * 2 + dy) * drawn.width + (ox + x * 2 + dx)) * 4;
+                        return [drawn.data[j], drawn.data[j + 1], drawn.data[j + 2]];
+                    });
+                    if (block.some(p => p.join() !== block[0].join())) blurred++;
+                    if (want.some((v, c) => Math.abs(v - block[0][c]) > 3)) wrong++;
+                    if (alpha) shades.add(block[0].join());
+                }
             }
-        }
-        return { size: `${drawn.width}`, wrong, blurred, shades: shades.size };
-    }, shot.toString('base64'));
+            return { wrong, blurred, shades: shades.size, off: [ox - margin * 2, oy - margin * 2] };
+        };
+        const tries = [];
+        for (let oy = 0; oy <= margin * 4; oy++) for (let ox = 0; ox <= margin * 4; ox++) tries.push(at(ox, oy));
+        const best = tries.reduce((a, b) => (b.wrong + b.blurred < a.wrong + a.blurred ? b : a));
+        return { size: `${drawn.width}`, ...best };
+    }, { b64: shot.toString('base64'), margin: MARGIN });
 
-    expect(result.size, 'setup: a 2x screenshot').toBe('32');
+    expect(result.size, 'setup: a 2x screenshot').toBe(`${(16 + 2 * MARGIN) * 2}`);
+    // Where its box says, to the screen pixel.
+    expect(result.off.every(d => Math.abs(d) <= 1), `painted ${result.off} screen pixels off its box`).toBe(true);
     expect(result.wrong, 'pixels unlike the icon times the badge color').toBe(0);
     expect(result.blurred, 'pixels smoothed into their neighbours').toBe(0);
     expect(result.shades, 'the grays stay darker shades of the color').toBeGreaterThan(1);
