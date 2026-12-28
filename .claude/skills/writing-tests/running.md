@@ -46,6 +46,13 @@ gh run view <id> --log-failed | grep "Error:"
 
 A local pass does not make a CI failure flaky.
 
+A shard where any try failed, a red one or a test that passed on a retry, uploads its HTML report with each failed try's trace, kept 14 days:
+
+```bash
+gh run download <id> -n playwright-report-<shard> -D <scratch dir>
+npx playwright show-report <scratch dir>
+```
+
 ## One suite at a time
 
 One dev server on a fixed port serves every worker. Two concurrent runs report different test counts and scattered failures (v0.15: 519, 951, 975 and 984 of the same 980). Re-run failures alone before believing them: a failure that passes alone is load, one that fails alone is real. Never change the working tree while a suite runs; that run's output means nothing.

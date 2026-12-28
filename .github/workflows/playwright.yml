@@ -126,7 +126,11 @@ jobs:
       - if: steps.changed.outputs.docs_only != 'true'
         run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - if: ${{ !cancelled() && steps.changed.outputs.docs_only != 'true' }}
+      # The HTML report (playwright.config.js), only when some try failed: a
+      # failed try leaves its trace.zip in test-results/ (trace:
+      # 'retain-on-failure'), a red shard and a test that passed on a retry
+      # alike. A shard with no failed try uploads nothing.
+      - if: ${{ !cancelled() && steps.changed.outputs.docs_only != 'true' && hashFiles('test-results/**/trace.zip') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.shard }}
