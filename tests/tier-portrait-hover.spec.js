@@ -24,6 +24,9 @@ async function harness(page, extraClass = '') {
   await page.evaluate((extraClass) => {
     const host = document.createElement('div');
     host.id = 'tp-host';
+    // Held in view: at the page's foot, a hover scrolls to it, the page's discussion
+    // loads as it nears and the portrait moves out from under the pointer.
+    host.style.cssText = 'position: fixed; top: 120px; left: 120px; z-index: 2147483000;';
     host.innerHTML = `
       <div class="tier-list-row">
         <div class="tier-list-row-chars">
