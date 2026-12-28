@@ -659,6 +659,8 @@ body.sbs-active #preview-content-area { max-width: none; }
 
 /* The preview header and the diff view */
 .admin-preview-status-highlight { color: var(--text-white); }
+/* The author's live strikes after their name. Since v1.5. */
+.admin-preview-strikes { color: var(--red-text); font-weight: bold; white-space: nowrap; }
 .diff-stacked-pre { font-family: var(--text-mono); font-size: 0.65rem; margin: 0; }
 .diff-stacked-pre.old { color: var(--red-text); }
 .diff-stacked-pre.new { color: var(--green-text); }

@@ -5,8 +5,8 @@
  * @since v0.4, as part of admin.js
  * @touches user_roles (role, can_moderate, can_delete_media), get_user_expert_pages(),
  *   site_settings (reviewer_self_vote, reviewer_self_merge), badge_votes (how many are
- *   open), admin-users.js, admin-badge-votes.js, user_badges.js and overseer-users.css
- *   (loaded by loadSiteFile),
+ *   open), admin-users.js, admin-badge-votes.js, admin-strikes.js, user_badges.js and
+ *   overseer-users.css (loaded by loadSiteFile),
  *   the window.current* state, rolesMeet and showAccessDenied (site_utils.js),
  *   getCharacterTabIds (character_tabs.js), loadQueue (admin-queue.js)
  * @watch the gate only decides what to show: RLS on every table is the boundary.
@@ -308,7 +308,7 @@ const QUEUE_LOADERS = {
         window.adminAlert('Could not open Users. Try again.');
     }),
 };
-const USERS_TAB_FILES = ['style/overseer-users.css', 'js/utility/user_badges.js', 'js/overseer/admin-users.js', 'js/overseer/admin-badge-votes.js'];
+const USERS_TAB_FILES = ['style/overseer-users.css', 'js/utility/user_badges.js', 'js/overseer/admin-users.js', 'js/overseer/admin-badge-votes.js', 'js/overseer/admin-strikes.js'];
 const queuePanelsOpened = new Set();
 
 window.showQueuePanel = function(name) {

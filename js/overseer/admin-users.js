@@ -1,12 +1,13 @@
 /**
  * The Overseer's Users tab: finding somebody by their display name, their card in the
- * review pane (role, when they joined, edits, most edited pages, badges), and the Game
- * Updates list. The votes beside them are admin-badge-votes.js. Both load the first time
- * the tab opens (admin-core.js).
+ * review pane (role, when they joined, edits, most edited pages, strikes, badges), and the
+ * Game Updates list. The votes beside them are admin-badge-votes.js and the strikes
+ * admin-strikes.js. All three load the first time the tab opens (admin-core.js).
  * @since v1.4
  * @touches find_users(), get_public_profiles(), get_user_expert_pages(),
  *   pending_revisions (one person's edits), game_updates with add_game_update() and
- *   remove_game_update(), take_back_badge(), user_badges.js
+ *   remove_game_update(), take_back_badge(), user_badges.js, loadStrikes and strikeSection
+ *   (admin-strikes.js), which also give the card's role tag
  * @watch no email is asked for or shown here, and typing one finds nobody: find_users()
  *   matches the display name only. Names are other people's text: textContent throughout.
  * @see docs/overseer.md
@@ -139,12 +140,13 @@
 
         // Asked again every time: a vote changes what they hold.
         window.__publicProfileCache.delete(userId);
-        const [profiles, edits, experts, names, votes] = await Promise.all([
+        const [profiles, edits, experts, names, votes, strikes] = await Promise.all([
             window.fetchPublicProfiles([userId]),
             editsOf(userId),
             window.supabaseClient.rpc('get_user_expert_pages', { target_user_id: userId }),
             window.sitePageNames(),
             window.badgeVoteSections(userId),
+            window.loadStrikes(userId),
         ]);
         if (mine !== opened) return;
 
@@ -160,8 +162,9 @@
         const about = [`Joined ${month(person.joined_at)}.`];
         const expertPages = (experts && experts.data) || [];
         if (expertPages.length) about.push(`Expert of ${expertPages.map(page => page.page_name).join(', ')}.`);
+        // A Viewer's public standing is none; review staff read the role itself.
         const head = el('div', 'user-pane-head', '',
-            el('h3', '', name), roleTag(person.standing), el('span', 'user-pane-about', about.join(' ')));
+            el('h3', '', name), roleTag(strikes.error ? person.standing : strikes.role), el('span', 'user-pane-about', about.join(' ')));
 
         const pages = edits.error
             ? el('p', 'admin-error-text', window.usersTabError(edits.error))
@@ -182,6 +185,7 @@
             el('div', 'user-pane-grid', '',
                 box('EDITS', el('p', '', editCounts(edits))),
                 box('MOST EDITED', edits.pages.length || edits.error ? pages : el('p', '', 'Nothing yet.'))),
+            window.strikeSection(strikes, { userId, name, redraw }),
             box('BADGES', badges),
             ...votes);
     };

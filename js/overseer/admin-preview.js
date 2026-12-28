@@ -7,11 +7,29 @@
  *   applyDeltaToData (submission_delta.js), loadPageDescriptions (page_render.js),
  *   drawOnePanePage (page_render.js) for a gallery or tool page,
  *   changeListWriter and drawDeltaChanges (change_list.js), setActiveRevisionTab (admin-diff.js),
- *   initPreviewStates (admin-modes.js), SideBySide.mount (side-by-side.js)
+ *   initPreviewStates (admin-modes.js), SideBySide.mount (side-by-side.js), live_strikes()
  * @watch the change list of a submission's parts is change_list.js, shared with History;
  *   a whole-page submission's is drawn here, from the tabs it changed
  * @see docs/overseer.md
  */
+
+// The author's live strikes after their name, for the review team, who decide whether a
+// decline counts as one. Not waited for: the preview draws meanwhile, and an answer for a
+// submission the reviewer has left is dropped. A failed read leaves the line without it on
+// purpose, since the author's card in Users says the count or the error.
+async function showAuthorStrikes(rev) {
+    if (!rev.author_id || !window.rolesMeet(window.currentUserRoles, 'reviewer')) return;
+    const { data, error } = await window.supabaseClient.rpc('live_strikes', { p_user_ids: [rev.author_id] });
+    if (error || !Array.isArray(data) || !data.length || window.activePreviewRevId !== rev.id) return;
+    const count = document.createElement('span');
+    count.className = 'admin-preview-strikes';
+    count.textContent = `Strikes: ${data.length} of 3`;
+    const line = document.getElementById('preview-status-text');
+    // The same submission opened twice: the later answer replaces the earlier.
+    const earlier = line.querySelector('.admin-preview-strikes');
+    if (earlier) earlier.replaceWith(count);
+    else line.append(' ', count);
+}
 
 async function previewRevision(revId) {
     const rev = window.currentQueueData.find(r => r.id === revId);
@@ -27,6 +45,7 @@ async function previewRevision(revId) {
     window.activePreviewCharId = rev.page_id;
     window.activePreviewPageType = pageType;
     document.getElementById('preview-status-text').innerHTML = `REVIEWING: <strong class="admin-preview-status-highlight">${window.escapeHtml(rev.page_id.toUpperCase())}</strong> (By ${window.escapeHtml(rev.author_name)})`;
+    showAuthorStrikes(rev);
 
     updateActionButtons(rev);
     renderQaReport(rev);

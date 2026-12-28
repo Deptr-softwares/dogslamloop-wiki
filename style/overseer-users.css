@@ -52,4 +52,15 @@ body.user-pane-open .admin-main-pane > .site-body { display: none !important; }
 .badge-proposal .editor-input, .badge-proposal-page:not(:empty) { margin: 0.9rem 0; }
 .badge-proposal .editor-input { width: 100%; box-sizing: border-box; }
 .badge-proposal .ticket-vote-actions-row { max-width: 320px; }
+/* The STRIKES box: each live strike with TAKE BACK, then + STRIKE and the Viewer buttons, and
+   the form + STRIKE opens. Since v1.5. Watch: the form sets display, so [hidden] is restated. */
+.user-strikes .user-pane-list { margin-top: 0.75rem; }
+.user-strike { align-items: center; }
+.user-strike-words { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; overflow-wrap: anywhere; }
+.user-strike .btn-sys { flex-shrink: 0; font-size: 0.6rem; padding: 0.3rem 0.6rem; }
+.user-strike-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.user-strike-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.user-strike-form[hidden] { display: none; }
+.user-strike-form .editor-input { flex: 1 1 14rem; min-width: 0; }
+.user-strike-form .manga-select-wrapper { flex: 1 1 14rem; min-width: 0; margin-bottom: 0; }
 }
