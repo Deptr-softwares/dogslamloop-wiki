@@ -22,6 +22,8 @@ const PAGE_FLAGS = [
     { column: 'is_base_only', label: 'Base-only character' },
     { column: 'is_missing_media', label: 'Missing media' },
     { column: 'is_subjective', label: 'Subjective content' },
+    // Off every list of pages, still live and searchable: not archiving.
+    { column: 'is_search_only', label: 'Search only' },
 ];
 
 let pageMetaRows = [];
@@ -37,7 +39,7 @@ async function loadPageMeta() {
 
     const { data, error } = await window.supabaseClient
         .from('site_pages')
-        .select('page_id, name, page_type, category, status, is_wip, is_hidden, is_ea, is_base_only, is_missing_media, is_subjective, archetype, release_date, color')
+        .select('page_id, name, page_type, category, status, is_wip, is_hidden, is_ea, is_base_only, is_missing_media, is_subjective, is_search_only, archetype, release_date, color')
         .order('category')
         .order('sort_order');
 

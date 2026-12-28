@@ -234,6 +234,20 @@ async function fetchNavigationData() {
     return fetchJson(`${getRootPath()}data/navigation.json?v=1.0`, { cache: true });
 }
 
+/**
+ * navigation.json for the lists of pages (the left menu, the dashboards): without its
+ * search-only pages, or a category left empty.
+ * @since v1.5
+ */
+window.listedPages = function (navData) {
+    const out = {};
+    for (const [category, items] of Object.entries(navData || {})) {
+        const shown = (items || []).filter(item => !item.isSearchOnly);
+        if (shown.length) out[category] = shown;
+    }
+    return out;
+};
+
 // Page addresses come from navigation.json (site_pages.url), never from the page
 // type: a gallery or a tool lives in others/ or tools/. They are root-relative, and
 // a caller adds getRootPath() at click time, since a link shows at every depth.

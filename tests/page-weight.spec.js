@@ -23,12 +23,12 @@ const ROOT = path.join(__dirname, '..');
 // KB gzipped, per page: { js, css }.
 const BUDGET = {
     'a character page': { js: 211, css: 54 },
-    'a system page': { js: 191, css: 46 },
+    'a system page': { js: 192, css: 46 },
     'a gallery page': { js: 195, css: 46 },
     'a tool page': { js: 194, css: 49 },
     'the create_tier_list tool page': { js: 206, css: 51 },
     'the editor_playground tool page': { js: 194, css: 49 },
-    'the free_submit_tier_list tool page': { js: 198, css: 51 },
+    'the free_submit_tier_list tool page': { js: 199, css: 51 },
     'the frame_counter tool page': { js: 214, css: 53 },
     '404.html': { js: 219, css: 49 },
     'overseer.html': { js: 293, css: 87 },
@@ -41,7 +41,7 @@ const BUDGET = {
     'history.html': { js: 233, css: 52 },
     'index.html': { js: 198, css: 55 },
     'owner.html': { js: 207, css: 69 },
-    'post-editor.html': { js: 236, css: 82 },
+    'post-editor.html': { js: 237, css: 82 },
     'privacy-policy.html': { js: 131, css: 35 },
     'recent-changes.html': { js: 136, css: 31 },
     'search.html': { js: 134, css: 31 },

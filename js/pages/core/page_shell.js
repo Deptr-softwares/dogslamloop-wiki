@@ -233,7 +233,7 @@ window.buildGlobalSidebarMenu = async function(containerId) {
         // every interpolation.
 
         let html = '';
-        for (const [category, items] of Object.entries(navData)) {
+        for (const [category, items] of Object.entries(window.listedPages(navData))) {
             // A <button>, so it is reachable by keyboard and announced as a control.
             // aria-expanded carries what the caret shows.
             html += `<div class="sidebar-group-wrapper">`;
