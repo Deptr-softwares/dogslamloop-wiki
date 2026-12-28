@@ -12,9 +12,9 @@ const para = (text) => [{ type: 'paragraph', content: text }];
 // MERGE TICKETS on overseer.html signed out, whose access-denied screen has replaced the
 // page: the box is put back bare. picks maps a card's title to 'live' or the author whose
 // version to keep; a card not named keeps its default, the newest.
-async function merge(page, { live, tickets, picks = {} }) {
+async function merge(page, { live, tickets, picks = {}, removalFails = false }) {
   await page.goto('/overseer.html', { waitUntil: 'networkidle' });
-  return page.evaluate(async ({ live, tickets, picks }) => {
+  return page.evaluate(async ({ live, tickets, picks, removalFails }) => {
     // The script tag is markup and does not run: loadSiteFile reads the site's address
     // from it to load the words the box uses.
     document.body.innerHTML = `
@@ -34,7 +34,7 @@ async function merge(page, { live, tickets, picks = {} }) {
           update(payload) { out.update = payload; return this; },
           delete() { return this; },
           eq(_col, id) { out.updateId = id; return Promise.resolve({ error: null }); },
-          in(_col, ids) { out.deletedIds = ids; return Promise.resolve({ error: null }); },
+          in(_col, ids) { out.deletedIds = ids; return Promise.resolve({ error: removalFails ? { message: 'offline' } : null }); },
         };
       },
     };
@@ -65,7 +65,7 @@ async function merge(page, { live, tickets, picks = {} }) {
     const confirm = document.getElementById('btn-compiler-confirm');
     if (typeof confirm.onclick === 'function') await confirm.onclick();
     return out;
-  }, { live, tickets, picks });
+  }, { live, tickets, picks, removalFails });
 }
 
 const ticket = (id, author, created, deltas, extra = {}) => ({
@@ -135,13 +135,15 @@ test('a gallery item and its intro merge from two people, as a Staff Merge', asy
     { scope: 'gallery_item', key: 'Sukuna', payload: { name: 'Sukuna', image: 'alice.webp' } },
   ]);
   const bob = ticket('t-bob', 'Bob', '2026-12-21T00:00:00Z', [
+    { scope: 'gallery_item', key: 'Gojo', payload: { name: 'Gojo', image: 'gojo-2.webp' } },
     { scope: 'gallery_item', key: 'Sukuna', payload: { name: 'Sukuna', image: 'bob.webp' } },
   ]);
   const out = await merge(page, { live: { desc_data: gallery, frame_data: {} }, tickets: [alice, bob] });
 
-  expect(out.cards.map(c => c.title)).toHaveLength(2);
-  // Oldest submission first, each in the order it sent its parts.
-  expect(out.update.delta_payload).toEqual([alice.delta_payload[0], bob.delta_payload[0]]);
+  expect(out.cards.map(c => c.title)).toHaveLength(3);
+  // Oldest submission first, each in the order it sent its parts, whatever order the
+  // choices are shown in.
+  expect(out.update.delta_payload).toEqual([alice.delta_payload[0], bob.delta_payload[0], bob.delta_payload[1]]);
   expect(out.update.author_name).toBe('Staff Merge (Credits: Alice, Bob)');
   expect(out.update.author_id).toBe('staff-user');
   expect(out.updateId).toBe('t-bob');
@@ -150,7 +152,21 @@ test('a gallery item and its intro merge from two people, as a Staff Merge', asy
 
   const after = await approve(page, gallery, {}, out.update.delta_payload);
   expect(after.desc.intro).toEqual(para('Alice intro'));
-  expect(after.desc.items).toEqual([{ name: 'Gojo', image: 'gojo.webp' }, { name: 'Sukuna', image: 'bob.webp' }]);
+  expect(after.desc.items).toEqual([{ name: 'Gojo', image: 'gojo-2.webp' }, { name: 'Sukuna', image: 'bob.webp' }]);
+});
+
+test('a merged ticket whose merged-in tickets cannot be removed says so', async ({ page }) => {
+  const live = { overview: ['Live'] };
+  const out = await merge(page, {
+    live: { desc_data: live, frame_data: {} },
+    tickets: [
+      ticket('t-a', 'Alice', '2026-12-20T00:00:00Z', [{ scope: 'overview', key: 'full', payload: ['Alice'] }]),
+      ticket('t-b', 'Bob', '2026-12-21T00:00:00Z', [{ scope: 'strategy', key: 'full', payload: ['Bob'] }]),
+    ],
+    removalFails: true,
+  });
+  expect(out.deletedIds).toEqual(['t-a']);
+  expect(out.alerts).toEqual(['The merged ticket was saved, but the tickets merged into it are still in the queue: offline']);
 });
 
 // --- One submission ---
@@ -192,8 +208,10 @@ test('a whole-page submission says it cannot be merged, and is left in the queue
   expect(alone.notes).toEqual([expect.stringMatching(/^By Dan \(.+\): This is a whole-page submission, so it can't be merged\.$/)]);
   expect(alone.update).toBeNull();
 
+  // The other kind of whole page: one part that is the whole of desc_data.
+  const asOnePart = { ...wholePage, is_delta: true, target_scope: 'system_data', target_key: 'full', delta_payload: { overview: ['Dan again'] } };
   const eve = ticket('t-eve', 'Eve', '2026-12-20T00:00:00Z', [{ scope: 'overview', key: 'full', payload: ['Eve'] }]);
-  const both = await merge(page, { live: { desc_data: live, frame_data: {} }, tickets: [wholePage, eve] });
+  const both = await merge(page, { live: { desc_data: live, frame_data: {} }, tickets: [asOnePart, eve] });
   expect(both.notes).toHaveLength(1);
   expect(both.cards.map(c => c.versions)).toEqual([[expect.stringMatching(/^By Eve /)]]);
   expect(both.updateId).toBe('t-eve');
