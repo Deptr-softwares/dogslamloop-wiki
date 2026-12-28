@@ -168,13 +168,12 @@ function renderQueue() {
         header.innerHTML = `
             <h3 class="admin-queue-group-title">${window.escapeHtml(pageId.replace(/_/g, ' '))}</h3>
         `;
-        if (totalForPage > 1) {
-            const mergeBtn = document.createElement('button');
-            mergeBtn.className = 'btn-sys btn-sys-purple admin-merge-btn';
-            mergeBtn.textContent = `✦ MERGE TICKETS (${totalForPage})`;
-            mergeBtn.addEventListener('click', () => window.openMergeCompiler(pageId));
-            header.appendChild(mergeBtn);
-        }
+        // From one submission too: keeping some of its parts and not others is a merge.
+        const mergeBtn = document.createElement('button');
+        mergeBtn.className = 'btn-sys btn-sys-purple admin-merge-btn';
+        mergeBtn.textContent = `✦ MERGE TICKETS (${totalForPage})`;
+        mergeBtn.addEventListener('click', () => window.openMergeCompiler(pageId));
+        header.appendChild(mergeBtn);
         container.appendChild(header);
 
         tickets.forEach(rev => {

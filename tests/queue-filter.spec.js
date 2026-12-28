@@ -143,9 +143,9 @@ test('MERGE counts every ticket on the page, not the filtered ones', async ({ pa
     expect(out.mergeButtons[0], 'but three would be merged').toContain('(3)');
 });
 
-test('a page with one ticket offers no merge, filtered or not', async ({ page }) => {
+test('a page with one ticket offers MERGE TICKETS too, to keep some of its parts', async ({ page }) => {
     const out = await render(page, [rev({ id: 'a', page_id: 'boomcat' })]);
-    expect(out.mergeButtons).toEqual([]);
+    expect(out.mergeButtons).toEqual(['✦ MERGE TICKETS (1)']);
 });
 
 // --- THE EXPERT CASE ---

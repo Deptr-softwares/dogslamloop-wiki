@@ -132,11 +132,6 @@
       "count": 2
     }
   },
-  "js/overseer/admin-merge-compiler.js": {
-    "no-unsanitized/property": {
-      "count": 1
-    }
-  },
   "js/overseer/admin-modes.js": {
     "no-unsanitized/property": {
       "count": 1

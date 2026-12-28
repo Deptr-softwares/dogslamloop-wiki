@@ -29,12 +29,20 @@ window.unwrapModeDelta = function(scope, key) {
 };
 
 /**
+ * Whether a submission is a whole page sent in one piece, with no parts.
+ * @since v1.5
+ */
+window.isWholePageSubmission = function (rev) {
+    return !rev.is_delta || rev.target_scope === 'system_data';
+};
+
+/**
  * A submission's changes, [{ scope, key, payload }], one a part: a batch's list, or the one
  * change it is. None for a whole page sent in one piece.
  * @since v1.4
  */
 window.submissionEdits = function (rev) {
-    if (!rev || !rev.is_delta || rev.target_scope === 'system_data') return [];
+    if (!rev || window.isWholePageSubmission(rev)) return [];
     if (rev.target_scope !== 'multi') return [{ scope: rev.target_scope, key: rev.target_key, payload: rev.delta_payload }];
     return (Array.isArray(rev.delta_payload) ? rev.delta_payload : []).filter(e => e && typeof e === 'object');
 };

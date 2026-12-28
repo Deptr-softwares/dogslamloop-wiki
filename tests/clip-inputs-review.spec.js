@@ -112,7 +112,7 @@ test('the Merge Compiler keeps two people\'s clips apart and sends what was pick
         const { newDesc } = window.applyDeltaToData(live, {}, sent[0].target_scope, sent[0].target_key, sent[0].delta_payload);
         return { rows, deltas: sent[0].delta_payload, inputs: newDesc.clipInputs };
     }, { live, clip: CLIP, other: OTHER, twin: TWIN, mine: NEW });
-    expect(out.rows).toEqual(['Inputs of combo.webm', 'Inputs of a other clip.webm', 'Inputs of combo-webm']);
+    expect(out.rows).toEqual(['the inputs of combo.webm', 'the inputs of a other clip.webm', 'the inputs of combo-webm']);
     expect(out.deltas).toEqual([
         { scope: 'clipInputs', key: CLIP, payload: NEW }, { scope: 'clipInputs', key: OTHER, payload: [['R', 1, 9]] }, { scope: 'clipInputs', key: TWIN, payload: [['F', 3, 9]] }]);
     expect(out.inputs).toEqual({ [CLIP]: NEW, [OTHER]: [['R', 1, 9]], [TWIN]: [['F', 3, 9]] });
