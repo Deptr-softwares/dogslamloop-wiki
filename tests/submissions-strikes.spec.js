@@ -58,9 +58,12 @@ test('the line says the live strikes and the day the soonest one expires, with n
 test('no live strikes, a read that fails, or nobody signed in: no line', async ({ page }) => {
     for (const opts of [{ strikes: [] }, { strikeError: { message: 'boom' } }, { signedIn: false }]) {
         const tab = await page.context().newPage();
+        const errors = [];
+        tab.on('pageerror', e => errors.push(e.message));
         await openSubmissions(tab, opts);
         await expect(tab.locator('#submissions-list')).not.toContainText('Loading');
         await expect(tab.locator('#submissions-strikes'), JSON.stringify(opts)).toBeHidden();
+        expect(errors, JSON.stringify(opts)).toEqual([]);
         await tab.close();
     }
 });
