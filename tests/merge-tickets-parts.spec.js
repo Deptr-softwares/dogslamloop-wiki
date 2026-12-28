@@ -221,12 +221,18 @@ test('a whole-page submission says it cannot be merged, and is left in the queue
 // --- No list of its own ---
 
 test('MERGE TICKETS names no scope of its own', () => {
-  // Every scope the delta engine reads, from its own source, so a new one is covered here
+  // Every scope the delta engine reads, from the sources that state them (the engine's own
+  // branches, and the keyed and fixed sections it looks up), so a new one is covered here
   // without a change to this test. 'multi' is the batch, not a part.
-  const engine = fs.readFileSync(path.join(__dirname, '..', 'js', 'utility', 'submission_delta.js'), 'utf8');
-  const scopes = new Set([...engine.matchAll(/scope === '([a-zA-Z_]+)'/g)].map(m => m[1]));
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'js', 'utility', file), 'utf8');
+  const scopes = new Set([
+    ...[...read('submission_delta.js').matchAll(/scope === '([a-zA-Z_]+)'/g)].map(m => m[1]),
+    ...[...read('character_tabs.js').matchAll(/scope: '([a-zA-Z_]+)'/g)].map(m => m[1]),
+  ]);
   scopes.delete('multi');
-  expect(scopes.size).toBeGreaterThan(10);
+  for (const scope of ['system_section', 'move', 'order', 'gallery_item', 'comboIntro', 'techIntro', 'matchup']) {
+    expect(scopes, scope).toContain(scope);
+  }
 
   const merge = fs.readFileSync(path.join(__dirname, '..', 'js', 'overseer', 'admin-merge-compiler.js'), 'utf8');
   const named = [...merge.matchAll(/['"`]([a-zA-Z_]+)['"`]/g)].map(m => m[1]).filter(s => scopes.has(s));
