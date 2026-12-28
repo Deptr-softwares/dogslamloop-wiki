@@ -11,6 +11,7 @@
 // moderate_forum_thread's guard. 20261004000002_forum.sql is probed on the
 // preview branch; tests/discord-relay-*.spec.js cover the Discord side.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const { pickOption } = require('./helpers/site-dropdown');
 
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -128,6 +129,9 @@ test('the list shows each post with its category, starter, replies and activity,
     await expect(rows.nth(1).locator('.forum-row-count')).toHaveText('2 replies');
     await expect(page.locator('.forum-row img')).toHaveCount(0);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    // Who started each post stays in English for a translator, and its title does not.
+    await expectKeptEnglish(page, { selectors: ['.forum-author'] });
+    await expect(rows.nth(0).locator('.forum-row-title')).not.toHaveAttribute('translate', 'no');
     expect(errors).toEqual([]);
 });
 

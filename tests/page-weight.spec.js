@@ -22,15 +22,15 @@ const ROOT = path.join(__dirname, '..');
 
 // KB gzipped, per page: { js, css }.
 const BUDGET = {
-    'a character page': { js: 211, css: 54 },
+    'a character page': { js: 212, css: 54 },
     'a system page': { js: 192, css: 46 },
-    'a gallery page': { js: 195, css: 46 },
+    'a gallery page': { js: 196, css: 46 },
     'a tool page': { js: 194, css: 49 },
     'the create_tier_list tool page': { js: 206, css: 51 },
-    'the editor_playground tool page': { js: 194, css: 49 },
+    'the editor_playground tool page': { js: 195, css: 49 },
     'the free_submit_tier_list tool page': { js: 199, css: 51 },
     'the frame_counter tool page': { js: 214, css: 53 },
-    '404.html': { js: 219, css: 49 },
+    '404.html': { js: 220, css: 49 },
     'overseer.html': { js: 293, css: 87 },
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
@@ -38,20 +38,20 @@ const BUDGET = {
     'characters/index.html': { js: 204, css: 51 },
     'edit.html': { js: 446, css: 78 },
     'forum.html': { js: 220, css: 56 },
-    'history.html': { js: 233, css: 52 },
+    'history.html': { js: 234, css: 52 },
     'index.html': { js: 198, css: 55 },
     'owner.html': { js: 207, css: 69 },
     'post-editor.html': { js: 237, css: 82 },
-    'privacy-policy.html': { js: 131, css: 35 },
-    'recent-changes.html': { js: 136, css: 31 },
+    'privacy-policy.html': { js: 132, css: 35 },
+    'recent-changes.html': { js: 137, css: 31 },
     'search.html': { js: 134, css: 31 },
     'style-shop.html': { js: 142, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 204, css: 51 },
     'systems/tierlist/index.html': { js: 196, css: 52 },
-    'systems/updatelog/index.html': { js: 190, css: 47 },
-    'terms.html': { js: 131, css: 35 },
-    'tier-editor.html': { js: 266, css: 81 },
+    'systems/updatelog/index.html': { js: 191, css: 47 },
+    'terms.html': { js: 132, css: 35 },
+    'tier-editor.html': { js: 267, css: 81 },
 };
 
 function generatedKinds() {

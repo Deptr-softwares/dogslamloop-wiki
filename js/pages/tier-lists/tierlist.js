@@ -86,7 +86,7 @@ function getCharPortraitHTML(charId, isDraggable = false) {
              data-tip="${window.escapeHtml(charMeta.name)}"
              style="background-color: ${charColor};"
              ${!isDraggable && charMeta.url ? `onclick="window.location.href='${rootPath}${charMeta.url}'"` : ''}>
-            <span class="tier-portrait-name">
+            <span class="tier-portrait-name" translate="no">
                 ${window.escapeHtml(charMeta.name)}
             </span>
             ${imgHTML}
@@ -157,7 +157,7 @@ window.loadTierList = async function() {
         navHTML += `
             <button id="nav-tier-${window.escapeHtml(tab.id)}" class="btn-manga btn-manga-slanted tier-nav-matchup-btn" onclick="window.switchLiveTierTab(${idx})" style="--tier-nav-color: ${charColor};">
                 <div class="btn-manga-content">
-                    <span class="btn-manga-text tier-nav-matchup-text">${window.escapeHtml(String(tab.label || "").toUpperCase())}</span>
+                    <span class="btn-manga-text tier-nav-matchup-text" translate="no">${window.escapeHtml(String(tab.label || "").toUpperCase())}</span>
                 </div>
             </button>
         `;

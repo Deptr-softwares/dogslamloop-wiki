@@ -69,12 +69,13 @@ window.initRosterFilters = async function() {
     const archetypes = ['All', ...new Set(masterRosterData.map(c => c.archetype).filter(a => a && a !== "TBD"))];
 
     filterContainer.innerHTML = `
-        <!-- editor-select is the opt-in marker window.initializeMangaSelects
+        <!-- The archetypes are the Terminologies page's terms, kept in English.
+             editor-select is the opt-in marker window.initializeMangaSelects
              looks for, and this was once one of the only dropdowns on the site
              without it - so it alone still summoned the operating system's
              own dropdown over the wiki's palette. Paired with a layout class
              the same way #media-filter-select already is. -->
-        <div class="filter-group"><span class="filter-label">Archetype</span><select id="filter-archetype" class="filter-select editor-select" aria-label="Archetype">${archetypes.map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
+        <div class="filter-group" translate="no"><span class="filter-label">Archetype</span><select id="filter-archetype" class="filter-select editor-select" aria-label="Archetype">${archetypes.map(a => `<option value="${a}">${a}</option>`).join('')}</select></div>
         <div class="filter-group filter-group-right">
             <button id="filter-awakening" class="filter-toggle btn-manga btn-manga-slanted" data-tip="Every awakening state, each opening its character in it"><div class="btn-manga-content"><span class="btn-manga-text">Awakening</span></div></button>
             <button id="filter-ea" class="filter-toggle btn-manga btn-manga-slanted"><div class="btn-manga-content"><span class="btn-manga-text">EA Only</span></div></button>
@@ -425,7 +426,7 @@ window.renderFilteredRoster = function() {
                 ${char.isEA ? `<span class="ea-star-indicator" data-tip="Early Access" style="color: ${textColor};">★</span>` : ''}
                 ${char.image ? `<img src="${window.escapeHtml(char.image)}" alt="${window.escapeHtml(char.name)}" class="roster-card-bg-image">` : ''}
                 ${iconSrc ? `<img src="${window.escapeHtml(rootPath + iconSrc)}" alt="" aria-hidden="true" class="roster-card-icon" loading="lazy"${state ? ` data-base-icon="${window.escapeHtml(rootPath + baseIcon)}"` : ''}>` : ''}
-                <div class="roster-card-text" style="color: ${textColor};">${window.escapeHtml(state ? state.label : char.name)}</div>
+                <div class="roster-card-text" translate="no" style="color: ${textColor};">${window.escapeHtml(state ? state.label : char.name)}</div>
             </a>
         `;
     });

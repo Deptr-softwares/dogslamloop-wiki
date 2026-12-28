@@ -15,20 +15,20 @@ const frameDataLegendHTML = (open) => `
     <details class="wiki-section legend-section"${open ? ' open' : ''}>
         <summary class="legend-summary"><h3 class="legend-title">Frame Data Color Legend</h3><span class="legend-arrow" aria-hidden="true">▼</span></summary>
         <div class="legend-grid">
-            <div class="legend-item"><span class="legend-swatch bg-tick-start"></span><div><span class="legend-name">Startup</span></div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-misc"></span><div><span class="legend-name">Misc</span>Variable frame data aka no hard number so it always comes with a note</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-active"></span><div><span class="legend-name">Active</span>Hitbox view ...</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-recov"></span><div><span class="legend-name">Recovery</span>aka Whiff endlag</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-selfstun"></span><div><span class="legend-name">Self Stun</span>for Grab moves mostly</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-inskillstun"></span><div><span class="legend-name">InSkill Stun</span>A weird version of Self Stun, but you can move around</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-targetstun"></span><div><span class="legend-name">Target Stun</span>on Hit</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-blockendlag"></span><div><span class="legend-name">Block Endlag</span>aka Block Stun</div></div>
-            <div class="legend-item"><span class="legend-swatch bg-tick-inactive"></span><div><span class="legend-name">Inactive</span>Frames between Active frames</div></div>
-            <div class="legend-item"><span class="legend-swatch span-iframe-complete"></span><div><span class="legend-name">Complete I-Frames</span>aka Domain I-Frames</div></div>
-            <div class="legend-item"><span class="legend-swatch span-iframe-swarm"></span><div><span class="legend-name">Swarm I-Frames</span></div></div>
-            <div class="legend-item"><span class="legend-swatch span-iframe-explosion"></span><div><span class="legend-name">Explosion I-Frames</span></div></div>
-            <div class="legend-item"><span class="legend-swatch span-iframe-bullet"></span><div><span class="legend-name">Bullet I-Frames</span></div></div>
-            <div class="legend-item"><span class="legend-swatch span-iframe-melee"></span><div><span class="legend-name">Melee I-Frames</span></div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-start"></span><div><span class="legend-name" translate="no">Startup</span></div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-misc"></span><div><span class="legend-name" translate="no">Misc</span>Variable frame data aka no hard number so it always comes with a note</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-active"></span><div><span class="legend-name" translate="no">Active</span>Hitbox view ...</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-recov"></span><div><span class="legend-name" translate="no">Recovery</span>aka Whiff endlag</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-selfstun"></span><div><span class="legend-name" translate="no">Self Stun</span>for Grab moves mostly</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-inskillstun"></span><div><span class="legend-name" translate="no">InSkill Stun</span>A weird version of Self Stun, but you can move around</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-targetstun"></span><div><span class="legend-name" translate="no">Target Stun</span>on Hit</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-blockendlag"></span><div><span class="legend-name" translate="no">Block Endlag</span>aka Block Stun</div></div>
+            <div class="legend-item"><span class="legend-swatch bg-tick-inactive"></span><div><span class="legend-name" translate="no">Inactive</span>Frames between Active frames</div></div>
+            <div class="legend-item"><span class="legend-swatch span-iframe-complete"></span><div><span class="legend-name" translate="no">Complete I-Frames</span>aka Domain I-Frames</div></div>
+            <div class="legend-item"><span class="legend-swatch span-iframe-swarm"></span><div><span class="legend-name" translate="no">Swarm I-Frames</span></div></div>
+            <div class="legend-item"><span class="legend-swatch span-iframe-explosion"></span><div><span class="legend-name" translate="no">Explosion I-Frames</span></div></div>
+            <div class="legend-item"><span class="legend-swatch span-iframe-bullet"></span><div><span class="legend-name" translate="no">Bullet I-Frames</span></div></div>
+            <div class="legend-item"><span class="legend-swatch span-iframe-melee"></span><div><span class="legend-name" translate="no">Melee I-Frames</span></div></div>
         </div>
 
         <!-- The one thing on this page that is a convention rather than a
@@ -333,8 +333,8 @@ function drawSkillCard(move, where, put) {
     card.innerHTML = `
         <div class="skill-entry-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
             <div>
-                <h2 class="skill-title">${window.escapeHtml(move.name || 'Unknown Move')}</h2>
-                <span class="skill-subtitle">Input: ${window.escapeHtml(move.input || 'N/A')} | Skill Type: ${window.escapeHtml(move.type || 'N/A')} | Damage Type: ${window.escapeHtml(move.damageType || 'N/A')} | ${window.escapeHtml(move.variant || '')}</span>
+                <h2 class="skill-title" translate="no">${window.escapeHtml(move.name || 'Unknown Move')}</h2>
+                <span class="skill-subtitle" translate="no">Input: ${window.escapeHtml(move.input || 'N/A')} | Skill Type: ${window.escapeHtml(move.type || 'N/A')} | Damage Type: ${window.escapeHtml(move.damageType || 'N/A')} | ${window.escapeHtml(move.variant || '')}</span>
                 ${accoladesHTML(move.accolades)}
             </div>
 
@@ -355,7 +355,7 @@ function drawSkillCard(move, where, put) {
                 <div class="skill-media-wrapper ${!move.media?.src ? 'skill-media-wrapper-empty' : ''}">
                     ${mediaContent}
                 </div>
-                <div class="skill-stats-box">${statsHTML}</div>
+                <div class="skill-stats-box" translate="no">${statsHTML}</div>
             </div>
             <div class="skill-right-col" id="right-col-${window.escapeHtml(move.id || '')}"></div>
         </div>
@@ -451,6 +451,7 @@ function drawSkillCard(move, where, put) {
                 
                 const timelineContainer = document.createElement('div');
                 timelineContainer.className = 'frame-bar-container';
+                timelineContainer.setAttribute('translate', 'no');
                 timelineContainer.style.position = 'relative'; 
                 timelineContainer.style.minWidth = safeMinWidth;
 
@@ -472,7 +473,9 @@ function drawSkillCard(move, where, put) {
                             const safeColors = window.FRAME_COLORS || {};
                             autoLegendItems.push({
                                 color: safeColors[phase.styleClass] || '#ffffff',
-                                text: legendText
+                                text: legendText,
+                                // A phase's own name is a frame data word; a description is prose.
+                                kept: !phase.legendDesc
                             });
                         }
                     }
@@ -556,9 +559,9 @@ function drawSkillCard(move, where, put) {
                     const text = window.escapeHtmlKeepBreaks(item.text);
 
                     if (item.isWindow) {
-                        legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: transparent; border: 2px solid ${color}; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4); flex-shrink: 0; margin-top: 0.15rem;"></span><span>${text}</span>`;
+                        legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: transparent; border: 2px solid ${color}; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4); flex-shrink: 0; margin-top: 0.15rem;"></span><span${item.kept ? ' translate="no"' : ''}>${text}</span>`;
                     } else {
-                        legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: ${color}; border: 1px solid var(--black); flex-shrink: 0; margin-top: 0.15rem;"></span><span>${text}</span>`;
+                        legendItem.innerHTML = `<span style="width: 0.6rem; height: 0.6rem; background: ${color}; border: 1px solid var(--black); flex-shrink: 0; margin-top: 0.15rem;"></span><span${item.kept ? ' translate="no"' : ''}>${text}</span>`;
                     }
                     legendGrid.appendChild(legendItem);
                 });

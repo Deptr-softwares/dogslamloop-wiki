@@ -10,6 +10,7 @@
 // through 20261004000000_discord_relay.sql, which is probed on the preview
 // branch; tests/discord-relay-tick.spec.js covers the relay itself.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const fs = require('fs');
 const path = require('path');
 
@@ -110,6 +111,9 @@ test('a Discord message shows its name, the DISCORD chip and the handle, with no
         return [s.color, s.backgroundColor];
     });
     expect(paint).toEqual(['rgb(255, 255, 255)', 'rgb(88, 101, 242)']);
+    // Both names stay in English for a translator, a name from Discord too; the words do not.
+    await expectKeptEnglish(page, { selectors: ['.discussion-author'] });
+    await expect(page.locator('#post-p2 .discussion-body')).not.toHaveAttribute('translate', 'no');
     expect(errors).toEqual([]);
 });
 

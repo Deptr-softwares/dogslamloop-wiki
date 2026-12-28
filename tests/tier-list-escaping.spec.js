@@ -8,6 +8,7 @@
 // stops it closing the attribute but not adding declarations of its own. So a
 // real colour must still paint, and anything else must fall back to grey.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 
 // Closes an attribute ("'>) before it opens elements, so it escapes a
 // value="..." as well as a text node.
@@ -80,6 +81,8 @@ test('the tier list renderer draws every submitted field as text', async ({ page
 
     // The changelog was already escaped here; it stays text.
     await expect(page.locator('#changelog-container .tier-changelog-date')).toHaveText(PAYLOAD);
+    // Names under the portraits and on the matchup tabs stay in English for a translator.
+    await expectKeptEnglish(page, { selectors: ['.tier-portrait-name', '.tier-nav-matchup-text'] });
     expect(errors).toEqual([]);
 });
 

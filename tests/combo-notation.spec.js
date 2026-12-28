@@ -20,6 +20,7 @@
 // Combo Card's two editors being forgotten (it has happened three times); and a
 // reviewer approving a changed route they could not see.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const fs = require('fs');
 const path = require('path');
 
@@ -97,11 +98,11 @@ test('a combo with no styles renders exactly the markup it did before, on all th
     });
 
     const chips = '<span class="combo-node">M1</span><span class="combo-sep" aria-hidden="true">&gt;</span>';
-    expect(html.block).toContain(`<div class="combo-container" style="justify-content: flex-start;">${chips}`
+    expect(html.block).toContain(`<div class="combo-container" style="justify-content: flex-start;" translate="no">${chips}`
         + '<span class="combo-node">Circling</span><span class="combo-damage">20</span></div>');
-    expect(html.card).toContain(`<div class="combo-container theorybox-route">${chips}`
+    expect(html.card).toContain(`<div class="combo-container theorybox-route" translate="no">${chips}`
         + '<span class="combo-node">Q</span><span class="combo-damage">44</span></div>');
-    expect(html.row).toBe(`<div class="combo-container combo-route-inline">${chips}<span class="combo-node">Q</span></div>`);
+    expect(html.row).toBe(`<div class="combo-container combo-route-inline" translate="no">${chips}<span class="combo-node">Q</span></div>`);
     expect(html.block + html.card + html.row).not.toContain('combo-has-notations');
 });
 
@@ -124,6 +125,8 @@ test('a styled route shows its first style, with a thin mark of one segment per 
     expect(mark.height).toBeGreaterThan(8);
     // Damage still trails whichever route is showing.
     await expect(route.locator('.combo-damage')).toHaveText('38');
+    // Every style's notation stays in English for a translator.
+    await expectKeptEnglish(page, { selectors: ['.combo-has-notations .combo-notation'] });
     expect(errors).toEqual([]);
 });
 

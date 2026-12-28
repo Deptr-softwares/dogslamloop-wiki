@@ -157,6 +157,12 @@
     // data attribute for the delegated listener. A plain span for a removed post (its
     // author is not named) and for a deleted account (author_id NULL).
     function authorNode(entry) {
+        // A person's name, from the wiki or Discord, is left in English by a translator.
+        const node = authorElement(entry);
+        node.setAttribute('translate', 'no');
+        return node;
+    }
+    function authorElement(entry) {
         const removed = entry.status !== 'visible';
         const name = removed ? '-' : (entry.author_name || 'Unknown');
 
@@ -1155,7 +1161,9 @@
         if (answered && answered.status === 'visible') {
             const words = textWithoutGifs(answered.body, klipyLinks(answered.body)).replace(/\s+/g, ' ').trim();
             const shortened = words.length > 100 ? `${words.slice(0, 99).trimEnd()}…` : words;
-            quote.appendChild(el('span', 'discussion-quote-name', `↪ ${answered.author_name || 'Unknown'}:`));
+            const who = el('span', 'discussion-quote-name', `↪ ${answered.author_name || 'Unknown'}:`);
+            who.setAttribute('translate', 'no');
+            quote.appendChild(who);
             quote.appendChild(document.createTextNode(` ${shortened || '[a picture]'}`));
         } else {
             quote.textContent = '↪ a removed message';

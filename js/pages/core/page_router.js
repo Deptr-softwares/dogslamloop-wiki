@@ -69,7 +69,7 @@ window.buildPageSkeleton = function (route, rootPath) {
              one, which is the only mapping a thumb can guess. -->
         <button type="button" class="mobile-logo-link" id="mobile-nav-toggle" aria-label="dogslamloop wiki: open navigation menu" aria-expanded="false" aria-controls="master-sidebar">
             <img src="${ROOT}medias/images/DogslamloopIcon.webp" class="mobile-logo-img" alt="">
-            <span class="mobile-site-title">dogslamloop wiki</span>
+            <span class="mobile-site-title" translate="no">dogslamloop wiki</span>
         </button>
         <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Open table of contents" aria-expanded="false">☰</button>
     </div>
@@ -82,7 +82,7 @@ window.buildPageSkeleton = function (route, rootPath) {
             <div class="sidebar-header-top">
                 <img src="${ROOT}medias/images/DogslamloopIcon.webp" alt="Site Logo" class="sidebar-site-logo">
                 <div class="sidebar-title-container">
-                    <a href="${ROOT}index.html" class="site-title">dogslamloop wiki</a>
+                    <a href="${ROOT}index.html" class="site-title" translate="no">dogslamloop wiki</a>
                     <p class="site-subtitle">Alpha v0.4</p>
                 </div>
             </div>
@@ -143,7 +143,7 @@ ${withToc ? `
             <header class="character-header">
                 <div id="character-alerts-container" class="character-alerts-container"></div>
 
-                <h1 class="character-title">${esc(route.title || route.pageId)}</h1>
+                <h1 class="character-title" translate="no">${esc(route.title || route.pageId)}</h1>
 
                 <!-- The state chips and the jump-to-discussion button share a
                      row, but the button is a SIBLING of the bar rather than a

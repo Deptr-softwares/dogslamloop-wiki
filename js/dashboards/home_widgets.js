@@ -198,7 +198,7 @@ async function loadCredits(containerId) {
         container.innerHTML = people.map((person, i) => `
             <li>
                 <span class="dot-indicator ${DOTS[i % DOTS.length]}"></span>
-                <div><span class="credit-name">@${window.escapeHtml(person.name)}</span>${person.note ? ` - ${window.escapeHtml(person.note)}` : ''}</div>
+                <div><span class="credit-name" translate="no">@${window.escapeHtml(person.name)}</span>${person.note ? ` - ${window.escapeHtml(person.note)}` : ''}</div>
             </li>
         `).join('');
     } catch (error) {

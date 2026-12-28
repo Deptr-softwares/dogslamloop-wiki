@@ -255,7 +255,7 @@ window.buildGlobalSidebarMenu = async function(containerId) {
                 html += `
                     <li>
                         <a href="${window.escapeHtml(rootPath + item.url)}" class="btn-nav">
-                            <span class="toc-link-text${colorStyle ? ' char-text' : ''}" style="${colorStyle}">${window.escapeHtml(item.name)}</span>
+                            <span class="toc-link-text${colorStyle ? ' char-text' : ''}"${category === 'Characters' ? ' translate="no"' : ''} style="${colorStyle}">${window.escapeHtml(item.name)}</span>
                             ${badge}
                         </a>
                     </li>
@@ -985,6 +985,11 @@ window.refreshTOC = function() {
     });
     
     tocContainer.innerHTML = tocHtml;
+    // A heading a translator leaves (a move's name) is left in the contents too.
+    tocContainer.querySelectorAll('a[href^="#"]').forEach((link) => {
+        const heading = document.getElementById(link.getAttribute('href').slice(1));
+        if (heading && heading.closest('[translate="no"]')) link.setAttribute('translate', 'no');
+    });
 
     // Delegated, keeping aria-expanded in step with the caret.
     tocContainer.querySelectorAll('.toc-toggle-btn').forEach(btn => {

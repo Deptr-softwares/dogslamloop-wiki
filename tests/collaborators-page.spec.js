@@ -7,6 +7,7 @@
 // from the page (scripts/fetch-content.js), so the page and the home page
 // cannot drift apart again.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const { buildCollaborators, buildCollaboratorsFromPage, creditsFrom } = require('../scripts/fetch-content.js');
 
 const TAG = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
@@ -49,6 +50,9 @@ test('cards share one grid and thanks lines one list, as the page always drew th
   const thanks = page.locator('.collaborator-thanks');
   await expect(thanks).toHaveCount(1);
   await expect(thanks.locator('li')).toHaveText(['Bo - Suggested the colors.', 'Di', `Ed - Helped ${TAG}`]);
+  // People's names stay in English for a translator; what they did does not.
+  await expectKeptEnglish(page, { selectors: ['.collaborator-name', '.collaborator-line-name'] });
+  await expect(page.locator('.collaborator-line-reason').first()).not.toHaveAttribute('translate', 'no');
   expect(errors).toEqual([]);
 });
 

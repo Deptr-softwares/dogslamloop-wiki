@@ -212,6 +212,10 @@ ${scriptTags('system', '../../')}
 `;
 }
 
+// Tool pages that are an editor, which a browser's translator leaves whole, as it does
+// the editors' own pages.
+const UNTRANSLATED_TOOLS = new Set(['editor_playground']);
+
 /**
  * Gallery and tool pages.
  *
@@ -221,7 +225,7 @@ ${scriptTags('system', '../../')}
  */
 function mediaStub({ pageId, title, docTitle, social, pageType, ownScript = null, ownStyle = null }) {
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${UNTRANSLATED_TOOLS.has(pageId) ? ' translate="no"' : ''}>
 <head>
     ${MARKER}
     <meta charset="UTF-8">
