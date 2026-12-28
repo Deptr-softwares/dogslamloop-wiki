@@ -165,7 +165,7 @@
     "modes": {
       "state": {
         "overview": "With a Temper that allows her to pulverize her opponents, Sky Bender becomes the main threat on the field! Sky Bender's new kit, the clashing state that makes...",
-        "archetype": "Agile Close In",
+        "archetype": "Close In",
         "difficulty": "Very Easy"
       }
     }
@@ -235,7 +235,6 @@
     "modes": {
       "ultimate": {
         "overview": "Vessel's awakening calls upon the demon inside of them, the King of Curses. The awakening is insanely powerful, capable of easily killing a mass amount of...",
-        "archetype": "Domination",
         "difficulty": "Very Easy"
       },
       "ultimate-2": {
