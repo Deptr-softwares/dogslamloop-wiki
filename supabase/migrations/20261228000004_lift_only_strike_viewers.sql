@@ -1,4 +1,5 @@
--- LIFT VIEWER lifts only a Viewer that MAKE VIEWER made.
+-- LIFT VIEWER lifts only a Viewer that MAKE VIEWER made, and MAKE VIEWER tells the
+-- person.
 --
 -- 20261228000003 let an admin lift any Viewer, one set in the owner tools too, and
 -- the Terms say a Viewer can be made permanent. A Viewer the owner set stays the
@@ -30,6 +31,7 @@ SET "search_path" TO 'public'
 AS $$
 DECLARE
     refusal text;
+    last_expiry timestamptz;
 BEGIN
     IF "public"."role_rank"("public"."get_my_role"()) < "public"."role_rank"('admin') THEN
         RAISE EXCEPTION 'Permission denied: only an admin or the owner may make someone a Viewer.'
@@ -47,6 +49,19 @@ BEGIN
     VALUES ("p_user_id", 'viewer', now())
     ON CONFLICT ("user_id") DO UPDATE
         SET "role_before_viewer" = "user_roles"."role", "role" = 'viewer', "made_viewer_at" = now();
+
+    -- NEW: they are told, with the day their last live strike expires: the Terms let
+    -- a Viewer appeal once every strike has. make_viewer only runs at 3 live strikes,
+    -- so there is one. The date is the database's (UTC), as a strike's notice is.
+    SELECT max(s."expires_at") INTO last_expiry FROM "public"."live_strikes"(ARRAY["p_user_id"]) s;
+    INSERT INTO "public"."user_notifications" ("user_id", "message", "link")
+    VALUES (
+        "p_user_id",
+        'Your account is now a Viewer: you can still read the wiki, but cannot submit edits or post. '
+            || 'Your last strike expires on ' || to_char(last_expiry AT TIME ZONE 'UTC', 'FMMonth FMDD, YYYY')
+            || ', and after that you can appeal on the Discord server.',
+        'terms.html#sec-moderation'
+    );
 END;
 $$;
 
