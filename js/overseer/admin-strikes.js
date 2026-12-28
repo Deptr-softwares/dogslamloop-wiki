@@ -1,7 +1,7 @@
 /**
  * Strikes on somebody's card in the Overseer's Users tab: their live strikes, each with
  * TAKE BACK for whoever gave it and for an admin or the owner; + STRIKE by hand (1, or 3
- * for a very severe offence), MAKE VIEWER and LIFT VIEWER for an admin or the owner.
+ * for a very severe offense), MAKE VIEWER and LIFT VIEWER for an admin or the owner.
  * Loaded with the tab (admin-core.js).
  * @since v1.5
  * @touches live_strikes(), strike_standing(), give_strike(), take_back_strike(),
@@ -55,7 +55,7 @@
         const count = document.createElement('select');
         count.className = 'editor-input editor-select';
         count.setAttribute('aria-label', 'How many');
-        count.append(new Option('1 strike', '1'), new Option('3 strikes (a very severe offence)', '3'));
+        count.append(new Option('1 strike', '1'), new Option('3 strikes (a very severe offense)', '3'));
         const give = el('button', 'btn-sys btn-sys-red', 'GIVE');
         give.type = 'submit';
         form.append(reason, count, give);

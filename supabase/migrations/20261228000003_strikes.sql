@@ -1,14 +1,14 @@
 -- Strikes, counted by the site.
 --
 -- The Terms give 1 strike for a rejected submission, for breaking the Terms and
--- for breaking the Forum Rules, and 3 at once for a very severe offence. Each one
+-- for breaking the Forum Rules, and 3 at once for a very severe offense. Each one
 -- expires 30 days after it is given, and an account with 3 becomes a Viewer.
 -- Until now staff counted them by hand from the staff notes.
 --
 -- A strike is a row of user_strikes, written only through the functions here:
 --   * give_strike: review staff for a declined submission, a moderator for a
 --     hidden or removed post or Forum post, an admin or the owner by hand (1, or
---     3 for a very severe offence). The person is told, with the count and the
+--     3 for a very severe offense). The person is told, with the count and the
 --     day it expires; at the third live strike the owner and the admins are told.
 --   * take_back_strike: whoever gave it, or an admin or the owner.
 --   * make_viewer / lift_viewer: an admin or the owner. Make only at 3 live
@@ -309,7 +309,7 @@ BEGIN
         RAISE EXCEPTION 'A strike for a submission or a post goes to its author.' USING ERRCODE = '22023';
     END IF;
     IF "p_count" IS DISTINCT FROM 1 AND ("p_kind" <> 'rules' OR "p_count" IS DISTINCT FROM 3) THEN
-        RAISE EXCEPTION 'A strike counts 1, or 3 at once by hand for a very severe offence.' USING ERRCODE = '22023';
+        RAISE EXCEPTION 'A strike counts 1, or 3 at once by hand for a very severe offense.' USING ERRCODE = '22023';
     END IF;
     -- A post copied from Discord by someone with no wiki account, or an anonymized
     -- author.
