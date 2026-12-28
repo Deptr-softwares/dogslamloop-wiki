@@ -705,6 +705,20 @@
     border-color: var(--accent-yellow);
 }
 
+/* The "Counts as a strike" tick on a moderator's hide or remove, here and in the
+   Forum's own form. Since v1.5. Watch: it sets display, so [hidden] is restated. */
+.strike-tick {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--text-mono);
+    font-size: 0.75rem;
+    color: var(--text-white);
+    cursor: pointer;
+}
+.strike-tick[hidden] { display: none; }
+.discussion-mod-form .strike-tick { margin-top: 0.45rem; }
+
 /* Reporting: yellow like the moderation form ("this goes to staff"), quieter than
    a destructive action's red, since a report asks someone to look. */
 

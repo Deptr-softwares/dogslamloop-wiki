@@ -6,7 +6,7 @@
  * title and category, the new-post form and moderation of a whole post.
  * @since v1.0
  * @touches forum_threads, forum_thread_edits, create_forum_post,
- *   edit_my_forum_post, moderate_forum_thread
+ *   edit_my_forum_post, moderate_forum_thread, give_strike, strikeTickField (discussions.js)
  * @watch everything a reader or a Discord member typed is set as text, never markup
  * @see docs/discussions.md
  */
@@ -247,7 +247,11 @@
         const go = el('button', 'btn-sys btn-sys-red', 'CONFIRM');
         go.type = 'submit';
         const status = el('span', 'forum-mod-status');
+        // give_strike refuses a post with no wiki account behind it (one started on
+        // Discord), and anyone's own.
+        const tick = row.author_id && row.author_id !== viewer.userId ? window.strikeTickField() : null;
         form.appendChild(reason);
+        if (tick) form.appendChild(tick);
         form.appendChild(go);
         form.appendChild(status);
 
@@ -258,6 +262,7 @@
                 form.dataset.action = action;
                 form.hidden = false;
                 reason.hidden = action === 'restore';
+                if (tick) tick.hidden = action === 'restore';
                 go.textContent = `${action.toUpperCase()} POST`;
                 if (!reason.hidden) reason.focus();
             });
@@ -270,8 +275,18 @@
             const { error } = await client().rpc('moderate_forum_thread', {
                 p_thread_id: row.id, p_action: form.dataset.action, p_reason: reason.value.trim(),
             });
-            go.disabled = false;
-            if (error) { status.textContent = error.message || 'Could not do that.'; return; }
+            if (error) { go.disabled = false; status.textContent = error.message || 'Could not do that.'; return; }
+            // After the moderation, which stands on its own: a strike that fails is said,
+            // and CONFIRM stays off so the moderation is not sent twice.
+            if (tick && !tick.hidden && tick.querySelector('input').checked) {
+                const { error: strikeError } = await client().rpc('give_strike', {
+                    p_kind: 'forum_post', p_target_id: row.id, p_reason: reason.value.trim(),
+                });
+                if (strikeError) {
+                    status.textContent = `The post was ${form.dataset.action === 'hide' ? 'hidden' : 'removed'}, but the strike was not given: ${strikeError.message}`;
+                    return;
+                }
+            }
             window.location.reload();
         });
 

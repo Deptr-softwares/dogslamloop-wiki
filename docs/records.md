@@ -11,6 +11,7 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 ## Data
 
 - `pending_revisions`: a contributor's own submissions, read under RLS, with their `status` and `ticket_chat`. A reply goes through `post_ticket_message()`.
+- `live_strikes()`: the contributor's own live strikes, for the line under My Submissions' heading (`docs/overseer.md`).
 - `approved_revisions`: what Recent Changes lists.
 - `data/search-index.json` (pages and sections) and `data/search-fulltext.json` (their prose), both generated from `page_data`. The full-text file is fetched only by the Search page.
 
@@ -27,6 +28,8 @@ The pages that look back over the wiki rather than at one page: My Submissions, 
 ## Decisions
 
 Newest first. One entry per decision.
+
+- **2026-12-28, v1.5, #384.** My Submissions says a contributor's live strikes and the day the next one expires ("Strikes: 1 of 3. The next one expires on <date>."), under its heading, when they have any, with no submissions too, since a strike can come from a post. Claude's call: a read that fails leaves the line out, since each strike's notification said the same.
 
 - **2026-12-24, v1.4, #370.** WHAT CHANGED tells a Skill Card edit that sends one half by that half alone: the half it leaves out is the page's own. Since a Skill Card edit began sending only the half it changed (#365), a notes-only edit read as every field of the card removed ("Name removed. Input removed. ... Notes changed.") and a card-only edit ended "Notes removed." Not on the live site: WHAT CHANGED is v1.4's. Found while building approval's pick, which says the same words. Claude's fix, droppable.
 - **2026-12-20, v1.4, #362.** WHAT CHANGED on every card of My Submissions: each part a submission changes under its tab, in words ("Startup 8 to 10 frames. On Block -4 to -2. Notes changed."), in the card itself. A batched submission said "MULTI: BATCH" and nothing more, and 414 of the 625 submissions since October 1 were batched, 10 parts on average and 71 at most. The owner's pick, "A: In the card", over a pop-up. It is words and not the colored diff the review screens draw, which needs the page renderer. An approved or declined submission only names its parts, as the page it was compared with is kept for staff alone.

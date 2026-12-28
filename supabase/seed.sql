@@ -254,6 +254,49 @@ EXCEPTION WHEN OTHERS THEN
 END $$;
 
 -- ---------------------------------------------------------------------------
+-- A REVIEWER, for the rung between trusted and admin
+-- ---------------------------------------------------------------------------
+--
+--   reviewer@dogslamloop.test -> 'reviewer', password seed-reviewer-password
+--
+-- Strikes give review staff powers an admin's token cannot stand in for: a
+-- reviewer may count a declined submission as a strike but not give one by hand,
+-- and only take back the ones they gave. Its own block, like the ones above.
+DO $$
+DECLARE
+    reviewer_uid uuid := '00000000-0000-4000-8000-0000000000d1';
+BEGIN
+    INSERT INTO auth.users (
+        instance_id, id, aud, role, email, encrypted_password,
+        email_confirmed_at, created_at, updated_at,
+        raw_app_meta_data, raw_user_meta_data, is_super_admin
+    ) VALUES (
+        '00000000-0000-0000-0000-000000000000', reviewer_uid,
+        'authenticated', 'authenticated', 'reviewer@dogslamloop.test',
+        extensions.crypt('seed-reviewer-password', extensions.gen_salt('bf')),
+        now(), now() - interval '30 days', now(),
+        '{"provider":"email","providers":["email"]}'::jsonb,
+        '{"display_name":"Seed Reviewer"}'::jsonb, false
+    );
+
+    INSERT INTO auth.identities (
+        provider_id, user_id, identity_data, provider,
+        last_sign_in_at, created_at, updated_at
+    ) VALUES (
+        reviewer_uid::text, reviewer_uid,
+        jsonb_build_object('sub', reviewer_uid::text, 'email', 'reviewer@dogslamloop.test',
+                           'email_verified', true, 'phone_verified', false),
+        'email', now(), now(), now()
+    );
+
+    INSERT INTO public.user_roles (user_id, role) VALUES (reviewer_uid, 'reviewer');
+
+    RAISE NOTICE 'Seeded reviewer@dogslamloop.test.';
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'Reviewer fixture skipped: % (%).', SQLERRM, SQLSTATE;
+END $$;
+
+-- ---------------------------------------------------------------------------
 -- SIGN-IN: no NULL token columns
 -- ---------------------------------------------------------------------------
 --

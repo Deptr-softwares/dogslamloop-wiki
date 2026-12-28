@@ -414,6 +414,12 @@
    narrow, and beside them it squeezed the two dropdowns to a letter each. */
 .report-queue-signed-in { display: flex; flex-basis: 100%; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; }
 .report-queue-signed-in[hidden] { display: none; }
+/* The note box's "Counts as a strike" tick and, on a submission, what never counts:
+   left-aligned under the note, like the note itself. Since v1.5. */
+.admin-prompt-strike { display: flex; align-items: center; gap: 0.4rem; margin: -0.75rem 0 1.5rem; font-size: 0.8rem; text-align: left; cursor: pointer; }
+.admin-prompt-strike[hidden] { display: none; }
+.admin-prompt-strike:has(+ .admin-prompt-strike-hint:not([hidden])) { margin-bottom: 0.4rem; }
+.admin-prompt-strike-hint { margin: 0 0 1.5rem; font-size: 0.75rem; color: var(--text-muted); text-align: left; }
 .media-queue-filter { flex: 1; font-size: 0.7rem; padding: 0.35rem; min-width: 0; }
 .media-queue-summary { font-family: var(--text-mono); font-size: 0.7rem; color: var(--grey-88); margin: 0 0 0.75rem 0; }
 
@@ -653,6 +659,8 @@ body.sbs-active #preview-content-area { max-width: none; }
 
 /* The preview header and the diff view */
 .admin-preview-status-highlight { color: var(--text-white); }
+/* The author's live strikes after their name. Since v1.5. */
+.admin-preview-strikes { color: var(--red-text); font-weight: bold; white-space: nowrap; }
 .diff-stacked-pre { font-family: var(--text-mono); font-size: 0.65rem; margin: 0; }
 .diff-stacked-pre.old { color: var(--red-text); }
 .diff-stacked-pre.new { color: var(--green-text); }

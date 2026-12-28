@@ -95,6 +95,7 @@
         "20261227000000_wiki_media_audio.sql": "71a3f5aed9babcd70cebe8df4254f2fb850c19b60fbf28d0be9e0ffe6bdd9925",
         "20261228000000_style_pictures_held.sql": "1911ba6025cd796894041b2288b34c718655ec40eceab454d4b6838067663d10",
         "20261228000001_search_only_pages.sql": "8f97a746b2451d3c9496806ba2f862c46ad8244ebcf8fa5bafce3baadb58a24f",
-        "20261228000002_style_pictures_reach_discord.sql": "495609b35f52f29fb204b6ae751ce3be371251f61cd80b94cf02841f3419128c"
+        "20261228000002_style_pictures_reach_discord.sql": "495609b35f52f29fb204b6ae751ce3be371251f61cd80b94cf02841f3419128c",
+        "20261228000003_strikes.sql": "357d13d7f2ed1e65bcd2481f8bce49eabf037d7bb895794eb57f31d4d44474ec"
     }
 }
