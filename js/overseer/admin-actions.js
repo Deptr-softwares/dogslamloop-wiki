@@ -4,7 +4,7 @@
  * @since v0.4, as part of admin.js
  * @touches pending_revisions, page_data (archived to page_history by its trigger),
  *   user_notifications, applyDeltaToData (submission_delta.js), buildPageUrl and
- *   registeredPageType (site_utils.js), adminPrompt (admin-core.js)
+ *   registeredPageType (site_utils.js), adminPrompt (admin-core.js), give_strike()
  * @watch the page kind written to a live row comes from the page list, never the
  *   submission's page_type. A notification is skipped for an anonymized author
  *   (author_id NULL). RLS decides who may write; the buttons only decide what shows.
@@ -189,9 +189,15 @@ async function rejectCurrentPreview() {
     const isSelfWithdraw = (revData.author_id === window.currentUserId);
     let finalReason = "Withdrawn by author.";
     const updatedQA = revData.qa_metadata || {};
+    // give_strike's rules, so the tick is not offered where it would be refused: review
+    // staff only, an author with an account, and never a Staff Merge, whose author is the
+    // staff member who merged it (the name admin-merge-compiler.js writes).
+    const strike = !isSelfWithdraw && !!revData.author_id
+        && !String(revData.author_name || '').startsWith('Staff Merge (')
+        && window.rolesMeet(window.currentUserRoles, 'reviewer') ? { kind: 'submission' } : null;
 
     if (!isSelfWithdraw) {
-        const reason = await window.adminPrompt(`Please provide a reason for declining this ${revData.page_id.toUpperCase()} revision:`, "REJECT REVISION", "DECLINE TICKET", true, "Explain why this revision was declined...");
+        const reason = await window.adminPrompt(`Please provide a reason for declining this ${revData.page_id.toUpperCase()} revision:`, "REJECT REVISION", "DECLINE TICKET", true, "Explain why this revision was declined...", { strike });
         if (reason === null) return;
         finalReason = reason === '' ? 'No specific reason provided.' : reason;
         updatedQA.reviewed_by = window.currentUsername;
@@ -222,6 +228,14 @@ async function rejectCurrentPreview() {
         message: `Your revision for "${revData.page_id.toUpperCase()}" was declined. Staff Note: "${finalReason}"`,
         link: pageUrl
     }]);
+
+    // After the decline, which stands on its own: a strike that fails is said, not undone.
+    if (strike && strike.ticked) {
+        const { error: strikeError } = await window.supabaseClient.rpc('give_strike', {
+            p_kind: 'submission', p_target_id: revData.id, p_reason: finalReason,
+        });
+        if (strikeError) window.adminAlert(`The revision was declined, but the strike was not given: ${strikeError.message}`);
+    }
 
     window.showToast("Revision declined and author notified.");
     resetPreviewState();

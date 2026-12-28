@@ -30,8 +30,8 @@ const message = (over = {}) => ({
     status: 'visible', created_at: '2026-10-04T10:00:00Z', removed_at: null, removed_by: null, ...over,
 });
 
-async function openForum(page, { path = '/forum.html', threads = [], messages = [], session = null, roleRow = null, createResult = null, titleEdits = [] } = {}) {
-    await page.addInitScript(({ threads, messages, session, roleRow, createResult, titleEdits }) => {
+async function openForum(page, { path = '/forum.html', threads = [], messages = [], session = null, roleRow = null, createResult = null, titleEdits = [], rpcErrors = {} } = {}) {
+    await page.addInitScript(({ threads, messages, session, roleRow, createResult, titleEdits, rpcErrors }) => {
         window.__queries = [];
         window.__rpcCalls = [];
         Object.defineProperty(window, 'supabase', {
@@ -52,6 +52,7 @@ async function openForum(page, { path = '/forum.html', threads = [], messages = 
                         const kept = JSON.parse(sessionStorage.getItem('__rpcCalls') || '[]');
                         kept.push({ name, params });
                         sessionStorage.setItem('__rpcCalls', JSON.stringify(kept));
+                        if (rpcErrors[name]) return { data: null, error: rpcErrors[name] };
                         if (name === 'create_forum_post') return createResult || { data: null, error: { message: 'no' } };
                         if (name === 'get_public_profiles' || name === 'get_page_experts') return { data: [], error: null };
                         return { data: 'ok', error: null };
@@ -102,7 +103,7 @@ async function openForum(page, { path = '/forum.html', threads = [], messages = 
                 };
             },
         });
-    }, { threads, messages, session, roleRow, createResult, titleEdits });
+    }, { threads, messages, session, roleRow, createResult, titleEdits, rpcErrors });
     await page.goto(path, { waitUntil: 'networkidle' });
 }
 
@@ -365,6 +366,67 @@ test('a moderator can hide a whole post, with a reason; nobody else sees the con
     await openForum(reader, { path: `/forum.html?post=${T1}`, session: SESSION, roleRow: null, threads: [thread()], messages: [message()] });
     await expect(reader.locator('.forum-post-title')).toBeVisible();
     await expect(reader.locator('.forum-mod')).toHaveCount(0);
+});
+
+// Strikes (the Terms' Moderation section): hiding or removing a whole post carries the
+// same unticked tick as a reply, and the strike goes after the moderation.
+const kept = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('__rpcCalls') || '[]')
+    .filter(c => ['moderate_forum_thread', 'give_strike'].includes(c.name)));
+
+test('hiding or removing a whole post counts as a strike when ticked; RESTORE has no tick', async ({ page }) => {
+    const moderator = { role: 'admin', can_moderate: false };
+    await openForum(page, { path: `/forum.html?post=${T1}`, session: SESSION, roleRow: moderator, threads: [thread({ author_id: 'u-starter' })], messages: [message()] });
+    await page.locator('.forum-mod button', { hasText: 'REMOVE' }).click();
+    const tick = page.locator('.forum-mod-form .strike-tick');
+    await expect(tick).toBeVisible();
+    await expect(tick).toContainText('Counts as a strike');
+    await expect(tick.locator('input')).not.toBeChecked();
+    await page.locator('.forum-mod-form .editor-input').fill('spam');
+    await tick.locator('input').check();
+    await page.locator('.forum-mod-form button[type="submit"]').click();
+    await expect.poll(() => kept(page)).toEqual([
+        { name: 'moderate_forum_thread', params: { p_thread_id: T1, p_action: 'remove', p_reason: 'spam' } },
+        { name: 'give_strike', params: { p_kind: 'forum_post', p_target_id: T1, p_reason: 'spam' } },
+    ]);
+
+    const hidden = await page.context().newPage();
+    await openForum(hidden, { path: `/forum.html?post=${T1}`, session: SESSION, roleRow: moderator, threads: [thread({ author_id: 'u-starter', status: 'hidden' })], messages: [message()] });
+    await hidden.evaluate(() => sessionStorage.removeItem('__rpcCalls'));
+    await hidden.locator('.forum-mod button', { hasText: 'RESTORE' }).click();
+    await expect(hidden.locator('.forum-mod-form .strike-tick')).toBeHidden();
+    await hidden.locator('.forum-mod button', { hasText: 'REMOVE' }).click();
+    await expect(hidden.locator('.forum-mod-form .strike-tick')).toBeVisible();
+    await hidden.locator('.forum-mod-form .editor-input').fill('off topic');
+    await hidden.locator('.forum-mod-form button[type="submit"]').click();
+    await expect.poll(() => kept(hidden)).toEqual([
+        { name: 'moderate_forum_thread', params: { p_thread_id: T1, p_action: 'remove', p_reason: 'off topic' } },
+    ]);
+});
+
+test('a post started on Discord, or your own, has no strike tick', async ({ page }) => {
+    const moderator = { role: 'admin', can_moderate: false };
+    for (const over of [{ source: 'discord', author_id: null, discord_author_handle: 'kai' }, { author_id: ME }]) {
+        const tab = await page.context().newPage();
+        await openForum(tab, { path: `/forum.html?post=${T1}`, session: SESSION, roleRow: moderator, threads: [thread(over)], messages: [message()] });
+        await tab.locator('.forum-mod button', { hasText: 'HIDE' }).click();
+        await expect(tab.locator('.forum-mod-form')).toBeVisible();
+        await expect(tab.locator('.forum-mod-form .strike-tick'), JSON.stringify(over)).toHaveCount(0);
+        await tab.close();
+    }
+});
+
+test('a strike that fails after a whole post is hidden says so, and CONFIRM stays off', async ({ page }) => {
+    await openForum(page, {
+        path: `/forum.html?post=${T1}`, session: SESSION, roleRow: { role: 'admin', can_moderate: false },
+        threads: [thread({ author_id: 'u-starter' })], messages: [message()],
+        rpcErrors: { give_strike: { message: 'That already counts as a strike.' } },
+    });
+    await page.locator('.forum-mod button', { hasText: 'HIDE' }).click();
+    await page.locator('.forum-mod-form .editor-input').fill('spam');
+    await page.locator('.forum-mod-form .strike-tick input').check();
+    await page.locator('.forum-mod-form button[type="submit"]').click();
+    await expect(page.locator('.forum-mod-status')).toHaveText('The post was hidden, but the strike was not given: That already counts as a strike.');
+    await expect(page.locator('.forum-mod-form button[type="submit"]')).toBeDisabled();
 });
 
 test('the Main Dashboard links to the Forum under Sitewide, above the contents', async ({ page }) => {

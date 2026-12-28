@@ -7,7 +7,7 @@
  * @since v0.14
  * @touches page_discussions, page_discussion_edits, user_roles, the
  *   discussion-media and discord-media buckets, the RPCs for reporting, moderating,
- *   editing and removing a post, get_page_experts, get_public_profiles, and KLIPY's
+ *   editing and removing a post, give_strike after a moderation, get_page_experts, get_public_profiles, and KLIPY's
  *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js) and
  *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it)
  * @watch the rules live in the database (authorship, the rate limit, the reply
@@ -978,6 +978,12 @@
             input.placeholder = 'Recorded in the moderation log; required';
             input.setAttribute('aria-label', 'Moderation reason');
             form.appendChild(input);
+
+            // give_strike refuses a post with no wiki account behind it (one copied from
+            // Discord), and anyone's own.
+            const entry = state.postsById.get(postId);
+            const me = state.session ? state.session.user.id : null;
+            if (entry && entry.author_id && entry.author_id !== me) form.appendChild(window.strikeTickField());
         }
 
         const row = el('div', 'discussion-composer-row');
@@ -1727,13 +1733,28 @@
             p_reason: reason || null,
         });
 
-        if (confirmBtn) confirmBtn.disabled = false;
+        if (error) {
+            if (confirmBtn) confirmBtn.disabled = false;
+            setStatus(error.message || 'Could not moderate that post.', true);
+            return;
+        }
 
-        if (error) { setStatus(error.message || 'Could not moderate that post.', true); return; }
+        // After the moderation, which stands on its own: a strike that fails is said.
+        const tick = form.querySelector('.strike-tick-box');
+        let strikeError = null;
+        if (tick && tick.checked) {
+            ({ error: strikeError } = await client().rpc('give_strike', {
+                p_kind: 'post', p_target_id: postId, p_reason: reason,
+            }));
+        }
+        if (confirmBtn) confirmBtn.disabled = false;
 
         await draw();
         // The jump button's count, on a character page (js/pages/core/page_boot.js).
         if (typeof window.showDiscussionCount === 'function') window.showDiscussionCount(state.pageId);
+        if (strikeError) {
+            setStatus(`The post was ${action === 'hide' ? 'hidden' : 'removed'}, but the strike was not given: ${strikeError.message}`, true);
+        }
     }
 
     function openReply(postId) {
@@ -2097,6 +2118,21 @@
         form.discussionInsert = insert;
         container.appendChild(form);
         return form;
+    };
+
+    /**
+     * The "Counts as a strike" tick, unticked, that a moderator's hide or remove carries.
+     * Checked after the moderation went through, through give_strike.
+     * @since v1.5
+     * @touches the Forum's own moderation form (forum.js)
+     */
+    window.strikeTickField = function () {
+        const label = el('label', 'strike-tick');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.className = 'strike-tick-box';
+        label.append(box, ' Counts as a strike');
+        return label;
     };
 
     /** Who is reading, for a page that draws its own controls around a thread; every action is refused server-side. */

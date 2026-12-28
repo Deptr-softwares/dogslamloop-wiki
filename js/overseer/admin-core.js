@@ -81,11 +81,14 @@ window.adminAlert = function(message) {
 };
 
 /**
- * The Overseer's note box. Resolves to the trimmed note, or null on cancel.
+ * The Overseer's note box. Resolves to the trimmed note, or null on cancel. Given
+ * `strike` ({ kind: 'submission' or 'post' }), it carries the "Counts as a strike" tick,
+ * unticked, and sets strike.ticked when the note is sent.
  * @watch approve, reject and request changes share it, so each passes its own
- *   placeholder
+ *   placeholder. The exceptions under the tick are the Terms' for a submission, so a
+ *   post's tick has none.
  */
-window.adminPrompt = function(message, title = "SYSTEM PROMPT", confirmText = "CONFIRM", isDanger = false, placeholder = "Type your note here...") {
+window.adminPrompt = function(message, title = "SYSTEM PROMPT", confirmText = "CONFIRM", isDanger = false, placeholder = "Type your note here...", { strike } = {}) {
     const modal = document.getElementById('admin-prompt-modal');
     // Before anything changes: a box already asking keeps its own question.
     if (modal.open) return Promise.resolve(null);
@@ -110,8 +113,19 @@ window.adminPrompt = function(message, title = "SYSTEM PROMPT", confirmText = "C
         btnOk.className = `btn-sys ${isDanger ? 'btn-sys-red btn-danger-fill' : 'btn-sys-green'}`;
     }
 
+    const tick = document.getElementById('admin-prompt-strike');
+    const tickBox = document.getElementById('admin-prompt-strike-box');
+    const hint = document.getElementById('admin-prompt-strike-hint');
+    if (tick) tick.hidden = !strike;
+    if (tickBox) tickBox.checked = false;
+    if (hint) hint.hidden = !strike || strike.kind !== 'submission';
+    const answer = () => {
+        if (strike) strike.ticked = !!(tickBox && tickBox.checked);
+        return input.value.trim();
+    };
+
     return window.runDialog(modal, {
-        buttons: [[btnCancel, null], [btnOk, () => input.value.trim()]],
+        buttons: [[btnCancel, null], [btnOk, answer]],
         cancel: null,
     });
 };

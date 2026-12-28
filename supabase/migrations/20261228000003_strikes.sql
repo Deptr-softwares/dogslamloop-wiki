@@ -498,3 +498,60 @@ ALTER FUNCTION "public"."lift_viewer"(uuid) OWNER TO "postgres";
 REVOKE ALL ON FUNCTION "public"."lift_viewer"(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."lift_viewer"(uuid) FROM "anon";
 GRANT EXECUTE ON FUNCTION "public"."lift_viewer"(uuid) TO "authenticated";
+
+
+-- =========================================================================
+-- 6. THE REPORT LIST SAYS WHOSE POST IT IS
+-- =========================================================================
+
+-- The Reports queue offers the strike tick only on a post with a wiki account
+-- behind it, so its list carries the account: post_author_id, last. A new column
+-- changes the return type, so the function is dropped and made again. Body carried
+-- from 20261224000000.
+DROP FUNCTION IF EXISTS "public"."list_content_reports"(text);
+
+CREATE FUNCTION "public"."list_content_reports"("p_status" text DEFAULT 'open')
+RETURNS TABLE (
+    "id" uuid,
+    "created_at" timestamptz,
+    "target_id" uuid,
+    "page_id" text,
+    "reporter_name" text,
+    "reason" text,
+    "note" text,
+    "status" text,
+    "post_body" text,
+    "post_status" text,
+    "post_author" text,
+    "report_count" bigint,
+    "post_images" text[],
+    "post_author_id" uuid
+)
+LANGUAGE "plpgsql" SECURITY DEFINER
+SET "search_path" TO 'public'
+AS $$
+BEGIN
+    IF NOT "public"."can_moderate"() THEN
+        RAISE EXCEPTION 'Permission denied: you cannot read reports.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT r.id, r.created_at, r.target_id, r.page_id, r.reporter_name,
+           r.reason, r.note, r.status,
+           d.body, d.status, d.author_name,
+           (SELECT count(*) FROM public.content_reports o WHERE o.target_id = r.target_id),
+           d.images,
+           d.author_id
+    FROM public.content_reports r
+    LEFT JOIN public.page_discussions d ON d.id = r.target_id
+    WHERE r.target_type <> 'page' AND ("p_status" = 'all' OR r.status = "p_status")
+    ORDER BY r.created_at DESC
+    LIMIT 200;
+END;
+$$;
+
+ALTER FUNCTION "public"."list_content_reports"(text) OWNER TO "postgres";
+REVOKE ALL ON FUNCTION "public"."list_content_reports"(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."list_content_reports"(text) FROM "anon";
+GRANT EXECUTE ON FUNCTION "public"."list_content_reports"(text) TO "authenticated";

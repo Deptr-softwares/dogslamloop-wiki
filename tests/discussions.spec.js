@@ -42,9 +42,9 @@ const post = (over = {}) => ({
 async function mockThread(page, {
     rows = [], session = null, role = null, roleRow = null,
     insertError = null, rpcError = null, selectError = null, count = null,
-    profiles = [], experts = [],
+    profiles = [], experts = [], strikeError = null,
 } = {}) {
-    await page.addInitScript(({ rows, session, role, roleRow, insertError, rpcError, selectError, count, profiles, experts }) => {
+    await page.addInitScript(({ rows, session, role, roleRow, insertError, rpcError, selectError, count, profiles, experts, strikeError }) => {
         window.__inserts = [];
         window.__rpcCalls = [];
 
@@ -81,6 +81,7 @@ async function mockThread(page, {
                         // flair is what the header runs out of room for.
                         if (name === 'get_public_profiles') return { data: profiles, error: null };
                         if (name === 'get_page_experts') return { data: experts, error: null };
+                        if (name === 'give_strike') return strikeError ? { data: null, error: strikeError } : { data: 1, error: null };
                         return { data: null, error: null };
                     };
 
@@ -146,7 +147,7 @@ async function mockThread(page, {
                 };
             },
         });
-    }, { rows, session, role, roleRow, insertError, rpcError, selectError, count, profiles, experts });
+    }, { rows, session, role, roleRow, insertError, rpcError, selectError, count, profiles, experts, strikeError });
 }
 
 const SESSION = { user: { id: 'u-me', email: 'reader@site.test' }, access_token: 't' };
@@ -538,6 +539,69 @@ test('moderating requires a reason, which is what makes the log an audit', async
         name: 'moderate_discussion_post',
         params: { p_post_id: 'p1', p_action: 'remove', p_reason: 'Targeted harassment' },
     }]);
+});
+
+// Strikes (the Terms' Moderation section). The tick is unticked, so a moderator says
+// when a hide or remove is a real strike, and the strike goes after the moderation.
+test('a hide or remove counts as a strike only when ticked, after the moderation', async ({ page }) => {
+    await mockThread(page, {
+        rows: [post({ id: 'p1' }), post({ id: 'p2', body: 'second' })],
+        session: SESSION, role: 'admin', roleRow: { role: 'admin', can_moderate: false },
+    });
+    await open(page);
+
+    await page.click('#post-p1 [data-mod-action="remove"]');
+    const tick = page.locator('.discussion-mod-form .strike-tick');
+    await expect(tick).toBeVisible();
+    await expect(tick).toContainText('Counts as a strike');
+    await expect(tick.locator('input[type="checkbox"]')).not.toBeChecked();
+    await page.fill('.discussion-mod-reason', 'Targeted harassment');
+    await tick.locator('input').check();
+    await page.click('.discussion-mod-confirm');
+    await expect.poll(() => actionCalls(page)).toEqual([
+        { name: 'moderate_discussion_post', params: { p_post_id: 'p1', p_action: 'remove', p_reason: 'Targeted harassment' } },
+        { name: 'give_strike', params: { p_kind: 'post', p_target_id: 'p1', p_reason: 'Targeted harassment' } },
+    ]);
+
+    await page.click('#post-p2 [data-mod-action="hide"]');
+    await page.fill('.discussion-mod-reason', 'Off topic');
+    await page.click('.discussion-mod-confirm');
+    await expect.poll(async () => (await actionCalls(page)).length).toBe(3);
+    expect((await actionCalls(page))[2].name, 'unticked, no strike').toBe('moderate_discussion_post');
+});
+
+test('a post copied from Discord, or your own, has no strike tick', async ({ page }) => {
+    await mockThread(page, {
+        rows: [
+            post({ id: 'p1', author_id: null, source: 'discord', discord_author_id: '123456789', author_name: 'from_discord' }),
+            post({ id: 'p2', author_id: 'u-me', author_name: 'me' }),
+            post({ id: 'p3' }),
+        ],
+        session: SESSION, role: 'admin', roleRow: { role: 'admin', can_moderate: false },
+    });
+    await open(page);
+
+    for (const id of ['p1', 'p2', 'p3']) {
+        await page.click(`#post-${id} [data-mod-action="hide"]`);
+        await expect(page.locator('.discussion-mod-form')).toBeVisible();
+        await expect(page.locator('.discussion-mod-form .strike-tick'), id).toHaveCount(id === 'p3' ? 1 : 0);
+    }
+});
+
+test('a strike that fails after the moderation says so', async ({ page }) => {
+    await mockThread(page, {
+        rows: [post({ id: 'p1' })],
+        session: SESSION, role: 'admin', roleRow: { role: 'admin', can_moderate: false },
+        strikeError: { message: 'That already counts as a strike.' },
+    });
+    await open(page);
+
+    await page.click('#post-p1 [data-mod-action="hide"]');
+    await page.fill('.discussion-mod-reason', 'Spam');
+    await page.locator('.discussion-mod-form .strike-tick input').check();
+    await page.click('.discussion-mod-confirm');
+    await expect(page.locator('.discussion-composer-status').first())
+        .toHaveText('The post was hidden, but the strike was not given: That already counts as a strike.');
 });
 
 test('restore needs no reason - putting something back requires no justification', async ({ page }) => {

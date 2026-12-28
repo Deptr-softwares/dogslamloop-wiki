@@ -5,7 +5,7 @@
  * shape as the media queue: loaded on demand, filtered by status, acted on per row.
  * @since v0.14, changed v1.4
  * @touches list_content_reports() (with report_count and post_images),
- *   moderate_discussion_post(), resolve_content_report(), page_discussion_edits,
+ *   moderate_discussion_post(), give_strike(), resolve_content_report(), page_discussion_edits,
  *   list_page_reports(), resolve_page_report(), currentUserCanModerate and
  *   currentUserIsReviewStaff,
  *   storage buckets discussion-media and discord-media, adminPrompt and
@@ -318,6 +318,7 @@ function renderReportQueue() {
                 btn.textContent = label;
                 btn.dataset.reportId = row.id;
                 btn.dataset.reportTarget = row.target_id || '';
+                btn.dataset.reportAuthor = row.post_author_id || '';
                 btn.dataset.reportAct = act;
                 // Nothing to hide or remove when the post is already down.
                 if (act !== 'dismiss' && row.post_status && row.post_status !== 'visible') btn.disabled = true;
@@ -373,10 +374,13 @@ async function actOnReport(btn) {
     }
 
     if (reportAct === 'hide' || reportAct === 'remove') {
+        // A post copied from Discord has no account to strike, and nobody strikes themselves.
+        const { reportAuthor } = btn.dataset;
+        const strike = reportAuthor && reportAuthor !== window.currentUserId ? { kind: 'post' } : null;
         const reason = await window.adminPrompt(
             `Reason for ${reportAct === 'hide' ? 'hiding' : 'removing'} this post - recorded in the moderation log:`,
             reportAct === 'hide' ? 'HIDE POST' : 'REMOVE POST',
-            'CONFIRM', true, 'e.g. Targeted harassment'
+            'CONFIRM', true, 'e.g. Targeted harassment', { strike }
         );
         if (reason === null) { setBusy(false); say(''); return; }
 
@@ -388,6 +392,13 @@ async function actOnReport(btn) {
         });
 
         if (modError) { setBusy(false); say(modError.message || 'Could not moderate that post.', true); return; }
+
+        if (strike && strike.ticked) {
+            const { error: strikeError } = await window.supabaseClient.rpc('give_strike', {
+                p_kind: 'post', p_target_id: reportTarget, p_reason: reason.trim(),
+            });
+            if (strikeError) window.adminAlert(`The post was ${reportAct === 'hide' ? 'hidden' : 'removed'}, but the strike was not given: ${strikeError.message}`);
+        }
     }
 
     say('Closing report…');
