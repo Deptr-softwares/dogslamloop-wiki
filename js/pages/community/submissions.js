@@ -227,8 +227,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     window.currentSessionUserId = session.user.id;
-    await loadSubmissions();
+    await Promise.all([loadSubmissions(), showMyStrikes()]);
 });
+
+/**
+ * The line under the heading with the reader's live strikes and the day the next one
+ * expires, when they have any. A read that fails leaves the line out on purpose: each
+ * strike's notification said the same.
+ * @since v1.5
+ * @touches live_strikes()
+ */
+async function showMyStrikes() {
+    const line = document.getElementById('submissions-strikes');
+    if (!line) return;
+    const { data, error } = await window.supabaseClient.rpc('live_strikes', { p_user_ids: [window.currentSessionUserId] });
+    if (error || !Array.isArray(data) || !data.length) return;
+    // live_strikes() lists the soonest to expire first.
+    const next = new Date(data[0].expires_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    line.textContent = `Strikes: ${data.length} of 3. The next one expires on ${next}.`;
+    line.hidden = false;
+}
 
 async function loadSubmissions() {
     const listEl = document.getElementById('submissions-list');
