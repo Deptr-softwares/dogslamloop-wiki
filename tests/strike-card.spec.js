@@ -13,7 +13,8 @@ const strike = (over = {}) => ({
     reason: 'Wrong frame data', given_by: 'u-other', given_by_name: 'Seed Reviewer',
     created_at: '2026-12-20T10:00:00Z', expires_at: '2027-01-19T10:00:00Z', taken_back_at: null, taken_back_by: null, ...over,
 });
-const answers = ({ strikes = [strike()], standing = { account_role: null, make_viewer_refusal: null }, live = null } = {}) => ({
+const NOT_A_VIEWER = 'They are not a Viewer.';
+const answers = ({ strikes = [strike()], standing = { account_role: null, make_viewer_refusal: null, lift_viewer_refusal: NOT_A_VIEWER }, live = null } = {}) => ({
     find_users: { data: [{ user_id: PERSON, display_name: 'Kai', role: standing.account_role, joined_at: '2026-10-01T00:00:00Z', approved: 1, declined: 2, waiting: 0 }], error: null },
     get_public_profiles: { data: [{ user_id: PERSON, display_name: 'Kai', bio: null, flair: null, is_private: false, standing: null, joined_at: '2026-10-01T00:00:00Z', badges: [], shown_badges: null }], error: null },
     get_user_expert_pages: { data: [], error: null },
@@ -108,20 +109,27 @@ test('MAKE VIEWER is offered only when nothing stands against it, and sends it',
 
     for (const refusal of ['Only an account with 3 live strikes can be made a Viewer.', "A staff account's role is changed in the owner tools."]) {
         const tab = await page.context().newPage();
-        const other = await openCard(tab, { standing: { account_role: null, make_viewer_refusal: refusal } });
+        const other = await openCard(tab, { standing: { account_role: null, make_viewer_refusal: refusal, lift_viewer_refusal: NOT_A_VIEWER } });
         await expect(other.getByRole('button', { name: '+ STRIKE' })).toBeVisible();
         await expect(other.getByRole('button', { name: 'MAKE VIEWER' }), refusal).toHaveCount(0);
         await tab.close();
     }
 });
 
-test('a Viewer reads as one on their card, with LIFT VIEWER', async ({ page }) => {
-    const box = await openCard(page, { standing: { account_role: 'viewer', make_viewer_refusal: 'They are a Viewer already.' } });
+test('a Viewer MAKE VIEWER made reads as one on their card, with LIFT VIEWER', async ({ page }) => {
+    const box = await openCard(page, { standing: { account_role: 'viewer', make_viewer_refusal: 'They are a Viewer already.', lift_viewer_refusal: null } });
     await expect(page.locator('#user-pane .user-pane-head .update-badge')).toHaveText('VIEWER');
     await expect(box.getByRole('button', { name: 'MAKE VIEWER' })).toHaveCount(0);
     await box.getByRole('button', { name: 'LIFT VIEWER' }).click();
     await confirmBox(page);
     await expect.poll(() => rpcs(page, 'lift_viewer')).toEqual([{ p_user_id: PERSON }]);
+});
+
+test('a Viewer set in the owner tools has no LIFT VIEWER on their card', async ({ page }) => {
+    const box = await openCard(page, { standing: { account_role: 'viewer', make_viewer_refusal: 'They are a Viewer already.', lift_viewer_refusal: 'This Viewer was set in the owner tools, and is changed there.' } });
+    await expect(page.locator('#user-pane .user-pane-head .update-badge')).toHaveText('VIEWER');
+    await expect(box.getByRole('button', { name: '+ STRIKE' })).toBeVisible();
+    for (const name of ['MAKE VIEWER', 'LIFT VIEWER']) await expect(box.getByRole('button', { name })).toHaveCount(0);
 });
 
 test('a Reviewer reads the strikes and takes back only their own, with no admin buttons', async ({ page }) => {

@@ -80,7 +80,7 @@ Decided by where the tool lives (owner, 2026-08-15). A page that **wraps an exte
 | Rank | Role | Can |
 |---|---|---|
 | 5 | `owner` | Everything, and **the owner tools are theirs alone**: personnel, capabilities, page registry, FAQ, collaborators, site meta and settings, the blog, tier-list assignment |
-| 4 | `admin` | Everything on `overseer.html`, including **media deletion**, plus **force approve/reject and self-approve** (bypassing the vote), the same for badge votes, the Game Updates list, strikes by hand, and making an account with 3 live strikes a Viewer and lifting it (`make_viewer`, `lift_viewer`). **No owner-tool access** |
+| 4 | `admin` | Everything on `overseer.html`, including **media deletion**, plus **force approve/reject and self-approve** (bypassing the vote), the same for badge votes, the Game Updates list, strikes by hand, and making an account with 3 live strikes a Viewer and lifting a Viewer made that way (`make_viewer`, `lift_viewer`; one set in the owner tools stays the owner's). **No owner-tool access** |
 | 3 | `reviewer` | The queue: approve once supported, reject once opposed, open tickets, request changes, intercept. Finding accounts by display name, voting on badges. Moderation, and direct writes to live page data |
 | 2 | `trusted_editor` | Submit to pages restricted to `trusted_editor` |
 | (none) | *(signed in, no role)* | Submit to unrestricted pages |
