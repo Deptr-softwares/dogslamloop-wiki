@@ -47,6 +47,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 ## Watch for
 
+- The legacy editor gets bug fixes only, and stays: new features go to the notebook editor (`docs/notebook-editor.md`).
 - The role and cooldown checks in the editor only choose the message: RLS and `check_revision_rate_limit()` are the boundary, and the two must agree. Roles are compared by rank.
 - An intercept whose ticket did not load is refused at Submit, never sent as a new submission.
 - On a character with states, `currentEditorDescData` and `currentEditorFrameData` are views onto the active state's slice of the masters. Drafts and Submit use the masters; anything new that writes page data goes through the views, and a tab's entries through `editorTabDesc(tab)`, which is the character's own data for a tab that is the same on every state (the Gallery, the Changelog). Test: `tests/changelog-editors.spec.js`.
@@ -75,6 +76,7 @@ edit.html: where editors write a page and send it for review. The header and its
 
 Newest first. One entry per decision.
 
+- **2026-12-28, v1.5.** The legacy editor gets no new features, is fixed when it breaks, and is not removed. The owner: "the legacy editor will stop getting new features now, we can bug fixes it if needed but that's about it. we don't remove the legacy editor." This reverses the plan to remove it once the notebook editor could do everything it does, and ends the exceptions #358 and #359 made for it.
 - **2026-12-27, v1.4, #378.** The tour is its own file, `js/utility/site_tour.js` with `style/site-tour.css`, so the Frame Counter's tour is the same one; the editor's tutorial keeps reading the Writing Guide and keeps its function names. Its box is built from elements with its words as text, where it was one HTML string with a lint exception. Claude's call.
 - **2026-12-27, v1.4, #376.** The editor sounds are the owner's ("The editor sounds are decided by you, which I think might not be the best thing? I want to make and decide these myself"; then "A set of mine with its own name that I decide. Remove Keyboard and Arcade and rename Soft to Claudism. I might also make a second set for the contributor who suggested it."): Kagioto, the default, and Fawn, as WAV files, then Claudism. Reverses #363's three sets made in the browser. Claude's calls: Claudism keeps Soft's stored key; a set or a pick that is gone falls back; a set's files load once, only for the sets in use.
 - **2026-12-25, v1.4, #372.** Undo one edit, from History's UNDO THIS EDIT, in this batch (the owner's pick, "In this batch"; Claude had recommended a batch of its own). It goes through the queue ("Through the queue"), for anyone who can submit to the page ("Anyone who can submit"; Claude had recommended review staff), and a part changed since is asked about one at a time ("Ask, part by part"). RESTORE stays the staff's whole-page tool. The parts are what turns the page right after the edit back into the page right before it, so an approval that kept some live parts undoes only what it merged. Claude's calls: the changelog starts "Undo of #ABCD1234", and the draft keeps the undo through a refresh.
