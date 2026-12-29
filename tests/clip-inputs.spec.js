@@ -45,10 +45,15 @@ async function watch(page, button = page.locator('#tab-overview .wiki-clip-open'
     await button.click();
     await expect(modal(page).locator('video')).toBeVisible();
 }
-// Stopped on one frame, as a step or a click on the bar leaves it.
+// Stopped on one frame, as a step or a click on the bar leaves it. A clip already on
+// that frame does not seek, so no seeked comes: showClipFrame says which.
 async function showFrame(page, frame) {
     await modal(page).locator('video').evaluate((v, f) => new Promise((resolve) => {
-        const go = () => { v.pause(); v.addEventListener('seeked', resolve, { once: true }); window.showClipFrame(v, f); };
+        const go = () => {
+            v.pause();
+            v.addEventListener('seeked', resolve, { once: true });
+            if (!window.showClipFrame(v, f)) resolve();
+        };
         if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true });
     }), frame);
 }
@@ -86,7 +91,8 @@ test('Keys lights what is held on the frame shown, and nothing else', async ({ p
     const errors = await open(page);
     await watch(page);
     await expect(keys(page)).toHaveText(['M1', '1', 'R', 'Space']);
-    for (const [frame, down] of [[0, []], [5, ['M1']], [10, ['M1']], [11, []], [54, ['M1', 'Space']], [92, ['1', 'R']], [96, ['1']], [120, []]]) {
+    // Frame 5 twice: a clip already on the frame asked for does not seek.
+    for (const [frame, down] of [[0, []], [5, ['M1']], [5, ['M1']], [10, ['M1']], [11, []], [54, ['M1', 'Space']], [92, ['1', 'R']], [96, ['1']], [120, []]]) {
         await showFrame(page, frame);
         await expect.poll(() => lit(page), `frame ${frame}`).toEqual(down);
     }

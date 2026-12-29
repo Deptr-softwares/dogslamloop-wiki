@@ -64,10 +64,11 @@ async function edit(page, clip = clips(page).first()) {
     await expect(button(page, 'Edit inputs')).toBeHidden();
     await page.waitForFunction(() => window.clipLength(document.querySelector('#wiki-video-modal video')) > 0);
 }
+// A clip already on that frame does not seek, so no seeked comes: showClipFrame says which.
 async function toFrame(page, frame) {
     await modal(page).locator('video').evaluate((v, f) => new Promise((resolve) => {
         v.addEventListener('seeked', resolve, { once: true });
-        window.showClipFrame(v, f);
+        if (!window.showClipFrame(v, f)) resolve();
     }), frame);
 }
 // Press Record and wait the countdown out.
