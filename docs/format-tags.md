@@ -28,6 +28,7 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 - The tags are listed once, in `window.FORMAT_TAGS`: each tag's name and the value it takes. The renderer, the stripper, the writing checks, the keybind badges and the editor's toolbar read it. A new tag needs its drawing in `FORMAT_TAG_HTML` and a way in from the toolbar: `tests/format-tags.spec.js` fails until both are there.
 - A tag's name is a tag in any case. In a Paragraph or a Table cell, a word in capitals in brackets is a keybind badge (`[M1]`) unless it is a tag that opens without a value (`[B]`, `[NOAUTO]`).
 - A tooltip built with `bindTooltip` draws its tags (`window.formatTagsHTML`) and none of the automatic colours. Every page that calls it loads `format_tags.js` (a test checks the page lists).
+- Move names in prose take their input's colour in a document tab (Combos, Techs) only. Everywhere else they are only marked `translate="no"`, from the page's own moves (`pageMoveNames`, `input_slots.js`): not the shared mechanics, which prose uses as ordinary words ("Jump"), and not a Micro Variant's name. Every span the automatic colours make carries the mark too (`docs/page-shell.md`).
 
 ## Decisions
 

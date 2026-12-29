@@ -10,6 +10,7 @@
 // edit by anyone but the author, or hides earlier versions from readers. Those
 // are 20261004000003_replies_and_editing.sql's, probed on the preview branch.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 
 const PAGE = '/characters/Honored_one/index.html';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -132,6 +133,9 @@ test('a reply to a reply quotes who and what it answers, and the quote jumps the
 
     await quote.click();
     await expect(page.locator('#post-r1')).toHaveClass(/discussion-post-linked/);
+    // The name quoted stays in English for a translator, and the words quoted do not.
+    await expectKeptEnglish(page, { selectors: ['.discussion-quote-name'] });
+    expect(await quote.evaluate(q => !!q.closest('[translate="no"]'))).toBe(false);
     expect(errors).toEqual([]);
 });
 

@@ -15,6 +15,7 @@
 // through the route, so the hidden rule is tested whether or not the live
 // roster has a hidden character today.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const { pickOption } = require('./helpers/site-dropdown');
 
 const PAGE = '/tools/create-tier-list/index.html';
@@ -113,6 +114,8 @@ test('starts S to F in Free Submit\'s colours, with everyone visible waiting and
     // The portraits are the site's own mirror: the image export depends on it.
     const src = await entry(page, X.id).locator('img').getAttribute('src');
     expect(src).toContain('medias/portraits/');
+    // A character's name under each portrait stays in English for a translator.
+    await expectKeptEnglish(page, { selectors: ['.tier-portrait-name'] });
     expect(errors).toEqual([]);
 });
 

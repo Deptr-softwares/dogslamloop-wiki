@@ -67,7 +67,9 @@
 
         // The name sits underneath and shows if the portrait fails, so a missing one is
         // visible.
-        wrap.appendChild(el('span', 'tier-portrait-name', meta.name));
+        const name = el('span', 'tier-portrait-name', meta.name);
+        name.setAttribute('translate', 'no');
+        wrap.appendChild(name);
 
         const img = document.createElement('img');
         img.className = 'tier-portrait-img';

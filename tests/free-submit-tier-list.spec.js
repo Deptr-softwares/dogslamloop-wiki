@@ -15,6 +15,7 @@
 // The last block of tests reads the migration for the structural half of
 // those, which is the most a suite with no database can honestly claim.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 const fs = require('fs');
 const path = require('path');
 
@@ -172,6 +173,8 @@ test.describe('the board', () => {
         // tier" from nine people looks identical to "S tier" from four hundred.
         await expect(page.locator(`.fs-entry[data-character="${CHARS[0]}"] .fs-entry-count`))
             .toHaveText('412 votes');
+        // A character's name under each portrait stays in English for a translator.
+        await expectKeptEnglish(page, { selectors: ['.tier-portrait-name'] });
     });
 
     // None of the three depends on another, so the page asks for them at once

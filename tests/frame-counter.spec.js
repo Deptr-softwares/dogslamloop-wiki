@@ -630,6 +630,40 @@ test('the frame drop check marks a frame that looks like the one before, on the 
     expect(errors).toEqual([]);
 });
 
+// Chromium on a busy machine can end a seek with the picture still on the frame before
+// it, until it shows the new one: then every frame drawn at seeked looks like the one
+// before it. Faked here on every seek of the copy that reads frames, since the real
+// thing is rare.
+test('a seek that ends with the picture still on the frame before it is read once the browser shows the frame sought', async ({ page }) => {
+    await page.addInitScript(() => {
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        let held = null;
+        document.addEventListener('seeking', (e) => {
+            const v = e.target;
+            if (!v.classList || !v.classList.contains('fc-scanner') || !v.videoWidth) return;
+            const old = document.createElement('canvas');
+            old.width = v.videoWidth;
+            old.height = v.videoHeight;
+            draw.call(old.getContext('2d'), v, 0, 0, old.width, old.height);
+            held = old;
+            v.requestVideoFrameCallback(() => { if (held === old) held = null; });
+        }, true);
+        CanvasRenderingContext2D.prototype.drawImage = function (src, ...rest) {
+            const stale = held && src instanceof HTMLVideoElement && src.classList.contains('fc-scanner');
+            return draw.call(this, stale ? held : src, ...rest);
+        };
+    });
+    const errors = await boot(page, DROPPED);
+    await pass(page, [30, 35, 38, 50, 35, 55]);
+    const drops = page.locator('.fc-passes tbody tr .fc-pass-drops');
+    await expect(drops).toHaveText('⚠ 1');
+    await expect(drops).toHaveAttribute('data-tip', 'Frame 40 looks the same as frame 39');
+    await open(page, CLIP);
+    await pass(page, [30, 35, 38, 50, 35, 55]);
+    await expect(page.locator('.fc-passes tbody tr').nth(1).locator('.fc-pass-drops')).toHaveText('0');
+    expect(errors).toEqual([]);
+});
+
 test('the difference view lights what changed since the frame before, and nothing else', async ({ page }) => {
     const errors = await boot(page);
     await goTo(page, 30);

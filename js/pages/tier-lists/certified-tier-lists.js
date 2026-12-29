@@ -86,7 +86,9 @@
         // The name sits underneath and shows through if the portrait 404s,
         // which is the same trick the old renderer used and the reason an
         // unresolved key is visible rather than silently blank.
-        wrap.appendChild(el('span', 'tier-portrait-name', meta.name));
+        const name = el('span', 'tier-portrait-name', meta.name);
+        name.setAttribute('translate', 'no');
+        wrap.appendChild(name);
 
         const img = document.createElement('img');
         img.className = 'tier-portrait-img';

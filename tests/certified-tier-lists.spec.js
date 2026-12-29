@@ -13,6 +13,7 @@
 // (the assignee edits their own list and nobody else's), and the note-per-move
 // rule, which is a NOT NULL plus a length floor in the schema.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 
 const PAGE = '/systems/tierlist/index.html';
 
@@ -183,6 +184,8 @@ test('a reader lands on the team list, with every person\'s list a card under th
         return !!(board.compareDocumentPosition(people) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(below, 'the personal lists come after the board').toBe(true);
+    // A character's name under each portrait stays in English for a translator.
+    await expectKeptEnglish(page, { selectors: ['.tier-portrait-name'] });
 });
 
 test('a shared ?list= link still opens a personal list over the team list, with a way back', async ({ page }) => {

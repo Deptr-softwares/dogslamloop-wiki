@@ -209,7 +209,9 @@
 
         const face = el('span', 'tier-portrait');
         // Under the image, so a portrait that fails to load still says who.
-        face.appendChild(el('span', 'tier-portrait-name', meta.name));
+        const name = el('span', 'tier-portrait-name', meta.name);
+        name.setAttribute('translate', 'no');
+        face.appendChild(name);
 
         const img = document.createElement('img');
         img.className = 'tier-portrait-img';

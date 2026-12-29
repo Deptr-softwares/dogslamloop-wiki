@@ -51,6 +51,8 @@
     // around the best.
     const FIND_SPAN = 60 * 60;
     const FIND_STRIDE = 3;
+    // The longest a read waits for the browser to show the frame it sought.
+    const SHOWN_WAIT = 250;
 
     // The Skill Card's own phase types, in its legend's words.
     const phaseTypes = () => Object.keys(window.FRAME_COLORS || {});
@@ -290,28 +292,54 @@
     let queue = Promise.resolve();
     const inTurn = (job) => (queue = queue.then(job, job));
 
-    // Once the file has a frame, a seek ends in seeked; showClipFrame says when there is
-    // no seek, since the copy is on that frame already.
-    async function seek(v, frame) {
-        if (v.readyState < 2) await new Promise(done => v.addEventListener('loadeddata', done, { once: true }));
-        await new Promise((done) => {
-            v.addEventListener('seeked', done, { once: true });
+    // A seek ends in seeked, and resolves whether it seeked: showClipFrame says when
+    // there is no seek, since the copy is on that frame already.
+    function seek(v, frame) {
+        return new Promise((done) => {
+            const seeked = () => done(true);
+            v.addEventListener('seeked', seeked, { once: true });
             if (window.showClipFrame(v, frame) === false) {
-                v.removeEventListener('seeked', done);
-                done();
+                v.removeEventListener('seeked', seeked);
+                done(false);
             }
         });
     }
-    // The second copy's frame, at a size. Every comparison reads both of its frames
-    // from that copy, so the one on screen can be anywhere, even mid-seek.
+    // The next frame the browser shows of v, or SHOWN_WAIT when it shows none.
+    function frameShown(v) {
+        return new Promise((done) => {
+            if (!v.requestVideoFrameCallback) { done(); return; }
+            const late = setTimeout(done, SHOWN_WAIT);
+            v.requestVideoFrameCallback(() => { clearTimeout(late); done(); });
+        });
+    }
+    function samePicture(a, b) {
+        for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) return false;
+        return true;
+    }
+    /**
+     * The second copy's frame, at a size. Every comparison reads both of its frames
+     * from that copy, so the one on screen can be anywhere, even mid-seek.
+     * @watch Chromium can end a seek with the picture still on the frame before it,
+     *   while the video on screen decodes too. That picture is the one drawn before the
+     *   seek, so a picture the same as it is drawn again once the browser shows a frame;
+     *   a recording's own repeated frame waits that long too.
+     */
     async function frameAt(frame, width, height) {
-        await seek(scanner, frame);
+        if (scanner.readyState < 2) await new Promise(done => scanner.addEventListener('loadeddata', done, { once: true }));
         const canvas = el('canvas');
         canvas.width = width;
         canvas.height = height;
         const g = canvas.getContext('2d', { willReadFrequently: true });
-        g.drawImage(scanner, 0, 0, width, height);
-        return g.getImageData(0, 0, width, height);
+        const draw = () => {
+            g.drawImage(scanner, 0, 0, width, height);
+            return g.getImageData(0, 0, width, height);
+        };
+        const before = draw();
+        if (!(await seek(scanner, frame))) return before;
+        const now = draw();
+        if (!samePicture(before, now)) return now;
+        await frameShown(scanner);
+        return draw();
     }
     function grey(image) {
         const d = image.data;

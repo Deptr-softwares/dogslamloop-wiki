@@ -32,6 +32,8 @@ const safeBlockUrl = (url) => {
 
 // From the site's root: pages sit at three depths.
 const MEDIA_PLACEHOLDER_SRC = '/medias/images/DogslamloopIcon.webp';
+// The page whose h3 headings are the community's terms.
+const TERMINOLOGIES_PAGE_ID = 'terminologies';
 
 window.wikiMediaPlaceholderHTML = function () {
     return `
@@ -249,7 +251,7 @@ function swatchHex(value) {
 
 function swatchCardHTML(title, visual, code) {
     return `<div class="color-swatch-card">${visual}<div class="swatch-meta">`
-        + `<span class="swatch-title">${window.escapeHtml(title)}</span>`
+        + `<span class="swatch-title" translate="no">${window.escapeHtml(title)}</span>`
         + `<span class="swatch-code">${window.escapeHtml(code)}</span></div></div>`;
 }
 
@@ -328,7 +330,7 @@ function collaboratorCardHTML(b) {
         + (avatar
             ? `<img src="${window.escapeHtml(avatar)}" alt="${name}" class="contributor-avatar" loading="lazy">`
             : '<div class="contributor-avatar-placeholder">N/A</div>')
-        + `<div><h3 class="collaborator-name">${name}</h3>`
+        + `<div><h3 class="collaborator-name" translate="no">${name}</h3>`
         + `<span class="update-badge ${badge}">${window.escapeHtml(b.role || '')}</span></div></div>`
         + `<p class="strategy-paragraph collaborator-description">${window.escapeHtml(b.description || '')}</p>`
         + (links ? `<div class="collaborator-links">${links}</div>` : '')
@@ -336,7 +338,7 @@ function collaboratorCardHTML(b) {
 }
 
 function collaboratorLineHTML(b) {
-    return `<li class="collaborator-line"><strong class="collaborator-line-name">${window.escapeHtml(b.name || '')}</strong>`
+    return `<li class="collaborator-line"><strong class="collaborator-line-name" translate="no">${window.escapeHtml(b.name || '')}</strong>`
         + (b.description ? ` - <span class="collaborator-line-reason">${window.escapeHtml(b.description)}</span>` : '')
         + '</li>';
 }
@@ -348,7 +350,7 @@ function collaboratorLineHTML(b) {
 function keybindBadgesHTML(escaped) {
     return escaped.replace(/\[([A-Z0-9\s+]+)\]/g, (whole, key) => {
         const tag = window.formatTag(key);
-        return tag && tag.value !== 'required' ? whole : `<kbd class="keybind-badge">${key}</kbd>`;
+        return tag && tag.value !== 'required' ? whole : `<kbd class="keybind-badge" translate="no">${key}</kbd>`;
     });
 }
 
@@ -372,8 +374,10 @@ window.BLOCK_RENDERERS = Object.freeze({
         // NAME, so an unchecked value writes an arbitrary element.
         const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.size) ? block.size : 'h3';
         const headingStyle = getAlignStyle(block.align, bar ? `--heading-bar: ${bar};` : '');
+        // The Terminologies page's terms are its h3 headings, and a translator leaves them.
+        const term = tag === 'h3' && window.PAGE_ROUTE && window.PAGE_ROUTE.pageId === TERMINOLOGIES_PAGE_ID ? ' translate="no"' : '';
 
-        return `<${tag} class="${headingClass}" ${headingStyle}>${window.escapeHtml(block.content)}</${tag}>`;
+        return `<${tag} class="${headingClass}"${term} ${headingStyle}>${window.escapeHtml(block.content)}</${tag}>`;
     },
     paragraph(block, contextClass) {
         // Escape FIRST, then join and add the generated markup - the <br>
@@ -1050,7 +1054,7 @@ window.comboRouteHTML = function (item, opts) {
     const trailing = o.trailing || '';
 
     if (styles.length === 1) {
-        return `<div class="${cls}"${styleAttr}>${comboStepsHTML(styles[0].sequence)}${trailing}</div>`;
+        return `<div class="${cls}"${styleAttr} translate="no">${comboStepsHTML(styles[0].sequence)}${trailing}</div>`;
     }
 
     const choice = window.comboNotationPreference();
@@ -1068,7 +1072,7 @@ window.comboRouteHTML = function (item, opts) {
         + `<span class="combo-notation-name">${window.escapeHtml(s.label || 'Route')}</span>`
         + comboStepsHTML(s.sequence) + '</span>').join('');
 
-    return `<div class="${cls} combo-has-notations"${styleAttr} role="button" tabindex="0"`
+    return `<div class="${cls} combo-has-notations"${styleAttr} translate="no" role="button" tabindex="0"`
         + ` data-notation-active="${active}" data-tip="${title}" aria-label="${title}">`
         + mark + routes + trailing + '</div>';
 };
@@ -1799,7 +1803,7 @@ window.drawMatchupEntry = function (mu, put) {
     // The colour comes from the tier table, never from the stored string.
     muSection.innerHTML = `
         <div class="card-header-flex">
-            <h3 class="card-header-title">vs. ${window.escapeHtml(mu.opponent || 'Unknown')}</h3>
+            <h3 class="card-header-title" translate="no">vs. ${window.escapeHtml(mu.opponent || 'Unknown')}</h3>
             <span class="card-tier-label" style="--scale-color: ${tier.color};">${window.escapeHtml(tier.id)}</span>
         </div>
     `;

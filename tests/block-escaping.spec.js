@@ -139,9 +139,9 @@ test('the markup the renderer generates itself still works', async ({ page }) =>
   ]);
 
   expect(html, '[M1] still becomes a keybind badge')
-    .toContain('<kbd class="keybind-badge">M1</kbd>');
+    .toContain('<kbd class="keybind-badge" translate="no">M1</kbd>');
   expect(html, 'and inside table cells too')
-    .toContain('<kbd class="keybind-badge">M1</kbd>');
+    .toContain('<kbd class="keybind-badge" translate="no">M1</kbd>');
   expect(html, 'a content array is still joined with line breaks').toContain('<br>');
 });
 

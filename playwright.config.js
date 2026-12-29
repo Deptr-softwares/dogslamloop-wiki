@@ -15,7 +15,9 @@ module.exports = defineConfig({
   // rather than pixels - runs in CI and is platform-independent.
   testIgnore: process.env.CI ? ['**/visual.spec.js'] : [],
   fullyParallel: true,
-  reporter: 'list',
+  // In CI the HTML report as well, holding each failed try's trace, which the
+  // workflow uploads only when a try failed. `list` alone writes no files.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // A suite this size cannot be all-or-nothing on a single attempt. With ~650
   // tests, even a 0.1% per-test flake rate means 1 - 0.999^650 ~= 48% of runs
   // show exactly one failure - which is what CI did repeatedly through v0.13,

@@ -53,6 +53,7 @@
     // was started on Discord, as a thread draws a Discord message.
     function starter(row) {
         const span = el('span', 'forum-author', row.author_name || 'Unknown');
+        span.setAttribute('translate', 'no');
         if (row.source === 'discord') {
             span.appendChild(el('span', 'discussion-discord', 'DISCORD'));
             if (row.discord_author_handle) span.appendChild(el('span', 'discussion-handle', `@${row.discord_author_handle}`));

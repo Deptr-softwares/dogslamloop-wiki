@@ -362,8 +362,8 @@ function paintPageWords(block, words) {
             if (!entry) return match;
             matched = true;
             return entry.stops
-                ? `<span class="sc-auto sc-page-word sc-page-gradient">${splitGradient(match, entry.stops)}</span>`
-                : `<span class="sc-auto sc-page-word char-text" style="color: ${window.escapeHtml(entry.color)}; --char: ${window.escapeHtml(entry.color)};">${match}</span>`;
+                ? `<span class="sc-auto sc-page-word sc-page-gradient" translate="no">${splitGradient(match, entry.stops)}</span>`
+                : `<span class="sc-auto sc-page-word char-text" translate="no" style="color: ${window.escapeHtml(entry.color)}; --char: ${window.escapeHtml(entry.color)};">${match}</span>`;
         });
         if (!matched) return;
         const tpl = document.createElement('template');
@@ -374,7 +374,8 @@ function paintPageWords(block, words) {
 
 // Move names coloured by input slot. JJS combos are written name-first ("MURMURATE
 // > R^ > AIR UPDRAFT"), so colouring needs each name's slot. The map comes from
-// frame_data's `input` (input_slots.js), and follows the active mode.
+// frame_data's `input` (input_slots.js), and follows the active mode. `own` is the
+// page's own moves by name, with or without a slot, which prose keeps in English.
 function currentPageMoveSlots() {
     if (typeof window.buildMoveSlotMap !== 'function') return null;
 
@@ -406,16 +407,18 @@ function currentPageMoveSlots() {
         || window.currentPendingDescData
         || window.currentLiveDescData
         || null;
-    const map = window.buildMoveSlotMap(frame, desc);
-    if (!map || map.size === 0) return null;
+    const map = window.buildMoveSlotMap(frame, desc) || new Map();
+    const own = typeof window.pageMoveNames === 'function' ? window.pageMoveNames(frame, desc) : new Set();
+    if (map.size === 0 && own.size === 0) return null;
 
     // Longest first: alternation is first-match, so "Cursed Strikes" would
     // otherwise win over "Aerial Cursed Strikes" and leave "Aerial" bare.
     // Vessel has both, so this is not hypothetical.
-    const names = Array.from(map.keys()).sort((a, b) => b.length - a.length);
+    const names = Array.from(new Set([...map.keys(), ...own])).filter(Boolean).sort((a, b) => b.length - a.length);
 
     return {
         lookup: map,
+        own,
         pattern: new RegExp(`(?<![\\w-])(${names.map(moveNamePattern).join('|')})(?![\\w-])(?![^<]*>)`, 'gi'),
     };
 }
@@ -510,66 +513,63 @@ window.applyInputSlotColours = function (root) {
         if (matched) chip.innerHTML = `<span class="combo-node-text">${replaced}</span>`;
     });
 
-    // Move names in prose, only inside a document tab (Combos, Techs): site-wide they
-    // would tint the frame-data pages, where every name appears dozens of times. The
-    // tabs come from the registry, so a third document tab is not forgotten.
+    // Move names in prose. Inside a document tab (Combos, Techs) each takes its input's
+    // colour: site-wide that would tint the frame-data pages, where every name appears
+    // dozens of times, so anywhere else a name is only kept in English for a
+    // translator. The tabs come from the registry, so a third document tab is not
+    // forgotten.
     if (!terms) return;
-    if (!scope.querySelector) return;
-
-    const documentTabIds = window.getDocumentTabIds ? window.getDocumentTabIds() : ['combos'];
-    const hosts = [];
-    documentTabIds.forEach(tabId => {
-        if (scope.id === `tab-${tabId}`) hosts.push(scope);
-        else {
-            const found = scope.querySelector(`#tab-${tabId}`);
-            if (found) hosts.push(found);
-        }
-    });
-    if (!hosts.length) return;
+    if (!scope.querySelectorAll) return;
+    const documentTabs = (window.getDocumentTabIds ? window.getDocumentTabIds() : ['combos'])
+        .map(tabId => `#tab-${tabId}`).join(', ');
 
     // Text node by text node, so a [noauto] region (.sc-noauto) can be skipped.
-    hosts.forEach(host => {
-        host.querySelectorAll('.is-styled:not(.is-slotted-prose)').forEach(block => {
-            block.classList.add('is-slotted-prose');
+    scope.querySelectorAll('.is-styled:not(.is-slotted-prose)').forEach(block => {
+        block.classList.add('is-slotted-prose');
+        const coloured = !!documentTabs && !!block.closest(documentTabs);
 
-            // A page word that is a move name gives way to the move's colour, as built-in
-            // colours win over page words. Inside [noauto] the move colour is stopped, so the
-            // page word stays.
-            let unwrapped = false;
-            block.querySelectorAll('.sc-page-word').forEach(word => {
-                if (word.closest('.sc-noauto')) return;
-                if (!terms.lookup.get(window.normaliseMoveName(word.textContent))) return;
-                word.replaceWith(document.createTextNode(word.textContent));
-                unwrapped = true;
-            });
-            if (unwrapped) block.normalize();
+        // A page word that is a move name gives way to the move's colour, as built-in
+        // colours win over page words. Inside [noauto] the move colour is stopped, so the
+        // page word stays.
+        let unwrapped = false;
+        if (coloured) block.querySelectorAll('.sc-page-word').forEach(word => {
+            if (word.closest('.sc-noauto')) return;
+            if (!terms.lookup.get(window.normaliseMoveName(word.textContent))) return;
+            word.replaceWith(document.createTextNode(word.textContent));
+            unwrapped = true;
+        });
+        if (unwrapped) block.normalize();
 
-            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
-                acceptNode: (node) => node.parentElement && node.parentElement.closest('.sc-noauto')
-                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-            });
-            const textNodes = [];
-            while (walker.nextNode()) textNodes.push(walker.currentNode);
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
+            acceptNode: (node) => {
+                const owner = node.parentElement;
+                return owner && (owner.closest('.sc-noauto') || (!coloured && owner.closest('[translate="no"]')))
+                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            },
+        });
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
 
-            textNodes.forEach(node => {
-                // escPageText, not escapeHtml: it escapes the way innerHTML
-                // writes text (&, < and > only), so a move name with an
-                // apostrophe still matches.
-                const before = escPageText(node.nodeValue);
-                terms.pattern.lastIndex = 0;
-                let matched = false;
-                const after = before.replace(terms.pattern, (match) => {
-                    const id = terms.lookup.get(window.normaliseMoveName(match));
-                    const slot = id && window.getInputSlot(id);
-                    if (!slot) return match;
-                    matched = true;
-                    return `<span class="sc-auto ${slot.cls}">${match}</span>`;
-                });
-                if (!matched) return;
-                const tpl = document.createElement('template');
-                tpl.innerHTML = after;
-                node.replaceWith(tpl.content);
+        textNodes.forEach(node => {
+            // escPageText, not escapeHtml: it escapes the way innerHTML
+            // writes text (&, < and > only), so a move name with an
+            // apostrophe still matches.
+            const before = escPageText(node.nodeValue);
+            terms.pattern.lastIndex = 0;
+            let matched = false;
+            const after = before.replace(terms.pattern, (match) => {
+                const key = window.normaliseMoveName(match);
+                const slot = coloured && terms.lookup.has(key) && window.getInputSlot(terms.lookup.get(key));
+                if (!slot && !terms.own.has(key)) return match;
+                matched = true;
+                return slot
+                    ? `<span class="sc-auto ${slot.cls}" translate="no">${match}</span>`
+                    : `<span translate="no">${match}</span>`;
             });
+            if (!matched) return;
+            const tpl = document.createElement('template');
+            tpl.innerHTML = after;
+            node.replaceWith(tpl.content);
         });
     });
 };
@@ -656,7 +656,7 @@ const FORMAT_TAG_HTML = {
     s: (inner) => `<span class="sc-s">${inner}</span>`,
     code: (inner) => `<code class="sc-code">${inner}</code>`,
     // <kbd>, so screen readers and search engines get the meaning too.
-    kbd: (inner) => `<kbd class="sc-kbd">${inner}</kbd>`,
+    kbd: (inner) => `<kbd class="sc-kbd" translate="no">${inner}</kbd>`,
     // A white outline, drawn the way the site outlines a dark character name
     // (style/Common.css).
     outline: (inner) => `<span class="sc-outline">${inner}</span>`,
@@ -805,7 +805,7 @@ function applyInternalStyling() {
                 if (!entry) return match;
                 const dark = typeof window.isDarkCharacterColor === 'function'
                     && window.isDarkCharacterColor(entry.color);
-                return `<span class="sc-auto sc-char char-text${dark ? ' sc-char-dark' : ''}"`
+                return `<span class="sc-auto sc-char char-text${dark ? ' sc-char-dark' : ''}" translate="no"`
                      + ` data-character="${window.escapeHtml(entry.canonical)}"`
                      + ` style="color: ${window.escapeHtml(entry.color)}; --char: ${window.escapeHtml(entry.color)};">${match}</span>`;
             });
@@ -816,7 +816,7 @@ function applyInternalStyling() {
             content = content.replace(highlightTerms.pattern, (match) => {
                 const entry = highlightTerms.lookup.get(normalizeTerm(match));
                 if (!entry) return match;
-                return `<span class="sc-auto" style="color: ${window.escapeHtml(entry.color)};">${match}</span>`;
+                return `<span class="sc-auto" translate="no" style="color: ${window.escapeHtml(entry.color)};">${match}</span>`;
             });
         }
 
@@ -843,7 +843,7 @@ function applyInternalStyling() {
             }
 
             const color = safeColor(finalColor) || 'var(--text-white)';
-            return `<span class="sc-timing" style="color: ${window.escapeHtml(color)};">${match}</span>`;
+            return `<span class="sc-timing" translate="no" style="color: ${window.escapeHtml(color)};">${match}</span>`;
         });
 
         content = restoreNoAuto(content, protectedRegions);

@@ -183,6 +183,27 @@
         return map;
     };
 
+    /**
+     * The names a page's own moves go by, normalised: each move in its frame data,
+     * with or without an input, and the names its characterSettings gives (slots and
+     * aliases). For keeping them in English, so not the universal mechanics, which
+     * prose uses as ordinary words, and not a Micro Variant's name, which can be one
+     * ("Charged").
+     * @since v1.5
+     */
+    window.pageMoveNames = function (frameData, descData) {
+        const names = new Set();
+        if (frameData) moveCategories().forEach(category => {
+            (Array.isArray(frameData[category]) ? frameData[category] : []).forEach(move => {
+                if (move && move.name) names.add(normalise(move.name));
+            });
+        });
+        const settings = (descData && descData.characterSettings) || {};
+        Object.keys(settings.slots || {}).concat(Object.keys(settings.aliases || {}))
+            .forEach(name => names.add(normalise(name)));
+        return names;
+    };
+
     window.UNIVERSAL_MECHANICS = Object.freeze(UNIVERSAL_MECHANICS);
     /** A move name as matched: hyphens and spaces are one separator, lower case. */
     window.normaliseMoveName = normalise;

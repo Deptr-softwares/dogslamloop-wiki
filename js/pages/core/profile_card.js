@@ -201,7 +201,7 @@
         const tile = (c, dir, label) => {
             if (!c) return [];
             const color = (window.CHARACTER_COLORS || {})[c.name];
-            const who = make('span', 'profile-pager-who', make('span', `profile-pager-name${color && window.isDarkCharacterColor(color) ? ' sc-outline' : ''}`, c.name));
+            const who = make('span', 'profile-pager-who', make('span', `profile-pager-name${color && window.isDarkCharacterColor(color) ? ' sc-outline' : ''}`, c.name, { translate: 'no' }));
             const iconPath = window.rosterIconPath((c.cms_config || {}).pageId);
             if (iconPath) {
                 // A character with no icon yet keeps just the name.

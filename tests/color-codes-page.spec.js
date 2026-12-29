@@ -8,6 +8,7 @@
 // with those colours and that registry rather than with a list of names: an
 // owner adding a character must never turn them red.
 const { test, expect } = require('@playwright/test');
+const { expectKeptEnglish } = require('./helpers/translate-marks');
 
 const para = (content) => ({ type: 'paragraph', content });
 const PAGE = { tabs: [{
@@ -104,6 +105,8 @@ test("the page draws every shown character's own colour, and leaves a hidden one
     expect(card.code, card.name).toMatch(/^#[0-9a-f]{6}$/);
     expect(card.code, card.name).toBe(card.fillHex);
   }
+  // Every swatch's name is a character or a frame data word, kept in English.
+  await expectKeptEnglish(page, { selectors: ['.swatch-title'] });
   expect(errors).toEqual([]);
 });
 
