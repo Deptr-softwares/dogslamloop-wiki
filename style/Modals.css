@@ -282,6 +282,21 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-tex
 
 .profile-inline-row .editor-input { flex: 1 1 12rem; min-width: 0; }
 
+/* The handle: an @ before the field, so what is typed is the handle alone. */
+.profile-handle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.profile-handle-at {
+    font-family: var(--text-mono);
+    font-weight: bold;
+    color: var(--text-muted);
+}
+
+.profile-handle-row .editor-input { flex: 1 1 auto; min-width: 0; }
+
 .profile-feedback {
     font-family: var(--text-mono);
     font-size: 0.72rem;
@@ -296,6 +311,13 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-tex
 
 /* Somebody else's profile: read-only, reusing .profile-identity, so a person looks
    the same either way. */
+
+.pubprofile-handle {
+    font-family: var(--text-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
 
 .pubprofile-flair {
     display: inline-block;

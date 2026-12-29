@@ -5,9 +5,10 @@
  * site_account.js, which stay on every page.
  * @since v0.4, as part of site_utils.js, changed v1.4
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
- *   flair, badges), user_roles, user_notifications, pending_revisions (how many of
- *   theirs are approved), get_public_profiles, get_user_expert_pages, the badges
- *   (user_badges.js) and role badges (site_account.js)
+ *   flair, badges), my_handle and set_my_handle (the handle), user_roles,
+ *   user_notifications, pending_revisions (how many of theirs are approved),
+ *   get_public_profiles, get_user_expert_pages, the badges (user_badges.js) and role
+ *   badges (site_account.js)
  * @watch a public profile shows another person's words: every field goes in as text
  * @see docs/shared-code.md
  */
@@ -35,6 +36,15 @@ window.injectAccountBoxes = function () {
                 <div class="profile-field">
                     <label for="profile-new-name">DISPLAY NAME</label>
                     <input type="text" id="profile-new-name" class="editor-input" maxlength="32" placeholder="Enter custom display name...">
+                </div>
+
+                <div class="profile-field hidden" id="profile-handle-field">
+                    <label for="profile-handle">HANDLE</label>
+                    <div class="profile-handle-row">
+                        <span class="profile-handle-at" aria-hidden="true">@</span>
+                        <input type="text" id="profile-handle" class="editor-input" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="profile-handle-hint">
+                    </div>
+                    <p class="profile-hint" id="profile-handle-hint"></p>
                 </div>
 
                 <div class="profile-field">
@@ -96,6 +106,7 @@ window.injectAccountBoxes = function () {
                     <span id="pubprofile-icon" class="profile-standing-icon"></span>
                     <div class="profile-identity-text">
                         <strong id="pubprofile-name"></strong>
+                        <span id="pubprofile-handle" class="pubprofile-handle hidden" translate="no"></span>
                         <span id="pubprofile-standing" class="profile-standing-label"></span>
                     </div>
                 </div>
@@ -149,6 +160,14 @@ window.injectAccountBoxes = function () {
 
             btnSave.textContent = "SAVING..."; btnSave.disabled = true;
             const problems = [];
+
+            // The handle is the database's to accept: set_my_handle says why when it will not.
+            const handleInput = document.getElementById('profile-handle');
+            const wantedHandle = handleInput.value.trim().replace(/^@/, '').toLowerCase();
+            if (handleInput.dataset.current && wantedHandle !== handleInput.dataset.current) {
+                const { error } = await window.supabaseClient.rpc('set_my_handle', { p_handle: wantedHandle });
+                if (error) problems.push("handle: " + String(error.message || '').replace(/\.$/, ''));
+            }
 
             // The display name lives in auth metadata, not user_profiles, so there is no second
             // copy to keep in step.
@@ -356,6 +375,9 @@ async function showNextRank(userId) {
 window.hydrateProfileModal = async function (session) {
     if (!session || !window.supabaseClient) return;
 
+    // Beside the reads below, not after them: the box does not wait on the handle.
+    fillHandleField().catch(e => console.error('[Profile] Could not read the handle:', e));
+
     let role = 'member';
     try {
         const { data } = await window.supabaseClient
@@ -428,6 +450,37 @@ window.hydrateProfileModal = async function (session) {
     }
 };
 
+/**
+ * The handle field: the account's handle (made now if it has none) and, inside its 30
+ * days, the day it may change. Left hidden on a database without handles yet.
+ * @since v1.5
+ */
+async function fillHandleField() {
+    const field = document.getElementById('profile-handle-field');
+    const input = document.getElementById('profile-handle');
+    const hint = document.getElementById('profile-handle-hint');
+    field.classList.add('hidden');
+    input.dataset.current = '';
+
+    const { data, error } = await window.supabaseClient.rpc('my_handle');
+    if (error) {
+        // PGRST202 is a database the handles have not reached yet: no field, as before them.
+        if (error.code !== 'PGRST202') console.error('[Profile] Could not read the handle:', error.message);
+        return;
+    }
+    if (!data || !data.handle) return;
+
+    input.value = data.handle;
+    input.dataset.current = data.handle;
+    const next = data.next_change_at ? new Date(data.next_change_at) : null;
+    const locked = !!next && next.getTime() > Date.now();
+    input.disabled = locked;
+    hint.textContent = locked
+        ? `You can change it again on ${next.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}.`
+        : 'How people @mention you. You can change it once every 30 days.';
+    field.classList.remove('hidden');
+}
+
 /** The signed-in reader's own profile box, filled and opened. */
 window.showProfileBox = async function (session) {
     window.injectAccountBoxes();
@@ -456,6 +509,7 @@ window.showPublicProfile = async function (userId) {
     if (!overlay) return;
 
     const nameEl = document.getElementById('pubprofile-name');
+    const handleEl = document.getElementById('pubprofile-handle');
     const standingEl = document.getElementById('pubprofile-standing');
     const iconEl = document.getElementById('pubprofile-icon');
     const flairEl = document.getElementById('pubprofile-flair');
@@ -467,6 +521,8 @@ window.showPublicProfile = async function (userId) {
     // Opened on the click, not after the request: a modal that appears half a second
     // later reads as a dead button and gets clicked again.
     nameEl.textContent = 'Loading...';
+    handleEl.textContent = '';
+    handleEl.classList.add('hidden');
     standingEl.textContent = '';
     iconEl.innerHTML = '';
     iconEl.className = 'profile-standing-icon';
@@ -491,6 +547,10 @@ window.showPublicProfile = async function (userId) {
     }
 
     nameEl.textContent = p.display_name || 'Anonymous';
+    if (p.handle) {
+        handleEl.textContent = `@${p.handle}`;
+        handleEl.classList.remove('hidden');
+    }
 
     const standing = p.standing || 'member';
     const badge = window.roleBadge(standing);

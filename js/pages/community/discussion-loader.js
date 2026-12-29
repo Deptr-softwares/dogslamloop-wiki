@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const DISCUSSION_FILES = ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js'];
+    const DISCUSSION_FILES = ['js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/mentions.js', 'js/pages/community/discussions.js'];
     const POST_LINK = /^#post-[A-Za-z0-9-]{1,64}$/;
 
     /**
