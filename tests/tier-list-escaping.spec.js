@@ -37,6 +37,9 @@ const injected = (page) => page.evaluate(() => document.querySelectorAll('img[sr
 test('the tier list renderer draws every submitted field as text', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    // One character in a tier, so a portrait is drawn under its name.
+    const listed = tierListData();
+    listed.tabs[0].tiers[1].characters = ['boomcat'];
     const revision = {
         id: '00000000-0000-0000-0000-000000000001',
         page_id: 'tierlist',
@@ -50,7 +53,7 @@ test('the tier list renderer draws every submitted field as text', async ({ page
         target_key: null,
         delta_payload: null,
         qa_metadata: { reviewed_by: 'test-reviewer', changelog: 'Escaping test revision' },
-        desc_data: tierListData(),
+        desc_data: listed,
         frame_data: {},
     };
     await page.route('**/rest/v1/approved_revisions**', route => route.fulfill({
@@ -82,6 +85,7 @@ test('the tier list renderer draws every submitted field as text', async ({ page
     // The changelog was already escaped here; it stays text.
     await expect(page.locator('#changelog-container .tier-changelog-date')).toHaveText(PAYLOAD);
     // Names under the portraits and on the matchup tabs stay in English for a translator.
+    await expect(page.locator('#tier-list-ui .tier-portrait-name')).toHaveCount(1);
     await expectKeptEnglish(page, { selectors: ['.tier-portrait-name', '.tier-nav-matchup-text'] });
     expect(errors).toEqual([]);
 });

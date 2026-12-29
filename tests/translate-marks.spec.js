@@ -17,18 +17,39 @@ const ROOT = path.join(__dirname, '..');
 const CROW = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'crow-charmer-page-data.json'), 'utf8'));
 // Every move the page has, from each list of moves in its frame data.
 const MOVES = Object.values(CROW.frame_data).filter(Array.isArray).flat().map(m => m && m.name).filter(Boolean);
-// Another character, a key, a keybind badge, a frame data word, a timing and a word the
-// page colours, in prose.
-const MENTIONS = 'Against Boomcat, press [kbd]R[/kbd] then [M1]: the Startup is 12f, as Murder Crow.';
-const PAGE_WORD = { word: 'Murder Crow', colors: ['#ff4444'] };
+// Another character, a key, a keybind badge, a frame data word, a timing and two words
+// the page colours (one colour, a gradient), in prose.
+const MENTIONS = 'Against Boomcat, press [kbd]R[/kbd] then [M1]: the Startup is 12f, as Murder Crow and Night Flock.';
+const PAGE_WORDS = [{ word: 'Murder Crow', colors: ['#ff4444'] }, { word: 'Night Flock', colors: ['#ff4444', '#4444ff'] }];
 
-async function openCrow(page) {
+// The frame data with one Frame Track whose legend is built from its phases, as a track
+// with no legend of its own is, and a phase named by its frame data word alone.
+function withBuiltLegend(frame) {
+    const copy = JSON.parse(JSON.stringify(frame));
+    const find = (node) => {
+        if (!node || typeof node !== 'object') return null;
+        if (Array.isArray(node.inlineLegend) && Array.isArray(node.bars)) return node;
+        for (const value of Object.values(node)) {
+            const hit = find(value);
+            if (hit) return hit;
+        }
+        return null;
+    };
+    const track = find(copy);
+    delete track.inlineLegend;
+    track.bars[0].phases[0].label = 'Startup';
+    return copy;
+}
+
+async function openCrow(page, query = '') {
     const desc = {
         ...CROW.desc_data,
         overview: [...CROW.desc_data.overview, { type: 'paragraph', align: 'left', content: [MENTIONS] }],
-        pageConfig: { words: [PAGE_WORD] },
+        // A move named in Combos prose takes its input's colour there.
+        comboIntro: [{ type: 'paragraph', align: 'left', content: ['Start a route with Murmurate.'] }],
+        pageConfig: { words: PAGE_WORDS },
     };
-    const errors = await openReader(page, { url: '/characters/Crow_charmer/index.html', pageId: 'crow_charmer', desc, frame: CROW.frame_data });
+    const errors = await openReader(page, { url: `/characters/Crow_charmer/index.html${query}`, pageId: 'crow_charmer', desc, frame: withBuiltLegend(CROW.frame_data) });
     await expect(page.locator('.skill-title').first()).toBeAttached({ timeout: 20000 });
     await expect(page.locator('.sc-char').first()).toBeAttached();
     return errors;
@@ -38,7 +59,7 @@ test('a character page keeps its names, notation and frame data words in English
     const errors = await openCrow(page);
     const frameWords = await page.evaluate(() => Object.values(window.FRAME_COLOR_LABELS || {}));
     expect(frameWords.length).toBeGreaterThan(0);
-    const names = [...await characterNames(page), ...MOVES, PAGE_WORD.word];
+    const names = [...await characterNames(page), ...MOVES, ...PAGE_WORDS.map(w => w.word)];
     const kinds = ['.combo-container', '.skill-subtitle', '.stat-row', '.frame-bar-container', '.legend-name', '.sc-kbd', '.keybind-badge', '.sc-auto', '.sc-timing', '.site-title', '.mobile-site-title'];
     const { checked, unmarked } = await unmarkedNames(page, { names, selectors: kinds });
     expect(unmarked).toEqual([]);
@@ -50,6 +71,14 @@ test('a character page keeps its names, notation and frame data words in English
     const prose = page.locator('p', { hasText: 'Swiss Army Knife' }).first();
     await expect(prose).toBeVisible();
     expect(await prose.evaluate(p => !!p.closest('[translate="no"]'))).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+test('a link in the contents to a heading kept in English is kept too: each matchup, by name', async ({ page }) => {
+    const errors = await openCrow(page, '?tab=matchups');
+    const toc = page.locator('#dynamic-toc');
+    await expect(toc.getByText('vs. Honored One', { exact: true })).toBeAttached({ timeout: 20000 });
+    await expectKeptEnglish(page, { names: await characterNames(page), root: '#dynamic-toc' });
     expect(errors).toEqual([]);
 });
 
