@@ -68,17 +68,17 @@ async function setUp(page, { lists = [TEAM, PERSON], signedIn = false, far = tru
                             },
                             then(resolve) {
                                 if (table === 'tier_lists') return resolve({ data: lists, error: null });
-                                if (table === 'page_discussions' && q.page_id) {
-                                    window.__threadReads.push(q.page_id);
-                                    const rows = q.page_id === 'tierlist' ? [POST] : [];
-                                    return resolve({ data: rows, count: rows.length, error: null });
-                                }
                                 return resolve({ data: [], count: 0, error: null });
                             },
                         };
                         return chain;
                     };
-                    client.rpc = async () => ({ data: null, error: null });
+                    client.rpc = async (name, params) => {
+                        if (name !== 'get_discussion_thread') return { data: null, error: null };
+                        window.__threadReads.push(params.p_page_id);
+                        const posts = params.p_page_id === 'tierlist' ? [POST] : [];
+                        return { data: { count: posts.length, posts, replies: [], profiles: [], experts: [] }, error: null };
+                    };
                     return client;
                 };
             },

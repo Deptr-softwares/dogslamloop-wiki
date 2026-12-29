@@ -10,6 +10,7 @@
 // through 20261004000000_discord_relay.sql, which is probed on the preview
 // branch; tests/discord-relay-tick.spec.js covers the relay itself.
 const { test, expect } = require('@playwright/test');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 const { expectKeptEnglish } = require('./helpers/translate-marks');
 const fs = require('fs');
 const path = require('path');
@@ -36,6 +37,7 @@ async function openThread(page, { rows = [], session = null } = {}) {
     await page.route(/\/storage\/v1\/object\/public\/(discussion|discord)-media\//, r =>
         r.fulfill({ status: 200, contentType: 'image/webp', body: LOCAL_IMAGE }));
 
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session }) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -49,7 +51,9 @@ async function openThread(page, { rows = [], session = null } = {}) {
                     const client = orig(...args);
                     client.auth.getSession = async () => ({ data: { session } });
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
-                    client.rpc = async (name) => ({ data: name === 'get_public_profiles' || name === 'get_page_experts' ? [] : 'ok', error: null });
+                    client.rpc = async (name, params) => (name === 'get_discussion_thread'
+                        ? { data: window.__discussionThread(rows, params), error: null }
+                        : { data: name === 'get_public_profiles' ? [] : 'ok', error: null });
                     client.from = (table) => {
                         if (table === 'page_discussions') {
                             const q = { top: false, parents: null, head: false };

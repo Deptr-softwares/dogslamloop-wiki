@@ -1,8 +1,9 @@
 // v0.17 F11 part 3: other people's profiles.
 //
 // Clicking a name in a discussion opens that person, and their flair is drawn
-// beside their name. Both go through get_public_profiles(uuid[]) - one request
-// per thread rather than one per post.
+// beside their name. The names' profiles come with the thread's one read
+// (get_discussion_thread, through get_public_profiles(uuid[])), and the box that
+// opens asks get_public_profiles for its one person.
 //
 // Split, as everywhere else here: RLS and grants are invisible to Playwright, so
 // the migration half is static and the preview branch and production probes are
@@ -16,6 +17,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const MIG = path.join(__dirname, '..', 'supabase', 'migrations', '20260903000000_public_profiles_batch.sql');
 const SQL = fs.readFileSync(MIG, 'utf8');
@@ -33,6 +35,7 @@ const post = (over = {}) => ({
 
 async function mockThread(page, { rows = [], profiles = [], rpcFails = false,
                                   pageExperts = [], expertPages = [] } = {}) {
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, profiles, rpcFails, pageExperts, expertPages }) => {
         window.__profileCalls = [];
         Object.defineProperty(window, 'supabase', {
@@ -49,6 +52,9 @@ async function mockThread(page, { rows = [], profiles = [], rpcFails = false,
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
 
                     client.rpc = async (name, params) => {
+                        if (name === 'get_discussion_thread') {
+                            return { data: window.__discussionThread(rows, params, { profiles, experts: pageExperts }), error: null };
+                        }
                         if (name === 'get_public_profiles') {
                             window.__profileCalls.push(params.target_user_ids);
                             if (rpcFails) return { data: null, error: { message: 'nope' } };
@@ -56,12 +62,6 @@ async function mockThread(page, { rows = [], profiles = [], rpcFails = false,
                                 data: profiles.filter(p => params.target_user_ids.includes(p.user_id)),
                                 error: null,
                             };
-                        }
-                        if (name === 'get_page_experts') {
-                            window.__expertCalls = (window.__expertCalls || []);
-                            window.__expertCalls.push(params.target_page_id);
-                            return rpcFails ? { data: null, error: { message: 'nope' } }
-                                            : { data: pageExperts, error: null };
                         }
                         if (name === 'get_user_expert_pages') {
                             return rpcFails ? { data: null, error: { message: 'nope' } }
@@ -274,9 +274,9 @@ test('a flair containing markup arrives as text', async ({ page }) => {
     expect(await page.locator('.discussion-post-head img').count(), 'and no element was created').toBe(0);
 });
 
-test('the whole thread costs one profile request, not one per post', async ({ page }) => {
-    // The reason the batch function exists. Four posts by three people is one
-    // call carrying three de-duplicated ids.
+test('the names come with the thread: it asks for no profile of its own', async ({ page }) => {
+    // Four posts by three people: their profiles are in the thread's one read.
+    const person = (id, flair) => ({ user_id: id, display_name: id, bio: null, flair, is_private: false, standing: null, joined_at: null });
     await mockThread(page, {
         rows: [
             post({ id: 'p1', author_id: 'a' }),
@@ -284,17 +284,17 @@ test('the whole thread costs one profile request, not one per post', async ({ pa
             post({ id: 'p3', author_id: 'a' }),
             post({ id: 'p4', author_id: 'c' }),
         ],
-        profiles: [],
+        profiles: [person('a', 'Flair A'), person('b', 'Flair B'), person('c', 'Flair C')],
     });
     await open(page);
-    await expect.poll(async () => await page.evaluate(() => window.__profileCalls.length)).toBe(1);
-    const ids = await page.evaluate(() => window.__profileCalls[0]);
-    expect([...ids].sort()).toEqual(['a', 'b', 'c']);
+    await expect(page.locator('.discussion-flair')).toHaveCount(4);
+    expect((await page.locator('.discussion-flair').allTextContents()).sort()).toEqual(['Flair A', 'Flair A', 'Flair B', 'Flair C']);
+    expect(await page.evaluate(() => window.__profileCalls.length)).toBe(0);
 });
 
-test('a failed profile request costs the thread nothing', async ({ page }) => {
-    // Before the release this RPC does not exist in production. A thread that
-    // threw here would be a blank section instead of a missing chip.
+test('a failed profile request costs the thread nothing, and the box says so', async ({ page }) => {
+    // The box asks for its person on its own. A box that threw here would sit on its
+    // placeholder.
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await mockThread(page, { rows: [post()], profiles: [], rpcFails: true });
@@ -351,24 +351,13 @@ test('a non-expert author gets no chip', async ({ page }) => {
     await expect(page.locator('.discussion-expert')).toHaveCount(0);
 });
 
-test('the chip is asked for against THIS page, not all pages', async ({ page }) => {
+test('the thread, and the chip with it, is asked for against THIS page, not all pages', async ({ page }) => {
     // An expert of Crow Charmer is an ordinary poster on Sukuna. The scoping is
-    // the whole feature, and it lives in which page_id is sent.
+    // the whole feature, and it lives in which page_id is sent: the database
+    // answers the experts of that page (get_page_experts) in the thread's read.
     await mockThread(page, { rows: [post()], profiles: [], pageExperts: [] });
     await open(page);
-    await expect.poll(async () => await page.evaluate(() => (window.__expertCalls || []).length)).toBe(1);
-    const asked = await page.evaluate(() => window.__expertCalls[0]);
-    expect(asked).toBe('honored_one');
-});
-
-test('a failed expert lookup costs the thread nothing', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await mockThread(page, { rows: [post()], profiles: [], rpcFails: true });
-    await open(page);
-    await expect(page.locator('.discussion-body')).toContainText('unreactable');
-    await expect(page.locator('.discussion-expert')).toHaveCount(0);
-    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__threadReads.map(r => r.p_page_id))).toEqual(['honored_one']);
 });
 
 test('a profile lists the pages that person covers, by name', async ({ page }) => {

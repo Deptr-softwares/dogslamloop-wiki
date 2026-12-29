@@ -13,6 +13,7 @@
 const { test, expect } = require('@playwright/test');
 const { expectKeptEnglish } = require('./helpers/translate-marks');
 const { pickOption } = require('./helpers/site-dropdown');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const ME = '11111111-1111-4111-8111-111111111111';
 const SESSION = { user: { id: ME, email: 'me@site.test' }, access_token: 't' };
@@ -32,6 +33,7 @@ const message = (over = {}) => ({
 });
 
 async function openForum(page, { path = '/forum.html', threads = [], messages = [], session = null, roleRow = null, createResult = null, titleEdits = [], rpcErrors = {} } = {}) {
+    await fakeThreadRead(page);
     await page.addInitScript(({ threads, messages, session, roleRow, createResult, titleEdits, rpcErrors }) => {
         window.__queries = [];
         window.__rpcCalls = [];
@@ -55,7 +57,8 @@ async function openForum(page, { path = '/forum.html', threads = [], messages = 
                         sessionStorage.setItem('__rpcCalls', JSON.stringify(kept));
                         if (rpcErrors[name]) return { data: null, error: rpcErrors[name] };
                         if (name === 'create_forum_post') return createResult || { data: null, error: { message: 'no' } };
-                        if (name === 'get_public_profiles' || name === 'get_page_experts') return { data: [], error: null };
+                        if (name === 'get_discussion_thread') return { data: window.__discussionThread(messages, params), error: null };
+                        if (name === 'get_public_profiles') return { data: [], error: null };
                         return { data: 'ok', error: null };
                     };
                     const table = (name, rows) => {
@@ -328,9 +331,9 @@ test('a post page reads oldest first, with the reply box after the conversation'
     expect(order.indexOf('discussion-list')).toBeLessThan(order.indexOf('discussion-composer'));
     await expect(page.locator('.discussion-composer .discussion-textarea')).toHaveAttribute('placeholder', 'Write a message…');
 
-    const q = await page.evaluate(() => window.__queries.find(x => x.table === 'page_discussions' && x.is.parent_id === null));
-    expect(q.eq.page_id).toBe(`forum:${T1}`);
-    expect(q.order[0]).toEqual({ col: 'created_at', asc: true });
+    const read = await page.evaluate(() => window.__threadReads[0]);
+    expect(read.p_page_id).toBe(`forum:${T1}`);
+    expect(read.p_oldest_first).toBe(true);
 });
 
 test('a removed post shows what happened and no conversation', async ({ page }) => {
@@ -338,6 +341,7 @@ test('a removed post shows what happened and no conversation', async ({ page }) 
     await expect(page.locator('.forum-post-title')).toHaveText('[removed by a moderator]');
     await expect(page.locator('#discussion-section')).toBeHidden();
     expect(await page.evaluate(() => window.__queries.some(q => q.table === 'page_discussions'))).toBe(false);
+    expect(await page.evaluate(() => window.__threadReads.length)).toBe(0);
 
     const gone = await page.context().newPage();
     await openForum(gone, { path: `/forum.html?post=${T1}`, threads: [thread({ status: 'removed_on_discord', title: '' })] });

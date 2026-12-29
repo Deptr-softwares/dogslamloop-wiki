@@ -14,6 +14,7 @@
 // CANNOT: that the count matches what RLS lets each reader see. It rides on
 // the page's own request, so the two come from one answer.
 const { test, expect } = require('@playwright/test');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const PAGE = '/characters/Honored_one/index.html';
 const SESSION = { user: { id: 'u-me', email: 'me@site.test' }, access_token: 't' };
@@ -37,8 +38,8 @@ const msg = (i, over = {}) => ({
 // filter in either direction.
 async function openThread(page, { rows = [], session = SESSION, path = PAGE, viewport } = {}) {
     if (viewport) await page.setViewportSize(viewport);
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session }) => {
-        window.__ranges = [];
         window.__inserts = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -52,8 +53,10 @@ async function openThread(page, { rows = [], session = SESSION, path = PAGE, vie
                     const client = orig(...args);
                     client.auth.getSession = async () => ({ data: { session } });
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
-                    client.rpc = async (name) => (name === 'get_public_profiles' || name === 'get_page_experts'
-                        ? { data: [], error: null } : { data: 'ok', error: null });
+                    client.rpc = async (name, params) => {
+                        if (name === 'get_discussion_thread') return { data: window.__discussionThread(rows, params), error: null };
+                        return name === 'get_public_profiles' ? { data: [], error: null } : { data: 'ok', error: null };
+                    };
                     client.from = (table) => {
                         if (table === 'page_discussions') {
                             const q = { eq: {}, isNull: [], inCol: null, inVals: null, order: [], range: null, head: false, count: false, before: null };
@@ -78,7 +81,7 @@ async function openThread(page, { rows = [], session = SESSION, path = PAGE, vie
                                 is(c, v) { if (v === null) q.isNull.push(c); return chain; },
                                 in(c, v) { q.inCol = c; q.inVals = v; return chain; },
                                 order(col, o) { q.order.push({ col, asc: !!(o && o.ascending) }); return chain; },
-                                range(a, b) { q.range = [a, b]; window.__ranges.push([a, b]); return chain; },
+                                range(a, b) { q.range = [a, b]; return chain; },
                                 or(expr) {
                                     const m = /^created_at\.(gt|lt)\."([^"]+)",and\(created_at\.eq\."[^"]+",id\.(?:gt|lt)\.([^)]+)\)$/.exec(expr);
                                     if (m) q.before = { op: m[1], at: m[2], id: m[3] };
@@ -113,6 +116,9 @@ async function openThread(page, { rows = [], session = SESSION, path = PAGE, vie
     await page.goto(path, { waitUntil: 'networkidle' });
     await page.waitForSelector('#discussion-section .discussion-list', { timeout: 30000 });
 }
+
+// The posts each read of the thread asked for, as [first, last].
+const threadRanges = (page) => page.evaluate(() => window.__threadReads.map(r => [r.p_offset, r.p_offset + r.p_limit - 1]));
 
 const cards = page => page.locator('.discussion-list > .discussion-post')
     .evaluateAll(nodes => nodes.map(n => [n.id, [...n.querySelectorAll(':scope > .discussion-post-item')].map(i => i.id)]));
@@ -292,14 +298,14 @@ const many = n => Array.from({ length: n }, (_, i) => msg(i));
 test('a thread shows 100 posts a page, newest first, with its page number above and below', async ({ page }) => {
     await openThread(page, { rows: many(230) });
 
-    expect(await page.evaluate(() => window.__ranges[0])).toEqual([0, 99]);
+    expect((await threadRanges(page))[0]).toEqual([0, 99]);
     await expect(page.locator('.discussion-list > .discussion-post')).toHaveCount(100);
     await expect(page.locator('.discussion-list > .discussion-post').first()).toHaveAttribute('id', 'post-m229');
     await expect(page.locator('.discussion-page-label')).toHaveText(['Page 1 of 3', 'Page 1 of 3']);
 
     await page.locator('.discussion-pager-bottom [data-page-go]', { hasText: 'OLDER POSTS' }).click();
     await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 2 of 3');
-    expect(await page.evaluate(() => window.__ranges.at(-1))).toEqual([100, 199]);
+    expect((await threadRanges(page)).at(-1)).toEqual([100, 199]);
     await expect(page.locator('.discussion-list > .discussion-post').first()).toHaveAttribute('id', 'post-m129');
 
     await page.locator('.discussion-pager-top [data-page-go]', { hasText: 'NEWER POSTS' }).click();
@@ -317,7 +323,7 @@ test('a notification link to a post or reply on a later page opens that page and
     await openThread(page, { rows, path: `${PAGE}#post-r-old` });
 
     // m010 has 219 newer posts: the third page.
-    expect(await page.evaluate(() => window.__ranges[0])).toEqual([200, 299]);
+    expect((await threadRanges(page))[0]).toEqual([200, 299]);
     await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 3 of 3');
     await expect(page.locator('#post-r-old')).toHaveClass(/discussion-post-linked/);
 });
@@ -332,7 +338,7 @@ test('a reply stays on the page it was written on', async ({ page }) => {
     await box.locator('.discussion-textarea').fill('a reply');
     await box.locator('.discussion-submit').click();
     await expect.poll(() => page.evaluate(() => window.__inserts.length)).toBe(1);
-    await expect.poll(() => page.evaluate(() => window.__ranges.at(-1))).toEqual([100, 199]);
+    await expect.poll(async () => (await threadRanges(page)).at(-1)).toEqual([100, 199]);
     await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 2 of 3');
 });
 
@@ -345,6 +351,6 @@ test('a new post turns back to the first page, where it lands', async ({ page })
     await box.locator('.discussion-textarea').fill('a new post');
     await box.locator('.discussion-submit').click();
     await expect.poll(() => page.evaluate(() => window.__inserts.map(r => r.parent_id))).toEqual([null]);
-    await expect.poll(() => page.evaluate(() => window.__ranges.at(-1))).toEqual([0, 99]);
+    await expect.poll(async () => (await threadRanges(page)).at(-1)).toEqual([0, 99]);
     await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 1 of 3');
 });
