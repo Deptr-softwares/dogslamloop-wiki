@@ -80,6 +80,11 @@ async function openForum(page, { path = '/forum.html', threads = [], messages = 
                             order(col, o) { q.order.push({ col, asc: !!(o && o.ascending) }); return chain; },
                             range() { return chain; },
                             maybeSingle: async () => { q.single = true; return { data: run()[0] || null, error: null }; },
+                            // A message sent joins the conversation, as the trigger would make it.
+                            insert: async (list) => {
+                                list.forEach((row, i) => rows.push({ id: `sent-${rows.length + i}`, author_id: session && session.user.id, author_name: 'Me', status: 'visible', images: [], source: 'site', created_at: new Date().toISOString(), ...row }));
+                                return { data: null, error: null };
+                            },
                             then(resolve) {
                                 if (q.head) return resolve({ data: null, count: run().length, error: null });
                                 let out = run();
@@ -334,6 +339,25 @@ test('a post page reads oldest first, with the reply box after the conversation'
     const read = await page.evaluate(() => window.__threadReads[0]);
     expect(read.p_page_id).toBe(`forum:${T1}`);
     expect(read.p_oldest_first).toBe(true);
+});
+
+// The page it lands on is worked out from the count: asking for a page far past the
+// end, as the thread once did, was refused by the database and drew "Could not load
+// the discussion" after every new message.
+test('a new message in a long conversation turns to the last page, where it lands', async ({ page }) => {
+    const messages = Array.from({ length: 230 }, (_, i) => message({
+        id: `m${String(i).padStart(3, '0')}`, author_id: i % 2 ? 'x' : 'y', body: `message ${i}`,
+        created_at: new Date(Date.UTC(2026, 9, 4, 10, i)).toISOString(),
+    }));
+    await openForum(page, { path: `/forum.html?post=${T1}`, session: SESSION, threads: [thread()], messages });
+    await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 1 of 3');
+
+    const box = page.locator('#discussion-section > .discussion-composer');
+    await box.locator('.discussion-textarea').fill('the newest message');
+    await box.locator('.discussion-submit').click();
+    await expect(page.locator('.discussion-page-label').first()).toHaveText('Page 3 of 3');
+    await expect(page.locator('.discussion-list')).toContainText('the newest message');
+    await expect(page.locator('.discussion-error')).toHaveCount(0);
 });
 
 test('a removed post shows what happened and no conversation', async ({ page }) => {

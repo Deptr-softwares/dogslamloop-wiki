@@ -79,6 +79,8 @@
         // character page, the oldest on a forum post.
         page: 0,
         pageCount: 1,
+        // How many top-level posts the last read counted, the reader's own RLS's.
+        postCount: 0,
         session: null,
         role: undefined,   // undefined = not looked up, null = signed in with no role
         canModerate: false,
@@ -1490,6 +1492,7 @@
         }
         const { posts, count, replies } = thread;
 
+        state.postCount = count || 0;
         state.pageCount = count !== null
             ? Math.max(1, Math.ceil(count / PAGE_SIZE))
             : (posts.length === PAGE_SIZE ? state.page + 2 : state.page + 1);
@@ -1641,9 +1644,10 @@
         area.value = '';
         state.replyingTo = null;
         // A reply stays on this page, beside its post. A new post turns to
-        // where it lands: the first page of a newest-first thread, the last
-        // of a forum post (draw turns a page past the end to the last).
-        if (!parentId) state.page = state.opts.order === 'oldest' ? Number.MAX_SAFE_INTEGER : 0;
+        // where it lands: the first page of a newest-first thread, and in a
+        // forum post the page after the posts the last read counted (draw
+        // turns a page past the end to the last, if posts went meanwhile).
+        if (!parentId) state.page = state.opts.order === 'oldest' ? Math.floor(state.postCount / PAGE_SIZE) : 0;
         await draw();
         setStatus(unresolvedGifs
             ? 'Posted. A KLIPY link could not be turned into its GIF, so it shows as a link.'
