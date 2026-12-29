@@ -214,11 +214,13 @@
         head.appendChild(stamp);
     }
 
-    // One fold in the Accordion Block's look, closed, so the board is what a reader
-    // meets first.
+    // One fold in the Accordion Block's look. Only the introduction starts open: it
+    // says what the list is, and the reasoning and the changelog are there for
+    // whoever wants them.
     function fold(kind, title) {
         const wrap = el('div', `wiki-accordion-wrapper ctl-fold ctl-fold-${kind}`);
         const details = el('details', 'manga-accordion');
+        details.open = kind === 'intro';
         const summary = el('summary', 'wiki-accordion-summary');
         summary.appendChild(el('span', null, title));
         const arrow = el('span', 'accordion-arrow', '▼');

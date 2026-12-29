@@ -338,7 +338,7 @@ test('a tile is 104px on a computer and stays 60px on a phone', async ({ page })
     expect(await tile.evaluate(el => getComputedStyle(el).width)).toBe('60px');
 });
 
-test('the introduction, reasoning and changelog are folded above the board, closed', async ({ page }) => {
+test('the introduction, reasoning and changelog are folded above the board, the introduction open', async ({ page }) => {
     await mockLists(page, {
         lists: [teamList({ intro: [{ type: 'paragraph', content: 'Kept by the team.' }], reasoning: [{ type: 'paragraph', content: 'Why it is so.' }] })],
     });
@@ -346,7 +346,7 @@ test('the introduction, reasoning and changelog are folded above the board, clos
 
     const folds = page.locator('#tier-list-folds .ctl-fold');
     await expect(folds.locator('summary')).toHaveText(['Introduction▼', 'Reasoning▼', 'Changelog▼']);
-    expect(await folds.locator('details').evaluateAll(d => d.map(x => x.open))).toEqual([false, false, false]);
+    expect(await folds.locator('details').evaluateAll(d => d.map(x => x.open))).toEqual([true, false, false]);
     const above = await page.evaluate(() => {
         const folds = document.getElementById('tier-list-folds');
         const row = document.querySelector('.ctl-row');
@@ -354,11 +354,28 @@ test('the introduction, reasoning and changelog are folded above the board, clos
     });
     expect(above).toBe(true);
 
-    await expect(page.getByText('Kept by the team.')).toBeHidden();
-    await openFold(page, 'intro');
     await expect(page.getByText('Kept by the team.')).toBeVisible();
+    await expect(page.getByText('Why it is so.')).toBeHidden();
+    await openFold(page, 'reasoning');
+    await expect(page.getByText('Why it is so.')).toBeVisible();
     await openFold(page, 'changelog');
     await expect(page.locator('.ctl-changelog-body')).toContainText('No moves recorded yet.');
+});
+
+test('a list opened from its card starts with its own introduction open too', async ({ page }) => {
+    await mockLists(page, {
+        lists: [
+            teamList({ intro: [{ type: 'paragraph', content: 'Kept by the team.' }] }),
+            list({ slug: 'guest', author_name: 'frameperfect', intro: [{ type: 'paragraph', content: 'My own picks.' }] }),
+        ],
+    });
+    await open(page);
+    // A reader who closed the team's introduction, then opens a personal list.
+    await openFold(page, 'intro');
+    await expect(page.getByText('Kept by the team.')).toBeHidden();
+    await page.click('#tier-people [data-list-slug="guest"]');
+    await expect(heading(page)).toHaveText("frameperfect's Tier List");
+    await expect(page.getByText('My own picks.')).toBeVisible();
 });
 
 test('typing a name dims everyone else, and clearing it brings them back', async ({ page }) => {
@@ -603,7 +620,7 @@ test('a missing migration says so rather than rendering a broken page', async ({
 // One introduction, the list's own, folded at the top (owner, 2026-12-25: the
 // page's own introduction and its owner tool are gone).
 
-test('a person\'s introduction is folded above their board, and opens on a click', async ({ page }) => {
+test('a person\'s introduction is in a fold above their board, open, and closes on a click', async ({ page }) => {
     await mockLists(page, {
         lists: [list({ intro: [{ type: 'paragraph', content: 'I play zoners and rate them kindly.' }] })],
     });
@@ -613,9 +630,9 @@ test('a person\'s introduction is folded above their board, and opens on a click
 
     const intro = page.locator('.ctl-fold-intro');
     await expect(intro.locator('summary')).toHaveText('Introduction▼');
-    await expect(intro.locator('.ctl-intro-body')).toBeHidden();
-    await openFold(page, 'intro');
     await expect(intro.locator('.ctl-intro-body')).toContainText('zoners');
+    await openFold(page, 'intro');
+    await expect(intro.locator('.ctl-intro-body')).toBeHidden();
 });
 
 test('the introduction sits above the tiers, not below them', async ({ page }) => {

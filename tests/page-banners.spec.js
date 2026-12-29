@@ -74,6 +74,51 @@ test('a page whose content does not load keeps the owner\'s banners', async ({ p
     await expect(titles(page)).toHaveText(['Early Access Content']);
 });
 
+// Where what follows the banner box starts, and where it starts with the box taken out.
+async function roomTakenByBox(page) {
+    return page.evaluate(() => {
+        const box = document.getElementById('character-alerts-container');
+        const next = box.nextElementSibling;
+        if (!next) return null;
+        const before = next.getBoundingClientRect().top;
+        const marker = document.createComment('box');
+        box.replaceWith(marker);
+        const without = next.getBoundingClientRect().top;
+        marker.replaceWith(box);
+        return before - without;
+    });
+}
+
+const BOX_PAGES = [
+    ['character', { ...CROW, desc: FIGHTER }, (page) => expect(page.locator('#tab-overview')).toContainText('Fights.')],
+    ['system', { url: '/systems/hud/index.html', pageId: 'hud', desc: { tabs: [{ tabId: 'one', tabLabel: 'One', sections: [{ sectionTitle: 'Words', layout: 'full', blocks: [words('Text.')] }] }] } },
+        (page) => expect(page.getByText('Text.', { exact: true })).toBeVisible()],
+    ['Tier List', { url: '/systems/tierlist/index.html', pageId: 'tierlist', desc: {} },
+        (page) => expect(page.locator('#tier-list-ui .loading-msg')).toHaveCount(0)],
+];
+
+for (const [kind, opts, drawn] of BOX_PAGES) {
+    test(`a ${kind} page with no banner gives the banner box no room`, async ({ page }) => {
+        await openReader(page, opts);
+        await drawn(page);
+        await page.waitForLoadState('networkidle');
+        await expect(banners(page)).toHaveCount(0);
+        await expect(page.locator('#character-alerts-container')).toBeHidden();
+        expect(await roomTakenByBox(page)).toBe(0);
+    });
+
+    test(`a ${kind} page with a banner keeps the box's room under it`, async ({ page }) => {
+        await openReader(page, { ...opts, flags: { isWip: true } });
+        await drawn(page);
+        await expect(titles(page)).toHaveText(['Work In Progress']);
+        const box = page.locator('#character-alerts-container');
+        const height = (await box.boundingBox()).height;
+        const margin = await box.evaluate(el => parseFloat(getComputedStyle(el).marginBottom));
+        expect(margin).toBeGreaterThan(0);
+        expect(await roomTakenByBox(page)).toBeGreaterThan(height);
+    });
+}
+
 // --- THE EDITORS ---
 
 for (const [name, notebook] of [['the new editor', true], ['the legacy editor', false]]) {
