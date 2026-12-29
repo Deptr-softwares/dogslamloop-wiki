@@ -7,7 +7,9 @@
  * @since v0.14
  * @touches page_discussions, page_discussion_edits, user_roles, the
  *   discussion-media and discord-media buckets, the RPCs for reporting, moderating,
- *   editing and removing a post, give_strike after a moderation, get_page_experts, get_public_profiles, and KLIPY's
+ *   editing and removing a post, give_strike after a moderation, get_discussion_thread
+ *   (a page of the thread with its replies, its authors' profiles and the page's
+ *   experts, in one read), and KLIPY's
  *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js) and
  *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it)
  * @watch the rules live in the database (authorship, the rate limit, the reply
@@ -187,19 +189,10 @@
         return btn;
     }
 
-    // Each author's flair beside their name, after the thread is on screen: blocking
-    // the thread on a profile request would trade what people came for for decoration.
-    async function decorateFlairs(root) {
-        if (typeof window.fetchPublicProfiles !== 'function') return;
-
+    // Each author's flair beside their name, from the profiles and experts the thread's
+    // own read brought.
+    function decorateFlairs(root, profiles, expertIds) {
         const slots = [...root.querySelectorAll('[data-profile-user]')];
-        if (!slots.length) return;
-
-        // Two requests for the whole thread, not per post, each allowed to fail alone.
-        const [profiles, expertIds] = await Promise.all([
-            window.fetchPublicProfiles(slots.map(s => s.dataset.profileUser)),
-            fetchExpertIds(),
-        ]);
 
         slots.forEach(slot => {
             const userId = slot.dataset.profileUser;
@@ -224,20 +217,6 @@
                     .forEach(id => slot.appendChild(window.badgeSlot(id, { named: true })));
             }
         });
-    }
-
-    // Who is an expert of this page: one call, since the thread knows its page_id.
-    async function fetchExpertIds() {
-        if (!client() || !state.pageId) return new Set();
-        try {
-            const { data, error } = await client()
-                .rpc('get_page_experts', { target_page_id: state.pageId });
-            if (error || !Array.isArray(data)) return new Set();
-            return new Set(data.map(r => r.user_id));
-        } catch (e) {
-            // No RPC on this database: no chips, the same thread.
-            return new Set();
-        }
     }
 
     // The GIF a KLIPY page link points at, or null. KLIPY's answer is checked against
@@ -748,22 +727,27 @@
     const isBanned = () => state.role === 'viewer';
     const isSignedIn = () => !!state.session;
 
-    async function fetchTopLevel(page) {
-        // Ordered by created_at and id: range() needs a total order, or two posts with one
-        // timestamp can swap places between pages. The count rides on the same request,
-        // under the reader's own RLS, so a moderator's pages include hidden posts.
-        const offset = page * PAGE_SIZE;
-        const { data, error, count } = await client()
-            .from('page_discussions')
-            .select('*', { count: 'exact' })
-            .eq('page_id', state.pageId)
-            .is('parent_id', null)
-            .order('created_at', { ascending: state.opts.order === 'oldest' })
-            .order('id', { ascending: state.opts.order === 'oldest' })
-            .range(offset, offset + PAGE_SIZE - 1);
-
+    // One page of the thread in one read: its top-level posts, their replies, how many
+    // top-level posts there are, the authors' profiles and the page's experts. The
+    // database orders and counts under the reader's own RLS, so a moderator's pages
+    // include hidden posts.
+    async function fetchThread(page) {
+        const { data, error } = await client().rpc('get_discussion_thread', {
+            p_page_id: state.pageId,
+            p_offset: page * PAGE_SIZE,
+            p_limit: PAGE_SIZE,
+            p_oldest_first: state.opts.order === 'oldest',
+        });
         if (error) throw error;
-        return { posts: data || [], count: typeof count === 'number' ? count : null };
+        const thread = data || {};
+        const list = (value) => (Array.isArray(value) ? value : []);
+        return {
+            posts: list(thread.posts),
+            count: typeof thread.count === 'number' ? thread.count : null,
+            replies: list(thread.replies),
+            profiles: new Map(list(thread.profiles).map(p => [p.user_id, p])),
+            expertIds: new Set(list(thread.experts)),
+        };
     }
 
     // Which page a post is on, for a notification's #post- link: how many
@@ -800,19 +784,6 @@
         } catch (e) {
             return 0;
         }
-    }
-
-    async function fetchReplies(parentIds) {
-        if (!parentIds.length) return [];
-        const { data, error } = await client()
-            .from('page_discussions')
-            .select('*')
-            .in('parent_id', parentIds)
-            .order('created_at', { ascending: true })
-            .order('id', { ascending: true });
-
-        if (error) throw error;
-        return data || [];
     }
 
     // Reporting turns moderation from patrolling into a queue. No "incorrect" reason:
@@ -1503,21 +1474,21 @@
         const root = document.getElementById('discussion-section');
         if (!root) return;
 
-        let posts;
-        let count;
+        let thread;
         try {
-            ({ posts, count } = await fetchTopLevel(state.page));
+            thread = await fetchThread(state.page);
         } catch (e) {
-            // A database without the table yet (migrations apply on merge): said plainly,
-            // rather than a broken section.
+            // A database without the thread's read yet (migrations apply on merge): said
+            // plainly, rather than a broken section.
             root.innerHTML = '';
             drawHeading(root);
-            const msg = (e && (e.code === 'PGRST205' || e.code === '42P01'))
+            const msg = (e && e.code === 'PGRST202')
                 ? 'Discussions are not available on this page yet.'
                 : 'Could not load the discussion. Try refreshing.';
             root.appendChild(el('p', 'discussion-error', msg));
             return;
         }
+        const { posts, count, replies } = thread;
 
         state.pageCount = count !== null
             ? Math.max(1, Math.ceil(count / PAGE_SIZE))
@@ -1530,7 +1501,6 @@
             return draw();
         }
 
-        const replies = await fetchReplies(posts.map(p => p.id)).catch(() => []);
         const byParent = new Map();
         replies.forEach(r => {
             if (!byParent.has(r.parent_id)) byParent.set(r.parent_id, []);
@@ -1563,8 +1533,7 @@
         // KLIPY clips join the page's clip queue (renderPostMedia).
         if (typeof window.initLazyMedia === 'function') window.initLazyMedia(list);
 
-        // Not awaited: the thread is on screen, and the flairs are decoration.
-        decorateFlairs(root);
+        decorateFlairs(root, thread.profiles, thread.expertIds);
     }
 
     async function submitPost(form) {

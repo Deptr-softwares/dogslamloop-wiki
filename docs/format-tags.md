@@ -7,6 +7,7 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 - `js/utility/character_tabs.js`: the list of tags (`window.FORMAT_TAGS`) and the stripper behind anchors, search and tab labels (`stripStyleShortcodes`). It loads first on every page and runs in Node.
 - `js/pages/core/format_tags.js`: how each tag draws (`FORMAT_TAG_HTML`), the one tag pass the page and the tooltips share, and the automatic colours.
 - `js/utility/input_slots.js`: which input slot each move name belongs to.
+- `js/pages/core/page_terms.js`: terms on hover on a character page, a pass after this file's.
 - `js/pages/core/page_render.js`: the keybind badges in a Paragraph and a Table cell (`keybindBadgesHTML`).
 - `js/editor/tools/editor-writing-checks.js`: the editor's writing checks, which flag a tag that is not one.
 - `style/Common.css`: the `.sc-*` classes the tags become.
@@ -16,6 +17,7 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 - `desc_data.pageConfig.words`: a page's own words, each with one colour or a gradient (the editor's Config > Page).
 - `desc_data.pageIcons`: a page's own icons, `[{ name, src }]`, drawn by `[icon=name]` (Config > Page). `pageIconsOf` says which of them count: the first of two of a name, 50 at most.
 - `desc_data.characterSettings`: aliases and slots that override what `input_slots.js` derives from frame data.
+- `data/terms.json`: the Terminologies page's terms, with their tab, anchor and first text (`scripts/fetch-search-index.js`, nightly).
 - `CHARACTER_COLORS`, `CHARACTER_ALIASES`, `FRAME_COLORS`, `WINDOW_COLORS` and `ACCOLADES`, from `js/utility/site_lookups.js`.
 
 ## Watch for
@@ -27,6 +29,7 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 - Character names and page words match in their exact case: "Register", "Perfection" and "Active" are ordinary words.
 - The tags are listed once, in `window.FORMAT_TAGS`: each tag's name and the value it takes. The renderer, the stripper, the writing checks, the keybind badges and the editor's toolbar read it. A new tag needs its drawing in `FORMAT_TAG_HTML` and a way in from the toolbar: `tests/format-tags.spec.js` fails until both are there.
 - A tag's name is a tag in any case. In a Paragraph or a Table cell, a word in capitals in brackets is a keybind badge (`[M1]`) unless it is a tag that opens without a value (`[B]`, `[NOAUTO]`).
+- Terms on hover are a pass of their own after this file (`js/pages/core/page_terms.js`, character pages only), over prose the move-name pass has finished (`.is-slotted-prose`), so a term inside a character's or a move's name, which is already marked `translate="no"`, is never found. A frame data word is the one coloured span a term can be: a bare `.sc-auto`. The first use is read from the tab as drawn (`tests/terms-on-hover.spec.js`).
 - A tooltip built with `bindTooltip` draws its tags (`window.formatTagsHTML`) and none of the automatic colours. Every page that calls it loads `format_tags.js` (a test checks the page lists).
 - Move names in prose take their input's colour in a document tab (Combos, Techs) only. Everywhere else they are only marked `translate="no"`, from the page's own moves (`pageMoveNames`, `input_slots.js`): not the shared mechanics, which prose uses as ordinary words ("Jump"), and not a Micro Variant's name. Every span the automatic colours make carries the mark too (`docs/page-shell.md`).
 
@@ -34,6 +37,7 @@ The tags editors type in any text field (`[b]`, `[color=]`, `[url=]`, `[multicol
 
 Newest first. One entry per decision.
 
+- **2026-12-29, v1.5, #387.** A Terminologies term in a character page's prose explains itself (the owner's list: "Terms on hover: words from Terminologies explained on hover on character pages"). Their picks: the first use in each tab, in the term's own capitals ("First per tab, as written"), and its explanation with a link to it ("Its explanation + link"). A click opens the term on Terminologies, and on a phone the first tap shows the explanation and the second opens it. The terms are the page's h3 headings (`window.TERMINOLOGIES`), listed nightly in `data/terms.json` from the search index's own walk, so every anchor is one the page mints. On the 26 live character pages it marked 119 terms (none on 5 pages, whose prose writes them in lowercase). Claude's calls: character pages only, in paragraphs and lists, not headings, Skill Cards, Combo Cards, tables or callouts; a dotted line in the text's own colour; a term listed in two tabs explains both, under each tab's name, and links to the first; the explanation is the first text under the term, cut at a word near 200 characters; a frame data word keeps its colour inside the link; `[noauto]` stops it.
 - **2026-12-20, v1.4, #362.** A page can have icons of its own, up to 50: a picture or a GIF from the Media Library under a short name, written `[icon=name]`, on that page only. The owner's list: "use media as custom icons". No slash in the tag, so one can never be mistaken for a character's, an accolade's or the site's (Claude's call). A name is what the tag can write (a-z, 0-9, - and _), made so as it is typed, and a video is refused, since an icon does not play one.
 - **2026-12-20, v1.4, #362.** Part of a combo step can stay plain: `\1 M1` leaves the 1 without a color, and `[noauto]` works in a step too. The owner: "[noauto] ... inside combos field, or ... \\1", and the pick, "Both \ and [noauto]". A `\` is never printed unless it is doubled or stands before a space. None of the 6,178 steps on the site held one, so no route changed. A compared route shows both as typed: the colors are what such an edit changes, and the review screen draws the rest of the step the same.
 - **2026-12-05, v1.3, #331.** The format tags are one list, `window.FORMAT_TAGS`, that every part reads. Seven parts kept their own copy of the tag grammar: the renderer, the stripper, the writing checks, three looser strippers (the Block card's summary line, the tour, the media report) and the keybind pass. The list is in `character_tabs.js` because the stripper and the search index script need it outside the browser. Claude's call.

@@ -11,6 +11,7 @@
 // Media hosts are routed to a local image, so no test here fetches anything
 // from production Storage or from KLIPY.
 const { test, expect } = require('@playwright/test');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 const fs = require('fs');
 const path = require('path');
 
@@ -44,6 +45,7 @@ async function openThread(page, { rows = [], session = null, roleRow = null, ins
         ? r.fulfill({ status: 200, contentType: 'video/webm', path: path.join(__dirname, '..', 'medias', 'videos', 'example-video2.webm') })
         : r.fulfill({ status: 200, contentType: 'image/webp', body: LOCAL_IMAGE })));
 
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session, roleRow, insertError, safari }) => {
         window.__inserts = [];
         window.__uploads = [];
@@ -72,7 +74,8 @@ async function openThread(page, { rows = [], session = null, roleRow = null, ins
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
                     client.rpc = async (name, params) => {
                         window.__rpcCalls.push({ name, params });
-                        return { data: name === 'get_public_profiles' || name === 'get_page_experts' ? [] : 'ok', error: null };
+                        if (name === 'get_discussion_thread') return { data: window.__discussionThread(rows, params), error: null };
+                        return { data: name === 'get_public_profiles' ? [] : 'ok', error: null };
                     };
 
                     // The real getPublicUrl, so the address shape is Supabase's

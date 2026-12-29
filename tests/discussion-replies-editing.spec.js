@@ -10,6 +10,7 @@
 // edit by anyone but the author, or hides earlier versions from readers. Those
 // are 20261004000003_replies_and_editing.sql's, probed on the preview branch.
 const { test, expect } = require('@playwright/test');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 const { expectKeptEnglish } = require('./helpers/translate-marks');
 
 const PAGE = '/characters/Honored_one/index.html';
@@ -26,6 +27,7 @@ const row = (over = {}) => ({
 });
 
 async function openThread(page, { rows = [], session = null, roleRow = null, edits = [], editError = null } = {}) {
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session, roleRow, edits, editError }) => {
         window.__rpcCalls = [];
         window.__inserts = [];
@@ -43,7 +45,8 @@ async function openThread(page, { rows = [], session = null, roleRow = null, edi
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
                     client.rpc = async (name, params) => {
                         window.__rpcCalls.push({ name, params });
-                        if (name === 'get_public_profiles' || name === 'get_page_experts') return { data: [], error: null };
+                        if (name === 'get_discussion_thread') return { data: window.__discussionThread(rows, params), error: null };
+                        if (name === 'get_public_profiles') return { data: [], error: null };
                         if (name === 'edit_my_discussion_post') {
                             if (editError) return { data: null, error: editError };
                             // What the function does: new words, and the time.

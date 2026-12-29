@@ -9,6 +9,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const migration = name => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', name), 'utf8').replace(/--[^\n]*/g, ' ');
 const FIRST = migration('20261023000000_user_badges.sql');
@@ -28,6 +29,7 @@ const SESSION = {
 
 // supabase-js, with only the calls this feature makes answered.
 async function mockSupabase(page, { session = null, profileRow = null, profiles = [], rows = [], approved = null, role = null } = {}) {
+  await fakeThreadRead(page);
   await page.addInitScript((o) => {
     window.__upserts = [];
     window.__updates = [];
@@ -44,6 +46,9 @@ async function mockSupabase(page, { session = null, profileRow = null, profiles 
           client.auth.getSession = async () => ({ data: { session: o.session } });
           client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
           client.rpc = async (name, params) => {
+            if (name === 'get_discussion_thread') {
+              return { data: window.__discussionThread(o.rows, params, { profiles: o.profiles }), error: null };
+            }
             if (name === 'get_public_profiles') {
               return { data: o.profiles.filter(p => params.target_user_ids.includes(p.user_id)), error: null };
             }

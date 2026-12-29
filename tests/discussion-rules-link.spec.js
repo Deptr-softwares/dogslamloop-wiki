@@ -12,6 +12,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const PAGE = '/characters/Honored_one/index.html';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -38,6 +39,7 @@ async function openThread(page, { withRules }) {
         [category, pages.filter(p => !(p.cms_config && p.cms_config.pageId === 'forum_rules'))]));
     if (withRules) nav['Site Info'] = [...nav['Site Info'], RULES];
     await page.route('**/data/navigation.json**', route => route.fulfill({ json: nav }));
+    await fakeThreadRead(page);
     await page.addInitScript(({ session, rows }) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -51,7 +53,9 @@ async function openThread(page, { withRules }) {
                     const client = orig(...args);
                     client.auth.getSession = async () => ({ data: { session } });
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
-                    client.rpc = async () => ({ data: [], error: null });
+                    client.rpc = async (name, params) => (name === 'get_discussion_thread'
+                        ? { data: window.__discussionThread(rows, params), error: null }
+                        : { data: [], error: null });
                     client.from = (table) => {
                         if (table === 'page_discussions') {
                             const q = { top: false, parents: null, head: false };

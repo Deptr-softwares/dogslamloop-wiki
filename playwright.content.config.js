@@ -42,6 +42,7 @@ const CONTENT_SPECS = [
   'sitemap-and-archiving.spec.js',
   'search-index.spec.js',
   'search-fulltext.spec.js',
+  'terms-file.spec.js',
   'character-colors.spec.js',
   'hex-character-colors.spec.js',
   'routing.spec.js',

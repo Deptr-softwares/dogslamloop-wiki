@@ -13,6 +13,7 @@
 // data/emoji.json has a Twemoji file was checked when the list was built
 // (scripts/build-emoji-data.js reads Twemoji's own file listing).
 const { test, expect } = require('@playwright/test');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 const fs = require('fs');
 const path = require('path');
 
@@ -44,6 +45,7 @@ async function openThread(page, { rows = [], session = null, missing = [] } = {}
             : r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG });
     });
 
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session }) => {
         window.__inserts = [];
         window.__rpcCalls = [];
@@ -61,7 +63,8 @@ async function openThread(page, { rows = [], session = null, missing = [] } = {}
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
                     client.rpc = async (name, params) => {
                         window.__rpcCalls.push({ name, params });
-                        return { data: name === 'get_public_profiles' || name === 'get_page_experts' ? [] : 'ok', error: null };
+                        if (name === 'get_discussion_thread') return { data: window.__discussionThread(rows, params), error: null };
+                        return { data: name === 'get_public_profiles' ? [] : 'ok', error: null };
                     };
                     client.from = (table) => {
                         if (table === 'user_roles') {

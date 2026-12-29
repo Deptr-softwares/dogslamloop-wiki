@@ -1013,6 +1013,676 @@
    ]
   },
   "data/video-stills.json": {},
+  "data/terms.json": {
+   "page": "systems/terminologies/index.html",
+   "terms": [
+    {
+     "term": "Close In",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-close-in",
+     "text": "Characters with the Close In Archetype often aim to play as aggressively as possible. Using a multitude of Gapcloser/Mobility and M1 Trading tools (Close Range Blockbreaker, Mixups, etc.) that can…"
+    },
+    {
+     "term": "Reversal",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-reversal",
+     "text": "Characters with Reversal Archetype have their gameplan built around capitalizing on their opponent's actions aka mistakes. These characters aren't defined by their effective range but by their…"
+    },
+    {
+     "term": "Keep Away",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-keep-away",
+     "text": "Characters with Keep Away Archetype operate at around the Side Dash to Front Dash range, their most effective range. Unlike the traditional definition, these characters are not fighting really far…"
+    },
+    {
+     "term": "Oppressor",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-oppressor",
+     "text": "A mix of Reversal and Close In, characters with Oppressor Archetype prefer to close the distance with the opponent, engage with them at such distance, and look out to punish any mistake the opponent…"
+    },
+    {
+     "term": "Fisher",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-fisher",
+     "text": "A mix of Reversal and Keep Away, characters with Fisher Archetype prefer to sit at a distance to fish for their opponent's mistakes, while also putting pressure on them and zoning them out. They are…"
+    },
+    {
+     "term": "In n' Out",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-in-n-out",
+     "text": "A mix of Close In and Keep Away, characters with In n' Out Archetype have a really simple gameplan due to being effective at almost every range. They are defined by their ability to engage at any…"
+    },
+    {
+     "term": "Balance",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-balance",
+     "text": "A mix of everything, characters with Balance Archetype are capable of doing almost everything, jack of all trades master of none. That does not mean they are weak at everything, rather they are…"
+    },
+    {
+     "term": "Mixup",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-mixup",
+     "text": "Characters with Mixup Archetype prefer to perform mixups as part of the optimal gameplan and neutral. These mixups can either be a forced gimmick or alternative optional actions."
+    },
+    {
+     "term": "Agile",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-agile",
+     "text": "Characters with Agile Archetype have multiple great options to move around the battlefield aka their mobility. Because Close In already has this quality, this is rather used to describe characters of…"
+    },
+    {
+     "term": "Setplay",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-setplay",
+     "text": "Characters with Setplay Archetype prefer to do something non-combative in order to set up their gameplan, it can be buffing their moves or creating a trap. For clarification, back-loaded damage is…"
+    },
+    {
+     "term": "Puppet",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-puppet",
+     "text": "Characters with Puppet Archetype are defined by their ability to control an independent entity that can move and interact with the environment."
+    },
+    {
+     "term": "Install",
+     "tab": "archetypes",
+     "tabLabel": "Archetypes",
+     "anchor": "sec-install",
+     "text": "Characters with Install Archetype are defined by their modes, in which one is clearly a lot more powerful than the other one. They usually achieve this state via fulfilling a condition or something…"
+    },
+    {
+     "term": "M1s",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-m1s",
+     "text": "Basic Attack string that every character has access to in JJS, their input defaults to M1 on the keyboard"
+    },
+    {
+     "term": "Skills",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-skills",
+     "text": "Everyone in JJS has four skills; they usually define that character's archetype, usability, strength, etc. They all have the inputs of 1 to 4 as the default on a keyboard."
+    },
+    {
+     "term": "Specials",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-specials",
+     "text": "Everyone in JJS has R Specials; they usually define that character's archetype, gameplan, identity, etc. They have the R input on the keyboard as their default input. This also concerns unique dash…"
+    },
+    {
+     "term": "Sidedash",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-sidedash",
+     "text": "A short dash to the side of the character upon being input."
+    },
+    {
+     "term": "Frontdash",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-frontdash",
+     "text": "An offensive dash that usually end in an attack, usually input by holding down W and pressing Q"
+    },
+    {
+     "term": "Backdash",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-backdash",
+     "text": "Similar to Sidedash, but the user performs this by holding down S instead."
+    },
+    {
+     "term": "Block",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-block",
+     "text": "A 180 degrees Block (Usually) that everyone in the game can perform by holding down F."
+    },
+    {
+     "term": "Rolling",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-rolling",
+     "text": "While above a certain height, the player can optionally perform a roll when landing on the ground"
+    },
+    {
+     "term": "Vaulting",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-vaulting",
+     "text": "When the player runs into an obstacle that is half as high as their player height, they will vault over it."
+    },
+    {
+     "term": "Climbing",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-climbing",
+     "text": "When jumping onto a ledge, the player character will attempt to climb over the edge."
+    },
+    {
+     "term": "Sliding",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-sliding",
+     "text": "When running into an elevated obstacle that leaves enough space below, the player character will attempt to slide below it."
+    },
+    {
+     "term": "Wallrunning",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-wallrunning",
+     "text": "When facing the wall at a certain angle, the player character can perform up to 3 wallruns, which push the player character upward diagonally forward."
+    },
+    {
+     "term": "Moves",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-moves",
+     "text": "Used to generally refer to M1s, Skills, and Specials"
+    },
+    {
+     "term": "Parkour",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-parkour",
+     "text": "Used to generally refer to Rolling, Vaulting, Climbing, and Sliding."
+    },
+    {
+     "term": "Defensive Actions",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-defensive-actions",
+     "text": "Used to generally refer to Dashes, Blocks, and anything in the game that can be used in a defensive manner"
+    },
+    {
+     "term": "Evasive",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-evasive",
+     "text": "An universal resource in JJS, where the player can expend it in order to instantly get up from a ragdoll state and sidedash away. It can only be refilled via taking damage or dealing damage."
+    },
+    {
+     "term": "Throwables",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-throwables",
+     "text": "Props around that can be picked up by a player and be thrown, dealing damage to anyone unfortunate enough to be hit by them."
+    },
+    {
+     "term": "Items",
+     "tab": "mechanics",
+     "tabLabel": "Mechanics",
+     "anchor": "sec-items",
+     "text": "Holdable Props that can be equipped by a player and be used."
+    },
+    {
+     "term": "Neutral",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-neutral",
+     "text": "The stage of a fight where neither player is blocking or getting hit by anything, and one side is trying to figure out the best way to start or continue their gameplan. There's also an implicit…"
+    },
+    {
+     "term": "(Evasiveable) Combo",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-evasiveable-combo",
+     "text": "A sequence of hits that are unavoidable once the first hit lands with the correct execution, but can still be escaped with Evasive"
+    },
+    {
+     "term": "True Combo",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-true-combo",
+     "text": "A sequence of hits that are unavoidable and unevasiveable once the first hit lands."
+    },
+    {
+     "term": "Whiff",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-whiff",
+     "text": "An attack that completely misses the opponent. Being blocked does not count as a whiff."
+    },
+    {
+     "term": "Punish",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-punish",
+     "text": "Attacking someone when they are unable to block or counter back (or forget to block or counter back), making the damage guaranteed."
+    },
+    {
+     "term": "Evasive Punish",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-evasive-punish",
+     "text": "Same as Punish, but it is done right after an Evasive this time."
+    },
+    {
+     "term": "M1 Trading",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-m1-trading",
+     "text": "Arguably a state after Neutral and before Combo, M1 Trading is when both players are within side dash distance and are trying to land an M1 on each other while avoiding the other side's M1s with side…"
+    },
+    {
+     "term": "Tech",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-tech",
+     "text": "A Tech (short for Technique) is a way of using the game’s mechanics that goes beyond what a move or mechanic obviously does, and that can be done on purpose, consistently. Most Techs come from…"
+    },
+    {
+     "term": "Impractical Tech",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-impractical-tech",
+     "text": "They are a subset of Techs consisting of things that players can do that do nothing for them or make them lose an advantage on purpose. They are, however, still Techs."
+    },
+    {
+     "term": "Cancel",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-cancel",
+     "text": "There are two popular meanings for this:"
+    },
+    {
+     "term": "Mixup",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-mixup-2",
+     "text": "A deliberate situation that the player creates in order to confuse the opponent. After this, the player has multiple ways to follow up, and each one needs to be addressed differently (such as turning…"
+    },
+    {
+     "term": "Pressure",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-pressure",
+     "text": "An implicit state of a fight where the defensive player has little room to counterattack or get out. Creating pressure can consist of using safe-on-block moves, or stacking moves together, making the…"
+    },
+    {
+     "term": "Feint",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-feint",
+     "text": "The ability to forcefully cancel one's own attack early. This can be used in combos or pressure as a way to press the advantage."
+    },
+    {
+     "term": "Wakeup",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-wakeup",
+     "text": "The act of rising from the ragdoll state, airborne or not. There is also a specific amount of time where the player gets wakeup immunity during this action, which makes them unable to be stunned by…"
+    },
+    {
+     "term": "Zoning",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-zoning",
+     "text": "The act of denying the opponent the ability to approach. Typically, the zoning player's goal is to frustrate their opponent into doing something risky to close the gap, which can lead to an easy…"
+    },
+    {
+     "term": "Reset",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-reset",
+     "text": "There are two main meanings here:"
+    },
+    {
+     "term": "Poke",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-poke",
+     "text": "An attack that's thrown out to occupy the space in front of the player and remind the opponent not to try and come closer recklessly. It can be done at any range, but it is usually most effective in…"
+    },
+    {
+     "term": "Side Dash M1",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-side-dash-m1",
+     "text": "The act of performing a side dash and an M1 simultaneously. This is most effective at close range, and it is a decent, safe approach option. Close In and M1 Merchant heavily rely on this"
+    },
+    {
+     "term": "BnB",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-bnb",
+     "text": "Shorthand for \"Bread and Butter\", it is a staple combo that is relatively simple and effective."
+    },
+    {
+     "term": "Juggle",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-juggle",
+     "text": "The act of comboing an airborne opponent while the player is on the ground."
+    },
+    {
+     "term": "Air Combo",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-air-combo",
+     "text": "The act of comboing an airborne opponent while the player is also in the air"
+    },
+    {
+     "term": "Okizeme (起き攻め)",
+     "tab": "fundamentals",
+     "tabLabel": "Fundamentals",
+     "anchor": "sec-okizeme",
+     "text": "Shorthand is Oki, which means attacking an opponent about to wake up after they were ragdolled."
+    },
+    {
+     "term": "Combo Extender",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-combo-extender",
+     "text": "A move that is mainly used in between combo chains to extend the Combo itself or M1s"
+    },
+    {
+     "term": "M1 Reset",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-m1-reset",
+     "text": "A subset of of Combo Extender, M1 Reset is move that once landed reset the player M1s and allow them to confirm an M1 on the opponent. For example, Switcher's Pebble Throw resets the player to the…"
+    },
+    {
+     "term": "Combo Ender",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-combo-ender",
+     "text": "A move that is mainly used to end a combo, and it's usually the last move to be used in a character gameplan."
+    },
+    {
+     "term": "Combo Tool",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-combo-tool",
+     "text": "A move that has the quality of being a Combo Starter, Extender, and Ender all at once."
+    },
+    {
+     "term": "Combo Breaker",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-combo-breaker",
+     "text": "A move that is mainly used to disrupt an opponent combo, usually being a bailout/escape option."
+    },
+    {
+     "term": "Reversal",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-reversal-2",
+     "text": "A move that is mainly used to turn around the flow of the match aka the opponent action. It usually ends up resetting both players to Neutral, or gives the player a Combo. It's difference from Combo…"
+    },
+    {
+     "term": "Counter",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-counter",
+     "text": "A move that has a counter window and is only activated if the player using it gets hit by a move."
+    },
+    {
+     "term": "Close Range Blockbreaker",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-close-range-blockbreaker",
+     "text": "A blockbreaking move that is effective at close range aka M1 range"
+    },
+    {
+     "term": "Mid Range Blockbreaker",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-mid-range-blockbreaker",
+     "text": "A blockbreaking move that is effective at mid range aka Sidedash range"
+    },
+    {
+     "term": "Long Range Blockbreaker",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-long-range-blockbreaker",
+     "text": "A blockbreaking move that is effective at long range aka Frontdash range and further"
+    },
+    {
+     "term": "Mobility",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-mobility",
+     "text": "A movement tool that moves the user around the battlefield."
+    },
+    {
+     "term": "Gapcloser",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-gapcloser",
+     "text": "A movement tool that forces the user to be close to the opponent."
+    },
+    {
+     "term": "Neutral Skip",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-neutral-skip",
+     "text": "A move that skips the Neutral aspect of the game and forces an M1 Trade right away, creating pressure on the opponent. It is usually used from mid to long range."
+    },
+    {
+     "term": "M1 Cheese",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-m1-cheese",
+     "text": "A move that sort of skips the M1 Trading aspect of the game, allowing the player to get an attack or damage in right away and creates pressure for the opponent. They usually blockbreak, have short…"
+    },
+    {
+     "term": "Punish Tool",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-punish-tool",
+     "text": "A move that is mainly used to punish opponent actions such as punishing a side dash, or punishing an endlag, etc. M1 is a good example."
+    },
+    {
+     "term": "Feint",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-feint-2",
+     "text": "A move that feints other moves, usually an utility move instead of an offensive one."
+    },
+    {
+     "term": "Debuff",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-debuff",
+     "text": "A move that can debuff the opponent, or give the opponent a negative status effect."
+    },
+    {
+     "term": "Buff",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-buff",
+     "text": "A move that can buff the player, or give the player a positive status effect."
+    },
+    {
+     "term": "Install",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-install-2",
+     "text": "A move that buff a player overall moveset. They usually have conditions to fulfill before being able to be used."
+    },
+    {
+     "term": "Neutral Poke",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-neutral-poke",
+     "text": "A move that is mainly used to attack at mid-long range as a poke. It usually doesn't convert well into a Combo, but there are exceptions."
+    },
+    {
+     "term": "Everything Move",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-everything-move",
+     "text": "This move just does so many things to the character gameplan, it basically does everything."
+    },
+    {
+     "term": "Frame",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-frame",
+     "text": "A frame refers to the unit of time equal to 1/60th of a second. It helps in examining the specific details of a move, such as: Is this move punishable on Block? Is this move faster than a 14f M1?…"
+    },
+    {
+     "term": "Frame Data",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-frame-data-2",
+     "text": "It is the overall term to describe the frames of a whole move, its \"frame data\" or a move's \"frame data\"."
+    },
+    {
+     "term": "Startup",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-startup",
+     "text": "The duration before an attack's first hitbox comes out, or its main function comes out (Ex: Counter, Resource management skills, etc.)."
+    },
+    {
+     "term": "Active",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-active",
+     "text": "The duration of an attack where it can hit the opponent, or how long the hitbox effectively lasts. A hitbox in this game can last for around 60 frames, but if only the first frame counts (as in…"
+    },
+    {
+     "term": "Inactive",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-inactive",
+     "text": "The duration in between effective active hitboxes. This really only applies if an attack has multiple hitboxes."
+    },
+    {
+     "term": "Recovery",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-recovery",
+     "text": "The duration after the last hitbox, or the main function, is active, where the player is unable to perform any action, such as using another skill or blocking (there are some exceptions with moving…"
+    },
+    {
+     "term": "Block Endlag",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-block-endlag",
+     "text": "The exact same as Recovery, but for the opposing player who blocked the blockable attack. Otherwise known as Block Stun. This is almost always 1 frame with little exceptions."
+    },
+    {
+     "term": "Self Stun",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-self-stun",
+     "text": "This type of frame refers to the duration where the user of a skill is stuck in an animation or a stun, usually after landing the skill. This should only be used for Grab moves or moves that stun the…"
+    },
+    {
+     "term": "Target Stun",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-target-stun",
+     "text": "This is when the character is hit and is stunned for a set period of time, where they can't do anything (besides Evasive if the skill also ragdolls the victim). It leaves the character vulnerable to…"
+    },
+    {
+     "term": "InSkill Stun",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-inskill-stun",
+     "text": "Partially similar to Self Stun, but the player can move around with their movement key. This is different from Self Stun that allows players to move. InSkill Stun allows the players to move WHILE the…"
+    },
+    {
+     "term": "Misc",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-misc-2",
+     "text": "Check out this link: https://dogslamloop.com/systems/writing_guide/index.html?tab=frame-data#sec-special-frame-type"
+    },
+    {
+     "term": "I-Frames",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-i-frames",
+     "text": "The duration of a skill where the player is immune to certain types of attack, namely Melee, Bullet, Explosion, and Swarm. There is also Complete/Domain I-Frame, which is the duration where it is…"
+    },
+    {
+     "term": "On Hit",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-on-hit",
+     "text": "When an attack lands against an opponent, where they don't block or counter it."
+    },
+    {
+     "term": "On Block",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-on-block",
+     "text": "When a blockable attack lands against an opponent who is blocking it."
+    },
+    {
+     "term": "On Whiff",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-on-whiff",
+     "text": "When an attack completely misses the opponent and hits nothing. Check Whiff (Fundamentals)"
+    },
+    {
+     "term": "On Activation",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-on-activation",
+     "text": "When an attack is used, doesn't really produce a hitbox, and has other functions, such as Counter or resource management skills."
+    },
+    {
+     "term": "On Perfect Block",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-on-perfect-block",
+     "text": "When an attack is perfect blocked. This only counts when the perfect block mechanic is within the skill (Ambush) and not another character's passive ability (Aspiring Mangaka)."
+    },
+    {
+     "term": "Frame Advantage",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-frame-advantage",
+     "text": "This describes the number of frames that the attacker has over the defender where the attacker can act first, before the defender can act."
+    },
+    {
+     "term": "Punishability",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-punishability",
+     "text": "This describes the number of frames where the attacker can be punished with an M1 (usually accompanied by an Evasive). As a general rule, Punishability is always the Recovery period after a skill is…"
+    },
+    {
+     "term": "Hitbox",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-hitbox",
+     "text": "A \"box\" showing where a skill can hit a player. It is usually red in color."
+    },
+    {
+     "term": "Projectile",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-projectile",
+     "text": "A type of hitbox that spawns from the player and travels and acts on its own even after the player's skill ends. It also usually doesn't have a hurtbox attached to it."
+    },
+    {
+     "term": "Hurtbox",
+     "tab": "moves-frame-data",
+     "tabLabel": "Moves & Frame Data",
+     "anchor": "sec-hurtbox",
+     "text": "A box showing where a player can be hit by a skill's hitbox, via the skill's hitbox making contact with the player's hurtbox. This is also known as Blue hitbox (thanks Tze)."
+    }
+   ]
+  },
   "systems/collaborators/collaborators_data.json": {
    "mainContributors": [
     {

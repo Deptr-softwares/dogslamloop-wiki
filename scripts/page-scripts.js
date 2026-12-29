@@ -189,6 +189,8 @@ const PAGE_SCRIPTS = {
         PROFILE,
         'pages/core/character_modes.js',
         'pages/core/format_tags.js',
+        // After format_tags.js, whose styling pass it follows.
+        'pages/core/page_terms.js',
         THREAD,
         ...BOOT,
     ],

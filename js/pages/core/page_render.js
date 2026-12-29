@@ -5,7 +5,8 @@
  * clip queue, video stills and the missing-media box.
  * @since v0.01
  * @touches page_data.desc_data, data/navigation.json, data/video-stills.json, the
- *   keyed sections and tab list in character_tabs.js
+ *   keyed sections, tab list, headingTag and TERMINOLOGIES in character_tabs.js,
+ *   lastPressWasTouch (site_media.js)
  * @watch every value from page data goes through window.escapeHtml, in text and
  *   in attributes. A CSS value is allowlisted instead (safeBlockAlign,
  *   safeBlockWidth): escaping does not stop `100%; background: url(...)`.
@@ -32,8 +33,6 @@ const safeBlockUrl = (url) => {
 
 // From the site's root: pages sit at three depths.
 const MEDIA_PLACEHOLDER_SRC = '/medias/images/DogslamloopIcon.webp';
-// The page whose h3 headings are the community's terms.
-const TERMINOLOGIES_PAGE_ID = 'terminologies';
 
 window.wikiMediaPlaceholderHTML = function () {
     return `
@@ -370,12 +369,11 @@ window.BLOCK_RENDERERS = Object.freeze({
         const bar = typeof window.safeColor === 'function' ? window.safeColor(block.sideBar) : null;
         const headingClass = bar ? 'wiki-block-heading wiki-block-heading-bar' : 'wiki-block-heading';
 
-        // Allowlisted: block.size is contributor-set and lands in the tag
-        // NAME, so an unchecked value writes an arbitrary element.
-        const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.size) ? block.size : 'h3';
+        const tag = window.headingTag(block);
         const headingStyle = getAlignStyle(block.align, bar ? `--heading-bar: ${bar};` : '');
-        // The Terminologies page's terms are its h3 headings, and a translator leaves them.
-        const term = tag === 'h3' && window.PAGE_ROUTE && window.PAGE_ROUTE.pageId === TERMINOLOGIES_PAGE_ID ? ' translate="no"' : '';
+        // The Terminologies page's terms, which a translator leaves.
+        const terms = window.TERMINOLOGIES;
+        const term = tag === terms.termSize && window.PAGE_ROUTE && window.PAGE_ROUTE.pageId === terms.pageId ? ' translate="no"' : '';
 
         return `<${tag} class="${headingClass}"${term} ${headingStyle}>${window.escapeHtml(block.content)}</${tag}>`;
     },
@@ -2386,7 +2384,6 @@ function onClipScreen(entries) {
 const ON_DEMAND_HOVER_MS = 150;   // a pointer crossing the grid starts nothing
 let onDemandPlaying = null;
 let onDemandTimer = null;
-let lastPointerType = '';
 
 const isOnDemand = (video) => video.hasAttribute('data-on-demand');
 
@@ -2417,8 +2414,6 @@ document.addEventListener('pointerout', (e) => {
     clearTimeout(onDemandTimer);
     video.pause();
 });
-// A click does not say in every browser what made it, so the press before it does.
-document.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
 
 // Video stills (data/video-stills.json, from scripts/fetch-video-stills.js). A
 // video gets its shape as soon as the list is here, and its first frame once it is
@@ -2676,7 +2671,7 @@ document.addEventListener('click', (e) => {
         return;
     }
 
-    const tapped = lastPointerType === 'touch' ? onDemandClipAt(e.target) : null;
+    const tapped = window.lastPressWasTouch() ? onDemandClipAt(e.target) : null;
     if (tapped) {
         if (tapped.paused) playOnDemand(tapped);
         else tapped.pause();

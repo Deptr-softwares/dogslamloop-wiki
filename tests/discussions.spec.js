@@ -18,6 +18,7 @@
 // the migration is the thing that actually stops them.
 const { test, expect } = require('@playwright/test');
 const { pickOption } = require('./helpers/site-dropdown');
+const { fakeThreadRead } = require('./helpers/discussion-thread');
 
 const PAGE = '/characters/Honored_one/index.html';
 
@@ -44,9 +45,12 @@ async function mockThread(page, {
     insertError = null, rpcError = null, selectError = null, count = null,
     profiles = [], experts = [], strikeError = null,
 } = {}) {
+    await fakeThreadRead(page);
     await page.addInitScript(({ rows, session, role, roleRow, insertError, rpcError, selectError, count, profiles, experts, strikeError }) => {
         window.__inserts = [];
         window.__rpcCalls = [];
+        // Reads of the table's rows, apart from the jump button's head-only count.
+        window.__tableReads = 0;
 
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -79,8 +83,11 @@ async function mockThread(page, {
                         // which is why it answers empty by default - but the
                         // layout test needs a real one on screen, because the
                         // flair is what the header runs out of room for.
+                        if (name === 'get_discussion_thread') {
+                            if (selectError) return { data: null, error: selectError };
+                            return { data: window.__discussionThread(rows, params, { profiles, experts, count }), error: null };
+                        }
                         if (name === 'get_public_profiles') return { data: profiles, error: null };
-                        if (name === 'get_page_experts') return { data: experts, error: null };
                         if (name === 'give_strike') return strikeError ? { data: null, error: strikeError } : { data: 1, error: null };
                         return { data: null, error: null };
                     };
@@ -119,6 +126,7 @@ async function mockThread(page, {
                                     // The count query is head-only: no rows, a
                                     // count, and that is the whole response.
                                     if (q.head) return resolve({ data: null, count, error: null });
+                                    window.__tableReads++;
 
                                     let out;
                                     if (q.parents) out = rows.filter(r => q.parents.includes(r.parent_id));
@@ -152,18 +160,16 @@ async function mockThread(page, {
 
 const SESSION = { user: { id: 'u-me', email: 'reader@site.test' }, access_token: 't' };
 
-// The RPCs these tests are about, with the thread's background profile lookups
-// filtered out.
+// The RPCs these tests are about, with the reads filtered out.
 //
-// A rendered thread now makes two background calls of its own:
-// get_public_profiles() for flairs (F11 part 3) and get_page_experts() for the
-// EXPERT chip (F5), and the page one more, latest_game_version() for the line
-// under its name (v1.4). All are unrelated to anything asserted here,
-// and each broke the same four exact-match assertions on __rpcCalls the day it
-// landed - which is why this is a LIST rather than a second !== comparison.
-// __rpcCalls still records everything the page really called - hiding a request
-// from it would be a lie - so the filter lives at the assertion instead.
-const BACKGROUND_RPCS = ['get_public_profiles', 'get_page_experts', 'latest_game_version'];
+// Every draw of the thread is a get_discussion_thread() read, and the page makes one
+// more call, latest_game_version() for the line under its name (v1.4). Neither is
+// what these tests assert, and each new background call once broke the same four
+// exact-match assertions on __rpcCalls - which is why this is a LIST rather than a
+// second !== comparison. __rpcCalls still records everything the page really called -
+// hiding a request from it would be a lie - so the filter lives at the assertion
+// instead.
+const BACKGROUND_RPCS = ['get_discussion_thread', 'get_public_profiles', 'latest_game_version'];
 const actionCalls = (page) => page.evaluate((skip) =>
     window.__rpcCalls.filter(c => !skip.includes(c.name)), BACKGROUND_RPCS);
 
@@ -254,6 +260,36 @@ test('replies render one level deep, under their parent', async ({ page }) => {
     // No nesting inside a reply: the flattening happens server-side, and the
     // renderer must not grow a second opinion about it.
     await expect(page.locator('.discussion-reply .discussion-replies')).toHaveCount(0);
+});
+
+// Far from the database each trip is most of the wait, and the thread was three in a
+// row: its posts, then their replies, then the names' flairs and the EXPERT chip.
+test('the thread is one read with its replies, flairs and EXPERT chips, and one more after a post', async ({ page }) => {
+    await mockThread(page, {
+        rows: [
+            post({ id: 'top' }),
+            post({ id: 'r1', parent_id: 'top', author_id: 'u-expert', author_name: 'frameperfect', body: 'a reply', created_at: '2026-08-13T10:05:00Z' }),
+        ],
+        session: SESSION, role: null,
+        profiles: [{ user_id: 'u-other', flair: 'Gojo main', badges: [], shown_badges: null }],
+        experts: [{ user_id: 'u-expert' }],
+    });
+    await open(page);
+
+    await expect(page.locator('#post-r1')).toContainText('a reply');
+    await expect(page.locator('#post-top .discussion-flair')).toHaveText('Gojo main');
+    await expect(page.locator('#post-r1 .discussion-expert')).toHaveText('EXPERT');
+    const reads = () => page.evaluate(() => ({
+        thread: window.__threadReads.length,
+        tableRows: window.__tableReads,
+        profilesOrExperts: window.__rpcCalls.filter(c => ['get_public_profiles', 'get_page_experts'].includes(c.name)).length,
+    }));
+    expect(await reads()).toEqual({ thread: 1, tableRows: 0, profilesOrExperts: 0 });
+
+    await page.fill('.discussion-textarea', 'One more thing');
+    await page.click('.discussion-submit');
+    await expect.poll(async () => (await reads()).thread).toBe(2);
+    expect(await reads()).toEqual({ thread: 2, tableRows: 0, profilesOrExperts: 0 });
 });
 
 test('posting sends only the page, parent and body - never an author', async ({ page }) => {
@@ -413,13 +449,14 @@ test('line breaks survive without the body becoming an innerHTML sink', async ({
     expect(new Set(shape.childTags)).toEqual(new Set(['#text', 'BR']));
 });
 
-test('a missing table degrades to a message instead of a broken section', async ({ page }) => {
+test('a database without the thread read degrades to a message instead of a broken section', async ({ page }) => {
     // The normal state between pushing a branch and merging it: migrations
-    // apply on merge, so the table genuinely does not exist yet.
+    // apply on merge, so the function genuinely does not exist yet.
     const pageErrors = [];
     page.on('pageerror', e => pageErrors.push(e.message));
+    const error = { code: 'PGRST202', message: 'Could not find the function public.get_discussion_thread' };
 
-    await page.addInitScript(() => {
+    await page.addInitScript((error) => {
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -431,12 +468,15 @@ test('a missing table degrades to a message instead of a broken section', async 
                 lib.createClient = (...args) => {
                     const client = orig(...args);
                     client.auth.getSession = async () => ({ data: { session: null } });
+                    client.rpc = async (name) => (name === 'get_discussion_thread'
+                        ? { data: null, error }
+                        : { data: null, error: null });
                     client.from = (table) => {
                         const chain = new Proxy({}, {
                             get(_t, prop) {
                                 if (prop === 'then') {
                                     return (resolve) => resolve(table === 'page_discussions'
-                                        ? { data: null, error: { code: 'PGRST205', message: 'Could not find the table' } }
+                                        ? { data: null, error }
                                         : { data: [], error: null });
                                 }
                                 if (prop === 'single' || prop === 'maybeSingle') return async () => ({ data: null, error: null });
@@ -449,7 +489,7 @@ test('a missing table degrades to a message instead of a broken section', async 
                 };
             },
         });
-    });
+    }, error);
 
     await open(page);
 

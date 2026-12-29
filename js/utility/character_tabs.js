@@ -515,6 +515,23 @@
     window.GENERIC_SECTION_TITLES = Object.freeze(['Move Overview and Strategy']);
 
     /**
+     * The Terminologies page, and the heading size its terms are written in: each of
+     * its headings that size is one term. page_render.js keeps those headings in
+     * English, scripts/fetch-search-index.js lists them in data/terms.json, and
+     * page_terms.js explains them on character pages. Here because this file runs in
+     * Node too.
+     * @since v1.5
+     */
+    window.TERMINOLOGIES = Object.freeze({ pageId: 'terminologies', termSize: 'h3' });
+
+    /**
+     * The tag a heading Block is drawn as: its size when that is one, h3 when not.
+     * @since v1.5
+     * @watch an allowlist: the size is contributor-set and becomes a tag NAME
+     */
+    window.headingTag = (block) => (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block && block.size) ? block.size : 'h3');
+
+    /**
      * The format tags, in the order format_tags.js draws them: the one list of their
      * names and of the value each takes. The renderer, the stripper below, the
      * writing checks, the keybind badges and the editor's toolbar all read it. Here
@@ -687,7 +704,7 @@
             }
 
             if (block.type === 'heading' && block.content) {
-                const made = push(block.content);
+                const made = push(block.content, window.headingTag(block));
                 // A heading whose title is generic or empty mints nothing; text
                 // after it keeps belonging to whatever was in scope before.
                 if (sink && made) sink.current = made;
@@ -717,6 +734,8 @@
      *   search index (scripts/fetch-search-index.js); off for the picker and contents.
      *   It adds text only, never a target: a Section Box's panels and each state's
      *   sections join the section that holds or matches them.
+     * @watch on a system page a heading's target carries the tag it is drawn as
+     *   (window.headingTag), which is how the terms file knows a Terminologies term
      */
     window.collectSectionTargets = function (descData, frameData, opts) {
         const data = descData || {};
@@ -764,9 +783,10 @@
         // A minor heading belongs to the major section above it; with none it stands
         // alone, as the contents treat an orphan. Returns what it minted, so
         // collectHeadings can move its text sink.
-        const addMinor = (tabId, parent, title, tabLabel) => {
+        const addMinor = (tabId, parent, title, tabLabel, size) => {
             const entry = mint(title);
             if (!entry) return null;
+            if (size) entry.size = size;
             if (parent) { parent.children.push(entry); return entry; }
             entry.tab = tabId;
             entry.tabLabel = tabLabel || labels[tabId] || tabId;
@@ -791,7 +811,7 @@
                     // A section with no title draws no heading and mints nothing, but its Blocks still
                     // can.
                     const parent = addMajor(tabId, section.sectionTitle, tabLabel);
-                    collectHeadings(section.blocks, t => addMinor(tabId, parent, t, tabLabel), 0, sinkFor(parent));
+                    collectHeadings(section.blocks, (t, size) => addMinor(tabId, parent, t, tabLabel, size), 0, sinkFor(parent));
                 });
             });
 
