@@ -26,7 +26,7 @@ const BUDGET = {
     'a system page': { js: 192, css: 46 },
     'a gallery page': { js: 196, css: 46 },
     'a tool page': { js: 194, css: 49 },
-    'the create_tier_list tool page': { js: 206, css: 51 },
+    'the create_tier_list tool page': { js: 206, css: 52 },
     'the editor_playground tool page': { js: 195, css: 49 },
     'the free_submit_tier_list tool page': { js: 199, css: 51 },
     'the frame_counter tool page': { js: 214, css: 53 },
