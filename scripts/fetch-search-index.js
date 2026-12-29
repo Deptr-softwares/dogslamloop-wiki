@@ -5,6 +5,10 @@
  *   data/search-index.json      the searchbar's         (v0.19 F1a)
  *   data/search-fulltext.json   search.html's           (v0.19 F1b)
  *
+ * The same walk writes data/terms.json: the Terminologies page's terms (its headings
+ * of window.TERMINOLOGIES.termSize), each with its tab, anchor and first text, which
+ * js/pages/core/page_terms.js explains on character pages.
+ *
  * WHAT IS IN EACH, AND WHY THERE ARE TWO
  *
  * The searchbar index is page names, section headings and MOVE NAMES - no body
@@ -67,6 +71,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT_PATH = path.join(ROOT, 'data', 'search-index.json');
 const FULLTEXT_PATH = path.join(ROOT, 'data', 'search-fulltext.json');
+const TERMS_PATH = path.join(ROOT, 'data', 'terms.json');
 const NAV_PATH = path.join(ROOT, 'data', 'navigation.json');
 const VOCAB_PATH = path.join(ROOT, 'js', 'utility', 'character_tabs.js');
 
@@ -240,6 +245,44 @@ function buildIndex(rows, vocab, registry) {
     return { pages, entries, fulltext };
 }
 
+// A term's explanation is the first text under it, cut at a word so the hover stays
+// two or three lines.
+const TERM_TEXT_LIMIT = 200;
+
+function cutAtWord(text, limit) {
+    const flat = String(text).replace(/\s+/g, ' ').trim();
+    if (flat.length <= limit) return flat;
+    const cut = flat.slice(0, limit);
+    const space = cut.lastIndexOf(' ');
+    return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,.;:]+$/, '')}…`;
+}
+
+/**
+ * The Terminologies page's terms, from the same walk as the indexes, so every anchor
+ * is one the page mints: each heading of the term size, its tab, and the first text
+ * under it. null when the page has no row or no registry entry, or no terms.
+ */
+function buildTerms(rows, vocab, registry) {
+    const { pageId, termSize } = vocab.TERMINOLOGIES;
+    const row = rows.find(r => r.page_id === pageId);
+    const page = registry.get(pageId);
+    if (!row || !page) return null;
+
+    const targets = vocab.collectSectionTargets(row.desc_data || {}, row.frame_data || {}, { collectText: true });
+    const terms = [];
+    targets.forEach(major => [major, ...(major.children || [])].forEach(target => {
+        if (target.size !== termSize) return;
+        terms.push({
+            term: target.title,
+            tab: major.tab,
+            tabLabel: major.tabLabel,
+            anchor: target.id,
+            text: cutAtWord((target.text || [])[0] || '', TERM_TEXT_LIMIT),
+        });
+    }));
+    return terms.length ? { page: page.url, terms } : null;
+}
+
 async function main() {
     const write = process.argv.includes('--write');
 
@@ -247,6 +290,7 @@ async function main() {
     const registry = loadPageRegistry();
     const rows = await fetchPageContent();
     const { pages, entries, fulltext } = buildIndex(rows, vocab, registry);
+    const terms = buildTerms(rows, vocab, registry);
 
     if (pages.length === 0) {
         throw new Error('Refusing to continue: no page_data row matched a live registry entry.');
@@ -299,6 +343,23 @@ async function main() {
         },
     ];
 
+    // The terms character pages explain on hover. A walk that found none keeps the
+    // committed file, loudly: an empty list would take every hover off the site.
+    if (terms) {
+        artifacts.push({
+            path: TERMS_PATH, label: 'terms',
+            json: '{\n' +
+                `  "page": ${line(terms.page)},\n` +
+                '  "terms": [\n' +
+                terms.terms.map(t => `    ${line(t)}`).join(',\n') + '\n' +
+                '  ]\n' +
+                '}\n',
+            count: terms.terms.length,
+        });
+    } else {
+        console.warn('WARNING: the Terminologies page gave no terms, so data/terms.json was left alone.');
+    }
+
     let anyChanged = false;
     for (const a of artifacts) {
         // Cheap guard against the hand-built JSON going subtly wrong - a
@@ -323,7 +384,11 @@ async function main() {
     if (!anyChanged) console.log('Nothing to do.');
 }
 
-main().catch(err => {
-    console.error(`fetch-search-index failed: ${err.message}`);
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch(err => {
+        console.error(`fetch-search-index failed: ${err.message}`);
+        process.exit(1);
+    });
+}
+
+module.exports = { buildTerms, loadVocabulary, loadPageRegistry, TERM_TEXT_LIMIT };

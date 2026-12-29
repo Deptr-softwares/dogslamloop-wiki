@@ -302,6 +302,10 @@ html:not(.theme-light) .sc-char.sc-char-dark,
 .sc-char-link { text-decoration: none; }
 .sc-char-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
+/* A Terminologies term in a character page's prose (page_terms.js): the text's own
+   colour, with a dotted line under it. Since v1.5. */
+.sc-term { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+
 /* An in-page link ([url=#...]): a faint underline and no arrow, since these sit in
    coloured text. */
 .wiki-link-jump {

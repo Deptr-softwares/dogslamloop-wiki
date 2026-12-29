@@ -326,8 +326,8 @@ window.bindTooltip = function(element, titleHtml) {
 // Hints: an element with data-tip shows its text, or the HTML of its hidden
 // [data-tip-body] child as the page drew it, format tags and all. After half a
 // second's hover, or at once with data-tip-now; on keyboard focus; and on a tap when
-// it is not a control (a tap on a button presses it). Delegated, so an element
-// drawn again keeps its hint.
+// it is not a control (a tap on a button presses it), or is a link with data-tip-tap.
+// Delegated, so an element drawn again keeps its hint.
 const TIP_HOLDER = '[data-tip]';
 const tipHolder = (node) => (node && node.closest ? node.closest(TIP_HOLDER) : null);
 const CONTROL = 'a[href], button, input, select, textarea, summary, label';
@@ -374,13 +374,31 @@ document.addEventListener('focusin', (e) => {
 document.addEventListener('focusout', (e) => {
     if (tooltipOwner && tooltipOwner === tipHolder(e.target)) window.hideTooltip();
 });
+
+// What the last press was made with, which a click does not say in every browser.
+let lastPressPointer = '';
+
+/**
+ * Whether the press behind the click being handled was a touch.
+ * @since v1.5
+ */
+window.lastPressWasTouch = () => lastPressPointer === 'touch';
+
 document.addEventListener('click', (e) => {
     const el = tipHolder(e.target);
-    if (el && hasHint(el) && !el.matches(CONTROL) && tooltipOwner !== el) showHint(el);
+    if (!el || !hasHint(el) || tooltipOwner === el) return;
+    if (!el.matches(CONTROL)) { showHint(el); return; }
+    // A link marked data-tip-tap explains itself first on a touch screen: a tap shows
+    // its hint, and the next tap, with the hint showing, follows the link.
+    if (el.hasAttribute('data-tip-tap') && window.lastPressWasTouch()) {
+        e.preventDefault();
+        showHint(el);
+    }
 });
 
 // A press or tap anywhere but on the tooltip or what it explains closes it.
 document.addEventListener('pointerdown', (e) => {
+    lastPressPointer = e.pointerType;
     if (!tooltipOwner || frameTooltip.contains(e.target) || tooltipOwner.contains(e.target)) return;
     window.hideTooltip();
 }, true);
