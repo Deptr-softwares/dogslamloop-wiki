@@ -53,6 +53,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme` gives the hue (`html.character-tone`, `--tone-h`), `Common.css` draws the tone; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `style/Common.css` |
 | Color tone, Background, Text color: Site Settings' swatches | `html[data-accent]`, `html[data-background]`, `html[data-text-color]`; keys in `SWATCHES`; Text color is `--text-regular` | `accent`, `background`, `textColor` in `dsl_site_settings` (reader settings) | `style/Common.css`, `js/utility/site_utils.js` |
 | A username: a person's @name, USERNAME in the profile box | a handle: `handle`; `my_handle`, `set_my_handle`, `find_handles` | `user_profiles.handle`, `handle_changed_at` | `account_boxes.js`, migrations `20261230000000` and `20261230000001` |
+| A profile page: `dogslamloop.com/u/<username>`; PROFILE PAGE in the profile boxes; EDIT PROFILE on your own | `window.drawProfilePage`; a person is `personCard` and `fillPerson` | `user_by_handle`, `list_user_posts`, `list_styles` with `p_author` | `profile-page.js`, `account_boxes.js`, `404.html` |
 | A mention: an @username, or an @ and a character's name, in a post; the @ list in a post box | `window.DslMentions`; `.discussion-mention`, `.mention-list` | `page_discussions.mentions` | `mentions.js`, `discussions.js` |
 
 ## Renamed
