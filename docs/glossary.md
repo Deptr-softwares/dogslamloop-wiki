@@ -52,6 +52,8 @@ What each thing is called on screen, in the code and in the data, where those di
 | Theme: Dark, Light, Shadow, Brown Paper, Light Blue, in two trays, Dark themes and Light themes | `html[data-theme]`, its sheet `style/themes/<key>.css` in `@layer theme.sheet`; Dark is no theme; keys `light`, `shadow`, `brown-paper`, `light-blue` (`THEMES`), the light ones `html.theme-light` | `theme` in `dsl_site_settings`, and the sheet kept as `dsl_theme_css_<key>` (a reader setting) | `style/Common.css`, `js/utility/site_utils.js` |
 | Character colors: a character page in its character's colour, a dark tone or a light tone | `applyCharacterTheme` gives the hue (`html.character-tone`, `--tone-h`), `Common.css` draws the tone; `html.character-colors-off` when unticked | `characterColors` in `dsl_site_settings` (a reader setting); the colour is `site_pages.color` | `js/utility/site_lookups.js`, `style/Common.css` |
 | Color tone, Background, Text color: Site Settings' swatches | `html[data-accent]`, `html[data-background]`, `html[data-text-color]`; keys in `SWATCHES`; Text color is `--text-regular` | `accent`, `background`, `textColor` in `dsl_site_settings` (reader settings) | `style/Common.css`, `js/utility/site_utils.js` |
+| A handle: a person's @name | `handle`; `my_handle`, `set_my_handle`, `find_handles` | `user_profiles.handle`, `handle_changed_at` | `account_boxes.js`, migration `20261230000000` |
+| A mention: an @handle, or an @ and a character's name, in a post; the @ list in a post box | `window.DslMentions`; `.discussion-mention`, `.mention-list` | `page_discussions.mentions` | `mentions.js`, `discussions.js` |
 
 ## Renamed
 
