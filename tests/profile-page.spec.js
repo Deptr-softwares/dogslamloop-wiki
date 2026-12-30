@@ -337,13 +337,15 @@ test('on your own page, EDIT USER PAGE opens the editor on it, beside EDIT PROFI
     ], { held: [held] });
     await servePage(page, '/u/mango_kun', { session: signedIn('u-mango', 'Mango'), userPage });
     await expect(page.locator('.profile-page-title').getByRole('link', { name: 'EDIT USER PAGE' })).toHaveAttribute('href', editor);
-    await expect(page.getByRole('link', { name: 'EDIT USER PAGE' })).toHaveCount(1);
+    // Counted hidden or not: Activity, where EDIT PROFILE is, is hidden at first.
+    await expect(page.locator('a', { hasText: 'EDIT USER PAGE' })).toHaveCount(1);
     // Under the picture nobody else sees yet, and only that one.
     const marks = page.locator('#profile-pane-user .profile-page-waiting');
     await expect(marks).toHaveText(['Waiting for a reviewer']);
     expect(await marks.evaluate(p => p.previousElementSibling.getAttribute('alt'))).toBe('mine');
     await page.locator('#profile-tab-activity').click();
     await expect(page.locator('#profile-pane-activity').getByRole('button', { name: 'EDIT PROFILE' })).toBeVisible();
+    await expect(page.locator('#profile-pane-activity').getByRole('link', { name: 'EDIT USER PAGE' })).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
