@@ -338,7 +338,7 @@ SET "search_path" TO 'public'
 AS $$
 DECLARE
     "current" text;
-    "note" text := left(btrim(COALESCE("p_note", '')), 500);
+    "staff_note" text := left(btrim(COALESCE("p_note", '')), 500);
 BEGIN
     IF NOT "public"."is_staff"() THEN
         RAISE EXCEPTION 'Permission denied: only the review team can review a picture.'
@@ -363,13 +363,13 @@ BEGIN
         RAISE EXCEPTION 'That picture is not waiting for a review.' USING ERRCODE = '22023';
     END IF;
 
-    IF NOT "p_approve" AND "note" = '' THEN
+    IF NOT "p_approve" AND "staff_note" = '' THEN
         RAISE EXCEPTION 'Say why, so its person can fix it.' USING ERRCODE = '22023';
     END IF;
 
     UPDATE "public"."user_page_pictures"
     SET "status" = CASE WHEN "p_approve" THEN 'live' ELSE 'refused' END,
-        "note" = CASE WHEN "p_approve" THEN '' ELSE "note" END,
+        "note" = CASE WHEN "p_approve" THEN '' ELSE "staff_note" END,
         "reviewed_by" = "auth"."uid"(),
         "reviewed_at" = now()
     WHERE "user_id" = "p_user_id" AND "path" = "p_path";
@@ -380,7 +380,7 @@ BEGIN
             "p_user_id",
             CASE WHEN "p_approve"
                  THEN 'A picture on your User page was approved: anyone can see it now.'
-                 ELSE 'A picture on your User page was refused. Staff Note: "' || "note" || '"' END,
+                 ELSE 'A picture on your User page was refused. Staff Note: "' || "staff_note" || '"' END,
             (SELECT 'u/' || up."handle" FROM "public"."user_profiles" up
              WHERE up."user_id" = "p_user_id" AND up."handle" IS NOT NULL)
         );
