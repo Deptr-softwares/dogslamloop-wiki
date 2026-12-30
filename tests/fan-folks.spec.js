@@ -52,6 +52,9 @@ for (const width of [1400, 1920]) {
         expect(logo.right, 'the name beside the logo').toBeLessThanOrEqual(title.left);
         expect(title.bottom, 'the menus under the name').toBeLessThanOrEqual(first.top);
         expect(Math.abs(first.left - title.left), 'and lined up with it').toBeLessThan(2);
+        expect(logo.bottom, 'the logo beside the menus as well').toBeGreaterThan(first.top);
+        const contents = await box(page, '#dynamic-toc');
+        expect(side.bottom - contents.bottom, 'the side card as tall as what is in it').toBeLessThan(40);
 
         // A group opens over the page, and what is in it can be pressed.
         await headers.first().click();
