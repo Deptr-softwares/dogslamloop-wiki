@@ -126,7 +126,14 @@ test('the side by side takes the width without them, and they are back after it'
     expect(await sidebars(page)).toEqual([null, null]);
     await page.locator('#nb-exit-diff').click();
     await expect(page.locator('#diff-view-container')).toHaveCount(0);
-    expect(await sidebars(page)).toEqual(await page.evaluate(() => ['--sidebar-left-width', '--sidebar-right-width']
-        .map(v => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)))));
+    // The widths as drawn: each variable is a share of the window with a floor, not a number.
+    expect(await sidebars(page)).toEqual(await page.evaluate(() => ['--sidebar-left-width', '--sidebar-right-width'].map(v => {
+        const probe = document.createElement('div');
+        probe.style.width = `var(${v})`;
+        document.body.appendChild(probe);
+        const width = Math.round(probe.getBoundingClientRect().width);
+        probe.remove();
+        return width;
+    })));
     expect(errors).toEqual([]);
 });
