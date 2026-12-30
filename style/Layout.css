@@ -23,8 +23,9 @@
     position: relative;
 }
 
+/* The page column takes all the room between the sidebars. */
 .main-content-area {
-    display: block; flex-grow: 1; padding: 2rem; min-width: 0; max-width: 1000px; margin: 0 auto;
+    display: block; flex-grow: 1; padding: 2rem; min-width: 0;
 }
 
 .grid-layout-3col { 
@@ -39,8 +40,11 @@
     .grid-layout-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* Sidebars. notebook.css reads their widths too. */
-:root { --sidebar-left-width: 240px; --sidebar-right-width: 220px; }
+/* Sidebars. notebook.css reads their widths too. Each is a share of the window, so
+   zooming out keeps the page's proportions and changes only the words and what is in
+   them; the rem floor keeps a sidebar as wide as its words need when zooming in or on a
+   narrower window. */
+:root { --sidebar-left-width: max(15rem, 15.19vw); --sidebar-right-width: max(13.75rem, 13.92vw); }
 .global-sidebar-left {
     width: var(--sidebar-left-width); flex-shrink: 0; padding: 2rem 1.5rem;
     border-right: 2px solid var(--border-color); display: none;
