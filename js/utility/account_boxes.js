@@ -44,7 +44,7 @@ window.injectAccountBoxes = function () {
                     <div class="profile-handle-row">
                         <span class="profile-handle-at" aria-hidden="true">@</span>
                         <input type="text" id="profile-handle" class="editor-input" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="profile-handle-hint">
-                        <a id="profile-own-page" class="btn-sys btn-sys-regular hidden" style="flex: none;" href="/">PROFILE PAGE</a>
+                        <a id="profile-own-page" class="btn-sys btn-sys-regular" style="flex: none;" href="/">PROFILE PAGE</a>
                     </div>
                     <p class="profile-hint" id="profile-handle-hint"></p>
                 </div>
@@ -444,7 +444,6 @@ async function fillHandleField() {
     const input = document.getElementById('profile-handle');
     const hint = document.getElementById('profile-handle-hint');
     field.classList.add('hidden');
-    document.getElementById('profile-own-page').classList.add('hidden');
     input.dataset.current = '';
 
     const { data, error } = await window.supabaseClient.rpc('my_handle');
@@ -457,9 +456,8 @@ async function fillHandleField() {
 
     input.value = data.handle;
     input.dataset.current = data.handle;
-    const page = document.getElementById('profile-own-page');
-    page.href = window.profilePageUrl(data.handle);
-    page.classList.remove('hidden');
+    // Inside the field, so it shows when the field does.
+    document.getElementById('profile-own-page').href = window.profilePageUrl(data.handle);
     const next = data.next_change_at ? new Date(data.next_change_at) : null;
     const locked = !!next && next.getTime() > Date.now();
     input.disabled = locked;
