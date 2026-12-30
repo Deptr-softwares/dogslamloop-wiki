@@ -363,15 +363,40 @@ test('every line of the starter file works once its marks are taken away, and na
 
     // What the site does for a stylesheet is named in its scripts, not in a sheet.
     const site = siteSheets();
-    const scripts = ['js/utility/style_hooks.js', 'scripts/page-scripts.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+    const scripts = ['js/utility/style_hooks.js', 'js/utility/site_lookups.js', 'scripts/page-scripts.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
     expect(parsed.variables.length).toBeGreaterThan(10);
     const asked = parsed.variables.filter(v => v.startsWith('--site-'));
     expect(asked.length).toBeGreaterThan(1);
     expect(asked.filter(v => !scripts.includes(v)), 'something to ask for that nothing answers').toEqual([]);
-    for (const name of ['is-in-view', 'data-scroll', '--section-now']) expect([starter.includes(name), scripts.includes(name) || scripts.includes(name.replace('data-', 'dataset.'))], name).toEqual([true, true]);
+    for (const name of ['is-in-view', 'data-scroll', '--section-now', '--page-title', '--page-color', 'menus']) expect([starter.includes(name), scripts.includes(name) || scripts.includes(name.replace('data-', 'dataset.'))], name).toEqual([true, true]);
     expect(parsed.variables.filter(v => !asked.includes(v) && !site.includes(`${v}:`)), 'a variable no sheet defines').toEqual([]);
     expect(unknownClasses(parsed.classes.filter(c => c !== '.is-in-view'), site), 'a class no sheet styles').toEqual([]);
 });
+
+// Text on a stylesheet's own grounds, in both looks and on every theme, below 4.5:1.
+const lowContrast = (page, TEXTS, GROUNDS) => page.evaluate(([TEXTS, GROUNDS]) => {
+    const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const light = css => {
+        pen.fillStyle = css;
+        pen.fillRect(0, 0, 1, 1);
+        return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
+            .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    };
+    const marks = [...TEXTS, ...GROUNDS].map(name => { const i = document.body.appendChild(document.createElement('i')); i.style.cssText = `color: var(${name}); transition: none`; return [name, i]; });
+    const found = [];
+    for (const look_ of ['classic', 'default']) for (const theme of Object.keys(window.siteSettings.THEMES)) {
+        window.siteSettings.set('look', look_);
+        window.siteSettings.set('theme', theme);
+        const drawn = Object.fromEntries(marks.map(([name, i]) => [name, light(getComputedStyle(i).color)]));
+        for (const text of TEXTS) for (const on of GROUNDS) {
+            const [x, y] = [drawn[text], drawn[on]].sort((p, q) => q - p);
+            const ratio = (x + 0.05) / (y + 0.05);
+            if (ratio < 4.5) found.push(`${look_}, ${theme || 'Dark'}: ${text} on ${on} ${ratio.toFixed(2)}`);
+        }
+    }
+    return found;
+}, [TEXTS, GROUNDS]);
 
 // The owner, 2026-12-20: "create a fully Dustloop larp style as the \"first preset\", call it
 // Dusty". An ordinary stylesheet, so it also shows what one can do.
@@ -386,30 +411,26 @@ test('Dusty names parts the site has, and its text reads at 4.5:1 on its cards, 
     expect(classes.length).toBeGreaterThan(50);
     expect(unknownClasses(classes.filter(c => c !== '.is-in-view'), siteSheets()), 'a class no sheet styles').toEqual([]);
 
-    const low = await page.evaluate(() => {
-        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-        const light = css => {
-            pen.fillStyle = css;
-            pen.fillRect(0, 0, 1, 1);
-            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255)
-                .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-        };
-        const TEXTS = ['--text-primary', '--text-white', '--text-muted', '--accent-text', '--red-text', '--green-text', '--yellow-text', '--purple-text'];
-        const GROUNDS = ['--bg-main', '--dusty-card', '--dusty-raised'];
-        const marks = [...TEXTS, ...GROUNDS].map(name => { const i = document.body.appendChild(document.createElement('i')); i.style.cssText = `color: var(${name}); transition: none`; return [name, i]; });
-        const found = [];
-        for (const look_ of ['classic', 'default']) for (const theme of Object.keys(window.siteSettings.THEMES)) {
-            window.siteSettings.set('look', look_);
-            window.siteSettings.set('theme', theme);
-            const drawn = Object.fromEntries(marks.map(([name, i]) => [name, light(getComputedStyle(i).color)]));
-            for (const text of TEXTS) for (const on of GROUNDS) {
-                const [x, y] = [drawn[text], drawn[on]].sort((p, q) => q - p);
-                const ratio = (x + 0.05) / (y + 0.05);
-                if (ratio < 4.5) found.push(`${look_}, ${theme || 'Dark'}: ${text} on ${on} ${ratio.toFixed(2)}`);
-            }
-        }
-        return found;
-    });
-    expect(low).toEqual([]);
+    expect(await lowContrast(page,
+        ['--text-primary', '--text-white', '--text-muted', '--accent-text', '--red-text', '--green-text', '--yellow-text', '--purple-text'],
+        ['--bg-main', '--dusty-card', '--dusty-raised'])).toEqual([]);
+});
+
+// A Style Shop style that comes with the site, beside Dusty. An ordinary stylesheet: what it
+// could not do alone, the site does for any stylesheet (style_hooks.js).
+test('Fan Folks passes the gate, names parts the site has, and its text reads at 4.5:1 on its grounds', async ({ page }) => {
+    const fanFolks = fs.readFileSync(path.join(ROOT, 'style', 'own', 'fan-folks.css'), 'utf8');
+    await open(page);
+    await openCustom(page);
+    expect((await check(page, fanFolks)).problems).toEqual([]);
+    await page.evaluate(css => {
+        localStorage.setItem('dsl_own_css', css);
+        window.siteSettings.set('ownCss', true);
+    }, fanFolks);
+    const classes = fanFolks.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, ' ').match(/\.[a-z][\w-]*/g);
+    expect(classes.length).toBeGreaterThan(50);
+    expect(unknownClasses(classes.filter(c => c !== '.is-in-view'), siteSheets()), 'a class no sheet styles').toEqual([]);
+    expect(await lowContrast(page,
+        ['--text-primary', '--text-white', '--text-muted', '--accent-text', '--red-text', '--green-text', '--yellow-text', '--purple-text', '--ff-muted', '--ff-char-text'],
+        ['--bg-main', '--ff-card', '--ff-raised', '--ff-navy', '--ff-navy-raised', '--ff-navy-head'])).toEqual([]);
 });

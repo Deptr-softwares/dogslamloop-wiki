@@ -381,8 +381,10 @@ window.applyCharacterTheme = function() {
     }
     document.documentElement.classList.toggle('character-tone', !!parts);
     // Two :not()s weigh more than a theme's or a swatch's own rule, so these win there.
+    // --page-color is for a reader's stylesheet, in either look (docs/looks.md).
     dynamicStyle.textContent = `@layer dogslamloop {\nhtml:not(.look-classic, .character-colors-off) {\n${rules}\n}\n}\n`
-        + `@layer theme {\nhtml:not(.look-classic):not(.character-colors-off) {\n${vars.join('\n')}\n}\n}\n`;
+        + `@layer theme {\nhtml:not(.look-classic):not(.character-colors-off) {\n${vars.join('\n')}\n}\n}\n`
+        + `@layer site {\nhtml:not(.character-colors-off) {\n--page-color: ${charColor};\n}\n}\n`;
 };
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -1,0 +1,264 @@
+/* Fan Folks: dogslamloop wiki dressed up as a wiki farm's wiki. Black pages, the
+   navigation as menus across the top, cards in navy, red links and tabs, Rubik for the
+   words and Finger Paint for the name. Since v1.5.
+
+   Use it in Site settings > Custom. It is drawn for the Classic look, and dark on any
+   theme. The character's own colour comes from the site (--page-color), on its page.
+
+   Everything in it is drawn here: no picture of anybody else's. Rubik is the site's own
+   copy (fonts/Rubik-OFL.txt).
+
+   See: docs/looks.md */
+
+@font-face {
+    font-family: 'Rubik';
+    src: url('/fonts/Rubik-Latin.woff2') format('woff2');
+    font-weight: 300 900; font-style: normal; font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Colors and type --- */
+:root {
+    --ff-ground: #000000; --ff-card: #121212; --ff-raised: #1d1d1d; --ff-line: #333333; --ff-muted: #b8b8b8;
+    --ff-navy: #0f1727; --ff-navy-raised: #18223a; --ff-navy-line: #26324d; --ff-navy-head: #1c273b;
+    --ff-red: #e5232b; --ff-red-text: #ff5257; --ff-red-deep: #2b0507; --ff-sky: #3cb4f0;
+    /* The character's colour as text on black, and on white. */
+    --ff-char: var(--page-color, var(--ff-sky));
+    --ff-char-text: oklch(from var(--ff-char) max(l, 0.72) c h);
+    --ff-char-ink: oklch(from var(--ff-char) min(l, 0.44) c h);
+    --bg-main: var(--ff-ground); --bg-secondary: var(--ff-card); --border-color: var(--ff-line);
+    --text-primary: #f2f2f2; --text-white: #ffffff; --text-muted: var(--ff-muted); --text-regular: #f2f2f2;
+    --accent-blue: var(--ff-red); --accent-blue-hover: var(--ff-red-text); --accent-text: var(--ff-red-text); --accent-hover-text: #ff8a8d;
+    --manga-shadow: transparent; --character-ink: #ffffff;
+    --font-title: 'Rubik', system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-label: 'Rubik', system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-body: 'Rubik', system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --sidebar-right-width: max(17rem, 19vw);
+    /* Asked of the site (the starter file says what can be): the navigation as menus. */
+    --site-navigation: menus;
+    color-scheme: dark;
+}
+/* Dark on a light theme too: its darker text shades would sink into the black. */
+:root.theme-light {
+    --text-shade-cap: 1;
+    --red-text: oklch(from var(--red) max(l, var(--text-shade-floor)) c h); --green-text: var(--green); --yellow-text: var(--yellow);
+    --purple-text: oklch(from var(--purple) max(l, var(--text-shade-floor)) c h); --accent-outline-text: var(--accent-text); --accent-yellow-text: var(--accent-yellow);
+}
+:root.theme-light .char-text { color: oklch(from var(--char) max(l, var(--text-shade-floor)) c h) !important; }
+body { background: var(--ff-ground); background-image: none; color: var(--text-primary); font-family: var(--font-body); line-height: 1.7; }
+a:any-link:not([class]) { color: var(--ff-red-text); text-decoration: none; }
+a:any-link:not([class]):hover { text-decoration: underline; }
+.char-text, .sc-char { text-shadow: 0 0 6px color-mix(in srgb, var(--char, transparent) 55%, transparent); }
+
+/* --- The page: black, with what is on it lined up in the middle --- */
+.main-content-area { padding: 1.75rem 2.25rem 3rem; }
+@media (max-width: 768px) {
+    .main-content-area { padding: 1.25rem 1rem 2.5rem; }
+    :is(.character-title, .home-main-title), .character-title[data-themed] { font-size: 2.1rem; }
+    :is(.character-nav .btn-manga, .character-mode-chip) { padding: 0.45rem 0.7rem; font-size: 0.95rem; }
+    #about-section { padding: 1.25rem; }
+}
+.back-home-wrapper, .system-back-row { margin-bottom: 0.25rem; }
+:is(.back-home-wrapper, .system-back-row) > .btn-ghost { color: var(--ff-red-text); }
+:is(.character-header, .home-main-header) { border: 0; margin-bottom: 1.25rem; }
+:is(.character-title, .home-main-title), .character-title[data-themed] {
+    font-family: var(--font-title); font-size: 2.75rem; font-weight: 400; line-height: 1.2; letter-spacing: 0; text-transform: none;
+    color: var(--text-white); text-shadow: none; -webkit-text-stroke: 0;
+}
+.character-title, .character-title[data-themed] { text-shadow: 0 0 18px color-mix(in srgb, var(--ff-char) 65%, transparent); }
+.character-header h1.character-title::before { display: none; }
+.page-info-line { color: var(--ff-muted); }
+
+/* --- Headings: plain, over a thin line --- */
+:is(.section-title, .strategy-title, .card-header-title) {
+    color: var(--text-white); font-family: var(--font-title); text-shadow: none; text-transform: none; letter-spacing: 0; font-style: normal; transform: none;
+}
+.section-title:not(.section-title-clean, .section-title-flex) { font-size: 1.75rem; font-weight: 500; padding-bottom: 0.35rem; margin-bottom: 1rem; border-bottom: 1px solid var(--ff-line); }
+.section-title:not(.section-title-clean):not(.section-title-flex)::after { display: none; }
+.section-title-flex { font-size: 1.75rem; font-weight: 500; }
+.strategy-title { font-size: 1.3rem; font-weight: 500; }
+.card-header-title { font-weight: 600; }
+
+/* --- Cards --- */
+:is(.wiki-section, .wiki-card, .update-log-item, .faq-details, .gallery-card, .site-banner, .playstyle-col) {
+    background: var(--ff-ground); border: 0; border-radius: 0; box-shadow: none; clip-path: none;
+}
+.wiki-section { padding: 0; }
+/* A system page's grid keeps its gutters, half of which are the sections' own. */
+.wiki-tab-content > .wiki-section { padding-inline: 0.5rem; }
+.site-banner { background: var(--ff-card); border: 1px solid var(--ff-line); border-left-width: 4px; border-radius: 8px; }
+.playstyle-container { gap: 1rem; border: 0; }
+.playstyle-col { background: var(--ff-navy); border: 1px solid var(--ff-navy-line); border-radius: 10px; overflow: hidden; }
+.playstyle-header { background: var(--ff-navy-head); border: 0; color: var(--text-white); font-weight: 700; }
+/* What to like and what to dislike: green and red, like a pros and cons pair. */
+.playstyle-col.likes { background: #0f2414; border-color: #1f4a28; }
+.playstyle-col.dislikes { background: #2a0d10; border-color: #55191e; }
+.playstyle-col:is(.likes, .dislikes) .playstyle-header { background: none; font-size: 1.35rem; text-align: center; }
+.playstyle-col.likes .playstyle-header { color: #3ddc5f; }
+.playstyle-col.dislikes .playstyle-header { color: #ff4a4a; }
+
+/* --- The tabs: words in a row over a red line, the open one boxed in red --- */
+.character-nav { display: flex; flex-wrap: wrap; gap: 0.15rem; border: 0 !important; border-bottom: 2px solid var(--ff-red) !important; padding: 0; overflow: visible; }
+:is(.character-nav .btn-manga, .character-mode-chip, .skill-tab-bar .btn-manga, .sub-tab) {
+    margin: 0; padding: 0.55rem 1rem; transform: none; clip-path: none; box-shadow: none; animation: none;
+    background: none; color: #dddddd; border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0;
+    font-family: var(--font-label); font-size: 1rem; font-weight: 500; letter-spacing: 0; text-transform: none; text-shadow: none;
+}
+:is(.character-nav .btn-manga, .character-mode-chip, .skill-tab-bar .btn-manga) .btn-manga-content { transform: none; justify-content: center; }
+:is(.character-nav .btn-manga, .character-mode-chip, .skill-tab-bar .btn-manga, .sub-tab):hover { color: var(--text-white); transform: none; box-shadow: none; background: none; }
+:is(.character-nav .btn-manga, .character-mode-chip, .skill-tab-bar .btn-manga):is(.active, .is-active), .sub-tab.is-active {
+    background: var(--ff-red-deep); color: var(--ff-red-text); border-color: var(--ff-red); font-weight: 500; transform: none; box-shadow: none;
+}
+.character-mode-bar { gap: 0.15rem; border-bottom: 2px solid var(--ff-red); }
+:is(.skill-tab-bar, .sub-tabs) { border-bottom: 2px solid var(--ff-red); gap: 0.15rem; }
+
+/* --- Buttons: white boxes in capitals, a coloured one outlined --- */
+.btn-sys {
+    clip-path: none; border-radius: 4px; box-shadow: none; text-shadow: none; transform: none;
+    font-family: var(--font-label); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    background: none; border: 1px solid currentColor;
+}
+.btn-sys:hover { transform: none; box-shadow: none; }
+.btn-sys-regular { background: #ffffff; border-color: #ffffff; color: #000000; }
+.btn-sys-regular:hover { background: #dedede; border-color: #dedede; color: #000000; }
+:is(.btn-sys-regular, .btn-sys-regular:hover) :is(.btn-manga-text, .dock-action-text, .dock-settings-text) { color: inherit; }
+.btn-ghost { text-transform: none; letter-spacing: 0; }
+:is(.editor-input, .site-search-input, .manga-select-trigger) { background: var(--ff-raised); border: 1px solid var(--ff-line); border-radius: 6px; color: var(--text-white); }
+
+/* --- The infobox: the character's name on white, the portrait, label and value rows --- */
+.profile-card { background: var(--ff-ground); border: 1px solid #444444; border-radius: 0; padding: 0; overflow: hidden; clip-path: none; box-shadow: none; }
+.profile-card::before {
+    content: var(--page-title, ''); display: block; padding: 0.6rem 1rem;
+    background: #ffffff; color: var(--ff-char-ink); text-shadow: 0 0 10px color-mix(in srgb, var(--ff-char) 70%, transparent);
+    font: 700 1.5rem/1.3 var(--font-title); text-align: center;
+}
+.profile-portrait { display: block; width: 100%; margin: 0; border: 0; border-radius: 0; }
+.profile-stat-row { display: grid; grid-template-columns: 42% 1fr; gap: 0.75rem; margin: 0; padding: 0.7rem 1rem; border: 0; border-top: 1px solid #444444; }
+.profile-stat-label { color: var(--text-white); font-weight: 700; text-transform: none; letter-spacing: 0; }
+.profile-stat-val { color: var(--text-primary); }
+.profile-desc { padding: 0 0 0.25rem; }
+.profile-pager-title { display: block; margin: 0; padding: 0.55rem 1rem; background: #ffffff; color: #000000; font-weight: 700; font-size: 1.05rem; text-align: center; text-transform: none; letter-spacing: 0; border: 0; }
+.profile-quote blockquote { font-family: var(--face-finger-paint); font-style: normal; font-size: 1.15rem; text-align: center; }
+
+/* --- Skill Cards: navy, the name in the character's colour, the tags as pills --- */
+.skill-entry-card { background: var(--ff-navy); border: 1px solid var(--ff-navy-line); border-radius: 12px; overflow: hidden; clip-path: none; box-shadow: none; }
+:is(.skill-entry-header, .skill-left-col, .skill-right-col, .skill-entry-body) { border-color: var(--ff-navy-line); background: none; }
+.skill-entry-header { border-bottom: 0; }
+.skill-title { font: 700 1.7rem/1.25 var(--font-title); color: var(--ff-char-text); text-shadow: 0 0 10px color-mix(in srgb, var(--ff-char) 60%, transparent); text-transform: none; letter-spacing: 0; }
+.skill-subtitle { color: var(--ff-muted); }
+.skill-accolades { gap: 0.4rem; }
+.skill-accolade {
+    border: 0; border-radius: 999px; padding: 0.3rem 0.8rem;
+    background: oklch(from var(--accolade-color, var(--ff-sky)) min(l, 0.5) c h); color: #ffffff;
+    font-family: var(--font-label); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+:is(.skill-media-img, .skill-media-wrapper .wiki-clip) { border: 2px solid #ffffff; border-radius: 0; }
+.skill-stats-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0; padding: 0; background: none; border: 1px solid var(--ff-navy-line); border-radius: 8px; overflow: hidden; }
+.skill-stats-box .stat-row { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; margin: 0; padding: 0.6rem 0.5rem; border: 0; box-shadow: inset 1px 1px 0 var(--ff-navy-line); text-align: center; }
+.skill-stats-box .stat-label { color: var(--ff-muted); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.skill-stats-box .stat-value { color: var(--text-white); font-size: 1rem; font-weight: 600; text-align: center; }
+.skill-strategy-section { margin: 0 1.5rem 1.5rem; padding: 1rem 1.25rem; background: var(--ff-navy-raised); border: 1px solid var(--ff-navy-line); border-left: 6px solid var(--ff-sky); border-radius: 6px; }
+.skill-strategy-section .section-title { border: 0; font-size: 1.35rem; }
+.empty-frame-data-msg { border-color: var(--ff-navy-line); color: var(--ff-muted); }
+
+/* --- Combos and tables: navy, a grey-blue head, a blue edge down the rows --- */
+:is(.combo-table, .update-table) { background: var(--ff-navy); border: 1px solid var(--ff-navy-line); border-radius: 10px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+:is(.combo-th, .update-table th) {
+    background: var(--ff-navy-head); color: var(--text-white); border: 0; padding: 0.7rem 0.9rem;
+    font-family: var(--font-label); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: none;
+}
+:is(.combo-cell, .update-table td) { background: none; border: 0; border-top: 1px solid var(--ff-navy-line); padding: 0.85rem 0.9rem; color: var(--text-primary); }
+:is(.combo-row, .update-table tbody tr) { background: none; border: 0; }
+:is(.combo-row, .update-table tbody tr) > :first-child { box-shadow: inset 4px 0 0 var(--ff-sky); }
+.combo-table-scroll { border: 0; border-radius: 10px; }
+:is(.theorybox, .combo-container) { background: var(--ff-navy); border: 1px solid var(--ff-navy-line); border-radius: 10px; box-shadow: none; clip-path: none; }
+:is(.theorybox, .combo-container) :is(.theorybox, .combo-container) { background: var(--ff-navy-raised); }
+.combo-container.theorybox-route, .combo-cell .combo-container { background: none; border: 0; padding: 0; }
+.theorybox-title { color: var(--text-white); font-weight: 700; }
+
+/* --- The right side: a dark card with the contents numbered --- */
+.local-sidebar-right .sidebar-master-title { color: var(--text-white); font-family: var(--font-title); font-size: 1.35rem; font-weight: 700; text-transform: none; letter-spacing: 0; border: 0; text-shadow: none; }
+.sidebar-tab-header { border-bottom: 1px solid var(--ff-line); }
+#dynamic-toc { counter-reset: ff-part; gap: 0; }
+#dynamic-toc > li { counter-increment: ff-part; }
+#dynamic-toc .toc-sublist { counter-reset: ff-sub; border: 0; }
+#dynamic-toc .toc-sublist > li { counter-increment: ff-sub; }
+#dynamic-toc a.btn-nav { color: var(--text-primary); font-family: var(--font-body); font-size: 1rem; font-weight: 400; text-transform: none; letter-spacing: 0; text-shadow: none; background: none; border: 0; box-shadow: none; transform: none; }
+#dynamic-toc a.btn-nav:hover { color: var(--ff-red-text); background: none; }
+#dynamic-toc > li > a .toc-link-text::before, #dynamic-toc > li > .toc-group-row > a .toc-link-text::before { content: counter(ff-part) '.\a0\a0'; color: var(--ff-muted); }
+#dynamic-toc .toc-sublist a .toc-link-text::before { content: counter(ff-part) '.' counter(ff-sub) '.\a0\a0'; color: var(--ff-muted); }
+#dynamic-toc a.btn-nav.is-in-view { color: var(--text-white); }
+.toc-toggle-btn { color: var(--ff-muted); }
+
+/* --- Boxes --- */
+dialog.site-dialog { background: var(--ff-card); border: 1px solid var(--ff-line); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.7); }
+.dialog-header { background: none; border-bottom: 1px solid var(--ff-line); }
+.dialog-header h3 { color: var(--text-white); font-family: var(--font-title); font-weight: 700; text-transform: none; letter-spacing: 0; }
+
+/* --- The home page: the welcome on white, the rest as plain sections --- */
+#about-section { background: #ffffff; color: #111111; border: 0; border-radius: 12px; padding: 2rem 2.5rem; box-shadow: inset 0 0 0 1px #dddddd, 0 0 0 8px #ffffff; }
+#about-section .section-title { color: #000000; font-family: var(--face-finger-paint); font-size: 2.4rem; font-weight: 400; text-align: center; border-bottom: 1px solid #333333; }
+#about-section #about-body { --text-regular: #111111; color: #111111; text-align: center; font-size: 1.1rem; }
+#about-section a:any-link { color: #0645ad; }
+.roster-card { border-width: 2px; border-radius: 6px; box-shadow: none; }
+.dashboard-header-split { border-bottom: 1px solid var(--ff-line); }
+
+/* --- The Forum: the new post as a card, filters as pills, posts as cards --- */
+.forum-filters { gap: 0.5rem; }
+.btn-sys.forum-filter { background: none; color: var(--text-white); border: 1px solid #ffffff; border-radius: 999px; padding-inline: 1rem; text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+.btn-sys.forum-filter:is(.is-active, .active, [aria-pressed="true"]) { background: #ffffff; color: #000000; }
+.forum-list { gap: 0.75rem; }
+.forum-row { background: var(--ff-card); border: 1px solid var(--ff-line); border-radius: 10px; padding: 1rem 1.25rem; }
+.forum-row:hover { background: var(--ff-raised); border-color: #4a4a4a; }
+.forum-new-panel { background: #2b2b2b; border: 0; border-radius: 10px; }
+
+/* --- The navigation, on a wide screen ---
+   The logo and the name across the top, the groups under them as menus that open one at
+   a time over the page (--site-navigation: menus). The page and its side card sit in the
+   middle, in a share of the window. */
+@media (min-width: 1024px) {
+    :root { --ff-width: max(64rem, 86vw); }
+    .site-layout { box-sizing: border-box; flex-wrap: wrap; align-items: flex-start; padding-inline: max(0px, (100% - var(--ff-width)) / 2); }
+    .global-sidebar-left, .global-sidebar-left.collapsed {
+        flex: 1 0 100%; width: 100%; height: auto; position: relative; top: auto; overflow: visible; z-index: 30;
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "logo title search dock" "logo nav nav nav";
+        column-gap: 1.5rem; row-gap: 0.5rem; align-items: center;
+        padding: 1.5rem 2.25rem 1rem; background: none; border: 0; border-bottom: 1px solid var(--ff-line);
+    }
+    .sidebar-header-top { display: contents; }
+    .sidebar-site-logo { grid-area: logo; width: 6.5rem; height: 6.5rem; margin: 0; border: 0; border-radius: 0; box-shadow: none; object-fit: cover; }
+    .global-sidebar-left .sidebar-title-container { grid-area: title; display: block !important; margin: 0; }
+    .global-sidebar-left .site-title { white-space: nowrap; font-family: var(--face-finger-paint); font-size: clamp(1.8rem, 2.6vw, 2.4rem); font-weight: 400; line-height: 1.1; letter-spacing: 0; text-transform: none; text-shadow: none; color: var(--text-white); }
+    .global-sidebar-left .site-subtitle { margin: 0.2rem 0 0; color: var(--ff-muted); font-size: 0.85rem; }
+    .global-sidebar-left :is(.sidebar-toggle-btn, .sidebar-master-title) { display: none; }
+    .global-sidebar-left .site-search { grid-area: search; display: block !important; width: clamp(10rem, 18vw, 18rem); margin: 0; }
+    .global-sidebar-left .site-search-input { border-radius: 999px; padding-inline: 1rem; }
+    .global-sidebar-left .sidebar-dynamic-dock { grid-area: dock; margin: 0; padding: 0; width: auto; }
+    .global-sidebar-left .sidebar-dynamic-dock::before { content: none; }
+    .global-sidebar-left .dock-auth-row { flex-direction: row; gap: 0.5rem; }
+    .global-sidebar-left .dock-auth-row .btn-sys { width: auto; padding-inline: 1rem; flex-direction: row; gap: 0.4rem; }
+    .global-sidebar-left .btn-manga-text { display: inline !important; }
+    #global-sidebar-nav { grid-area: nav; display: flex !important; flex-wrap: wrap; gap: 0.1rem 1.75rem; margin: 0; }
+    #global-sidebar-nav .sidebar-group-wrapper { position: relative; margin: 0; }
+    #global-sidebar-nav .sidebar-group-header {
+        width: auto; padding: 0.35rem 0; background: none; border: 0; box-shadow: none; transform: none;
+        color: var(--text-white); font-family: var(--font-label); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; text-shadow: none;
+    }
+    #global-sidebar-nav .sidebar-group-header:hover, #global-sidebar-nav .sidebar-group-header[aria-expanded="true"] { color: var(--ff-red-text); background: none; }
+    #global-sidebar-nav .sidebar-group-caret { font-size: 0.65em; margin-left: 0.2rem; }
+    #global-sidebar-nav .toc-list {
+        position: absolute; top: calc(100% + 0.35rem); left: -0.75rem; box-sizing: border-box;
+        min-width: 15rem; max-height: calc(var(--screen-height) * 0.7); overflow-y: auto; margin: 0; padding: 0.4rem;
+        background: var(--ff-card); border: 1px solid var(--ff-line); border-radius: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.75);
+    }
+    #global-sidebar-nav .toc-list:has(> li:nth-child(13)) { display: block; columns: 2 12rem; column-gap: 0.4rem; width: 28rem; }
+    #global-sidebar-nav .toc-list > li { break-inside: avoid; }
+    #global-sidebar-nav .btn-nav { padding: 0.4rem 0.75rem; border: 0; border-radius: 6px; background: none; box-shadow: none; transform: none; color: var(--text-primary); font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; text-transform: none; letter-spacing: 0; text-shadow: none; }
+    #global-sidebar-nav .btn-nav:hover { background: var(--ff-raised); color: var(--text-white); }
+    #global-sidebar-nav .char-text { color: oklch(from var(--char) max(l, 0.72) c h) !important; font-weight: 500 !important; }
+    .main-content-area { flex: 1 1 0; }
+    .local-sidebar-right {
+        position: sticky; top: 1rem; height: auto; max-height: calc(var(--screen-height) - 2rem); margin: 1.75rem 0 1.5rem;
+        padding: 1.25rem; background: var(--ff-card); border: 1px solid var(--ff-line); border-radius: 16px;
+    }
+}

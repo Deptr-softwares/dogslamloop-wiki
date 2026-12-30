@@ -3,10 +3,9 @@
  * link and by file, and the panel of a Forum post that carries a style.
  * @since v1.4
  * @touches list_styles, shared_styles, style_pictures_held, share_style, update_my_style;
- *   presets.js (loaded
- *   on use through window.loadPresets), mountDiscussionComposer (discussions.js),
- *   style/own/dusty.css, the style that comes with the site, ?style= in the address, and
- *   the clipboard
+ *   presets.js (loaded on use through window.loadPresets), mountDiscussionComposer
+ *   (discussions.js), style/own/dusty.css and fan-folks.css (the styles that come with
+ *   the site), ?style= in the address, and the clipboard
  * @watch a style's words and settings are a stranger's: words are set as text, and a style
  *   is only ever put on through window.readPreset. A link carries settings only, and a
  *   file is a JSON object marked { dogslamloop: 'style' }
@@ -16,8 +15,12 @@
     const PAGE_SIZE = 24;
     const MAX_TITLE = 100;
     const PICTURE = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.(webp|jpg)$/;
-    // Every style here is somebody's post but this one, so the shop is never empty.
-    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Hmmmmm, I wonder what this style references; it could be a W larp.' };
+    // Every style here is somebody's post but these, so the shop is never empty. Their
+    // pictures are the site's own files.
+    const OURS = [
+        { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, thumb: '/medias/images/StyleDusty.webp', file: '/style/own/dusty.css', words: 'Hmmmmm, I wonder what this style references; it could be a W larp.' },
+        { title: 'Fan Folks', author_name: 'Dogslamloop', settings: { look: 'classic' }, css_size: true, thumb: '/medias/images/StyleFanFolks.webp', file: '/style/own/fan-folks.css', words: 'Mr. Kigtus certified larp <3.' },
+    ];
 
     const client = () => window.supabaseClient;
     const el = (tag, className, text) => {
@@ -52,8 +55,7 @@
 
     // A card without a picture: the page, panel, text and accent colors the style brings,
     // or words where only wearing it would tell.
-    function colorsOf({ settings, colors }) {
-        if (colors) return colors;
+    function colorsOf({ settings }) {
         if (settings.theme === 'custom') return window.isOwnColors(settings.colors) ? settings.colors.split(' ') : [];
         const sheet = settings.theme && window.siteSettings.THEMES[settings.theme] ? window.themeSheet(settings.theme) || '' : '';
         return ['bg-main', 'bg-secondary', 'text-primary', 'accent-blue'].map(role => (new RegExp(`--${role}:\\s*([^;]+);`).exec(sheet) || [])[1]).filter(Boolean);
@@ -189,9 +191,12 @@
 
     function card(style) {
         const box = el('article', 'style-card');
-        if (PICTURE.test(style.picture || '')) {
+        // A stranger's picture is only ever one uploaded to the wiki.
+        const shown = OURS.includes(style) ? style.thumb
+            : PICTURE.test(style.picture || '') ? client().storage.from('discussion-media').getPublicUrl(style.picture).data.publicUrl : '';
+        if (shown) {
             const picture = el('img', 'style-card-picture');
-            picture.src = client().storage.from('discussion-media').getPublicUrl(style.picture).data.publicUrl;
+            picture.src = shown;
             picture.loading = 'lazy';
             picture.alt = `A picture of ${style.title}`;
             box.appendChild(picture);
@@ -357,7 +362,7 @@
         showBack();
 
         const grid = el('div', 'style-grid');
-        grid.appendChild(card(OURS));
+        OURS.forEach(style => grid.appendChild(card(style)));
         root.append(panel, back, grid);
         await drawCards(grid);
     };
