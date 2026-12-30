@@ -3,10 +3,9 @@
  * link and by file, and the panel of a Forum post that carries a style.
  * @since v1.4
  * @touches list_styles, shared_styles, style_pictures_held, share_style, update_my_style;
- *   presets.js (loaded
- *   on use through window.loadPresets), mountDiscussionComposer (discussions.js),
- *   style/own/dusty.css, the style that comes with the site, ?style= in the address, and
- *   the clipboard
+ *   presets.js (loaded on use through window.loadPresets), mountDiscussionComposer
+ *   (discussions.js), style/own/dusty.css and fan-folks.css (the styles that come with
+ *   the site), ?style= in the address, and the clipboard
  * @watch a style's words and settings are a stranger's: words are set as text, and a style
  *   is only ever put on through window.readPreset. A link carries settings only, and a
  *   file is a JSON object marked { dogslamloop: 'style' }
@@ -16,8 +15,11 @@
     const PAGE_SIZE = 24;
     const MAX_TITLE = 100;
     const PICTURE = /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.(webp|jpg)$/;
-    // Every style here is somebody's post but this one, so the shop is never empty.
-    const OURS = { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Hmmmmm, I wonder what this style references; it could be a W larp.' };
+    // Every style here is somebody's post but these, so the shop is never empty.
+    const OURS = [
+        { title: 'Dusty', author_name: 'Dogslamloop', settings: { look: 'classic', motionOff: true }, css_size: true, colors: ['#0b0d12', '#11161d', '#e6e6e6', '#6391fb'], file: '/style/own/dusty.css', words: 'Hmmmmm, I wonder what this style references; it could be a W larp.' },
+        { title: 'Fan Folks', author_name: 'Dogslamloop', settings: { look: 'classic' }, css_size: true, colors: ['#000000', '#121212', '#f2f2f2', '#e5232b'], file: '/style/own/fan-folks.css' },
+    ];
 
     const client = () => window.supabaseClient;
     const el = (tag, className, text) => {
@@ -357,7 +359,7 @@
         showBack();
 
         const grid = el('div', 'style-grid');
-        grid.appendChild(card(OURS));
+        OURS.forEach(style => grid.appendChild(card(style)));
         root.append(panel, back, grid);
         await drawCards(grid);
     };

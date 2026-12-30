@@ -35,10 +35,11 @@
 }
 
 /* --- WHAT YOU CAN ASK THE SITE FOR ---
-   Two things CSS cannot do alone. The site does them while your stylesheet says so. */
+   Things CSS cannot do alone. The site does them while your stylesheet says so. */
 :root {
     /* --site-motion: off; */           /* nothing moves, like the setting */
     /* --site-navigation: popup; */     /* the left sidebar starts folded and closes on a click outside it */
+    /* --site-navigation: menus; */     /* or: its groups open one at a time, and close on a click outside them */
 }
 
 /* --- WHERE THE READER IS ---
@@ -48,6 +49,11 @@
 /* #dynamic-toc a.is-in-view { color: var(--accent-text); } */
 /* html[data-scroll="down"] .mobile-bottom-bar { transform: translateY(100%); } */
 /* .mobile-menu-btn::before { content: var(--section-now, 'Contents'); } */
+
+/* --- WHAT THE PAGE IS ---
+   The page's name, as --page-title, and on a character's page its color, as --page-color. */
+/* .profile-card::before { content: var(--page-title, ''); } */
+/* .character-title { color: var(--page-color, var(--text-white)); } */
 
 /* --- THE PAGE --- */
 /* body { background-image: linear-gradient(#101418, #1b2430); } */

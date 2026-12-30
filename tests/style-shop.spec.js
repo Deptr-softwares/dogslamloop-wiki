@@ -11,6 +11,7 @@ const SESSION = { user: { id: ME, email: 'me@site.test' }, access_token: 't' };
 const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const COLORS = '#101820 #1c2733 #f2f2f2 #ff7a59';
 const DUSTY = fs.readFileSync(path.join(__dirname, '..', 'style', 'own', 'dusty.css'), 'utf8').replace(/\r\n/g, '\n').trim();
+const FAN_FOLKS = fs.readFileSync(path.join(__dirname, '..', 'style', 'own', 'fan-folks.css'), 'utf8').replace(/\r\n/g, '\n').trim();
 
 const style = (over = {}) => ({
     thread_id: ID, title: 'Night Shift', author_name: 'Kai', is_mine: false, settings: { look: 'classic', theme: 'custom', colors: COLORS },
@@ -189,8 +190,8 @@ test('words on a card are text, its picture is only ever the wiki\'s, and one\'s
         style({ title: '<img src=x onerror="window.__xss=1">', picture: 'https://evil.example/x.png' }),
         style({ title: 'Mine', status: 'waiting', is_mine: true, css_size: 2048, picture: `${ME}/card.webp` }),
     ] });
-    await expect(page.locator('.style-card')).toHaveCount(3);
-    await expect(page.locator('.style-card-name').nth(1)).toHaveText('<img src=x onerror="window.__xss=1">');
+    await expect(page.locator('.style-card')).toHaveCount(4);
+    await expect(page.locator('.style-card-name').nth(2)).toHaveText('<img src=x onerror="window.__xss=1">');
     await expect(page.locator('.style-card-picture')).toHaveCount(1);
     await expect(cardOf(page, 'Mine').locator('.style-card-picture')).toHaveAttribute('src', /\/discussion-media\//);
     await expect(cardOf(page, 'Mine')).toContainText('Stylesheet, 2.0 KB');
@@ -544,5 +545,15 @@ test('a file that is not a style or breaks a rule changes nothing, and one with 
     await expect(bar(page)).toHaveCount(0);
     expect(await kept(page)).toEqual({ css: null });
     expect(asked).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('Fan Folks comes with the site beside Dusty, and trying it on wears its file', async ({ page }) => {
+    const errors = await open(page, '/style-shop.html', { styles: [] });
+    await expect(page.locator('.style-card-name')).toHaveText(['Dusty', 'Fan Folks']);
+    await expect(cardOf(page, 'Fan Folks').locator('.style-card-holds')).toHaveText('Classic look · Stylesheet');
+    await cardOf(page, 'Fan Folks').getByRole('button', { name: 'Try Fan Folks' }).click();
+    await expect(bar(page)).toContainText('You are trying Fan Folks.');
+    expect(await kept(page)).toMatchObject({ css: FAN_FOLKS, ownCss: true, look: 'classic', theme: '' });
     expect(errors).toEqual([]);
 });

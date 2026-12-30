@@ -205,3 +205,67 @@ test('Dusty on a phone: the bars leave while the page is scrolled down and come 
     await expect(menu(page).locator('.btn-nav').first()).toBeVisible();
     expect(errors).toEqual([]);
 });
+
+// --site-navigation: menus, which Fan Folks asks for: the navigation open, and its groups
+// as menus that open one at a time.
+const MENUS = ':root { --site-navigation: menus; }';
+const groups = page => menu(page).locator('.sidebar-group-header');
+const openGroups = page => groups(page).evaluateAll(all => all.map((h, i) => h.getAttribute('aria-expanded') === 'true' ? i : -1).filter(i => i >= 0));
+
+test('menus keeps the navigation open with every group shut, opens one group at a time, and a click outside or Escape shuts it', async ({ page }) => {
+    const errors = await open(page, '', { hooks: false });
+    // A group the reader opened before the stylesheet is shut once it asks for menus.
+    await groups(page).nth(1).click();
+    expect(await openGroups(page)).toEqual([1]);
+    await page.evaluate(css => { localStorage.setItem('dsl_own_css', css); window.siteSettings.set('ownCss', true); }, MENUS);
+    await expect(page.locator('html')).toHaveAttribute('data-hooks', 'on');
+    await expect(menu(page)).toBeVisible();
+    await expect(fold(page)).toHaveAttribute('aria-label', 'Collapse sidebar');
+    await expect.poll(() => openGroups(page)).toEqual([]);
+    expect(await groups(page).count()).toBeGreaterThan(1);
+
+    await groups(page).nth(0).click();
+    expect(await openGroups(page)).toEqual([0]);
+    await groups(page).nth(1).click();
+    expect(await openGroups(page), 'the second shuts the first').toEqual([1]);
+    await groups(page).nth(1).click();
+    expect(await openGroups(page), 'and shuts itself').toEqual([]);
+
+    // Inside an open menu it stays open; anywhere else shuts it.
+    await groups(page).nth(0).click();
+    await groups(page).nth(0).locator('xpath=following-sibling::ul').dispatchEvent('pointerdown');
+    expect(await openGroups(page)).toEqual([0]);
+    await page.mouse.click(700, 600);
+    expect(await openGroups(page)).toEqual([]);
+
+    await groups(page).nth(1).click();
+    await groups(page).nth(1).locator('xpath=following-sibling::ul//a').first().focus();
+    await page.keyboard.press('Escape');
+    expect(await openGroups(page)).toEqual([]);
+    await expect(groups(page).nth(1), 'the focus goes back to its group').toBeFocused();
+    expect(errors).toEqual([]);
+});
+
+test('menus is for a wide screen: in a narrower window the groups open and shut as they always have', async ({ page }) => {
+    await open(page, MENUS);
+    await page.setViewportSize({ width: 800, height: 900 });
+    // The window's new width reaches the page's scripts a frame or two later.
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await groups(page).nth(0).evaluate(h => h.click());
+    await groups(page).nth(1).evaluate(h => h.click());
+    expect(await openGroups(page)).toEqual([0, 1]);
+});
+
+test('the page\'s name is --page-title, and a character page\'s color is --page-color in either look, unless Character colors is off', async ({ page }) => {
+    const value = name => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+    await open(page, '.x { }', { settings: { characterColors: true, look: 'classic' } });
+    const name = (await page.locator('.character-title').textContent()).trim();
+    await expect.poll(() => value('--page-title')).toBe(`"${name}"`);
+    const color = await page.evaluate(n => window.CHARACTER_COLORS[n], name);
+    expect(color, 'the character has a color').toBeTruthy();
+    expect((await value('--page-color')).toLowerCase()).toBe(color.toLowerCase());
+    await page.evaluate(() => window.siteSettings.set('look', 'default'));
+    expect((await value('--page-color')).toLowerCase()).toBe(color.toLowerCase());
+    await page.evaluate(() => window.siteSettings.set('characterColors', false));
+    expect(await value('--page-color')).toBe('');
+});
