@@ -82,3 +82,18 @@ test('a window 1400px wide looks as it did', async ({ browser }) => {
     expect(c.mainRight - c.mainLeft).toBeCloseTo(1400 - 15 * c.rem - 13.75 * c.rem, 0);
     await context.close();
 });
+
+test('a column with no sidebars beside it, as on a moved page notice, keeps its own width, centred', async ({ browser }) => {
+    const { page, context } = await open(browser, 1920, 1, '/');
+    const c = await page.evaluate(() => {
+        document.body.className = 'site-body';
+        document.body.innerHTML = '<main class="main-content-area"><p>' + 'A page has a new address. '.repeat(100) + '</p></main>';
+        const main = document.querySelector('.main-content-area');
+        const r = main.getBoundingClientRect();
+        const s = getComputedStyle(main);
+        return { width: r.width, left: r.left, right: window.innerWidth - r.right, content: r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) };
+    });
+    expect(c.content).toBeCloseTo(1000, 0);
+    expect(c.left).toBeCloseTo(c.right, 0);
+    await context.close();
+});

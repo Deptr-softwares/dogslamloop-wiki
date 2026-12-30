@@ -28,6 +28,9 @@
     display: block; flex-grow: 1; padding: 2rem; min-width: 0;
 }
 
+/* A column with no sidebars beside it (a moved page's notice) keeps a width of its own. */
+.site-body > .main-content-area { max-width: 1000px; margin: 0 auto; }
+
 .grid-layout-3col { 
     display: grid; grid-template-columns: 1fr; gap: 1.5rem; 
 }
