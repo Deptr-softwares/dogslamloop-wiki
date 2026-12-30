@@ -98,6 +98,7 @@
         "20261228000002_style_pictures_reach_discord.sql": "495609b35f52f29fb204b6ae751ce3be371251f61cd80b94cf02841f3419128c",
         "20261228000003_strikes.sql": "357d13d7f2ed1e65bcd2481f8bce49eabf037d7bb895794eb57f31d4d44474ec",
         "20261228000004_lift_only_strike_viewers.sql": "236a42e50c0462af2bdb9a71e72cfd865475d126532e636817738c13cdecc5b0",
-        "20261229000000_discussion_thread_read.sql": "53e5fa6a50de281e6c9d61cb78aad60cd7233a7c8aa22cbec34d33ec41a35d8b"
+        "20261229000000_discussion_thread_read.sql": "53e5fa6a50de281e6c9d61cb78aad60cd7233a7c8aa22cbec34d33ec41a35d8b",
+        "20261230000000_handles_and_mentions.sql": "ba50a400f4b2ceb294bcaab5db2219d6e7dbcc8593a555569069460d2c5c974f"
     }
 }

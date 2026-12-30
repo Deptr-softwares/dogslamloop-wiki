@@ -10,8 +10,9 @@
  *   editing and removing a post, give_strike after a moderation, get_discussion_thread
  *   (a page of the thread with its replies, its authors' profiles and the page's
  *   experts, in one read), and KLIPY's
- *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js) and
+ *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js),
  *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it)
+ *   and DslMentions (mentions.js: a post's @mentions and the @ list)
  * @watch the rules live in the database (authorship, the rate limit, the reply
  *   shape, the viewer ban); this file is the courtesy layer. A post is live the
  *   moment it is sent, so its text is never put in innerHTML: text nodes and real
@@ -79,6 +80,8 @@
         // character page, the oldest on a forum post.
         page: 0,
         pageCount: 1,
+        // How many top-level posts the last read counted, the reader's own RLS's.
+        postCount: 0,
         session: null,
         role: undefined,   // undefined = not looked up, null = signed in with no role
         canModerate: false,
@@ -97,6 +100,9 @@
         opts: null,
         // The Rules page's address, or null while it does not exist.
         rulesUrl: null,
+        // user id -> public profile, of the people in the thread as drawn: the @ list
+        // offers them first.
+        people: new Map(),
     };
 
     const DEFAULT_OPTS = {
@@ -142,10 +148,12 @@
         });
     }
 
-    // A post's words with its emojis drawn (emoji.js); without that script, plain text.
-    function setPostText(node, text) {
+    // A post's words with its emojis and @mentions drawn (emoji.js, mentions.js); without
+    // those scripts, plain text.
+    function setPostText(node, text, entry) {
         if (window.DslEmoji) window.DslEmoji.renderText(node, text);
         else setTextWithBreaks(node, text);
+        if (window.DslMentions) window.DslMentions.draw(node, entry);
     }
 
     function el(tag, className, text) {
@@ -1209,7 +1217,7 @@
     function itemRow(post) {
         const row = el('div', 'discussion-item-row');
         const body = el('div', 'discussion-body');
-        setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)));
+        setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)), post);
         row.appendChild(body);
         const mark = editedMark(post);
         if (mark) body.appendChild(mark);
@@ -1248,12 +1256,12 @@
             // everyone else), so the body is shown under a marker. Appended, not
             // insertBefore(badge, body): body is not a child of wrap yet, and that throws.
             wrap.appendChild(el('span', 'discussion-hidden-badge', 'HIDDEN FROM READERS'));
-            setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)));
+            setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)), post);
         } else if (removed) {
             body.classList.add('discussion-body-removed');
             body.textContent = removedText(post.status);
         } else {
-            setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)));
+            setPostText(body, textWithoutGifs(post.body, klipyLinks(post.body)), post);
         }
         wrap.appendChild(body);
         appendMedia(wrap, post);
@@ -1286,12 +1294,12 @@
         const body = el('div', 'discussion-body');
         if (reply.status === 'hidden') {
             wrap.appendChild(el('span', 'discussion-hidden-badge', 'HIDDEN FROM READERS'));
-            setPostText(body, textWithoutGifs(reply.body, klipyLinks(reply.body)));
+            setPostText(body, textWithoutGifs(reply.body, klipyLinks(reply.body)), reply);
         } else if (removed) {
             body.classList.add('discussion-body-removed');
             body.textContent = removedText(reply.status);
         } else {
-            setPostText(body, textWithoutGifs(reply.body, klipyLinks(reply.body)));
+            setPostText(body, textWithoutGifs(reply.body, klipyLinks(reply.body)), reply);
         }
         const quote = removed && reply.status !== 'hidden' ? null : replyQuote(reply, quoteParent);
         if (quote) wrap.appendChild(quote);
@@ -1345,6 +1353,7 @@
         area.placeholder = parentId ? 'Write a reply…' : (overrides.placeholder || state.opts.placeholder);
         area.setAttribute('aria-label', parentId ? 'Reply' : 'New post');
         form.appendChild(area);
+        attachMentions(area);
 
         // What goes with the words: images and picked GIFs, for anyone who can post.
         const strip = el('div', 'discussion-attachments');
@@ -1413,6 +1422,11 @@
         return form;
     }
 
+    // The @ list under a post box (mentions.js), offering the thread's people first.
+    function attachMentions(area) {
+        if (window.DslMentions) window.DslMentions.attach(area, { people: () => [...state.people.values()] });
+    }
+
     // Opens the emoji picker under its box (emoji.js). No script, no button.
     function emojiButton() {
         if (!window.DslEmoji) return null;
@@ -1476,6 +1490,8 @@
 
         let thread;
         try {
+            // The characters an @ can name, before any post is drawn.
+            if (window.DslMentions) await window.DslMentions.ready();
             thread = await fetchThread(state.page);
         } catch (e) {
             // A database without the thread's read yet (migrations apply on merge): said
@@ -1490,6 +1506,7 @@
         }
         const { posts, count, replies } = thread;
 
+        state.postCount = count || 0;
         state.pageCount = count !== null
             ? Math.max(1, Math.ceil(count / PAGE_SIZE))
             : (posts.length === PAGE_SIZE ? state.page + 2 : state.page + 1);
@@ -1512,6 +1529,7 @@
         state.postsById.clear();
         state.imagesByPost.clear();
         [...posts, ...replies].forEach(p => state.postsById.set(p.id, p));
+        state.people = thread.profiles;
 
         root.innerHTML = '';
         drawHeading(root);
@@ -1641,9 +1659,10 @@
         area.value = '';
         state.replyingTo = null;
         // A reply stays on this page, beside its post. A new post turns to
-        // where it lands: the first page of a newest-first thread, the last
-        // of a forum post (draw turns a page past the end to the last).
-        if (!parentId) state.page = state.opts.order === 'oldest' ? Number.MAX_SAFE_INTEGER : 0;
+        // where it lands: the first page of a newest-first thread, and in a
+        // forum post the page after the posts the last read counted (draw
+        // turns a page past the end to the last, if posts went meanwhile).
+        if (!parentId) state.page = state.opts.order === 'oldest' ? Math.floor(state.postCount / PAGE_SIZE) : 0;
         await draw();
         setStatus(unresolvedGifs
             ? 'Posted. A KLIPY link could not be turned into its GIF, so it shows as a link.'
@@ -1789,6 +1808,7 @@
         area.value = entry.body || '';
         area.setAttribute('aria-label', 'Edit your post');
         form.appendChild(area);
+        attachMentions(area);
 
         const row = el('div', 'discussion-composer-row');
         const save = el('button', 'btn-sys btn-sys-blue discussion-edit-save', 'SAVE');
@@ -1901,11 +1921,12 @@
 
         root.addEventListener('click', async (e) => {
             // First, because an author button sits inside the post head and
-            // must not be swallowed by anything below it.
-            const profile = e.target.closest('[data-profile-user]');
+            // must not be swallowed by anything below it. A mention in the words opens the
+            // same box; it has its own attribute, so the flair pass leaves it alone.
+            const profile = e.target.closest('[data-profile-user], [data-mention-user]');
             if (profile) {
                 if (typeof window.openPublicProfile === 'function') {
-                    window.openPublicProfile(profile.dataset.profileUser);
+                    window.openPublicProfile(profile.dataset.profileUser || profile.dataset.mentionUser);
                 }
                 return;
             }

@@ -242,7 +242,7 @@
 
     // The message box is the Forum's, and only somebody sharing needs it.
     async function shareForm(panel) {
-        await Promise.all(['style/discussions.css', 'js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/discussions.js'].map(window.loadSiteFile));
+        await Promise.all(['style/discussions.css', 'js/utility/emoji.js', 'js/utility/user_badges.js', 'js/pages/community/mentions.js', 'js/pages/community/discussions.js'].map(window.loadSiteFile));
         const title = el('input', 'editor-input forum-title-input');
         Object.assign(title, { type: 'text', maxLength: MAX_TITLE, placeholder: 'Name of your style' });
         title.setAttribute('aria-label', 'Name of your style');

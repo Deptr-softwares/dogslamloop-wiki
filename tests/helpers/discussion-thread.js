@@ -15,6 +15,12 @@ function installThreadFake() {
     window.__threadReads = [];
     window.__discussionThread = (rows, params, extras = {}) => {
         window.__threadReads.push(params);
+        // The offset and the limit are Postgres integers: a number past that range is
+        // refused, and the page shows the failed read.
+        const INT_MAX = 2147483647;
+        if (![params.p_offset, params.p_limit].every(v => Number.isInteger(v) && Math.abs(v) <= INT_MAX)) {
+            throw Object.assign(new Error('value out of range for type integer'), { code: '22003' });
+        }
         const newestFirst = !params.p_oldest_first;
         const byTime = (a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0)
             || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

@@ -1761,9 +1761,8 @@ html.reduce-motion .block-folder-discard:hover:not(:disabled) { transition: none
 /* Where the editor draws a version: out of sight but laid out, so a clip or a
    picture can measure itself. */
 .sbs-render-host { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
-/* The editor's side by side takes the pane's whole width, and the Workspace
-   folds away meanwhile (the bar's WORKSPACE button brings it back). */
-#diff-view-container.main-content-area:has(> .sbs) { max-width: none; }
+/* The Workspace folds away while the editor's side by side is open (the bar's
+   WORKSPACE button brings it back). */
 @media (min-width: 901px) {
     .editor-layout-split.sbs-workspace-folded > .editor-workspace,
     .editor-layout-split.sbs-workspace-folded > .editor-splitter { display: none; }
