@@ -34,7 +34,7 @@ const STYLE = {
     updated_at: '2026-12-29T00:00:00Z', held: null,
 };
 
-async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null } = {}) {
+async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null, waitUntil = 'load' } = {}) {
     await page.route('**/u/**', route => route.fulfill({ status: 404, path: NOT_FOUND }));
     await page.addInitScript(({ profile, handles, posts, styles, session }) => {
         window.__calls = [];
@@ -57,7 +57,8 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                             const key = String(params.p_handle || '').trim().replace(/^@+/, '').toLowerCase();
                             return { data: handles[key] || null, error: null };
                         }
-                        if (name === 'get_public_profiles') return { data: profile ? [profile] : [], error: null };
+                        // window.__profile: what a save in the profile box made of them.
+                        if (name === 'get_public_profiles') return { data: profile ? [window.__profile || profile] : [], error: null };
                         if (name === 'get_user_expert_pages') return { data: [{ page_id: 'vessel', page_name: 'Vessel' }], error: null };
                         if (name === 'list_user_posts') return { data: posts.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
                         if (name === 'list_styles') return { data: styles.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
@@ -78,7 +79,7 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
     }, { profile, handles, posts, styles, session });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    const answer = await page.goto(address, { waitUntil: 'load' });
+    const answer = await page.goto(address, { waitUntil });
     return { errors, status: answer.status() };
 }
 
@@ -174,12 +175,57 @@ test('the styles a person shared show as the Style Shop\'s cards', async ({ page
     expect(errors).toEqual([]);
 });
 
-test('on your own page, EDIT PROFILE opens your profile box', async ({ page }) => {
-    const session = { access_token: 't', user: { id: 'u-mango', email: 'mango@example.com', user_metadata: { display_name: 'Mango' }, identities: [] } };
-    const { errors } = await servePage(page, '/u/mango_kun', { session });
+const signedIn = (id, name) => ({ access_token: 't', user: { id, email: `${name}@example.com`, user_metadata: { display_name: name }, identities: [] } });
+
+test('on your own page, EDIT PROFILE opens your profile box, and what you saved shows when it closes', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/mango_kun', { session: signedIn('u-mango', 'Mango'), handles: { mango_kun: 'u-mango', mango_new: 'u-mango' } });
+    const box = page.locator('#profile-modal-overlay');
     await page.getByRole('button', { name: 'EDIT PROFILE' }).click();
-    await expect(page.locator('#profile-modal-overlay')).toBeVisible();
+    await expect(box).toBeVisible();
     await expect(page.locator('#profile-current-name')).toHaveText('Mango');
+
+    // Closed with nothing changed: the page stays as it is, asked nothing again.
+    await box.getByRole('button', { name: 'CANCEL' }).click();
+    await expect(box).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(await calls(page, 'user_by_handle')).toHaveLength(1);
+
+    // A new description and username, saved: the page shows them, at the new username's address.
+    await page.getByRole('button', { name: 'EDIT PROFILE' }).click();
+    await page.evaluate(p => { window.__profile = p; }, { ...MANGO, bio: 'New words', handle: 'mango_new' });
+    await box.getByRole('button', { name: 'CANCEL' }).click();
+    await expect(page.locator('#profile-page-bio')).toHaveText('New words');
+    await expect(page.locator('#profile-page-handle')).toHaveText('@mango_new');
+    expect(new URL(page.url()).pathname).toBe('/u/mango_new');
+    await expect(page.locator('.forum-list .forum-row')).toHaveCount(20);
+
+    // Drawn again, the page still answers one close with one redraw.
+    await page.getByRole('button', { name: 'EDIT PROFILE' }).click();
+    await page.evaluate(p => { window.__profile = p; }, { ...MANGO, bio: 'Newer words', handle: 'mango_new' });
+    await box.getByRole('button', { name: 'CANCEL' }).click();
+    await expect(page.locator('#profile-page-bio')).toHaveText('Newer words');
+    await page.waitForTimeout(300);
+    expect((await calls(page, 'user_by_handle')).map(c => c.params.p_handle)).toEqual(['mango_kun', 'mango_new', 'mango_new']);
+    expect(errors).toEqual([]);
+});
+
+test('signed in on somebody else\'s page, there is no EDIT PROFILE', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/mango_kun', { session: signedIn('u-other', 'Kiwi') });
+    await expect(page.locator('.forum-list .forum-row')).toHaveCount(20);
+    await expect(page.getByRole('button', { name: 'EDIT PROFILE' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('while the profile loads, the page says Loading and never the not-found words', async ({ page }) => {
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/js/pages/community/profile-page.js*', async route => { await held; await route.continue(); });
+    const { errors } = await servePage(page, '/u/mango_kun', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.main-content-area')).toHaveText('Loading...');
+    await expect(page.getByText('Whiffed.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '404. Page Not Found' })).toHaveCount(0);
+    release();
+    await expect(page.locator('.main-content-area h1')).toHaveText('Mango');
     expect(errors).toEqual([]);
 });
 

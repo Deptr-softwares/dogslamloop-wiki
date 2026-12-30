@@ -564,3 +564,22 @@ test('Fan Folks comes with the site beside Dusty, each with its picture, and try
     expect(await kept(page)).toMatchObject({ css: FAN_FOLKS, ownCss: true, look: 'classic', theme: '' });
     expect(errors).toEqual([]);
 });
+
+test('the shop asks for every live style, with no author, a page at a time', async ({ page }) => {
+    // The profile page asks the same function for one person's (profile-page.spec.js).
+    const many = Array.from({ length: 24 }, (_, i) => ({
+        thread_id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title: `Style ${i}`, author_name: 'Someone',
+        is_mine: false, settings: { look: 'classic' }, css_size: 0, status: 'live', review_note: '', picture: null,
+        replies: 0, updated_at: '2026-12-29T00:00:00Z', held: null,
+    }));
+    const errors = await open(page, '/style-shop.html', { styles: many });
+    await expect(page.locator('.style-card')).toHaveCount(2 + 24);
+    await page.getByRole('button', { name: 'LOAD MORE' }).click();
+    await expect(page.locator('.style-card')).toHaveCount(2 + 48);
+    const asked = await page.evaluate(() => window.__calls.filter(c => c.name === 'list_styles').map(c => c.params));
+    expect(asked).toEqual([
+        { p_status: 'live', p_limit: 24, p_offset: 0 },
+        { p_status: 'live', p_limit: 24, p_offset: 24 },
+    ]);
+    expect(errors).toEqual([]);
+});
