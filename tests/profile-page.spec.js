@@ -6,9 +6,11 @@
 // and a 404, as GitHub does, and everything after that is the real page: its routing,
 // profile-page.js, the profile box's person (personCard, fillPerson) and the Style
 // Shop's cards. Supabase is mocked; the functions behind it (user_by_handle,
-// list_user_posts, list_styles with an author) are probed on a database, not here.
+// list_user_posts, list_styles with an author, user_page) are probed on a database, not
+// here.
 const { test, expect } = require('@playwright/test');
 const path = require('path');
+const { PAYLOAD, fuzzedBlocks } = require('./helpers/fuzzed-blocks');
 
 const NOT_FOUND = path.join(__dirname, '..', '404.html');
 
@@ -34,9 +36,9 @@ const STYLE = {
     updated_at: '2026-12-29T00:00:00Z', held: null,
 };
 
-async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null, waitUntil = 'load' } = {}) {
+async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null, userPage = null, userPageError = null, waitUntil = 'load' } = {}) {
     await page.route('**/u/**', route => route.fulfill({ status: 404, path: NOT_FOUND }));
-    await page.addInitScript(({ profile, handles, posts, styles, session }) => {
+    await page.addInitScript(({ profile, handles, posts, styles, session, userPage, userPageError }) => {
         window.__calls = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -64,6 +66,7 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                         if (name === 'get_user_expert_pages') return { data: [{ page_id: 'vessel', page_name: 'Vessel' }], error: null };
                         if (name === 'list_user_posts') return { data: posts.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
                         if (name === 'list_styles') return { data: styles.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
+                        if (name === 'user_page') return { data: userPageError ? null : userPage, error: userPageError };
                         return { data: null, error: null };
                     };
                     const chain = () => {
@@ -78,7 +81,7 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                 };
             },
         });
-    }, { profile, handles, posts, styles, session });
+    }, { profile, handles, posts, styles, session, userPage, userPageError });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const answer = await page.goto(address, { waitUntil });
@@ -247,4 +250,122 @@ test('any other missing address is still the not-found page, which still asks wh
         expect(asked, `${address}: the profile page's file is not loaded`).toEqual([]);
         expect(await calls(page, 'user_by_handle'), address).toEqual([]);
     }
+});
+
+// A User page as user_page gives it: one tab of sections of Blocks.
+const userPageOf = (blocks, more = {}) => ({
+    desc: { tabs: [{ tabId: 'user-page', tabLabel: 'User page', sections: [{ sectionTitle: 'About me', layout: 'full', blocks }] }] },
+    held: [], refused: [], updated_at: '2026-12-31T00:00:00Z', ...more,
+});
+const STORAGE_PATH = '/storage/v1/object/public';
+
+test('someone with a User page has it first, under their name, and their posts on Activity', async ({ page }) => {
+    const userPage = userPageOf([
+        { type: 'paragraph', content: 'Hello from Mango', author: 'Mango' },
+        { type: 'image', src: '', alt: 'nothing yet' },
+        // A storage address saved with another host: drawn from the site's own.
+        { type: 'image', src: `https://elsewhere.example${STORAGE_PATH}/wiki-media/Crow.webp`, alt: 'crow' },
+    ]);
+    const { errors } = await servePage(page, '/u/mango_kun', { userPage });
+    const tabs = page.locator('.character-header .character-nav button');
+    await expect(tabs).toHaveText(['User page', 'Activity']);
+    await expect(tabs.first()).toHaveClass(/active/);
+
+    // One heading, the title line: the name and the username, as Wikipedia puts User:Name.
+    const title = page.locator('.main-content-area h1');
+    await expect(title).toHaveCount(1);
+    await expect(title).toHaveText('Mango');
+    await expect(title).toHaveAttribute('translate', 'no');
+    await expect(page.locator('.profile-page-title .pubprofile-handle')).toHaveText('@mango_kun');
+
+    // Only what they put there: their section and Blocks, and no person card or credits line.
+    const own = page.locator('#profile-pane-user');
+    await expect(own).toBeVisible();
+    await expect(own.locator('h2.section-title')).toHaveText('About me');
+    await expect(own).toContainText('Hello from Mango');
+    await expect(own.locator('.tab-contributors-footer')).toHaveCount(0);
+    await expect(own.locator('#profile-page-standing')).toHaveCount(0);
+    const pictures = await own.locator('img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
+    const site = await page.evaluate(() => SUPABASE_URL);
+    expect(pictures, 'the picture with no address is left out, the other drawn from the site\'s storage').toEqual([`${site}${STORAGE_PATH}/wiki-media/Crow.webp`]);
+    await expect(page.locator('#profile-pane-activity')).toBeHidden();
+    await expect(page.locator('#profile-page-standing')).toBeHidden();
+
+    await tabs.nth(1).click();
+    await expect(page.locator('#profile-pane-activity')).toBeVisible();
+    await expect(own).toBeHidden();
+    await expect(tabs.nth(1)).toHaveClass(/active/);
+    await expect(page.locator('#profile-page-name')).toHaveText('Mango');
+    await expect(page.locator('#profile-page-standing')).toHaveText(/reviewer/i);
+    await expect(page.locator('#profile-pane-activity .forum-list .forum-row')).toHaveCount(20);
+    await expect(page.getByRole('link', { name: 'EDIT USER PAGE' }), 'signed out, nothing of one\'s own').toHaveCount(0);
+    expect((await calls(page, 'user_page')).map(c => c.params)).toEqual([{ p_user_id: 'u-mango' }]);
+    expect(errors).toEqual([]);
+});
+
+test('a User page with nothing written in it, or none at all, gives no tabs', async ({ page }) => {
+    for (const userPage of [userPageOf([]), { desc: {}, held: [], refused: [], updated_at: '2026-12-31T00:00:00Z' }, null]) {
+        const { errors } = await servePage(page, '/u/mango_kun', { userPage });
+        await expect(page.locator('.forum-list .forum-row')).toHaveCount(20);
+        await expect(page.locator('.character-nav')).toHaveCount(0);
+        await expect(page.locator('.main-content-area h1')).toHaveText('Mango');
+        expect(errors).toEqual([]);
+    }
+});
+
+test('a User page that could not be read says so, and the rest of the profile is drawn', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/mango_kun', { userPageError: { message: 'boom', code: '500' } });
+    await expect(page.locator('.loading-msg-error')).toHaveText('Could not load their User page. Try refreshing.');
+    await expect(page.locator('#profile-page-name')).toHaveText('Mango');
+    await expect(page.locator('.forum-list .forum-row')).toHaveCount(20);
+    await expect(page.locator('.character-nav')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('on your own page, EDIT USER PAGE opens the editor on it, beside EDIT PROFILE or by your name', async ({ page }) => {
+    const editor = '/edit.html?type=user&page=user%3Au-mango';
+    const { errors } = await servePage(page, '/u/mango_kun', { session: signedIn('u-mango', 'Mango') });
+    const actions = page.locator('.profile-page-actions');
+    await expect(actions.getByRole('button', { name: 'EDIT PROFILE' })).toBeVisible();
+    await expect(actions.getByRole('link', { name: 'EDIT USER PAGE' })).toHaveAttribute('href', editor);
+
+    const held = 'u-mango/waits_here.webp';
+    const site = await page.evaluate(() => SUPABASE_URL);
+    const userPage = userPageOf([
+        { type: 'image', src: `${site}${STORAGE_PATH}/discussion-media/${held}`, alt: 'mine' },
+        { type: 'image', src: `${site}${STORAGE_PATH}/wiki-media/Crow.webp`, alt: 'crow' },
+    ], { held: [held] });
+    await servePage(page, '/u/mango_kun', { session: signedIn('u-mango', 'Mango'), userPage });
+    await expect(page.locator('.profile-page-title').getByRole('link', { name: 'EDIT USER PAGE' })).toHaveAttribute('href', editor);
+    await expect(page.getByRole('link', { name: 'EDIT USER PAGE' })).toHaveCount(1);
+    // Under the picture nobody else sees yet, and only that one.
+    const marks = page.locator('#profile-pane-user .profile-page-waiting');
+    await expect(marks).toHaveText(['Waiting for a reviewer']);
+    expect(await marks.evaluate(p => p.previousElementSibling.getAttribute('alt'))).toBe('mine');
+    await page.locator('#profile-tab-activity').click();
+    await expect(page.locator('#profile-pane-activity').getByRole('button', { name: 'EDIT PROFILE' })).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('every Block type on a User page shows markup typed into it as text', async ({ page }) => {
+    // The editor's own Blocks, fuzzed where its templates are.
+    await page.goto('/edit.html?char=boomcat&type=character&tab=overview', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof window.spawnBlockWithAuthor === 'function' && !!window.BLOCK_TYPES, { timeout: 15000 });
+    const { types, blocks } = await page.evaluate(([src, payload]) => new Function(`return (${src})`)()(payload), [fuzzedBlocks.toString(), PAYLOAD]);
+    const userPage = { desc: { tabs: [{ tabId: PAYLOAD, tabLabel: PAYLOAD, sections: [{ sectionTitle: PAYLOAD, blocks }] }] }, held: [PAYLOAD], refused: [PAYLOAD], updated_at: '2026-12-31T00:00:00Z' };
+
+    const { errors } = await servePage(page, '/u/mango_kun', { userPage, profile: { ...MANGO, display_name: PAYLOAD, handle: 'mango_kun' } });
+    const own = page.locator('#profile-pane-user');
+    await expect(own).toBeVisible();
+    await expect(page.locator('.main-content-area h1')).toHaveText(PAYLOAD);
+    const out = await page.evaluate(payload => {
+        const main = document.querySelector('.main-content-area');
+        return { injected: main.querySelectorAll('img[src="x"], [data-pwn]').length, shownAsText: main.textContent.split(payload).length - 1 };
+    }, PAYLOAD);
+    await page.waitForTimeout(500);
+    expect(types.length, 'the editor offers its Block types').toBeGreaterThan(10);
+    expect(out.shownAsText, 'the markup reached the page, as text').toBeGreaterThanOrEqual(types.length);
+    expect(await page.evaluate(() => window.__PWN || 0), 'no markup may run').toBe(0);
+    expect(out.injected, 'no markup may become an element').toBe(0);
+    expect(errors).toEqual([]);
 });
