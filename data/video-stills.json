@@ -59,12 +59,6 @@
     "h": 1080,
     "etag": "\"6448ba9981a8064cc70493513dba2509\""
   },
-  "2026-10-30 17-29-47.webm": {
-    "still": "medias/stills/40cfa137bb038baf.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"e48ac4544ef37b980dabdc1154654dbc\""
-  },
   "2026-10-30 17-38-17.webm": {
     "still": "medias/stills/e1ae0e11eaccc175.webp",
     "w": 1920,
@@ -916,12 +910,6 @@
     "w": 576,
     "h": 532,
     "etag": "\"e46808c2c214ba01b780b3832e8469cb\""
-  },
-  "Flock M1 Reset.webm": {
-    "still": "medias/stills/e3b07e34846b9fb3.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"b120f514b3b486ae7fdcfd3dd20da918\""
   },
   "Flock.webm.webm": {
     "still": "medias/stills/bfef3773ae785599.webp",
@@ -2020,12 +2008,6 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"b250aadb282fdeec862747b7a7137078-1\""
-  },
-  "Missed Diving M1 Reset.webm": {
-    "still": "medias/stills/88c63a1ca4a48243.webp",
-    "w": 1920,
-    "h": 1080,
-    "etag": "\"45b8711a2048d00dc28699e0628ceb8d\""
   },
   "Movestack Umbilical.webm": {
     "still": "medias/stills/2b511bca5099ba2f.webp",
@@ -3173,6 +3155,18 @@
     "h": 1080,
     "etag": "\"bba14d2132f05c39fa5cae2d21634010\""
   },
+  "bird reset (converted by happyscribe.com).webm": {
+    "still": "medias/stills/f085157198c173f2.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"fd9a01af0c16a20b18299569d8e6610b\""
+  },
+  "birrddd fling.webm": {
+    "still": "medias/stills/d89a7624ed233d3f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"f5eeb79fd8b3e4ae56bcfbc1fa8d3cff\""
+  },
   "bleedoutnaoya.webm": {
     "still": "medias/stills/fec0747427fdaa43.webp",
     "w": 1920,
@@ -3208,6 +3202,18 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"1a7caea836cfa950bdb6ca023e7b2f17\""
+  },
+  "carpet bomb.webm": {
+    "still": "medias/stills/1f74fd546203d10e.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"98fc1a7bf58695dd9dcb0caa657fd134\""
+  },
+  "circling m1 reset.webm": {
+    "still": "medias/stills/11ae30d9e5b76032.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6a8fd3f1a7b2ebc5a78cbf8bb5f8b931\""
   },
   "crosscuttoji.webm": {
     "still": "medias/stills/6a887bcc349739f6.webp",
@@ -3257,6 +3263,24 @@
     "h": 524,
     "etag": "\"e5da8b985e4c1da5b0c259004e4743f8\""
   },
+  "dive bomb orbit.webm": {
+    "still": "medias/stills/970e3ebabaea5657.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"57e95f307c56d055623ba6e06bf63ead\""
+  },
+  "double dive bomb.webm": {
+    "still": "medias/stills/c42f1ec0167b84c8.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"dc7633158eece6fe47eb0cb2fab359f1\""
+  },
+  "double-air-updraft.webm": {
+    "still": "medias/stills/1742b0378c125a25.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"3d376931a6c9e0e9f344f71a6c310e13\""
+  },
   "downslam (gojo).webm": {
     "still": "medias/stills/ca94248d0835ebe6.webp",
     "w": 360,
@@ -3268,6 +3292,18 @@
     "w": 1920,
     "h": 1920,
     "etag": "\"f5115b43a55826972d7441505fd8e874\""
+  },
+  "early-dive-bomb.webm": {
+    "still": "medias/stills/7d74b8afb5ed7b19.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"ca4851a4216dca8a416433e220c0db67\""
+  },
+  "early-updraft.webm": {
+    "still": "medias/stills/33da0bed8e2a0f81.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"c0291236c4473ca5b693d23040289a15\""
   },
   "edge-scale-tech.webm": {
     "still": "medias/stills/04c10d9fa2eda8fe.webp",
@@ -3611,6 +3647,24 @@
     "h": 1080,
     "etag": "\"8143477c66050fbbae4dea22fd4648cf\""
   },
+  "fallfall.webm": {
+    "still": "medias/stills/acd3c43e91d9e6b6.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"ca451e59b2038aa670a634ee6a2ec871\""
+  },
+  "falling warhead.webm": {
+    "still": "medias/stills/60d279b592af34bf.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"2768ad2a32b52172043b73efde7b4cc2\""
+  },
+  "fallrate.webm": {
+    "still": "medias/stills/59cd83ff7b1eab55.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"397e2eac8845141e5b1ae0b06397e667\""
+  },
   "fast-charge-blood-manipulator.webm": {
     "still": "medias/stills/59c1b17c01ae1f26.webp",
     "w": 1920,
@@ -3725,6 +3779,18 @@
     "h": 720,
     "etag": "\"83ac9a3dccd0a4c3ef44d2c70268c41d\""
   },
+  "highrise.webm": {
+    "still": "medias/stills/88c04fa0f63a8866.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"e47062f2b08398a4e282be998567ed20\""
+  },
+  "impetus boost.webm": {
+    "still": "medias/stills/abe004d89c29ebed.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"695c96e5f68f5a2b1b6e69caf7109ddf\""
+  },
   "impetus surf example.webm": {
     "still": "medias/stills/a203ce33da76fb27.webp",
     "w": 1280,
@@ -3748,6 +3814,12 @@
     "w": 1270,
     "h": 720,
     "etag": "\"7246f48701a475e9b62e39af2ce4f993\""
+  },
+  "impetus-surf.webm": {
+    "still": "medias/stills/e9e0e86273e1aa7c.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"4bf43f514dfd754b38c181aaadbd7fea\""
   },
   "impulse.webm": {
     "still": "medias/stills/a69894b7de805a2b.webp",
@@ -3868,6 +3940,24 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"8adb8c3d775e42fbec1a29025bf71d81\""
+  },
+  "murmur.webm": {
+    "still": "medias/stills/5a0d3cda9d3b7a58.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"102ff83dbc1d591c02e2d4f8b4619b37\""
+  },
+  "murmurate double surf.webm": {
+    "still": "medias/stills/fd0b4742e168ed69.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"905dfe5eccc53e963497739f565ef580\""
+  },
+  "murmurate downslam.webm": {
+    "still": "medias/stills/5216e2c74849edba.webp",
+    "w": 1280,
+    "h": 720,
+    "etag": "\"dca3e0b8f3ff717cce90a318afec0d15\""
   },
   "murmurate surf example.webm": {
     "still": "medias/stills/cbd80376bb68a61e.webp",
@@ -4067,6 +4157,12 @@
     "h": 1920,
     "etag": "\"657f4de69c890be3eb9b1dc9afe7ae54\""
   },
+  "spatial boost.webm": {
+    "still": "medias/stills/5b4e26cade3dfec3.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"fb4c1b35bb48914df5c3772e685fbf07\""
+  },
   "supernova-downslam-blood-manipulator.webm": {
     "still": "medias/stills/516d9d3ee87c06c9.webp",
     "w": 1920,
@@ -4168,6 +4264,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"911a2c9da7c93b085b22baa222c25e59\""
+  },
+  "wind-charge.webm": {
+    "still": "medias/stills/e5d95ffe25ff6dcb.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"0d5e85fbaabc7e64a695b581e218e0c3\""
   },
   "withrage.webm": {
     "still": "medias/stills/8fa5b80e89c69131.webp",
