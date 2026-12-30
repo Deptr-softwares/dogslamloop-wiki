@@ -661,9 +661,6 @@ window.showPublicProfile = async function (userId) {
     page.classList.remove('hidden');
 };
 
-/** The address of the profile page of the person with this username. */
-window.profilePageUrl = handle => `/u/${encodeURIComponent(handle)}`;
-
 window.initNotifications = async function() {
     if (!window.supabaseClient) return;
     const { data: { session } } = await window.supabaseClient.auth.getSession();

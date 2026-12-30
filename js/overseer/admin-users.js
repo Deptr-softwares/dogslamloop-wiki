@@ -1,13 +1,15 @@
 /**
  * The Overseer's Users tab: finding somebody by their display name, their card in the
- * review pane (role, when they joined, edits, most edited pages, strikes, badges), and the
- * Game Updates list. The votes beside them are admin-badge-votes.js and the strikes
- * admin-strikes.js. All three load the first time the tab opens (admin-core.js).
+ * review pane (role, when they joined, edits, most edited pages, strikes, badges, their
+ * User page), and the Game Updates list. The votes beside them are admin-badge-votes.js
+ * and the strikes admin-strikes.js. All three load the first time the tab opens
+ * (admin-core.js).
  * @since v1.4
  * @touches find_users(), get_public_profiles(), get_user_expert_pages(),
  *   pending_revisions (one person's edits), game_updates with add_game_update() and
  *   remove_game_update(), take_back_badge(), user_badges.js, loadStrikes and strikeSection
- *   (admin-strikes.js), which also give the card's role tag
+ *   (admin-strikes.js), which also give the card's role tag, user_page() and
+ *   clear_user_page(), profilePageUrl
  * @watch no email is asked for or shown here, and typing one finds nobody: find_users()
  *   matches the display name only. Names are other people's text: textContent throughout.
  * @see docs/overseer.md
@@ -140,13 +142,14 @@
 
         // Asked again every time: a vote changes what they hold.
         window.__publicProfileCache.delete(userId);
-        const [profiles, edits, experts, names, votes, strikes] = await Promise.all([
+        const [profiles, edits, experts, names, votes, strikes, userPage] = await Promise.all([
             window.fetchPublicProfiles([userId]),
             editsOf(userId),
             window.supabaseClient.rpc('get_user_expert_pages', { target_user_id: userId }),
             window.sitePageNames(),
             window.badgeVoteSections(userId),
             window.loadStrikes(userId),
+            window.supabaseClient.rpc('user_page', { p_user_id: userId }),
         ]);
         if (mine !== opened) return;
 
@@ -187,8 +190,31 @@
                 box('MOST EDITED', edits.pages.length || edits.error ? pages : el('p', '', 'Nothing yet.'))),
             window.strikeSection(strikes, { userId, name, redraw }),
             box('BADGES', badges),
+            box('USER PAGE', ...userPageRow(userPage, { userId, name, handle: person.handle, redraw })),
             ...votes);
     };
+
+    // Whether they have one, a link to it and taking it down, which clear_user_page logs.
+    // An empty page is one staff took down, or nobody wrote.
+    function userPageRow({ data, error }, { userId, name, handle, redraw }) {
+        if (error) return [el('p', 'admin-error-text', window.usersTabError(error))];
+        if (!data || !data.desc || !Object.keys(data.desc).length) return [el('p', '', 'None.')];
+        const saved = el('p', '', `Saved ${new Date(data.updated_at).toLocaleString()}.`);
+        const row = el('div', 'report-card-actions');
+        if (handle) {
+            const open = el('a', 'btn-sys btn-sys-blue', 'OPEN');
+            Object.assign(open, { href: window.profilePageUrl(handle), target: '_blank', rel: 'noopener' });
+            row.append(open);
+        }
+        row.append(button('TAKE DOWN', 'red', async () => {
+            const reason = await window.adminPrompt(`Take down ${name}'s User page? Say why, for the log.`, 'TAKE DOWN USER PAGE', 'TAKE DOWN', true);
+            if (reason === null || reason === undefined) return;
+            const { error: failed } = await window.supabaseClient.rpc('clear_user_page', { target_user_id: userId, reason: reason.trim() || null });
+            if (failed) { window.adminAlert(window.usersTabError(failed)); return; }
+            redraw();
+        }));
+        return [saved, row];
+    }
 
     // --- GAME UPDATES: an admin or the owner ---
 
