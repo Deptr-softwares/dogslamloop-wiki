@@ -5,8 +5,8 @@
  * @since v0.4, as part of editor.js
  * @touches Storage bucket wiki-media, media_uploads (who uploaded what),
  *   get_public_profiles, can_upload_media, window.currentMediaFiles (a file of another
- *   bucket carries it as .bucket), window.editorUserPage (editor-user-page.js), one's own
- *   folder of discussion-media and own_pictures.js
+ *   bucket carries it as .bucket), window.editorUserPage and userPageMedia
+ *   (editor-user-page.js), which list and upload one's own pictures there
  * @watch uploading needs the upload media permission, and Storage's own policy
  *   enforces it: this file only says so before somebody tries
  * @see docs/block-editor.md
@@ -75,58 +75,6 @@ const MEDIA_UPLOAD_LOCKED_TEXT = 'Uploading needs the upload media permission. T
 // The Playground sends nothing anywhere, and an upload would be live in the
 // shared library at once.
 const MEDIA_PLAYGROUND_TEXT = 'Uploading is off in the Playground. Media already in the library can still be used.';
-
-// On one's own User page, without the permission, a picture goes into one's own folder
-// of discussion-media instead, as a post's does.
-const MEDIA_OWN_FOLDER_TEXT = 'Without the upload permission, pictures go into your own folder (8 a day), and wait for a reviewer before anyone else sees them on your User page.';
-const OWN_BUCKET = 'discussion-media';
-
-/**
- * Uploads a picture into the signed-in person's own folder of discussion-media, shrunk
- * to what the bucket takes, and returns { name, url } or { error }, as uploadWikiMedia
- * does.
- * @since v1.5
- * @touches shrinkOwnPicture and newPictureName (own_pictures.js, loaded here), the
- *   "Discussion Upload Few A Day" policy, which refuses past 8 a day and for a Viewer
- */
-async function uploadOwnPicture(file, onStatus = () => {}) {
-    if (!/^image\//.test(file.type || '')) return { error: 'Only pictures go into your own folder.' };
-    const { data: { session } } = await window.supabaseClient.auth.getSession();
-    if (!session) return { error: 'Sign in to upload.' };
-    onStatus('Shrinking...');
-    let picture;
-    try {
-        await window.loadSiteFile('js/utility/own_pictures.js');
-        picture = await window.shrinkOwnPicture(file);
-    } catch (err) {
-        return { error: err.message || String(err) };
-    }
-    URL.revokeObjectURL(picture.previewUrl);
-    const name = `${session.user.id}/${window.newPictureName()}.${picture.ext}`;
-    onStatus('Uploading to Cloud...');
-    const { error } = await window.supabaseClient.storage.from(OWN_BUCKET)
-        .upload(name, picture.blob, { contentType: picture.blob.type, cacheControl: '31536000' });
-    if (error && /row-level security|unauthori[sz]ed|\b403\b/i.test(`${error.message} ${error.statusCode || ''}`)) {
-        return { error: 'That is all the pictures you can upload today.' };
-    }
-    if (error) return { error: 'Upload failed: ' + error.message };
-    return { name, url: window.supabaseClient.storage.from(OWN_BUCKET).getPublicUrl(name).data.publicUrl };
-}
-
-// The person's own pictures, newest first, as rows of the library: on their User page
-// alone, where they may use them.
-async function listOwnPictures() {
-    const { data: { session } } = await window.supabaseClient.auth.getSession();
-    if (!window.editorUserPage || !session) return [];
-    const { data, error } = await window.supabaseClient.storage.from(OWN_BUCKET)
-        .list(session.user.id, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
-    if (error) {
-        console.warn('[Media] Could not list your own pictures:', error.message);
-        return [];
-    }
-    return (data || []).filter(f => f.name && !f.name.startsWith('.'))
-        .map(f => ({ ...f, name: `${session.user.id}/${f.name}`, bucket: OWN_BUCKET }));
-}
 
 // Asked on every open, so a permission ticked mid-session counts next time. Open
 // unless the answer is false: Storage refuses anyway, so failing open costs only
@@ -432,7 +380,7 @@ window.initMediaLibrary = function() {
 
         if (!window.supabaseClient) return;
 
-        const [{ data, error }, own] = await Promise.all([listWikiMediaBucket(), listOwnPictures()]);
+        const [{ data, error }, own] = await Promise.all([listWikiMediaBucket(), window.editorUserPage ? window.userPageMedia.list() : []]);
         if (error) {
             grid.innerHTML = `<div class="media-error-msg">Error: ${window.escapeHtml(error.message)}</div>`;
             return;
@@ -754,7 +702,7 @@ window.initMediaLibrary = function() {
 
             const status = (words) => { entry.detail = words; renderUploadQueue(entries); };
             const result = ownFolder
-                ? await uploadOwnPicture(files[i], status)
+                ? await window.userPageMedia.upload(files[i], status)
                 : await window.uploadWikiMedia(files[i], status, uploadedNames);
 
             // One refused file does not cancel the rest.
@@ -797,7 +745,7 @@ window.initMediaLibrary = function() {
         dropZone.classList.toggle('media-upload-zone-locked', uploadLocked);
         dropZone.setAttribute('aria-disabled', uploadLocked ? 'true' : 'false');
         const lockedText = window.editorPlayground ? MEDIA_PLAYGROUND_TEXT : MEDIA_UPLOAD_LOCKED_TEXT;
-        if (uploadTextNode) uploadTextNode.textContent = uploadLocked ? lockedText : ownFolder ? MEDIA_OWN_FOLDER_TEXT : unlockedText;
+        if (uploadTextNode) uploadTextNode.textContent = uploadLocked ? lockedText : ownFolder ? window.userPageMedia.words : unlockedText;
     }
 
     btnRefresh.addEventListener('click', window.loadMediaGallery);

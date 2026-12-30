@@ -36,9 +36,9 @@ const BUDGET = {
     'admin.html': { js: 0, css: 0 },
     'blog.html': { js: 185, css: 50 },
     'characters/index.html': { js: 205, css: 51 },
-    'edit.html': { js: 447, css: 79 },
+    'edit.html': { js: 448, css: 79 },
     'forum.html': { js: 226, css: 57 },
-    'history.html': { js: 234, css: 53 },
+    'history.html': { js: 235, css: 53 },
     'index.html': { js: 198, css: 55 },
     'owner.html': { js: 208, css: 69 },
     'post-editor.html': { js: 238, css: 82 },
@@ -51,7 +51,7 @@ const BUDGET = {
     'systems/tierlist/index.html': { js: 197, css: 52 },
     'systems/updatelog/index.html': { js: 192, css: 47 },
     'terms.html': { js: 133, css: 35 },
-    'tier-editor.html': { js: 267, css: 81 },
+    'tier-editor.html': { js: 268, css: 81 },
 };
 
 function generatedKinds() {

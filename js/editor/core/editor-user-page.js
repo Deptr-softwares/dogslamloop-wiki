@@ -1,11 +1,14 @@
 /**
  * Someone's own User page in the editor, edit.html?type=user&page=user:<account id>: a
  * system page of one tab, which the new editor opens with no tab strip, saved live at
- * once by SAVE in place of Submit, never through the review queue. Loaded by the
+ * once by SAVE in place of Submit, never through the review queue. Without the upload
+ * permission, its pictures go into one's own folder of discussion-media. Loaded by the
  * editor's boot (editor-core.js) for that address alone.
  * @since v1.5
  * @touches save_my_user_page, window.editorUserPage (read by editor-core.js,
- *   editor-drafts.js, editor-media.js and notebook-nav.js), the Submit button,
+ *   editor-drafts.js, editor-media.js and notebook-nav.js), window.userPageMedia (the
+ *   Media Library's own folder, editor-media.js), one's own folder of discussion-media
+ *   and own_pictures.js, the Submit button,
  *   window.editorMasterDescData, originalCloudDescData and editorBasedOn, the page's
  *   draft in this browser (wiki_draft_<page>), triggerManualSync, editorSound
  * @watch the database decides whose page it is and what it may hold: this only says so
@@ -40,6 +43,57 @@
         if (String(pageIdRaw).toLowerCase() !== `user:${userId}`) return refuse('This is not your User page.');
         window.editorUserPage = { userId };
         return true;
+    };
+
+    const OWN_BUCKET = 'discussion-media';
+
+    /**
+     * The Media Library's own folder on a User page, without the upload permission
+     * (editor-media.js): its words, one's own pictures as rows of the library, newest
+     * first, and an upload into the folder, shrunk as a post's picture is, returning
+     * { name, url } or { error } as uploadWikiMedia does.
+     * @touches shrinkOwnPicture and newPictureName (own_pictures.js, loaded here), the
+     *   "Discussion Upload Few A Day" policy, which refuses past 8 a day and for a Viewer
+     */
+    window.userPageMedia = {
+        words: 'Without the upload permission, pictures go into your own folder (8 a day), and wait for a reviewer before anyone else sees them on your User page.',
+
+        async list() {
+            const { data: { session } } = await window.supabaseClient.auth.getSession();
+            if (!session) return [];
+            const { data, error } = await window.supabaseClient.storage.from(OWN_BUCKET)
+                .list(session.user.id, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+            if (error) {
+                console.warn('[Media] Could not list your own pictures:', error.message);
+                return [];
+            }
+            return (data || []).filter(f => f.name && !f.name.startsWith('.'))
+                .map(f => ({ ...f, name: `${session.user.id}/${f.name}`, bucket: OWN_BUCKET }));
+        },
+
+        async upload(file, onStatus = () => {}) {
+            if (!/^image\//.test(file.type || '')) return { error: 'Only pictures go into your own folder.' };
+            const { data: { session } } = await window.supabaseClient.auth.getSession();
+            if (!session) return { error: 'Sign in to upload.' };
+            onStatus('Shrinking...');
+            let picture;
+            try {
+                await window.loadSiteFile('js/utility/own_pictures.js');
+                picture = await window.shrinkOwnPicture(file);
+            } catch (err) {
+                return { error: err.message || String(err) };
+            }
+            URL.revokeObjectURL(picture.previewUrl);
+            const name = `${session.user.id}/${window.newPictureName()}.${picture.ext}`;
+            onStatus('Uploading to Cloud...');
+            const { error } = await window.supabaseClient.storage.from(OWN_BUCKET)
+                .upload(name, picture.blob, { contentType: picture.blob.type, cacheControl: '31536000' });
+            if (error && /row-level security|unauthori[sz]ed|\b403\b/i.test(`${error.message} ${error.statusCode || ''}`)) {
+                return { error: 'That is all the pictures you can upload today.' };
+            }
+            if (error) return { error: 'Upload failed: ' + error.message };
+            return { name, url: window.supabaseClient.storage.from(OWN_BUCKET).getPublicUrl(name).data.publicUrl };
+        },
     };
 
     /** SAVE: the whole page to the database, which keeps the version it replaces. */
