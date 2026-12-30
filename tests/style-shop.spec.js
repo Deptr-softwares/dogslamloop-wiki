@@ -187,12 +187,13 @@ test('a stylesheet that breaks a rule is refused, and one with another website\'
 
 test('words on a card are text, its picture is only ever the wiki\'s, and one\'s own waiting style says so', async ({ page }) => {
     const errors = await open(page, '/style-shop.html', { styles: [
-        style({ title: '<img src=x onerror="window.__xss=1">', picture: 'https://evil.example/x.png' }),
+        style({ title: '<img src=x onerror="window.__xss=1">', picture: 'https://evil.example/x.png', thumb: 'https://evil.example/t.png' }),
         style({ title: 'Mine', status: 'waiting', is_mine: true, css_size: 2048, picture: `${ME}/card.webp` }),
     ] });
     await expect(page.locator('.style-card')).toHaveCount(4);
     await expect(page.locator('.style-card-name').nth(2)).toHaveText('<img src=x onerror="window.__xss=1">');
-    await expect(page.locator('.style-card-picture')).toHaveCount(1);
+    // Dusty's, Fan Folks's and Mine: never the other website's.
+    await expect(page.locator('.style-card-picture')).toHaveCount(3);
     await expect(cardOf(page, 'Mine').locator('.style-card-picture')).toHaveAttribute('src', /\/discussion-media\//);
     await expect(cardOf(page, 'Mine')).toContainText('Stylesheet, 2.0 KB');
     await expect(cardOf(page, 'Mine').locator('.style-card-note')).toContainText('Waiting for a reviewer');
@@ -548,9 +549,15 @@ test('a file that is not a style or breaks a rule changes nothing, and one with 
     expect(errors).toEqual([]);
 });
 
-test('Fan Folks comes with the site beside Dusty, and trying it on wears its file', async ({ page }) => {
+test('Fan Folks comes with the site beside Dusty, each with its picture, and trying it on wears its file', async ({ page }) => {
     const errors = await open(page, '/style-shop.html', { styles: [] });
     await expect(page.locator('.style-card-name')).toHaveText(['Dusty', 'Fan Folks']);
+    for (const [name, file] of [['Dusty', 'StyleDusty.webp'], ['Fan Folks', 'StyleFanFolks.webp']]) {
+        const picture = cardOf(page, name).locator('.style-card-picture');
+        await expect(picture).toHaveAttribute('src', `/medias/images/${file}`);
+        await expect.poll(() => picture.evaluate(img => img.complete && img.naturalWidth), `${name}'s picture is drawn`).toBe(640);
+    }
+    await expect(cardOf(page, 'Fan Folks').locator('.style-card-words')).toHaveText('Mr. Kigtus certified larp <3.');
     await expect(cardOf(page, 'Fan Folks').locator('.style-card-holds')).toHaveText('Classic look · Stylesheet');
     await cardOf(page, 'Fan Folks').getByRole('button', { name: 'Try Fan Folks' }).click();
     await expect(bar(page)).toContainText('You are trying Fan Folks.');
