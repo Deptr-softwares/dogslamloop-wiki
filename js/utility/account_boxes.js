@@ -44,6 +44,7 @@ window.injectAccountBoxes = function () {
                     <div class="profile-handle-row">
                         <span class="profile-handle-at" aria-hidden="true">@</span>
                         <input type="text" id="profile-handle" class="editor-input" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="profile-handle-hint">
+                        <a id="profile-own-page" class="btn-sys btn-sys-regular hidden" style="flex: none;" href="/">PROFILE PAGE</a>
                     </div>
                     <p class="profile-hint" id="profile-handle-hint"></p>
                 </div>
@@ -104,7 +105,8 @@ window.injectAccountBoxes = function () {
             </div>
             <div class="dialog-body"></div>
             <div class="dialog-footer">
-                <button type="button" class="btn-sys btn-sys-regular" style="width: 100%;" data-dialog-close>CLOSE</button>
+                <a id="pubprofile-page" class="btn-sys btn-sys-blue hidden" style="flex: 1;" href="/">PROFILE PAGE</a>
+                <button type="button" class="btn-sys btn-sys-regular" style="flex: 1;" data-dialog-close>CLOSE</button>
             </div>
     </dialog>`;
 
@@ -442,6 +444,7 @@ async function fillHandleField() {
     const input = document.getElementById('profile-handle');
     const hint = document.getElementById('profile-handle-hint');
     field.classList.add('hidden');
+    document.getElementById('profile-own-page').classList.add('hidden');
     input.dataset.current = '';
 
     const { data, error } = await window.supabaseClient.rpc('my_handle');
@@ -454,6 +457,9 @@ async function fillHandleField() {
 
     input.value = data.handle;
     input.dataset.current = data.handle;
+    const page = document.getElementById('profile-own-page');
+    page.href = window.profilePageUrl(data.handle);
+    page.classList.remove('hidden');
     const next = data.next_change_at ? new Date(data.next_change_at) : null;
     const locked = !!next && next.getTime() > Date.now();
     input.disabled = locked;
@@ -642,13 +648,23 @@ window.showPublicProfile = async function (userId) {
     // Clicking a second name before the first resolves must not have the first
     // response overwrite the second.
     const token = (window.__pubProfileToken = (window.__pubProfileToken || 0) + 1);
-    const filled = window.fillPerson('pubprofile', userId, () => token === window.__pubProfileToken);
+    const current = () => token === window.__pubProfileToken;
+    const filled = window.fillPerson('pubprofile', userId, current);
+    const page = document.getElementById('pubprofile-page');
+    page.classList.add('hidden');
     // Opened on the click, not after the request: a modal that appears half a second
     // later reads as a dead button and gets clicked again. Nothing typed in it: a click
     // outside closes it.
     window.openDialog(overlay, { light: true });
-    await filled;
+    const p = await filled;
+    // A profile page is found by its username, so someone without one has none.
+    if (!p || !p.handle || !current()) return;
+    page.href = window.profilePageUrl(p.handle);
+    page.classList.remove('hidden');
 };
+
+/** The address of the profile page of the person with this username. */
+window.profilePageUrl = handle => `/u/${encodeURIComponent(handle)}`;
 
 window.initNotifications = async function() {
     if (!window.supabaseClient) return;

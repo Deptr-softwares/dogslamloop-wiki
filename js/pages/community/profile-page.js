@@ -102,7 +102,7 @@
             window.__publicProfileCache.delete(userId);
             const now = (await window.fetchPublicProfiles([userId])).get(userId);
             if (!now || JSON.stringify(now) === JSON.stringify(profile)) return;
-            if (now.handle !== profile.handle) history.replaceState(history.state, '', `/u/${encodeURIComponent(now.handle)}`);
+            if (now.handle !== profile.handle) history.replaceState(history.state, '', window.profilePageUrl(now.handle));
             window.drawProfilePage(main, now.handle);
         });
     }
