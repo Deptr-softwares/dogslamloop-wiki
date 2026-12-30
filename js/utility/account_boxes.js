@@ -39,7 +39,7 @@ window.injectAccountBoxes = function () {
                 </div>
 
                 <div class="profile-field hidden" id="profile-handle-field">
-                    <label for="profile-handle">HANDLE</label>
+                    <label for="profile-handle">USERNAME</label>
                     <div class="profile-handle-row">
                         <span class="profile-handle-at" aria-hidden="true">@</span>
                         <input type="text" id="profile-handle" class="editor-input" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="profile-handle-hint">
@@ -166,7 +166,7 @@ window.injectAccountBoxes = function () {
             const wantedHandle = handleInput.value.trim().replace(/^@/, '').toLowerCase();
             if (handleInput.dataset.current && wantedHandle !== handleInput.dataset.current) {
                 const { error } = await window.supabaseClient.rpc('set_my_handle', { p_handle: wantedHandle });
-                if (error) problems.push("handle: " + String(error.message || '').replace(/\.$/, ''));
+                if (error) problems.push("username: " + String(error.message || '').replace(/\.$/, ''));
             }
 
             // The display name lives in auth metadata, not user_profiles, so there is no second
@@ -476,8 +476,8 @@ async function fillHandleField() {
     const locked = !!next && next.getTime() > Date.now();
     input.disabled = locked;
     hint.textContent = locked
-        ? `You can change it again on ${next.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}.`
-        : 'How people @mention you. You can change it once every 30 days.';
+        ? `You can change your own username again on ${next.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}.`
+        : 'Hey.';
     field.classList.remove('hidden');
 }
 

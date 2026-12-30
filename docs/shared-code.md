@@ -28,7 +28,7 @@ They load in that order on every page, right after the Supabase library (`tests/
   - `editorTheme`, `editorAccent`, `editorBackground`: the editor's own (Config), `site` until picked, else as `theme`, `accent` and `background`, with `custom-editor` for the four `editorColors`.
   - `countVisits`: whether `js/others/analytics.js` loads Umami on this device.
 - `user_roles`, `user_profiles`, `user_notifications`, `media_moderation`, and the RPCs `get_public_profiles` and `get_user_expert_pages`.
-- `user_profiles.handle` (a person's @name, unique, lowercase) and `handle_changed_at` (when they last chose it; NULL for one the site made).
+- `user_profiles.handle` (a person's @name, called their username on screen, unique, lowercase) and `handle_changed_at` (when they last chose it; NULL for one the site made).
 - `user_profiles.badges` (every badge somebody holds), `hidden_badges` (kept off their profile) and `shown_badges` (beside their name, three at most, null until they pick). An id earned on a page names it: `specialist:salaryman`.
 - `data/navigation.json`, `data/archived-pages.json`, `data/site_meta.json`.
 - `site_pages.color`, copied into `site_lookups.js` between its generated-region markers by `scripts/fetch-content.js`.

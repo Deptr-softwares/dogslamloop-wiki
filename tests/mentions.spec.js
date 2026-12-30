@@ -340,7 +340,8 @@ test('the profile box shows your handle, and a change goes through set_my_handle
     await expect(input).toBeVisible();
     await expect(input).toHaveValue('me_here');
     await expect(input).toBeEnabled();
-    await expect(page.locator('#profile-handle-hint')).toContainText('30 days');
+    await expect(page.locator('label[for="profile-handle"]')).toHaveText('USERNAME');
+    await expect(page.locator('#profile-handle-hint')).toHaveText('Hey.');
 
     await input.fill('@New_Me');
     await page.locator('#btn-profile-save').click();
@@ -363,12 +364,12 @@ test('a refused handle says why in the box, which stays open', async ({ page }) 
     await mockSite(page, {
         session: SESSION,
         myHandle: { handle: 'me_here', next_change_at: null },
-        setHandleError: { code: '23505', message: 'That handle is taken.' },
+        setHandleError: { code: '23505', message: 'That username is taken already, lol.' },
     });
     await openOwnProfile(page);
     await page.locator('#profile-handle').fill('mango_kun');
     await page.locator('#btn-profile-save').click();
-    await expect(page.locator('#profile-feedback')).toHaveText('Could not save. handle: That handle is taken.');
+    await expect(page.locator('#profile-feedback')).toHaveText('Could not save. username: That username is taken already, lol.');
     await expect(page.locator('#profile-modal-overlay')).toBeVisible();
 });
 
@@ -377,7 +378,7 @@ test('inside its 30 days the handle is locked, and the box says until when', asy
     await mockSite(page, { session: SESSION, myHandle: { handle: 'me_here', next_change_at: next } });
     await openOwnProfile(page);
     await expect(page.locator('#profile-handle')).toBeDisabled();
-    await expect(page.locator('#profile-handle-hint')).toContainText('You can change it again on');
+    await expect(page.locator('#profile-handle-hint')).toContainText('You can change your own username again on');
 });
 
 test('a database without handles shows no handle field', async ({ page }) => {
