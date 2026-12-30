@@ -148,6 +148,8 @@
   },
   "salaryman": {
     "image": "medias/banners/salaryman.webp",
+    "still": "medias/banners/salaryman.still.webp",
+    "etag": "\"6adf6022472ff75c2496908e8d6c1b0f\"",
     "overview": "Salaryman, is an intricate and technical grappler, specializing in burst damage and interrupting the opponent's attacks with timing. Performed accurately...",
     "archetype": "Reversal",
     "difficulty": "Hard",
