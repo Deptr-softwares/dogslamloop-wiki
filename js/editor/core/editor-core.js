@@ -210,7 +210,7 @@ window.editorExitDestination = function(search = window.location.search) {
     // The Playground goes back to its own page.
     if (params.has('playground')) return 'tools/editor-playground/';
     // A User page's profile page is named by a username, which the address does not hold.
-    if (params.get('type') === 'user') return 'index.html';
+    if (window.editorConfig && window.editorConfig.isUserPageId(pageId)) return 'index.html';
 
     // Staff go back to the queue, an author editing their own submission to My
     // Submissions (the Overseer turns a contributor away), everyone else to the page.
@@ -765,8 +765,9 @@ async function bootEditor() {
     const urlParams = new URLSearchParams(window.location.search);
     
     const pageIdRaw = urlParams.get('page') || urlParams.get('char');
-    // A User page is a system page of one tab, saved by its person (editor-user-page.js).
-    const userPage = urlParams.get('type') === 'user';
+    // A User page is a system page of one tab, saved by its person (editor-user-page.js),
+    // and is known by its page id, whatever kind the address gives.
+    const userPage = !!(window.editorConfig && window.editorConfig.isUserPageId(pageIdRaw));
     const pageType = userPage ? 'system' : (urlParams.get('type') || 'character');
 
     window.currentEditorPageType = pageType;

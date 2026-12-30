@@ -198,3 +198,38 @@ test('with the upload permission, a picture goes to the wiki\'s media as on any 
     expect((await page.evaluate(() => window.__uploads))[0].bucket).toBe('wiki-media');
     expect(errors).toEqual([]);
 });
+
+test('a User page reopened from Drafts is still a User page, whatever kind the draft kept', async ({ page }) => {
+    const errors = await openUserPage(page);
+    await ready(page);
+    await page.locator('.nb-cell[data-nb-section]').first().click();
+    await page.locator('.nb-cell.nb-open textarea').first().fill('Kept as a draft.');
+    await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
+    // The yellow Save: a version kept in Drafts, in this browser.
+    await page.locator('#btn-save').click();
+    await page.locator('#btn-drafts').click();
+    const saved = page.locator('.draft-row-saved');
+    await expect(saved.locator('.draft-row-title')).toContainText('Your User page');
+    await saved.locator('[data-draft-resume]').click();
+    await Promise.all([page.waitForEvent('load'), page.locator('#editor-modal-confirm').click()]);
+    await ready(page);
+    // The draft names the kind the page is drawn as; the page id says what it is.
+    expect(new URL(page.url()).searchParams.get('type')).toBe('system');
+    await expect(page.locator('#editor-title')).toHaveText('Your User page');
+    await expect(saveButton(page)).toHaveText('SAVE');
+    await expect(page.locator('#nb-page-nav')).toBeHidden();
+    await expect(page.locator('#nb-tab-edit')).toHaveCount(0);
+    await expect(page.locator('.live-preview-pane')).toContainText('Kept as a draft.');
+    await page.locator('.nb-bar #btn-editor-config').click();
+    await expect(page.locator('#editor-config-modal [data-config-switch]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    // Cancel with no page behind it goes home, as from the User page's own address.
+    expect(await page.evaluate(() => window.editorExitDestination())).toBe('index.html');
+
+    await saveButton(page).click();
+    await expect(saveButton(page)).toHaveText('SAVED!');
+    expect(await rpcs(page, 'save_my_user_page')).toHaveLength(1);
+    await expect(page.locator('#dynamic-qa-modal-overlay[open]'), 'no submission box').toHaveCount(0);
+    expect(await page.evaluate(() => window.__inserted), 'nothing goes to the review queue').toEqual([]);
+    expect(errors).toEqual([]);
+});

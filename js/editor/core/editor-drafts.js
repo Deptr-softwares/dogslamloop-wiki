@@ -47,6 +47,7 @@ function editorDraftPayload() {
 
 // "Boomcat" from boomcat, "Black Death" from black_death.
 function draftPageName(charId) {
+    if (window.editorConfig && window.editorConfig.isUserPageId(charId)) return 'Your User page';
     return String(charId).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 

@@ -108,15 +108,21 @@
         else window.localStorage.removeItem(LEGACY_KEY);
     }
 
+    // A User page is named by its page id, whatever kind the address gives: a draft
+    // reopens one as the system page it is drawn as.
+    const isUserPageId = (id) => /^user:/i.test(String(id || ''));
+    const userPageHere = () => {
+        const params = new URLSearchParams(window.location.search);
+        return isUserPageId(params.get('page') || params.get('char'));
+    };
+
     // From the address, which is right before the editor has read it too (the
-    // Playground writes its draft's kind there first).
+    // Playground writes its draft's kind there first). A User page opens in the new
+    // editor alone, with no switch: the legacy one takes no new kind of page.
     function bothEditorsHere() {
-        return NOTEBOOK_KINDS.includes(new URLSearchParams(window.location.search).get('type') || 'character');
+        return !userPageHere() && NOTEBOOK_KINDS.includes(new URLSearchParams(window.location.search).get('type') || 'character');
     }
 
-    // A User page opens in the new editor alone, with no switch: the legacy one takes no
-    // new kind of page.
-    const userPageHere = () => new URLSearchParams(window.location.search).get('type') === 'user';
     const newEditor = () => userPageHere() || (bothEditorsHere() && !legacyPicked());
 
     // The page opens again in the other editor, from a draft of what is on screen.
@@ -145,7 +151,7 @@
     }
 
     window.editorConfig = {
-        get, set, DEFAULTS, newEditor,
+        get, set, DEFAULTS, newEditor, isUserPageId,
         // For a new editor that failed to start, or every reload would fail the same
         // way.
         useLegacyEditor() {
