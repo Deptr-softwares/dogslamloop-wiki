@@ -2,13 +2,15 @@
  * The editor's start-up and Submit: the collapsible header and the Workspace
  * splitter, loading the page (and a ticket, or a draft), routing to the tab's
  * editor, the QA modal, and the Submit pipeline that turns every change into
- * deltas for the review queue.
+ * deltas for the review queue. A User page (?type=user) opens as a system page
+ * and saves through editor-user-page.js instead.
  * @since v0.4, as part of editor.js
  * @touches page_data, pending_revisions, page_permissions, user_roles,
  *   site_settings, window.currentEditorDescData and currentEditorFrameData,
  *   currentEditorPageName (the new editor's bar),
  *   editorMasterDescData (editor-modes.js), listOrderToSend (submission_delta.js),
- *   localStorage dsl_editor_*
+ *   localStorage dsl_editor_*, window.editorUserPage, userPageStart, openUserPage
+ *   and wireUserPageSave (editor-user-page.js, loaded for a User page)
  * @watch the role and cooldown checks here only choose the message: RLS and
  *   check_revision_rate_limit() are the boundary, and the two must agree. An
  *   intercept whose ticket did not load is refused, never sent as a new
@@ -207,6 +209,8 @@ window.editorExitDestination = function(search = window.location.search) {
 
     // The Playground goes back to its own page.
     if (params.has('playground')) return 'tools/editor-playground/';
+    // A User page's profile page is named by a username, which the address does not hold.
+    if (params.get('type') === 'user') return 'index.html';
 
     // Staff go back to the queue, an author editing their own submission to My
     // Submissions (the Overseer turns a contributor away), everyone else to the page.
@@ -760,10 +764,13 @@ async function bootEditor() {
 
     const urlParams = new URLSearchParams(window.location.search);
     
-    const pageIdRaw = urlParams.get('page') || urlParams.get('char'); 
-    const pageType = urlParams.get('type') || 'character';
+    const pageIdRaw = urlParams.get('page') || urlParams.get('char');
+    // A User page is a system page of one tab, saved by its person (editor-user-page.js).
+    const userPage = urlParams.get('type') === 'user';
+    const pageType = userPage ? 'system' : (urlParams.get('type') || 'character');
 
     window.currentEditorPageType = pageType;
+    window.editorUserPage = null;
 
     // `let`: a ?tab= this character does not have is corrected once the row lands
     // (below), or its edits would submit deltas nobody can see.
@@ -799,10 +806,15 @@ async function bootEditor() {
 
     const pageId = pageIdRaw.toLowerCase();
 
+    if (userPage) {
+        await window.loadSiteFile('js/editor/core/editor-user-page.js');
+        if (!window.openUserPage(pageIdRaw, titleEl, subTitleEl)) return;
+    }
+
     // Told on the way in as well as at Submit, so nobody below the page's role writes
     // a whole edit first. Signed out, they are asked to sign in at Submit; the
     // Playground submits nothing.
-    if (window.currentGlobalUserId && !urlParams.has('playground')) {
+    if (window.currentGlobalUserId && !urlParams.has('playground') && !userPage) {
         if (!(await window.warnIfBelowPageRole(pageId))) {
             window.cancelEditor();
             return;
@@ -817,8 +829,8 @@ async function bootEditor() {
 
     const pageDisplay = pageIdRaw.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
-    let exactCharName = pageDisplay;
-    if (window.CHARACTER_COLORS) {
+    let exactCharName = userPage ? 'User page' : pageDisplay;
+    if (window.CHARACTER_COLORS && !userPage) {
         const foundKey = Object.keys(window.CHARACTER_COLORS).find(k => k.toLowerCase() === pageIdRaw.replace(/_/g, ' ').toLowerCase());
         if (foundKey) exactCharName = foundKey;
     }
@@ -886,9 +898,12 @@ async function bootEditor() {
             let baseCloudDesc = null;
             let baseCloudFrame = null;
 
-            if (cloudData && cloudData.desc_data) {
+            if (userPage && !((cloudData && cloudData.desc_data && cloudData.desc_data.tabs) || []).length) {
+                baseCloudDesc = window.userPageStart();
+                baseCloudFrame = { m1s: [], skills: [], specials: [] };
+            } else if (cloudData && cloudData.desc_data) {
                 baseCloudDesc = cloudData.desc_data;
-                
+
                 // Rescue: a system page with no tabs.
                 if (window.currentEditorPageType === 'system' && !baseCloudDesc.tabs) {
                     let rescued = [];
@@ -940,7 +955,7 @@ async function bootEditor() {
             // (through ?editTicket=, like EDIT on My Submissions), since a new one would
             // repeat its content. Silent on failure on purpose: it is an offer, and a failed
             // query must not stand between someone and the editor.
-            if (!window.editorPlayground && !editTicketId && !undoId && !forceLoadDraft && !specificDraftKey && window.currentGlobalUserId) {
+            if (!window.editorPlayground && !editTicketId && !undoId && !forceLoadDraft && !specificDraftKey && window.currentGlobalUserId && !userPage) {
                 try {
                     const { data: open } = await window.supabaseClient
                         .from('pending_revisions')
@@ -1125,6 +1140,9 @@ async function bootEditor() {
         } else if (window.editorUndoOf) {
             titleEl.textContent = 'Undoing an Edit';
             subTitleEl.textContent = `${pageDisplay} / Revision #${window.editorUndoOf.slice(0, 8).toUpperCase()}`;
+        } else if (userPage) {
+            titleEl.textContent = 'Your User page';
+            subTitleEl.textContent = '';
         } else if (moveId) {
             titleEl.textContent = `Editing Move`;
             subTitleEl.textContent = `${pageDisplay} / ${tabId} / ${moveId}`;
@@ -1342,8 +1360,10 @@ async function bootEditor() {
     };
 
     const submitBtn = document.getElementById('submit-payload-btn');
-    // Never wired in the Playground, where the button is Pull.
-    if (submitBtn && !window.editorPlayground) {
+    // Never wired in the Playground, where the button is Pull. A User page saves instead.
+    if (submitBtn && userPage) {
+        window.wireUserPageSave(submitBtn);
+    } else if (submitBtn && !window.editorPlayground) {
         if (window.activeEditTicketId) {
             submitBtn.textContent = "UPDATE SUBMISSION";
             submitBtn.classList.remove('btn-sys-blue');

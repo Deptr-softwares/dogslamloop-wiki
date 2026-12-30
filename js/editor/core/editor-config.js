@@ -114,7 +114,10 @@
         return NOTEBOOK_KINDS.includes(new URLSearchParams(window.location.search).get('type') || 'character');
     }
 
-    const newEditor = () => bothEditorsHere() && !legacyPicked();
+    // A User page opens in the new editor alone, with no switch: the legacy one takes no
+    // new kind of page.
+    const userPageHere = () => new URLSearchParams(window.location.search).get('type') === 'user';
+    const newEditor = () => userPageHere() || (bothEditorsHere() && !legacyPicked());
 
     // The page opens again in the other editor, from a draft of what is on screen.
     // A submission keeps no draft (saveLocalDraft), so its unsent changes would go.

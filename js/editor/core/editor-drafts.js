@@ -131,7 +131,8 @@ window.readAccountDrafts = async function (pageId) {
     accountDrafts.versions = { auto: null, saved: null };
     accountDrafts.sent = { auto: null, saved: null };
     const rows = { auto: null, saved: null };
-    if (!window.currentGlobalUserId || !window.supabaseClient || window.editorPlayground || window.activeEditTicketId) return rows;
+    // A User page is in no page registry, which the account's drafts are kept against.
+    if (!window.currentGlobalUserId || !window.supabaseClient || window.editorPlayground || window.activeEditTicketId || window.editorUserPage) return rows;
     // A failed read of the newest submission only loses the "already submitted" warning,
     // as before this existed.
     const sent = Promise.resolve()
