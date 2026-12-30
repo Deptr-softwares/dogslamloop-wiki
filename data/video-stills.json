@@ -2063,6 +2063,12 @@
     "h": 1000,
     "etag": "\"d0cf14b81b8316db01d312ecfaab5e8d\""
   },
+  "Nanami_Animated_banner.webm": {
+    "still": "medias/stills/c6d37b14bd9d3e06.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"6adf6022472ff75c2496908e8d6c1b0f\""
+  },
   "Nanami_Blunt_Cut_ONBLOCK_CHARGED_ntskellys.webm": {
     "still": "medias/stills/397b474df7f0b933.webp",
     "w": 1000,
@@ -3988,6 +3994,12 @@
     "w": 360,
     "h": 360,
     "etag": "\"605c8406f528c693c3f05d984e38a964\""
+  },
+  "renewal.webm": {
+    "still": "medias/stills/ff514d5064d61d5a.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"bf81393096f1a9e8c43a3d555c716649\""
   },
   "reversal red air blink.webm": {
     "still": "medias/stills/935efbdbfffae2af.webp",
