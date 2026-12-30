@@ -52,6 +52,8 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
                     client.rpc = async (name, params) => {
                         window.__calls.push({ name, params });
+                        // An answer comes later, as one from the network does, never in the same turn.
+                        await new Promise(resolve => setTimeout(resolve, 5));
                         if (name === 'user_by_handle') {
                             // The database's own rule, probed on it: lowercase, no @.
                             const key = String(params.p_handle || '').trim().replace(/^@+/, '').toLowerCase();
@@ -157,10 +159,12 @@ test('a private profile shows the person without their description or either lis
 });
 
 test('the styles a person shared show as the Style Shop\'s cards', async ({ page }) => {
-    const { errors } = await servePage(page, '/u/mango_kun', { styles: [STYLE] });
+    // A page of the shop's 24 and one more, so LOAD MORE asks for the rest.
+    const styles = [STYLE, ...Array.from({ length: 24 }, (_, i) => ({ ...STYLE, thread_id: `b45a0000-0000-4000-8000-1000000000${String(i).padStart(2, '0')}`, title: `More ${i}` }))];
+    const { errors } = await servePage(page, '/u/mango_kun', { styles });
     await expect(page.getByRole('heading', { name: 'Styles' })).toBeVisible();
-    const card = page.locator('.style-card');
-    await expect(card).toHaveCount(1);
+    const card = page.locator('.style-card').first();
+    await expect(page.locator('.style-card')).toHaveCount(24);
     await expect(card.getByRole('link', { name: 'Mango Style' })).toHaveAttribute('href', `forum.html?post=${STYLE.thread_id}`);
     await expect(card.getByRole('button', { name: 'Try Mango Style' })).toBeVisible();
     await expect(card).toContainText('Classic look');
@@ -169,6 +173,9 @@ test('the styles a person shared show as the Style Shop\'s cards', async ({ page
         { p_status: 'live', p_limit: 1, p_offset: 0, p_author: 'u-mango' },
         { p_status: 'live', p_limit: 24, p_offset: 0, p_author: 'u-mango' },
     ]);
+    await page.locator('.style-grid ~ .forum-more').click();
+    await expect(page.locator('.style-card')).toHaveCount(25);
+    expect((await calls(page, 'list_styles')).map(c => c.params).slice(2)).toEqual([{ p_status: 'live', p_limit: 24, p_offset: 24, p_author: 'u-mango' }]);
     // After the posts, as the page lists them.
     const order = await page.locator('.main-content-area h2.section-title').allTextContents();
     expect(order).toEqual(['Posts', 'Styles']);
