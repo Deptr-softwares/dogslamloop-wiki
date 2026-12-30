@@ -218,7 +218,7 @@ dialog.site-dialog { background: var(--ff-card); border: 1px solid var(--ff-line
    middle, in a share of the window. */
 @media (min-width: 1024px) {
     :root { --ff-width: max(64rem, 86vw); }
-    .site-layout { box-sizing: border-box; flex-wrap: wrap; justify-content: center; align-items: flex-start; padding-inline: max(0px, (100% - var(--ff-width)) / 2); }
+    .site-layout { box-sizing: border-box; flex-wrap: wrap; align-items: flex-start; padding-inline: max(0px, (100% - var(--ff-width)) / 2); }
     .global-sidebar-left, .global-sidebar-left.collapsed {
         flex: 1 0 100%; width: 100%; height: auto; position: relative; top: auto; overflow: visible; z-index: 30;
         display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "logo title search dock" "logo nav nav nav";
@@ -247,7 +247,7 @@ dialog.site-dialog { background: var(--ff-card); border: 1px solid var(--ff-line
     #global-sidebar-nav .sidebar-group-header:hover, #global-sidebar-nav .sidebar-group-header[aria-expanded="true"] { color: var(--ff-red-text); background: none; }
     #global-sidebar-nav .sidebar-group-caret { font-size: 0.65em; margin-left: 0.2rem; }
     #global-sidebar-nav .toc-list {
-        position: absolute; top: calc(100% + 0.35rem); left: -0.75rem; z-index: 40; box-sizing: border-box;
+        position: absolute; top: calc(100% + 0.35rem); left: -0.75rem; box-sizing: border-box;
         min-width: 15rem; max-height: calc(var(--screen-height) * 0.7); overflow-y: auto; margin: 0; padding: 0.4rem;
         background: var(--ff-card); border: 1px solid var(--ff-line); border-radius: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.75);
     }

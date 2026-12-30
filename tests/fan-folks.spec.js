@@ -45,6 +45,13 @@ for (const width of [1400, 1920]) {
         expect(Math.abs(side.right - bar.right), 'the side card ends where the bar does').toBeLessThan(1);
         expect(side.left, 'the side card beside the page').toBeGreaterThanOrEqual(main.right - 1);
         expect(bar.left, 'in the middle of the window').toBeCloseTo(width - bar.right, 0);
+        // Like the reference: the logo at the left, the name beside it, and the menus under the name.
+        const logo = await box(page, '.sidebar-site-logo');
+        const title = await box(page, '.sidebar-title-container');
+        const first = await box(page, '#global-sidebar-nav .sidebar-group-header');
+        expect(logo.right, 'the name beside the logo').toBeLessThanOrEqual(title.left);
+        expect(title.bottom, 'the menus under the name').toBeLessThanOrEqual(first.top);
+        expect(Math.abs(first.left - title.left), 'and lined up with it').toBeLessThan(2);
 
         // A group opens over the page, and what is in it can be pressed.
         await headers.first().click();
@@ -52,6 +59,7 @@ for (const width of [1400, 1920]) {
         await expect(list).toHaveCount(1);
         const drawn = await box(page, '#global-sidebar-nav .toc-list:not(.hidden)');
         expect(drawn.bottom, 'over the page').toBeGreaterThan(main.top);
+        expect((await box(page, '.main-content-area')).top, 'which stays where it is').toBe(main.top);
         const onTop = await list.locator('.btn-nav').first().evaluate(el => {
             const r = el.getBoundingClientRect();
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
