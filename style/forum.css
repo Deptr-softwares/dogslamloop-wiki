@@ -1,5 +1,6 @@
 /* The Forum's list and post page (forum.html). A post's conversation is the thread
-   component, styled by discussions.css.
+   component, styled by discussions.css. The Style Shop's messages and the profile
+   page's list of posts use its parts too, the profile page loading it on use.
    Since v1.0.
    See: docs/discussions.md */
 
@@ -110,6 +111,19 @@
 
 .forum-row-meta {
     margin-top: 0.35rem;
+}
+
+/* A post's first words, in the list of a person's posts on their profile page: two
+   lines at most. */
+.forum-row-words {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
 }
 
 .forum-author {

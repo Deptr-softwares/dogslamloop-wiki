@@ -91,7 +91,10 @@ async function serveSite(page, { websiteId } = {}) {
                 const s = document.currentScript;
                 const attrs = {};
                 for (const a of s.attributes) if (a.name.startsWith('data-')) attrs[a.name] = a.value;
-                window.__umami = { attrs, async: s.async };
+                // What Umami collects for a page view, through the page's data-before-send.
+                const seen = { website: attrs['data-website-id'], hostname: location.hostname, url: location.pathname, referrer: document.referrer, title: document.title };
+                const hook = attrs['data-before-send'];
+                window.__umami = { attrs, async: s.async, payload: hook ? window[hook]('event', seen) : seen };
                 fetch('https://gateway.umami.is/api/send', { method: 'POST', body: JSON.stringify(attrs) })
                     .then(() => { window.__umami.sent = true; }, (e) => { window.__umami.blocked = String(e); });
             })();`,
@@ -121,8 +124,35 @@ test('on dogslamloop.com a reader page loads Umami with the minimal settings, an
         'data-exclude-search': 'true',
         'data-exclude-hash': 'true',
         'data-do-not-track': 'true',
+        'data-before-send': 'umamiBeforeSend',
     });
     expect(sent.length).toBe(1);
+    // Anywhere but a profile page, what Umami collects goes as it is.
+    expect(umami.payload).toEqual({ website: 'test-website-id', hostname: 'dogslamloop.com', url: '/terms.html', referrer: '', title: await page.title() });
+});
+
+// A profile page (v1.5), dogslamloop.com/u/<username>, names a person in its address
+// and its title. The privacy policy says page views only, so Umami learns that a
+// profile page was seen, and not whose.
+test('a profile page is counted as /u/, with one title for everyone, and is no page\'s referrer by name', async ({ page }) => {
+    await serveSite(page, { websiteId: 'test-website-id' });
+    // Only the count is about: whoever the page finds, it is the same to Umami.
+    await page.route('https://*.supabase.co/**', route => route.abort());
+    // GitHub Pages answers an address with no file behind it with 404.html.
+    await page.route(`${SITE}/u/**`, route => route.fulfill({ status: 404, contentType: 'text/html', body: fs.readFileSync(path.join(ROOT, '404.html')) }));
+    await page.goto(`${SITE}/u/Mango_Kun`, { waitUntil: 'load' });
+    await expect.poll(() => page.evaluate(() => window.__umami && window.__umami.sent)).toBe(true);
+    const { payload } = await page.evaluate(() => window.__umami);
+    expect(payload).toEqual({ website: 'test-website-id', hostname: 'dogslamloop.com', url: '/u/', referrer: '', title: 'Profile page | Dogslamloop Wiki' });
+
+    // Umami's own payload, in each form an address can take: the username never leaves.
+    const hook = (payload) => page.evaluate(p => window.umamiBeforeSend('event', p), payload);
+    expect(await hook({ url: 'https://dogslamloop.com/u/mango_kun', title: 'Mango | Dogslamloop Wiki', referrer: 'https://www.google.com/' }))
+        .toEqual({ url: 'https://dogslamloop.com/u/', title: 'Profile page | Dogslamloop Wiki', referrer: 'https://www.google.com/' });
+    expect(await hook({ url: '/systems/index.html', title: 'Side Dashboard | Dogslamloop Wiki', referrer: 'https://dogslamloop.com/u/mango_kun' }))
+        .toEqual({ url: '/systems/index.html', title: 'Side Dashboard | Dogslamloop Wiki', referrer: 'https://dogslamloop.com/u/' });
+    expect(await hook({ url: '/unicorns/u/x', referrer: 'https://www.reddit.com/u/someone' }), 'only this site\'s /u/')
+        .toEqual({ url: '/unicorns/u/x', referrer: 'https://www.reddit.com/u/someone' });
 });
 
 test('the home page\'s own policy lets Umami load and send', async ({ page }) => {

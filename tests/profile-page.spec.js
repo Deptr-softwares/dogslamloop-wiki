@@ -1,0 +1,197 @@
+// A person's profile page, dogslamloop.com/u/<username>.
+//
+// GitHub Pages serves 404.html for any address with no file behind it, and 404.html
+// draws the profile page when the address is /u/<username>. The local test server
+// serves its own error page instead, so these tests answer /u/ addresses with 404.html
+// and a 404, as GitHub does, and everything after that is the real page: its routing,
+// profile-page.js, the profile box's person (personCard, fillPerson) and the Style
+// Shop's cards. Supabase is mocked; the functions behind it (user_by_handle,
+// list_user_posts, list_styles with an author) are probed on a database, not here.
+const { test, expect } = require('@playwright/test');
+const path = require('path');
+
+const NOT_FOUND = path.join(__dirname, '..', '404.html');
+
+const MANGO = {
+    user_id: 'u-mango', display_name: 'Mango', handle: 'mango_kun', flair: 'Vessel main',
+    bio: 'I lab Vessel all day', is_private: false, standing: 'reviewer',
+    joined_at: '2026-08-01T00:00:00Z', badges: [], shown_badges: null,
+};
+
+// 25 posts, newest first: a character page's, a Forum post's with only a picture, then more.
+const POSTS = Array.from({ length: 25 }, (_, i) => ({
+    id: `p${i + 1}`,
+    place: i === 1 ? 'How do I combo?' : 'Honored One',
+    url: i === 1 ? 'forum.html?post=t1' : 'characters/Honored_one/index.html',
+    body: i === 1 ? '' : `post number ${i + 1}`,
+    pictures: i === 1 ? 1 : 0,
+    created_at: new Date(Date.UTC(2026, 11, 30 - i)).toISOString(),
+}));
+
+const STYLE = {
+    thread_id: 'b45a0000-0000-4000-8000-000000000004', title: 'Mango Style', author_name: 'Mango', is_mine: false,
+    settings: { look: 'classic' }, css_size: 0, status: 'live', review_note: '', picture: null, replies: 2,
+    updated_at: '2026-12-29T00:00:00Z', held: null,
+};
+
+async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null } = {}) {
+    await page.route('**/u/**', route => route.fulfill({ status: 404, path: NOT_FOUND }));
+    await page.addInitScript(({ profile, handles, posts, styles, session }) => {
+        window.__calls = [];
+        Object.defineProperty(window, 'supabase', {
+            configurable: true,
+            get() { return window.__lib; },
+            set(lib) {
+                window.__lib = lib;
+                if (!lib || !lib.createClient || lib.__patched) return;
+                lib.__patched = true;
+                const orig = lib.createClient.bind(lib);
+                lib.createClient = (...args) => {
+                    const client = orig(...args);
+                    client.auth.getSession = async () => ({ data: { session } });
+                    client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+                    client.rpc = async (name, params) => {
+                        window.__calls.push({ name, params });
+                        if (name === 'user_by_handle') {
+                            // The database's own rule, probed on it: lowercase, no @.
+                            const key = String(params.p_handle || '').trim().replace(/^@+/, '').toLowerCase();
+                            return { data: handles[key] || null, error: null };
+                        }
+                        if (name === 'get_public_profiles') return { data: profile ? [profile] : [], error: null };
+                        if (name === 'get_user_expert_pages') return { data: [{ page_id: 'vessel', page_name: 'Vessel' }], error: null };
+                        if (name === 'list_user_posts') return { data: posts.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
+                        if (name === 'list_styles') return { data: styles.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
+                        return { data: null, error: null };
+                    };
+                    const chain = () => {
+                        const c = {};
+                        ['select', 'eq', 'neq', 'in', 'is', 'order', 'range', 'limit', 'or', 'gt', 'lt', 'not'].forEach(m => { c[m] = () => c; });
+                        c.single = c.maybeSingle = async () => ({ data: null, error: null });
+                        c.then = (ok, bad) => Promise.resolve({ data: [], error: null, count: 0 }).then(ok, bad);
+                        return c;
+                    };
+                    client.from = (table) => { window.__calls.push({ name: `from:${table}` }); return chain(); };
+                    return client;
+                };
+            },
+        });
+    }, { profile, handles, posts, styles, session });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const answer = await page.goto(address, { waitUntil: 'load' });
+    return { errors, status: answer.status() };
+}
+
+const calls = (page, name) => page.evaluate(n => window.__calls.filter(c => c.name === n), name);
+
+test('a username\'s address shows that person, then their posts newest first, each linking to itself', async ({ page }) => {
+    const { errors, status } = await servePage(page, '/u/mango_kun');
+    expect(status, 'the address is answered as GitHub answers it').toBe(404);
+
+    const name = page.locator('.main-content-area h1');
+    await expect(name).toHaveText('Mango');
+    await expect(name).toHaveAttribute('translate', 'no');
+    await expect(page.locator('#profile-page-handle')).toHaveText('@mango_kun');
+    await expect(page.locator('#profile-page-standing')).toHaveText(/reviewer/i);
+    await expect(page.locator('#profile-page-flair')).toHaveText('Vessel main');
+    await expect(page.locator('#profile-page-bio')).toHaveText('I lab Vessel all day');
+    await expect(page.locator('#profile-page-expertise')).toContainText('Vessel');
+    await expect(page.locator('#profile-page-joined')).toContainText('2026');
+    await expect(page).toHaveTitle('Mango | Dogslamloop Wiki');
+    await expect(page.getByText('Whiffed.'), 'the not-found words are gone').toHaveCount(0);
+
+    const rows = page.locator('.forum-list .forum-row');
+    await expect(rows).toHaveCount(20);
+    const first = await rows.first().evaluate(a => ({ href: a.href, place: a.querySelector('.forum-row-title').textContent, translate: a.querySelector('.forum-row-title').getAttribute('translate'), words: a.querySelector('.forum-row-words').textContent }));
+    expect(first).toEqual({ href: 'http://localhost:8123/characters/Honored_one/index.html#post-p1', place: 'Honored One', translate: 'no', words: 'post number 1' });
+    const forum = await rows.nth(1).evaluate(a => ({ href: a.href, place: a.querySelector('.forum-row-title').textContent, translate: a.querySelector('.forum-row-title').getAttribute('translate'), words: a.querySelector('.forum-row-words').textContent }));
+    expect(forum).toEqual({ href: 'http://localhost:8123/forum.html?post=t1#post-p2', place: 'How do I combo?', translate: null, words: '[picture]' });
+    await expect(rows.first().locator('.forum-row-time')).toHaveText(new Date(POSTS[0].created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+
+    // Someone else's page, signed out: no button of one's own, and no styles to show.
+    await expect(page.getByRole('button', { name: 'EDIT PROFILE' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Styles' })).toHaveCount(0);
+    expect((await calls(page, 'list_styles'))[0].params).toEqual({ p_status: 'live', p_limit: 1, p_offset: 0, p_author: 'u-mango' });
+
+    await page.getByRole('button', { name: 'LOAD MORE' }).click();
+    await expect(rows).toHaveCount(25);
+    await expect(rows.nth(20)).toHaveAttribute('href', 'characters/Honored_one/index.html#post-p21');
+    await expect(page.getByRole('button', { name: 'LOAD MORE' }), 'a page that came back short is the last').toHaveCount(0);
+    expect((await calls(page, 'list_user_posts')).map(c => c.params)).toEqual([
+        { p_user_id: 'u-mango', p_limit: 20, p_offset: 0 },
+        { p_user_id: 'u-mango', p_limit: 20, p_offset: 20 },
+    ]);
+    expect(errors).toEqual([]);
+});
+
+test('the username in the address is passed on as typed, capitals and an @ included, and finds the same person', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/%40Mango_Kun/');
+    await expect(page.locator('.main-content-area h1')).toHaveText('Mango');
+    expect((await calls(page, 'user_by_handle')).map(c => c.params)).toEqual([{ p_handle: '@Mango_Kun' }]);
+    expect(errors).toEqual([]);
+});
+
+test('a username nobody has says so in one line, with no error and nothing else asked', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/nobody_here');
+    await expect(page.locator('.main-content-area')).toContainText('Nobody has this username.');
+    await expect(page.locator('.main-content-area h1')).toHaveText('404. Page Not Found');
+    expect(await calls(page, 'get_public_profiles')).toEqual([]);
+    expect(await calls(page, 'list_user_posts')).toEqual([]);
+    await expect(page).toHaveTitle('Page Not Found | Dogslamloop Wiki');
+    expect(errors).toEqual([]);
+});
+
+test('a private profile shows the person without their description or either list', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/mango_kun', { profile: { ...MANGO, is_private: true, bio: null }, styles: [STYLE] });
+    await expect(page.locator('.main-content-area h1')).toHaveText('Mango');
+    await expect(page.locator('#profile-page-handle')).toHaveText('@mango_kun');
+    await expect(page.locator('#profile-page-standing')).toHaveText(/reviewer/i);
+    await expect(page.locator('#profile-page-expertise')).toContainText('Vessel');
+    await expect(page.locator('#profile-page-bio')).toHaveText('This description is private.');
+    await expect(page.locator('.main-content-area')).toContainText('Their posts and styles are private.');
+    await expect(page.locator('.forum-row, .style-card')).toHaveCount(0);
+    expect(await calls(page, 'list_user_posts')).toEqual([]);
+    expect(await calls(page, 'list_styles')).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('the styles a person shared show as the Style Shop\'s cards', async ({ page }) => {
+    const { errors } = await servePage(page, '/u/mango_kun', { styles: [STYLE] });
+    await expect(page.getByRole('heading', { name: 'Styles' })).toBeVisible();
+    const card = page.locator('.style-card');
+    await expect(card).toHaveCount(1);
+    await expect(card.getByRole('link', { name: 'Mango Style' })).toHaveAttribute('href', `forum.html?post=${STYLE.thread_id}`);
+    await expect(card.getByRole('button', { name: 'Try Mango Style' })).toBeVisible();
+    await expect(card).toContainText('Classic look');
+    const asked = (await calls(page, 'list_styles')).map(c => c.params);
+    expect(asked).toEqual([
+        { p_status: 'live', p_limit: 1, p_offset: 0, p_author: 'u-mango' },
+        { p_status: 'live', p_limit: 24, p_offset: 0, p_author: 'u-mango' },
+    ]);
+    // After the posts, as the page lists them.
+    const order = await page.locator('.main-content-area h2.section-title').allTextContents();
+    expect(order).toEqual(['Posts', 'Styles']);
+    expect(errors).toEqual([]);
+});
+
+test('on your own page, EDIT PROFILE opens your profile box', async ({ page }) => {
+    const session = { access_token: 't', user: { id: 'u-mango', email: 'mango@example.com', user_metadata: { display_name: 'Mango' }, identities: [] } };
+    const { errors } = await servePage(page, '/u/mango_kun', { session });
+    await page.getByRole('button', { name: 'EDIT PROFILE' }).click();
+    await expect(page.locator('#profile-modal-overlay')).toBeVisible();
+    await expect(page.locator('#profile-current-name')).toHaveText('Mango');
+    expect(errors).toEqual([]);
+});
+
+test('any other missing address is still the not-found page, which still asks whether a page lives there', async ({ page }) => {
+    for (const address of ['/u/', '/u/mango_kun/posts', '/others/not-a-page/index.html']) {
+        await page.route(`**${address}`, route => route.fulfill({ status: 404, path: NOT_FOUND }));
+        const asked = [];
+        page.on('request', r => { if (/profile-page\.js/.test(r.url())) asked.push(r.url()); });
+        await servePage(page, address);
+        await expect(page.getByText('Whiffed.'), address).toBeVisible();
+        await expect.poll(() => calls(page, 'from:site_pages').then(c => c.length), { message: `${address}: the rescue asked the registry` }).toBeGreaterThan(0);
+        expect(asked, `${address}: the profile page's file is not loaded`).toEqual([]);
+        expect(await calls(page, 'user_by_handle'), address).toEqual([]);
+    }
+});

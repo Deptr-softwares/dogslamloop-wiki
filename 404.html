@@ -16,17 +16,17 @@
     <link rel="icon" type="image/jpg" href="medias/images/DogslamloopIcon.webp">
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="/style/Common.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Layout.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Blocks.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Cards.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Buttons.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Badges.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/ColorCoding.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Alerts.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Modals.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/Forms.css?v=9cf42b7e">
-    <link rel="stylesheet" href="/style/FrameData.css?v=9cf42b7e">
+    <link rel="stylesheet" href="/style/Common.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Layout.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Blocks.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Cards.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Buttons.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Badges.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/ColorCoding.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Alerts.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Modals.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/Forms.css?v=b4b3fd14">
+    <link rel="stylesheet" href="/style/FrameData.css?v=b4b3fd14">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -160,6 +160,20 @@
                 </p>
             </section>
 
+            <!-- A profile page, /u/<username>: js/pages/community/profile-page.js draws it
+                 here, so the not-found words above are taken out before they are drawn. -->
+            <script>
+                (function () {
+                    var match = /^\/u\/([^/]+)\/?$/.exec(location.pathname);
+                    if (!match) return;
+                    try { window.PROFILE_PAGE = decodeURIComponent(match[1]); } catch (e) { window.PROFILE_PAGE = match[1]; }
+                    var waiting = document.createElement('p');
+                    waiting.className = 'loading-msg loading-msg-busy';
+                    waiting.textContent = 'Loading...';
+                    document.currentScript.parentElement.replaceChildren(waiting);
+                })();
+            </script>
+
         </main>
 
         <!-- v1.0 Part 2 (owner, 2026-10-08): the right sidebar this page had
@@ -177,28 +191,28 @@
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="/js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="/js/utility/character_tabs.js?v=9cf42b7e"></script>
-    <script src="/js/utility/input_slots.js?v=9cf42b7e"></script>
-    <script src="/js/utility/site_utils.js?v=9cf42b7e"></script>
-    <script src="/js/utility/site_data.js?v=9cf42b7e"></script>
-    <script src="/js/utility/site_media.js?v=9cf42b7e"></script>
-    <script src="/js/utility/site_account.js?v=9cf42b7e"></script>
-    <script src="/js/utility/site_lookups.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_shell.js?v=9cf42b7e"></script>
-    <script src="/js/utility/search.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_banners.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_router.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/skill_card.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_render.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/profile_card.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/character_modes.js?v=9cf42b7e"></script>
-    <script src="/js/pages/types/gallery.js?v=9cf42b7e"></script>
-    <script src="/js/pages/types/tool_page.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/format_tags.js?v=9cf42b7e"></script>
-    <script src="/js/pages/community/discussion-loader.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_boot.js?v=9cf42b7e"></script>
-    <script src="/js/pages/core/page_rescue.js?v=9cf42b7e"></script>
-    <script defer src="/js/others/analytics.js?v=9cf42b7e"></script>
+    <script src="/js/utility/character_tabs.js?v=b4b3fd14"></script>
+    <script src="/js/utility/input_slots.js?v=b4b3fd14"></script>
+    <script src="/js/utility/site_utils.js?v=b4b3fd14"></script>
+    <script src="/js/utility/site_data.js?v=b4b3fd14"></script>
+    <script src="/js/utility/site_media.js?v=b4b3fd14"></script>
+    <script src="/js/utility/site_account.js?v=b4b3fd14"></script>
+    <script src="/js/utility/site_lookups.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_shell.js?v=b4b3fd14"></script>
+    <script src="/js/utility/search.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_banners.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_router.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/skill_card.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_render.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/profile_card.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/character_modes.js?v=b4b3fd14"></script>
+    <script src="/js/pages/types/gallery.js?v=b4b3fd14"></script>
+    <script src="/js/pages/types/tool_page.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/format_tags.js?v=b4b3fd14"></script>
+    <script src="/js/pages/community/discussion-loader.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_boot.js?v=b4b3fd14"></script>
+    <script src="/js/pages/core/page_rescue.js?v=b4b3fd14"></script>
+    <script defer src="/js/others/analytics.js?v=b4b3fd14"></script>
     <!-- END GENERATED: scripts -->
 
     <script>
@@ -207,11 +221,25 @@
             // chrome with the real page's and run its own boot, so the 404
             // wiring below would be building a sidebar into a container that
             // no longer exists.
+            // A profile page has no page to rescue; its own file draws it, beside the chrome below.
             let rescued = false;
-            try {
-                rescued = await window.initPageRescue();
-            } catch (err) {
-                console.warn('[404] Live-page lookup failed; showing the ordinary 404.', err);
+            if (window.PROFILE_PAGE !== undefined) {
+                const main = document.querySelector('.main-content-area');
+                window.loadSiteFile('js/pages/community/profile-page.js')
+                    .then(() => window.drawProfilePage(main, window.PROFILE_PAGE))
+                    .catch(err => {
+                        console.error('[Profile] Could not load the profile page:', err);
+                        const line = document.createElement('p');
+                        line.className = 'loading-msg loading-msg-error';
+                        line.textContent = 'Could not load this profile. Try refreshing.';
+                        main.replaceChildren(line);
+                    });
+            } else {
+                try {
+                    rescued = await window.initPageRescue();
+                } catch (err) {
+                    console.warn('[404] Live-page lookup failed; showing the ordinary 404.', err);
+                }
             }
             if (rescued) return;
 

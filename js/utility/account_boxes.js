@@ -2,7 +2,8 @@
  * The account boxes a reader opens: their own profile (name, bio, flair, password,
  * signing out), another reader's public profile, and the inbox. Loaded the first time
  * one opens, by openAuthModal, openPublicProfile and openNotificationModal in
- * site_account.js, which stay on every page.
+ * site_account.js, which stay on every page. A person is drawn by personCard and
+ * fillPerson, which the profile page (profile-page.js) draws them with too.
  * @since v0.4, as part of site_utils.js, changed v1.4
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
  *   flair, badges), my_handle and set_my_handle (the handle), user_roles,
@@ -500,10 +501,11 @@ window.personCard = function (prefix, { heading = false } = {}) {
         if (text) node.textContent = text;
         return node;
     };
+    const name = part(heading ? 'h1' : 'strong', heading ? 'home-main-title' : '', 'name');
     const handle = part('span', 'pubprofile-handle hidden', 'handle');
-    handle.setAttribute('translate', 'no');
+    [name, handle].forEach(node => node.setAttribute('translate', 'no'));
     const words = part('div', 'profile-identity-text');
-    words.append(part(heading ? 'h1' : 'strong', heading ? 'home-main-title' : '', 'name'), handle, part('span', 'profile-standing-label', 'standing'));
+    words.append(name, handle, part('span', 'profile-standing-label', 'standing'));
     const identity = part('div', 'profile-identity', 'identity');
     identity.append(part('span', 'profile-standing-icon', 'icon'), words);
 
