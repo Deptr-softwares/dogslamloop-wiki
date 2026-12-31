@@ -405,3 +405,25 @@ test('the job copies right after the stills, before the content checks, and only
     }
     expect(yml.split('secrets.R2_').length - 1, 'no other step is handed them').toBe(4);
 });
+
+test('a file that changed since the list was written is copied but not marked, until the list has its ETag', async () => {
+    const s = stage();
+    try {
+        // The stills step read the old file; Storage has a new one by the time it is copied.
+        const old = `"${md5('the old clip')}"`;
+        const now = s.upload('moved.webm', 'the new clip');
+        s.setList({ 'moved.webm': entry('a', old) });
+        const out = s.run();
+        expect(s.r2()['moved.webm'].text).toBe('the new clip');
+        expect(s.list()['moved.webm'].copied, 'a page would play the new file for the old entry').toBeUndefined();
+        expect(out.warnings.join('\n')).toContain('moved.webm: it changed while it was being copied');
+
+        // The next stills run has the new ETag: the copy is already there.
+        s.setList({ 'moved.webm': entry('a', now) });
+        const next = s.run();
+        expect(next.stdout).toContain('0 copied, 1 already');
+        expect(s.list()['moved.webm'].copied).toBe(now);
+    } finally {
+        s.cleanup();
+    }
+});
