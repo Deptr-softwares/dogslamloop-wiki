@@ -212,7 +212,7 @@ window.buildTierSnapshot = async function(containerId) {
                 <div class="tier-snapshot-row">
                     <span class="tier-snapshot-label" style="background-color: ${window.escapeHtml(tier.color || 'var(--bg-secondary)')};">${window.escapeHtml(tier.name)}</span>
                     <div class="tier-snapshot-names">
-                        ${names.map(c => `<a href="${window.escapeHtml(c.url)}" class="tier-snapshot-name">${window.escapeHtml(c.name)}</a>`).join('')}
+                        ${names.map(c => `<a href="${window.escapeHtml(c.url)}" class="tier-snapshot-name" translate="no">${window.escapeHtml(c.name)}</a>`).join('')}
                     </div>
                 </div>
             `;
