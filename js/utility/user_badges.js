@@ -2,13 +2,14 @@
  * User badges: what each id means, which ones go beside a name, and how one is drawn
  * (a skill slot from the game with its picture in it). Loaded on use: with a thread
  * (page_boot.js, forum.html), with the account boxes (site_account.js) and with the
- * Overseer's Users tab.
- * @since v1.1, as part of site_account.js, changed v1.4
+ * Overseer's Users tab; the badges page (badges.html) loads it with its tags.
+ * @since v1.1, as part of site_account.js, changed v1.5
  * @touches user_profiles.badges and .shown_badges (through get_public_profiles),
  *   data/navigation.json (a page's name), .user-badge (Modals.css), .px-icon (Common.css)
- * @watch the ids, names and `edits` numbers here are also in SQL (badge_name() and
- *   edit_rank()): change them together. An id can name a page, 'specialist:salaryman',
- *   and the catalog is keyed by the part before the colon.
+ * @watch the ids, names, `edits` and `goal` numbers here are also in SQL (badge_name(),
+ *   edit_rank() and award_edit_badges()), and each `counts` is a key of
+ *   my_badge_progress(): change them together. An id can name a page,
+ *   'specialist:salaryman', and the catalog is keyed by the part before the colon.
  * @see docs/shared-code.md
  */
 (function () {
@@ -16,36 +17,48 @@
 
     const PENCIL = 'medias/images/badge-pencil.png';
     const rank = (key, name, edits, color, picture = { mask: PENCIL }) => ({
-        name, key, edits, color, ...picture,
+        name, key, edits, color, ...picture, group: 'ranks', counts: 'approved', goal: edits,
         how: edits === 1 ? 'First edit approved' : `${edits.toLocaleString('en-US')} edits approved`,
     });
+
+    /** The badges page's headings, in its order. Every badge names one as its `group`. */
+    window.BADGE_GROUPS = {
+        voted: 'Voted in',
+        ranks: 'Edit ranks',
+        editing: 'Editing',
+        events: 'Events',
+    };
 
     /**
      * Every badge, in the order they show: voted ones, then the edit rank, then the rest.
      * A picture is an `image`, a one-color `mask` drawn in the badge's color, or a `mark`.
      * `vote` is the page badge an editor badge goes with, or true for one with no page.
+     * `counts` names the number in my_badge_progress() that earns it at `goal`, and
+     * `ended` marks one that can no longer be earned.
      */
     window.SITE_BADGES = {
-        goat: { name: 'GOAT', how: 'Voted in by the review team', color: '#f2c94c', mark: '🐐', vote: true },
-        'boomcat-editor': { name: 'Boomcat Editor', how: 'Main editor of a Boomcat Featured page', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', vote: 'boomcat' },
-        'star-editor': { name: 'Star Editor', how: 'Main editor of an Incredible Page', color: '#a78bfa', mark: '★', vote: 'incredible' },
-        'certified-editor': { name: 'Certified Editor', how: 'Main editor of a Certified Page', color: '#60a5fa', mark: '✓', vote: 'certified' },
+        goat: { name: 'GOAT', how: 'Voted in by the review team', color: '#f2c94c', mark: '🐐', vote: true, group: 'voted' },
+        'boomcat-editor': { name: 'Boomcat Editor', how: 'Main editor of a Boomcat Featured page', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', vote: 'boomcat', group: 'voted' },
+        'star-editor': { name: 'Star Editor', how: 'Main editor of an Incredible Page', color: '#a78bfa', mark: '★', vote: 'incredible', group: 'voted' },
+        'certified-editor': { name: 'Certified Editor', how: 'Main editor of a Certified Page', color: '#60a5fa', mark: '✓', vote: 'certified', group: 'voted' },
 
-        'rank-virtuoso': rank('7', 'Virtuoso', 1000, '#f2c94c', { image: 'medias/images/badge-virtuoso.png' }),
-        'rank-grandmaster': rank('6', 'Grandmaster Editor', 500, '#f87171'),
-        'rank-master': rank('5', 'Master Editor', 250, '#fb923c'),
-        'rank-senior': rank('4', 'Senior Editor', 100, '#a78bfa'),
-        'rank-experienced': rank('3', 'Experienced Editor', 50, '#60a5fa'),
-        'rank-journeyman': rank('2', 'Journeyman Editor', 10, '#4ade80'),
+        'rank-virtuoso': rank('9', 'Virtuoso', 1000, '#f2c94c', { image: 'medias/images/badge-virtuoso.png' }),
+        'rank-grandmaster': rank('8', 'Grandmaster Editor', 500, '#f87171'),
+        'rank-master': rank('7', 'Master Editor', 250, '#fb923c'),
+        'rank-senior': rank('6', 'Senior Editor', 100, '#a78bfa'),
+        'rank-experienced': rank('5', 'Experienced Editor', 50, '#60a5fa'),
+        'rank-adept': rank('4', 'Adept Editor', 25, '#2dd4bf'),
+        'rank-journeyman': rank('3', 'Journeyman Editor', 10, '#4ade80'),
+        'rank-apprentice': rank('2', 'Apprentice Editor', 5, '#d9f99d'),
         'rank-novice': rank('1', 'Novice Editor', 1, '#9ca3af'),
 
-        specialist: { name: 'Specialist', how: '40 edits approved on one character', color: '#22d3ee', mask: 'medias/icons/search.png' },
-        'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', mask: 'medias/icons/dock-submissions.png' },
-        'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', mask: 'medias/icons/history.png' },
+        specialist: { name: 'Specialist', how: '40 edits approved on one character', color: '#22d3ee', mask: 'medias/icons/search.png', group: 'editing', counts: 'one_character', goal: 40 },
+        'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', mask: 'medias/icons/dock-submissions.png', group: 'editing', counts: 'characters', goal: 12 },
+        'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', mask: 'medias/icons/history.png', group: 'editing' },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
-        'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png' },
-        'halloween-2026': { name: 'DSL Halloween 2026', how: 'Hit the final Black Flash on a later try', key: '3', image: 'medias/images/Pumpkin2026.png' },
+        'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },
+        'halloween-2026': { name: 'DSL Halloween 2026', how: 'Hit the final Black Flash on a later try', key: '3', image: 'medias/images/Pumpkin2026.png', group: 'events', ended: true },
     };
     const ORDER = Object.keys(window.SITE_BADGES);
     const kindOf = id => String(id).split(':')[0];
