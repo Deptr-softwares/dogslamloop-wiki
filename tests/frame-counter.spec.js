@@ -19,6 +19,7 @@
 // where frame 40 would be. The long-recording parts are frame-counter-repeats.spec.js.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
+const fs = require('fs');
 const path = require('path');
 
 const PAGE = '/tools/frame-counter/index.html';
@@ -469,6 +470,75 @@ test('each phase takes its Mode: a tie takes none, a spread over 1 frame is mark
     expect(await passRows(page)).toEqual([['12', '3', '20', '12', '40'], ['13', '3', '19', '13', '39'], ['12', '3', '20', '12', '40']]);
     expect(await agreeRow(page)).toEqual(['2 of 3', '3 of 3', '2 of 3', '2 of 3', '2 of 3']);
     await expect(page.locator('.fc-agreed .fc-count').first()).not.toHaveClass(/is-spread/);
+    expect(errors).toEqual([]);
+});
+
+test('a count that is not the Mode is marked, its tip saying the Mode; a tie has no Mode, so nothing in it is', async ({ page }) => {
+    const errors = await boot(page);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 23, 26, 45, 23, 62]);
+    const odd = page.locator('.fc-passes tbody .fc-count.is-odd');
+    expect(await odd.evaluateAll(cells => cells.map(c => [c.closest('tr').dataset.fcPass, c.textContent, c.dataset.tip]))).toEqual([
+        ['2', '13', 'Not the Mode (12)'], ['2', '19', 'Not the Mode (20)'], ['2', '13', 'Not the Mode (12)'], ['2', '39', 'Not the Mode (40)'],
+    ]);
+    // Painted in the yellow text shade; Active beside it, the Mode, is not.
+    const yellow = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--yellow-text)';
+        document.querySelector('.fc-tool').appendChild(probe);
+        const out = getComputedStyle(probe).color;
+        probe.remove();
+        return out;
+    });
+    const third = page.locator('.fc-passes tbody tr').nth(2).locator('.fc-count');
+    expect(await third.nth(0).evaluate(c => getComputedStyle(c).color)).toBe(yellow);
+    expect(await third.nth(1).evaluate(c => getComputedStyle(c).color)).not.toBe(yellow);
+    // 12 against 13: a tie.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    expect(await agreedRow(page)).toEqual(['tie', '3', 'tie', 'tie', 'tie']);
+    await expect(odd).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('at 1400px the table fits its box with no sideways scroll, a long file name wrapping, its last column in view', async ({ page }) => {
+    const errors = await boot(page, null);
+    const name = 'Locust Guy Second M1 On Block 2026-12-27 18-30-12.webm';
+    await page.locator('[data-fc-file]').setInputFiles({ name, mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
+    await expect(counter(page)).toHaveText(/\/ 120$/);
+    for (let n = 0; n < 3; n++) await pass(page, [10, 22, 25, 45, 22, 62]);
+    const scroll = page.locator('.fc-table-scroll');
+    const [wide, room] = await scroll.evaluate(el => [el.scrollWidth, el.clientWidth]);
+    expect(wide, 'no sideways scroll').toBeLessThanOrEqual(room);
+    const [box, last] = await Promise.all([scroll.boundingBox(), page.locator('.fc-pass-remove').last().boundingBox()]);
+    expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
+    await expect(page.locator('.fc-pass-name').first()).toHaveText(name);
+    expect(errors).toEqual([]);
+});
+
+test('UNDO puts a removed pass back in its place, kept on the device, until the passes change again', async ({ page }) => {
+    const errors = await boot(page);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 23, 26, 45, 23, 62]);
+    await pass(page, [10, 24, 27, 45, 24, 62]);
+    const before = await passRows(page);
+    const undo = page.getByRole('button', { name: 'UNDO' });
+    const line = page.locator('.fc-undo-note');
+    await expect(undo).toBeHidden();
+    await page.locator('.fc-passes tbody tr').nth(1).locator('.fc-pass-remove').click();
+    await expect(line).toHaveText('Pass 2 removed.');
+    expect(await passRows(page)).toEqual([before[0], before[2]]);
+    await undo.click();
+    expect(await passRows(page)).toEqual(before);
+    await expect(undo).toBeHidden();
+    await expect(line).toHaveText('');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_frame_counter')).passes.map(p => p.counts.flat()[0]))).toEqual([12, 13, 14]);
+    // A new pass, and the one removed before it is gone for good.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    await expect(undo).toBeVisible();
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(undo).toBeHidden();
+    expect(await passRows(page)).toEqual([before[1], before[2], before[0]]);
     expect(errors).toEqual([]);
 });
 

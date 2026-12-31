@@ -95,6 +95,7 @@
         zoom: false,
         zoomAt: { x: 0.5, y: 0.5 },
         finding: null,  // the search under way: { stopped }
+        removed: null,  // the pass ✖ took out last, for UNDO: { pass, at }
     };
     let root = null;
     let video = null;
@@ -734,8 +735,17 @@
             const row = el('tr', fits(pass) ? '' : 'is-other');
             row.dataset.fcPass = String(n);
             row.append(el('td', '', String(n + 1)), el('td', 'fc-pass-name', pass.name), placeCell(pass));
-            if (fits(pass)) pass.counts.flat().forEach(v => row.appendChild(el('td', 'fc-count', String(v))));
-            else {
+            if (fits(pass)) {
+                pass.counts.flat().forEach((v, k) => {
+                    const cell = el('td', 'fc-count', String(v));
+                    // Not the count seen most often: the pass to look at again.
+                    if (cols[k].value !== null && v !== cols[k].value) {
+                        cell.classList.add('is-odd');
+                        cell.dataset.tip = `Not the Mode (${cols[k].value})`;
+                    }
+                    row.appendChild(cell);
+                });
+            } else {
                 // Under its own tracks and phases, which are not the columns.
                 const cell = el('td', 'fc-other-counts', countsWords(pass.tracks, pass.counts));
                 cell.colSpan = cols.length;
@@ -745,7 +755,7 @@
             paintDrops(drops, pass);
             const remove = el('td');
             remove.appendChild(button('btn-sys btn-sys-red fc-pass-remove', '✖', () => {
-                state.passes.splice(n, 1);
+                state.removed = { pass: state.passes.splice(n, 1)[0], at: n };
                 save();
                 paintPasses();
                 paintRepeats();
@@ -755,10 +765,17 @@
         });
 
         const foot = el('tfoot');
+        // Each label spans the pass, its recording and its frames, so the widest of them
+        // does not widen the pass number's column.
+        const label = (text) => {
+            const th = el('th', '', text);
+            th.colSpan = 3;
+            return th;
+        };
         const card = el('tr', 'fc-agreed');
-        card.append(el('th', '', 'Mode'), el('td', '', ''), el('td', '', ''));
+        card.appendChild(label('Mode'));
         const agree = el('tr', 'fc-agree');
-        agree.append(el('th', '', 'Mode\'s ratio'), el('td', '', ''), el('td', '', ''));
+        agree.appendChild(label('Mode\'s ratio'));
         cols.forEach((c) => {
             const cell = el('td', 'fc-count', fitting.length ? (c.value === null ? 'tie' : String(c.value)) : '-');
             if (fitting.length && c.value === null) cell.classList.add('is-tie');
@@ -776,6 +793,9 @@
         parts.copy.disabled = !!problem;
         parts.copyNote.textContent = problem;
         parts.clear.disabled = !state.passes.length;
+        const gone = state.removed;
+        parts.undoNote.textContent = gone ? `Pass ${gone.at + 1} removed.` : '';
+        parts.undo.hidden = !gone;
     }
 
     // Where in the recording a pass was counted, and GO to see it, on that recording.
@@ -905,6 +925,7 @@
 
     function addPass() {
         if (!state.url || nextMark()) return;
+        state.removed = null;
         const marks = state.marks.map(m => m.slice());
         const pass = {
             name: state.file,
@@ -942,6 +963,18 @@
     async function clearPasses() {
         if (!(await window.siteConfirm('Every pass goes, on this device.', { title: 'CLEAR THE PASSES?', confirmText: 'CLEAR' }))) return;
         state.passes = [];
+        state.removed = null;
+        save();
+        paintPasses();
+        paintRepeats();
+    }
+
+    // The pass ✖ took out, back in its place. Only until the passes change again.
+    function undoRemove() {
+        const gone = state.removed;
+        if (!gone) return;
+        state.removed = null;
+        state.passes.splice(Math.min(gone.at, state.passes.length), 0, gone.pass);
         save();
         paintPasses();
         paintRepeats();
@@ -1363,7 +1396,11 @@
         parts.clear = button('btn-sys btn-sys-red', 'CLEAR', clearPasses);
         parts.copyNote = el('span', 'fc-copy-note');
         parts.copyNote.setAttribute('role', 'status');
-        copyRow.append(parts.copy, parts.clear, parts.copyNote);
+        parts.undoNote = el('span', 'fc-undo-note');
+        parts.undoNote.setAttribute('role', 'status');
+        parts.undo = button('btn-sys btn-sys-regular fc-undo', 'UNDO', undoRemove);
+        parts.undo.hidden = true;
+        copyRow.append(parts.copy, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
         passing.append(scroll, parts.otherNote, copyRow);
 
         root.append(phasing, open, switches, view, parts.frameNote, marking, repeats, passing, scanner);
