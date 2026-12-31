@@ -6,6 +6,9 @@
    Watch: a game's picture is named twice, its <img> and its row's --game-art. The
    search box and account come first in the page, then the games, so a narrow screen
    shows them first; grid areas put News to the left of the games on a wide one. */
+
+@layer site {
+
 .games-page {
     width: 100%;
     max-width: 96rem;
@@ -27,10 +30,18 @@
         url('../medias/images/Dogslamloop_top_banner.webp') center 35% / cover, var(--bg-main);
 }
 .games-hero-logo { width: 96px; height: 96px; }
-/* The site's name in its own face, whatever the look or the reader's font picks. */
-.games-hero .home-main-title { font-family: var(--face-finger-paint), serif; font-size: 3rem; letter-spacing: 0.02em; }
-/* White over the darkened picture, whatever the theme makes the page's text. */
-.games-hero .home-main-title { color: var(--white); text-shadow: 0 2px 8px var(--black); }
+/* The site's name in its own face, whatever the look or the reader's font picks, and
+   white over the darkened picture, whatever the theme makes the page's text. Not a
+   .home-main-title: the Dogslamloop look's layer gives those the font around them. */
+.games-hero-title {
+    margin: 0;
+    font-family: var(--face-finger-paint), serif;
+    font-size: 3rem;
+    font-weight: normal;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    text-shadow: 0 2px 8px var(--black);
+}
 .games-hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
 .games-hero-links .btn-sys { min-width: 10rem; font-size: 0.9rem; padding: 0.6rem 1.25rem; }
 
@@ -133,11 +144,22 @@
     .games-account { flex-direction: column; align-items: stretch; }
     .games-account .site-search { width: 100%; }
     .games-dock { justify-content: flex-start; }
-    .games-hero .home-main-title { font-size: 2rem; }
+    .games-hero-title { font-size: 2rem; }
     .games-hero-links .btn-sys { min-width: 0; flex: 1 1 8rem; }
     .games-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "acct" "games" "news" "side"; }
     .games-row { grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-areas: "pic name" "links links"; }
     .games-name { align-self: center; }
     .games-row-links { flex-direction: column; }
     .games-buttons { grid-template-columns: 1fr; }
+}
+
+}
+
+/* What the Dogslamloop look draws differently: its cards are padded 1.5rem and its
+   headings bold, so a game's row keeps its own padding here and the name its weight. */
+@layer dogslamloop {
+html:not(.look-classic) {
+.games-row { padding: 1rem 1.25rem; }
+.games-hero-title { font-weight: bold; }
+}
 }

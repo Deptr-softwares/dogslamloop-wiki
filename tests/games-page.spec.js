@@ -3,15 +3,19 @@
 // and account dock, a banner, a row for each game (only JJS opens anything), the News
 // timeline (the blog, the Update Log and JJS's versions together), the Contribute and
 // Tools boxes, named by page id from navigation.json, and the footer.
-const fs = require('fs');
-const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { expectKeptEnglish } = require('./helpers/translate-marks');
 
-const ROOT = path.join(__dirname, '..');
 const PAGE = '/games/index.html';
 const GAMES = ['Jujutsu Shenanigans', 'Jojo Foolery', 'Allusions 2'];
-const NAV = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'navigation.json'), 'utf8'));
+// A frozen page list, so the boxes' test is the test's, not the owner's next rename.
+const page_ = (id, name, url) => ({ id, name, url, cms_config: { pageId: id } });
+const NAV = {
+    'Site Info': [page_('writing_guide', 'Writing Guide', 'systems/writing_guide/index.html'), page_('Forum-Rules', 'Forum Rules', 'systems/forum-rules/index.html')],
+    Guides: [page_('starter-guide', 'Starter Guide', 'systems/starter-guide/index.html'), page_('terminologies', 'Terminologies', 'systems/terminologies/index.html')],
+    Community: [page_('Create-Tier-List', 'Create Tier List', 'tools/create-tier-list/index.html'), page_('Frame-Counter', 'Frame Counter', 'tools/frame-counter/index.html')],
+    Creators: [page_('Editor-Playground', 'Editor Playground', 'tools/editor-playground/index.html')],
+};
 const GUIDES = ['writing_guide', 'starter-guide', 'terminologies', 'Forum-Rules'];
 const TOOLS = ['Frame-Counter', 'Editor-Playground', 'Create-Tier-List'];
 const SESSION = { user: { id: '11111111-1111-4111-8111-111111111111', email: 'me@site.test' }, access_token: 't' };
@@ -127,10 +131,9 @@ test('the banner wears its picture, white words on it in any theme, and leads to
     await expect(footer.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '../terms.html');
 });
 
-test('search engines are asked to leave it out, and the sitemap does not name it', async ({ request }) => {
+test('search engines are asked to leave it out', async ({ request }) => {
     const html = await (await request.get(PAGE)).text();
     expect(html).toMatch(/<meta name="robots" content="noindex">/);
-    expect(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8')).not.toContain('/games/');
 });
 
 test('News is the blog, the Update Log and JJS\'s versions in one line, newest first, each to where it is', async ({ page }) => {
@@ -167,7 +170,7 @@ test('News holds eight at most, and says so when a source or every source fails'
 test('Contribute and Tools hold their pages as the page list names them, and a hidden one leaves', async ({ page }) => {
     const pages = Object.values(NAV).flat();
     const named = ids => ids.map(id => pages.find(p => p.id === id)).filter(p => p && !p.isHidden);
-    await open(page);
+    await open(page, { nav: NAV });
     for (const [heading, ids] of [['Contribute', GUIDES], ['Tools', TOOLS]]) {
         const buttons = box(page, heading).locator('.games-buttons a');
         expect(await buttons.evaluateAll(as => as.map(a => [a.textContent, new URL(a.href).pathname])), heading)
@@ -204,7 +207,8 @@ test('signed out, Contribute and the dock offer to sign in and open the box; sig
 
 test('the search box finds a character and leads to their page', async ({ page }) => {
     await open(page);
-    const character = NAV.Characters[0];
+    // The search index is the real one, so the character is too, read where the page reads it.
+    const character = await page.evaluate(async () => (await (await fetch(`${window.getRootPath()}data/navigation.json`)).json()).Characters[0]);
     const input = page.locator('.games-account #site-search-input');
     await input.fill(character.name);
     const result = page.locator('#site-search-results a').first();

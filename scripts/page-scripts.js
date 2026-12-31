@@ -248,8 +248,9 @@ const PAGE_SCRIPTS = {
     'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
     // Above the games' wikis: no sidebar, but the shell's search box, account dock and
-    // footer; the News timeline reads the blog through posts.js.
-    games: [...SITE, ...SHELL, 'pages/community/posts.js', 'dashboards/games_page.js', ANALYTICS],
+    // footer, whose tooltips draw format tags (format_tags.js); the News timeline reads
+    // the blog through posts.js.
+    games: [...SITE, ...SHELL, 'pages/community/posts.js', 'pages/core/format_tags.js', 'dashboards/games_page.js', ANALYTICS],
     forum: [
         ...SITE, ...SHELL,
         'pages/core/page_render.js',
