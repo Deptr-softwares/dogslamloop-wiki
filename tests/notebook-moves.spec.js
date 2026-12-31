@@ -174,7 +174,10 @@ test('a clip playing its copy stays the same element through an edit, as one pla
 
     await openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]').fill('5');
     await expect(openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]')).toHaveValue('5');
-    expect(await page.evaluate(() => document.querySelector('.nb-move.nb-open .skill-media-img') === window.clipSeen
+    // Closing the move draws its card again, the clip moved into the new drawing.
+    await done(page);
+    await expect(openMove(page)).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector('.nb-move[data-nb-tab="m1s"][data-nb-index="0"] .skill-media-img') === window.clipSeen
         && window.clipSeen.isConnected), 'the clip started again from a new element').toBe(true);
     expect(errors).toEqual([]);
 });
