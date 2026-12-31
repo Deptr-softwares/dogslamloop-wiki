@@ -107,8 +107,16 @@ test('a row for each game, names kept in English; JJS opens its wiki and its tie
     expect(errors).toEqual([]);
 });
 
-test('the banner leads to the Forum, the Discord server and Ko-fi; the footer is there', async ({ page }) => {
+test('the banner wears its picture, white words on it in any theme, and leads to the Forum, Discord and Ko-fi; the footer is there', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dsl_site_settings', JSON.stringify({ theme: 'light' })));
+    const asked = [];
+    page.on('response', r => { if (/Dogslamloop_top_banner\.webp/.test(r.url())) asked.push(r.status()); });
     await open(page);
+    const hero = page.locator('.games-hero');
+    expect(await hero.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('Dogslamloop_top_banner.webp');
+    await expect.poll(() => asked).toContain(200);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('theme-light')), 'a light theme is on').toBe(true);
+    expect(await hero.locator('h1').evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
     const links = page.locator('.games-hero-links a');
     await expect(links).toHaveText(['FORUM', 'DISCORD', 'KO-FI']);
     expect(await links.evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target]))).toEqual([
@@ -197,7 +205,7 @@ test('signed out, Contribute and the dock offer to sign in and open the box; sig
 test('the search box finds a character and leads to their page', async ({ page }) => {
     await open(page);
     const character = NAV.Characters[0];
-    const input = page.locator('.games-bar #site-search-input');
+    const input = page.locator('.games-account #site-search-input');
     await input.fill(character.name);
     const result = page.locator('#site-search-results a').first();
     await expect(result).toBeVisible();
@@ -216,23 +224,27 @@ test('on a phone nothing is wider than the screen, a row\'s buttons span it unde
         expect(links.y, `${name}: the buttons are under the name`).toBeGreaterThanOrEqual(heading.y + heading.height);
         expect(Math.abs(links.width - inner), `${name}: the buttons span the row`).toBeLessThan(2);
     }
-    // The games first, then News, then the boxes.
-    const [games, newsBox, contribute] = await Promise.all([page.locator('.games-list').boundingBox(), box(page, 'News').boundingBox(), box(page, 'Contribute').boundingBox()]);
+    // The search box and account first, then the games, News and the boxes.
+    const [account, games, newsBox, contribute] = await Promise.all([page.locator('.games-account').boundingBox(), page.locator('.games-list').boundingBox(), box(page, 'News').boundingBox(), box(page, 'Contribute').boundingBox()]);
+    expect(games.y).toBeGreaterThan(account.y + account.height);
     expect(newsBox.y).toBeGreaterThan(games.y + games.height);
     expect(contribute.y).toBeGreaterThan(newsBox.y + newsBox.height);
 });
 
-test('wide, News is left of the games and the boxes right; narrower, the games go across the top', async ({ page }) => {
+test('wide, News is left of the games and search, account and the boxes right; narrower, they go across the top', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await open(page);
-    const where = () => Promise.all([box(page, 'News'), page.locator('.games-list'), box(page, 'Contribute')].map(l => l.boundingBox()));
-    let [left, middle, right] = await where();
+    const where = () => Promise.all([box(page, 'News'), page.locator('.games-list'), box(page, 'Contribute'), page.locator('.games-account')].map(l => l.boundingBox()));
+    let [left, middle, right, account] = await where();
     expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
     expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
-    expect(Math.abs(left.y - middle.y) + Math.abs(right.y - middle.y), 'one row').toBeLessThan(2);
+    expect(Math.abs(left.y - middle.y) + Math.abs(account.y - middle.y), 'one row').toBeLessThan(2);
+    expect(Math.abs(account.x - right.x), 'search and account over the boxes').toBeLessThan(2);
+    expect(right.y - (account.y + account.height), 'right under them').toBeLessThan(40);
     expect(middle.width, 'the games clearly the widest').toBeGreaterThan(1.5 * Math.max(left.width, right.width));
     await page.setViewportSize({ width: 1100, height: 1000 });
-    [left, middle, right] = await where();
+    [left, middle, right, account] = await where();
+    expect(middle.y, 'the games under search and account').toBeGreaterThan(account.y + account.height);
     expect(left.y).toBeGreaterThan(middle.y + middle.height);
     expect(right.y).toBeGreaterThan(middle.y + middle.height);
     expect(left.x + left.width).toBeLessThanOrEqual(right.x);
