@@ -764,8 +764,8 @@ const THEIR_DISCORD = [
 ].join('\n');
 
 async function addTheirs(page, text) {
-    await page.getByRole('button', { name: 'ADD THEIR PASSES' }).click();
-    const box = page.getByRole('dialog', { name: 'ADD THEIR PASSES' });
+    await page.getByRole('button', { name: 'ADD OTHERS\' PASSES' }).click();
+    const box = page.getByRole('dialog', { name: 'ADD OTHERS\' PASSES' });
     await expect(box).toBeVisible();
     await box.getByRole('textbox', { name: 'Their table' }).fill(text);
     await box.getByRole('button', { name: 'ADD', exact: true }).click();
@@ -773,7 +773,7 @@ async function addTheirs(page, text) {
 }
 const passNames = (page) => page.locator('.fc-passes tbody .fc-pass-name').allTextContents();
 
-test('ADD THEIR PASSES reads a table from COPY TABLE and one from COPY FOR DISCORD: their passes join the table and the Mode, with no GO and no drop check', async ({ page }) => {
+test('ADD OTHERS\' PASSES reads a table from COPY TABLE and one from COPY FOR DISCORD: their passes join the table and the Mode, with no GO and no drop check', async ({ page }) => {
     const errors = await boot(page);
     for (const text of [THEIR_TSV, THEIR_DISCORD]) {
         await page.evaluate(() => localStorage.removeItem('dsl_frame_counter'));
@@ -795,7 +795,7 @@ test('ADD THEIR PASSES reads a table from COPY TABLE and one from COPY FOR DISCO
     expect(errors).toEqual([]);
 });
 
-test('ADD THEIR PASSES: a table with other phases is set apart; one that is not a table, or names a phase it does not know, is refused in the box with the text kept', async ({ page }) => {
+test('ADD OTHERS\' PASSES: a table with other phases is set apart; one that is not a table, or names a phase it does not know, is refused in the box with the text kept', async ({ page }) => {
     const errors = await boot(page);
     const blocked = THEIR_TSV.replace('Target Stun', 'Block Endlag');
     let box = await addTheirs(page, blocked);

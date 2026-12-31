@@ -5,7 +5,7 @@
  * just before it; it reads no page state, only the table it is given.
  * @since v1.5
  * @touches escapeHtml, openDialog (site_utils.js); FRAME_COLOR_LABELS (site_lookups.js)
- * @watch ADD THEIR PASSES reads what COPY TABLE and COPY FOR DISCORD write, and the frozen
+ * @watch ADD OTHERS' PASSES reads what COPY TABLE and COPY FOR DISCORD write, and the frozen
  *   tables in tests/frame-counter.spec.js are what someone pasted before: a change to
  *   either layout is a change to the reader
  * @see docs/frame-counter.md
@@ -147,7 +147,7 @@
             box.className = 'site-dialog dialog-md fc-theirs-dialog';
             box.setAttribute('aria-labelledby', 'fc-theirs-title');
             box.innerHTML = `
-                <div class="dialog-header"><h3 id="fc-theirs-title">ADD THEIR PASSES</h3></div>
+                <div class="dialog-header"><h3 id="fc-theirs-title">ADD OTHERS' PASSES</h3></div>
                 <div class="dialog-body">
                     <p class="fc-theirs-line"></p>
                     <textarea class="editor-input fc-theirs-text" rows="8" aria-label="Their table" spellcheck="false"></textarea>

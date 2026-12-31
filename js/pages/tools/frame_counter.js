@@ -1505,7 +1505,7 @@
         parts.undo.hidden = true;
         parts.copyTable = button('btn-sys btn-sys-regular fc-copy-table', 'COPY TABLE', copyTable);
         parts.copyDiscord = button('btn-sys btn-sys-regular fc-copy-discord', 'COPY FOR DISCORD', copyDiscord);
-        const theirs = button('btn-sys btn-sys-blue fc-add-theirs', 'ADD THEIR PASSES', () => window.frameCounterText.ask(addTheirs));
+        const theirs = button('btn-sys btn-sys-blue fc-add-theirs', 'ADD OTHERS\' PASSES', () => window.frameCounterText.ask(addTheirs));
         copyRow.append(parts.copy, parts.copyTable, parts.copyDiscord, theirs, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
         passing.append(scroll, parts.advantage, parts.otherNote, copyRow);
 
