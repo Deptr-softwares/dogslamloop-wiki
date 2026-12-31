@@ -421,7 +421,7 @@ function showOverrideBanner(url) {
 function makePublicReadClient(target) {
     const plainRead = (input, init = {}) => {
         if (init.method && init.method !== 'GET') return Promise.reject(new Error('The public read client only reads.'));
-        const url = new URL(input instanceof Request ? input.url : String(input));
+        const url = new URL(String(input));
         url.searchParams.set('apikey', target.key);
         const accept = new Headers(init.headers).get('Accept');
         return fetch(url.href, { headers: accept ? { Accept: accept } : {}, signal: init.signal });
