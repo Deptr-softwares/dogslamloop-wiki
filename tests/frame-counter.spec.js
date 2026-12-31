@@ -539,6 +539,13 @@ test('UNDO puts a removed pass back in its place, kept on the device, until the 
     await pass(page, [10, 22, 25, 45, 22, 62]);
     await expect(undo).toBeHidden();
     expect(await passRows(page)).toEqual([before[1], before[2], before[0]]);
+    // CLEAR too: nothing is left to put back.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    await expect(undo).toBeVisible();
+    await page.locator('.fc-copy-row').getByText('CLEAR').click();
+    await page.locator('#site-confirm-ok').click();
+    await expect(page.locator('.fc-passes tbody tr')).toHaveCount(0);
+    await expect(undo).toBeHidden();
     expect(errors).toEqual([]);
 });
 
