@@ -140,3 +140,16 @@ test('on a phone nothing is wider than the screen, and each button spans its row
     const [blog, updates] = await Promise.all(['#games-blog-list', '#games-updates-list'].map(id => page.locator(id).boundingBox()));
     expect(updates.y).toBeGreaterThan(blog.y + blog.height);
 });
+
+test('on a wide screen the page is its full width and centred, however little it holds', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, []);
+    const main = page.locator('.games-page');
+    const [box, most, middle] = await Promise.all([
+        main.boundingBox(),
+        main.evaluate(el => parseFloat(getComputedStyle(el).maxWidth)),
+        page.evaluate(() => document.documentElement.clientWidth / 2),
+    ]);
+    expect(Math.abs(box.width - most)).toBeLessThan(1);
+    expect(Math.abs(box.x + box.width / 2 - middle)).toBeLessThan(2);
+});
