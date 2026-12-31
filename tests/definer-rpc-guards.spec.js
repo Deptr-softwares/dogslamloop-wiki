@@ -149,6 +149,7 @@ const ANON_BY_DESIGN = {
     latest_game_version: 'the page info line every reader sees; it returns the newest version and its day, never who added it',
     get_page_before_revision: 'history.html is public; it returns page content that was live, only for an approved revision with an approval time, and NULL otherwise',
     list_game_versions: 'the Game version choice on History; it returns each version and its day, never who added it',
+    badge_holders: 'the badges page, which signed-out readers open; a count for each kind of badge, leaving out one its holder hid, never who holds it',
     report_page_issue: 'Report issue, which the owner opened to signed-out readers; it caps their open reports per page and site-wide, and refuses a banned account with 42501',
 };
 
