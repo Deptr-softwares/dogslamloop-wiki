@@ -313,7 +313,10 @@ async function deleting({ path: file = 'deleted clip.webm', allowed = true, stor
                 ? new Response(JSON.stringify({ statusCode: '404', code: 'NoSuchKey' }), { status: 400 })
                 : new Response(storage === 206 ? 'x' : 'down', { status: storage });
         }
-        if (host === 'r2.test') return new Response(null, { status: r2 });
+        if (host === 'r2.test') {
+            if (r2 === 'unreachable') throw new TypeError('error sending request: received fatal alert: HandshakeFailure');
+            return new Response(null, { status: r2 });
+        }
         if (host === 'api.cloudflare.com') return new Response('{}', { status: purge });
         throw new Error(`no network in this test: ${req.url}`);
     };
@@ -426,4 +429,10 @@ test('a file that changed since the list was written is copied but not marked, u
     } finally {
         s.cleanup();
     }
+});
+
+test('deleteCopy says why when a request fails on the way, never a bare server error', async () => {
+    const out = await deleting({ r2: 'unreachable' });
+    expect(out.status).toBe(502);
+    expect(out.body.error).toBe('The copy could not be deleted: error sending request: received fatal alert: HandshakeFailure');
 });

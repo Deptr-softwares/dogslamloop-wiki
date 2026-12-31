@@ -18,7 +18,7 @@ const CORS = {
 };
 
 // Only what deleteCopy reads, never the rest of the function's environment.
-const NAMES = ['SUPABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'CLOUDFLARE_ZONE_ID', 'CLOUDFLARE_PURGE_TOKEN'];
+const NAMES = ['SUPABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_ENDPOINT', 'CLOUDFLARE_ZONE_ID', 'CLOUDFLARE_PURGE_TOKEN'];
 
 Deno.serve(async (req: Request) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });

@@ -114,7 +114,17 @@ export async function purgeCopy(env, key) {
  * @param {Function} o.AwsClient aws4fetch's; every request goes through the global fetch, as its own do
  * @returns {Promise<{status: number, body: object}>}
  */
-export async function deleteCopy({ path, env, canDeleteMedia, AwsClient }) {
+export async function deleteCopy(o) {
+    try {
+        return await deleteCopyOrThrow(o);
+    } catch (err) {
+        // A request that failed on the way (R2, Cloudflare or Storage not reached): said, so
+        // the queue can say why, never a bare server error.
+        return { status: 502, body: { error: `The copy could not be deleted: ${err.message}` } };
+    }
+}
+
+async function deleteCopyOrThrow({ path, env, canDeleteMedia, AwsClient }) {
     if (!(await canDeleteMedia())) return { status: 403, body: { error: 'Only someone who can delete media can delete a copy.' } };
     const key = copyKey(path);
     if (!key) return { status: 400, body: { error: 'That is not a file of the wiki\'s media.' } };
