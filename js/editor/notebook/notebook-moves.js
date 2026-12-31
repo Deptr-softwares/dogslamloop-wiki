@@ -258,9 +258,11 @@
 
     // The same file in the new card: the old element moves in, still playing.
     function keepClip(oldBox, newBox, move) {
+        // By its file: one playing its copy has the copy's address (page_render.js).
         const srcOf = (box) => {
             const el = box && box.querySelector('.skill-media-img');
-            return el ? (el.getAttribute('data-lazy-src') || el.getAttribute('src')) : null;
+            const src = el ? (el.getAttribute('data-lazy-src') || el.getAttribute('src')) : null;
+            return (src && window.wikiMediaFileOf(src)) || src;
         };
         const src = srcOf(newBox);
         if (!src || src !== srcOf(oldBox)) return;

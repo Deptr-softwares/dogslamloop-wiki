@@ -5,8 +5,8 @@
  * clip queue, video stills and the missing-media box.
  * @since v0.01
  * @touches page_data.desc_data, data/navigation.json, data/video-stills.json, the
- *   keyed sections, tab list, headingTag and TERMINOLOGIES in character_tabs.js,
- *   lastPressWasTouch (site_media.js)
+ *   videos' copies on media.dogslamloop.com, the keyed sections, tab list, headingTag
+ *   and TERMINOLOGIES in character_tabs.js, lastPressWasTouch (site_media.js)
  * @watch every value from page data goes through window.escapeHtml, in text and
  *   in attributes. A CSS value is allowlisted instead (safeBlockAlign,
  *   safeBlockWidth): escaping does not stop `100%; background: url(...)`.
@@ -2310,7 +2310,8 @@ function freeClipSlot(video) {
 
 function startClip(video) {
     const src = video.getAttribute('data-lazy-src');
-    if (!src) return;
+    // Holding a slot already: waiting for the list.
+    if (!src || clipLoading.has(video)) return;
     clipAheadObserver.unobserve(video);
 
     const free = () => freeClipSlot(video);
@@ -2324,9 +2325,13 @@ function startClip(video) {
     // play() is called on screen, which is the wait this exists to remove.
     video.autoplay = false;
     video.preload = 'auto';
-    video.src = src;
-    video.removeAttribute('data-lazy-src');
-    if (clipOnScreen.has(video)) playClip(video);
+    // So a clip at the top of the page plays its copy too.
+    afterVideoList(() => {
+        // Given one meanwhile: the reader played it.
+        if (!video.hasAttribute('data-lazy-src')) return;
+        giveSource(video);
+        if (clipOnScreen.has(video)) playClip(video);
+    });
 }
 
 function pumpClipQueue() {
@@ -2424,12 +2429,60 @@ let videoStills = null;
 let videoStillsAsked = null;      // the promise of the list, settled either way
 let stillObserver = null;
 
-// The video's file in the wiki-media bucket, decoded, as the job keys it.
+// The copies of the wiki's videos (scripts/copy-videos.js): wiki-media's paths on the
+// site's own media domain, each address carrying the file's version, so a file uploaded
+// under a deleted one's name is a new address to every cache.
+const MEDIA_COPY_BASE = 'https://media.dogslamloop.com/';
+const copiedFrom = new WeakMap();    // a video playing a copy -> the address the page gave it
+
+/**
+ * The video's file in the wiki-media bucket, decoded, as the job keys it: from its address
+ * there or its copy's, which is the same file.
+ * @since v1.2, changed v1.5
+ */
 function wikiMediaFileOf(src) {
     const value = String(src || '');
     const at = value.indexOf(WIKI_MEDIA_BUCKET_PATH);
-    if (at === -1) return null;
-    try { return decodeURIComponent(value.slice(at + WIKI_MEDIA_BUCKET_PATH.length).split(/[?#]/)[0]); } catch (e) { return null; }
+    let path = null;
+    if (at !== -1) path = value.slice(at + WIKI_MEDIA_BUCKET_PATH.length);
+    else if (value.startsWith(MEDIA_COPY_BASE)) path = value.slice(MEDIA_COPY_BASE.length);
+    if (path === null) return null;
+    try { return decodeURIComponent(path.split(/[?#]/)[0]); } catch (e) { return null; }
+}
+window.wikiMediaFileOf = wikiMediaFileOf;
+
+// The address of a video's copy, or null while the list has none of the file as it is:
+// the job marks an entry with the ETag it copied, and a changed file has a new one.
+function copyAddressOf(src) {
+    const file = wikiMediaFileOf(src);
+    const entry = file && videoStills && Object.prototype.hasOwnProperty.call(videoStills, file) ? videoStills[file] : null;
+    if (!entry || typeof entry.copied !== 'string' || entry.copied !== entry.etag) return null;
+    return `${MEDIA_COPY_BASE}${file.split('/').map(encodeURIComponent).join('/')}?v=${encodeURIComponent(entry.etag.replace(/\W/g, ''))}`;
+}
+
+// A lazy video or iframe gets its source: a video its copy, when the list has one.
+function giveSource(media) {
+    const src = media.getAttribute('data-lazy-src');
+    media.removeAttribute('data-lazy-src');
+    const copy = media.tagName === 'VIDEO' ? copyAddressOf(src) : null;
+    if (copy) copiedFrom.set(media, src);
+    media.src = copy || src;
+}
+
+// After the list, which says which videos have a copy: asked for when the page drew a
+// video of ours, and settled either way.
+const afterVideoList = (then) => Promise.resolve(videoStillsAsked).then(then);
+
+// A copy that fails plays the file itself, once: a missing copy costs Supabase's
+// bandwidth, never the clip.
+function playOriginal(video) {
+    const original = copiedFrom.get(video);
+    if (!original) return false;
+    copiedFrom.delete(video);
+    const resume = !video.paused;
+    video.src = original;
+    if (resume) video.play().catch(() => { /* its play button is there */ });
+    return true;
 }
 
 function stillFor(video) {
@@ -2578,10 +2631,7 @@ window.initLazyMedia = function(rootElement = document) {
 
     if (!('IntersectionObserver' in window)) {
         // No IntersectionObserver: everything at once.
-        lazyMedia.forEach(media => {
-            media.src = media.getAttribute('data-lazy-src');
-            media.removeAttribute('data-lazy-src');
-        });
+        lazyMedia.forEach(giveSource);
         return;
     }
 
@@ -2590,10 +2640,15 @@ window.initLazyMedia = function(rootElement = document) {
             entries.forEach(entry => {
                 if (!entry.isIntersecting) return;
                 const media = entry.target;
-                media.src = media.getAttribute('data-lazy-src');
-                media.removeAttribute('data-lazy-src');
                 observer.unobserve(media);
-                if (isOnDemand(media)) showFirstFrame(media);
+                if (media.tagName !== 'VIDEO') { giveSource(media); return; }
+                // A player's source downloads nothing until it plays, so it waits for
+                // the list rather than play from Supabase later.
+                afterVideoList(() => {
+                    if (!media.hasAttribute('data-lazy-src')) return;
+                    giveSource(media);
+                    if (isOnDemand(media)) showFirstFrame(media);
+                });
             });
         }, { rootMargin: '300px 0px' });
         clipAheadObserver = new IntersectionObserver(onClipAhead, { rootMargin: CLIP_AHEAD_MARGIN });
@@ -2655,6 +2710,7 @@ function showMissingMedia(el) {
 document.addEventListener('error', (e) => {
     const t = e.target;
     if (!t || !t.tagName) return;
+    if (t.tagName === 'VIDEO' && playOriginal(t)) return;
     // A <source> child fails on itself; its video is what the reader sees.
     showMissingMedia(t.tagName === 'SOURCE' ? t.parentElement : t);
 }, true);
@@ -2680,11 +2736,9 @@ document.addEventListener('click', (e) => {
 
 // Gives a clip its source now, ahead of the lazy observer: playing it, or using its bar,
 // is the reader asking for it.
+// Before the list is here (seldom: it is asked for as the page draws), from Supabase.
 window.ensurePlayerSource = function (video) {
-    const lazy = video.getAttribute('data-lazy-src');
-    if (!lazy) return;
-    video.src = lazy;
-    video.removeAttribute('data-lazy-src');
+    if (video.getAttribute('data-lazy-src')) giveSource(video);
 };
 
 // Built on first use and reused: most readers never open one.
