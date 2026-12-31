@@ -128,11 +128,12 @@
             if (unknown !== undefined) return { problem: `"${unknown}" is not a phase the Frame Counter knows.` };
             tracks.push({ name: g.name, phases: labels.map(label => types.get(label)) });
         }
+        // Its shape only: whether each count is a whole number of frames is the tool's to
+        // say, as it says of every pass it keeps.
         const sized = (counts) => counts.length === layout.groups.length && counts.every((c, t) => c.length === layout.groups[t].labels.length);
-        const whole = (counts) => counts.every(c => c.every(n => /^\d+$/.test(n)));
         if (!layout.passes.length) return { problem: 'That table has no passes.' };
-        if (!layout.passes.every(p => sized(p.counts) && whole(p.counts))) return { problem: 'A count in that table is not a whole number of frames.' };
-        return { tracks, passes: layout.passes.map(p => ({ name: p.name, counts: p.counts.map(c => c.map(Number)) })) };
+        if (!layout.passes.every(p => sized(p.counts))) return { problem: NOT_A_TABLE };
+        return { tracks, passes: layout.passes.map(p => ({ name: p.name, counts: p.counts.map(c => c.map(n => (/^\d+$/.test(n) ? Number(n) : NaN))) })) };
     }
 
     // The box a table is pasted into. take(text) answers a problem to show, or nothing

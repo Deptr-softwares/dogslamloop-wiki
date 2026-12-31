@@ -828,7 +828,12 @@ test('COPY TABLE gives a spreadsheet the cells and a document a table; pasted ba
     await pass(page, [10, 22, 25, 45, 24, 60]);
     await pass(page, [10, 22, 25, 45, 24, 60]);
     await pass(page, [10, 23, 25, 45, 24, 61]);
-    await expect(page.locator('.fc-passes tbody .fc-pass-drops')).toHaveText(['0', '0', '0']);
+    // A fourth, counted with Block Endlag, is set apart, and stays out of the copy.
+    await pickPhase(page, 'Opponent track, phase 1', 'Block Endlag');
+    await pass(page, [10, 22, 25, 45, 24, 50]);
+    await pickPhase(page, 'Opponent track, phase 1', 'Target Stun');
+    await expect(page.locator('.fc-passes tbody tr.is-other')).toHaveCount(1);
+    await expect(page.locator('.fc-passes tbody .fc-pass-drops')).toHaveText(['0', '0', '0', '0']);
     const before = await passRows(page);
     await page.getByRole('button', { name: 'COPY TABLE' }).click();
     await expect(page.locator('.fc-copy-table')).toHaveText('COPIED!');
@@ -853,14 +858,19 @@ test('COPY TABLE gives a spreadsheet the cells and a document a table; pasted ba
     await page.locator('.fc-copy-row').getByText('CLEAR').click();
     await page.locator('#site-confirm-ok').click();
     await addTheirs(page, text);
-    expect(await passRows(page)).toEqual(before);
+    expect(await passRows(page)).toEqual(before.filter(r => r.length));
     expect(errors).toEqual([]);
 });
 
 test('COPY FOR DISCORD lines the table up in a code block, a bar between the tracks; pasted back, the same passes', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'the clipboard permissions are Chromium\'s');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    const errors = await boot(page);
+    const errors = await boot(page, null);
+    // A bar in the file's name, and a track named longer than its columns are wide.
+    await page.locator('[data-fc-file]').setInputFiles({ name: 'take | 2.webm', mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
+    await expect(counter(page)).toHaveText(/\/ 120$/);
+    await page.locator('[data-fc-track-name="1"]').fill('Opponent track, standing and blocking');
+    await page.locator('[data-fc-track-name="1"]').blur();
     await pass(page, [10, 22, 25, 45, 24, 60]);
     await pass(page, [10, 22, 25, 45, 24, 60]);
     await pass(page, [10, 23, 25, 45, 24, 61]);
@@ -876,7 +886,8 @@ test('COPY FOR DISCORD lines the table up in a code block, a bar between the tra
     // Every bar in the same column on every line.
     const bars = table.map(l => [...l].map((c, i) => (c === '|' ? i : -1)).filter(i => i >= 0).join());
     expect(new Set(bars).size, table.join('\n')).toBe(1);
-    expect(table[0]).toMatch(/^Pass\s+Recording\s+Frames\s+\| Move track\s+\| Opponent track\s+\| Frame drops$/);
+    expect(table[0]).toMatch(/^Pass\s+Recording\s+Frames\s+\| Move track\s+\| Opponent track, standing and blocking \| Frame drops$/);
+    expect(table[2]).toMatch(/^1\s+take \/ 2\.webm\s+10 to 60 \| /);
     expect(table[1]).toMatch(/\| Startup\s{2,}Active\s{2,}Recovery\s+\| Gap\s{2,}Target Stun\s+\|$/);
     expect(lines).toContain('On hit: +15');
     await page.locator('.fc-copy-row').getByText('CLEAR').click();
