@@ -230,7 +230,7 @@ test('wide, News is left of the games and the boxes right; narrower, the games g
     expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
     expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
     expect(Math.abs(left.y - middle.y) + Math.abs(right.y - middle.y), 'one row').toBeLessThan(2);
-    expect(middle.width, 'the games the widest').toBeGreaterThan(Math.max(left.width, right.width));
+    expect(middle.width, 'the games clearly the widest').toBeGreaterThan(1.5 * Math.max(left.width, right.width));
     await page.setViewportSize({ width: 1100, height: 1000 });
     [left, middle, right] = await where();
     expect(left.y).toBeGreaterThan(middle.y + middle.height);
