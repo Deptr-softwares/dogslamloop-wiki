@@ -332,11 +332,14 @@ test('a clip that would start before the list is here waits for it, then plays t
     expect(net.store).toEqual([]);
 });
 
-test('an on-demand clip with a copy keeps the list\'s still, and nothing of the copy is read before it plays', async ({ page }) => {
-    const net = await boot(page, { list: { 'Card.webm': copied('d', '"e6"') } });
+test('an on-demand clip with a copy waits for the list, keeps its still, and nothing of the copy is read before it plays', async ({ page }) => {
+    const net = await boot(page, { list: { 'Card.webm': copied('d', '"e6"') }, holdList: true });
     await place(page, [{ name: 'card', url: `${STORE}Card.webm`, at: 0.1, onDemand: true }]);
 
     const card = video(page, 'card');
+    await settle(page);
+    expect(await card.getAttribute('src'), 'no source while the list is on its way').toBeNull();
+    net.releaseList();
     await expect(card).toHaveAttribute('src', `${COPIES}Card.webm?v=e6`);
     await expect(card).toHaveAttribute('poster', new RegExp(`${still('d')}$`));
     await settle(page);
@@ -359,4 +362,14 @@ test('a copied clip\'s corner button opens the pop-up playing the copy, with the
     expect((await modal.locator('.clip-keys .clip-key').allTextContents()).sort()).toEqual(['M1', 'Space']);
     expect(net.store).toEqual([]);
     expect(net.errors).toEqual([]);
+});
+
+test('the home page\'s security policy lets the copies play', () => {
+    // The host as page_render.js builds the address, not typed again here.
+    const base = fs.readFileSync(path.join(__dirname, '..', 'js', 'pages', 'core', 'page_render.js'), 'utf8')
+        .match(/const MEDIA_COPY_BASE = '([^']+)'/)[1];
+    const policy = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
+        .match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+    const mediaSrc = policy.split(';').map((d) => d.trim().split(/\s+/)).find(([name]) => name === 'media-src');
+    expect(mediaSrc).toContain(new URL(base).origin);
 });
