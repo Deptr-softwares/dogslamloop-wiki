@@ -501,7 +501,7 @@ test('a count that is not the Mode is marked, its tip saying the Mode; a tie has
     expect(errors).toEqual([]);
 });
 
-test('at 1400px the table fits its box with no sideways scroll, a long file name wrapping, its last column in view', async ({ page }) => {
+test('at 1400px the table fits its box with no sideways scroll, a long file name wrapping, its last column in view, each Mode under its phase', async ({ page }) => {
     const errors = await boot(page, null);
     const name = 'Locust Guy Second M1 On Block 2026-12-27 18-30-12.webm';
     await page.locator('[data-fc-file]').setInputFiles({ name, mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
@@ -513,6 +513,17 @@ test('at 1400px the table fits its box with no sideways scroll, a long file name
     const [box, last] = await Promise.all([scroll.boundingBox(), page.locator('.fc-pass-remove').last().boundingBox()]);
     expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
     await expect(page.locator('.fc-pass-name').first()).toHaveText(name);
+    // Each Mode and ratio sits under its own phase's heading.
+    const misplaced = await page.evaluate(() => {
+        const heads = [...document.querySelectorAll('.fc-passes thead tr:last-child th')].slice(3);
+        return ['.fc-agreed', '.fc-agree'].flatMap(row => [...document.querySelectorAll(`${row} .fc-count`)].map((cell, k) => {
+            const c = cell.getBoundingClientRect();
+            const h = heads[k].getBoundingClientRect();
+            const middle = c.left + c.width / 2;
+            return middle > h.left && middle < h.right ? null : `${row} ${k}: ${cell.textContent} under ${heads[k].textContent}`;
+        })).filter(Boolean);
+    });
+    expect(misplaced).toEqual([]);
     expect(errors).toEqual([]);
 });
 
