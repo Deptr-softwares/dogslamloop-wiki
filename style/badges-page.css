@@ -42,6 +42,7 @@
 .badges-card .user-badge-medium .px-icon { --px-size: 48px; }
 .badges-card .user-badge-medium .user-badge-mark { font-size: 1.75rem; }
 .badges-card .badge-words { flex: 1 1 auto; }
+.badges-card .profile-badges-bar span { background: var(--badge, var(--accent-blue)); }
 .badges-card .badge-words strong { font-size: 0.85rem; }
 .badges-card .badge-words span { font-size: 0.75rem; }
 .badges-card.is-locked .user-badge { filter: grayscale(1); opacity: 0.45; }

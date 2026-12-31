@@ -151,6 +151,12 @@ test('signed in: their badges are marked, a rank below theirs counts as had, and
     await expect(cardOf(page, 'jack-of-all-trades').locator('.badges-card-count')).toHaveText(`5 of ${badges['jack-of-all-trades'].goal}`);
     const filled = await cardOf(page, 'rank-adept').locator('.profile-badges-bar').evaluate(bar => bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width);
     expect(filled).toBeCloseTo(17 / 25, 1);
+    // In the badge's own color, the one its slot is framed in.
+    const paint = await cardOf(page, 'rank-adept').evaluate(card => ({
+        bar: getComputedStyle(card.querySelector('.profile-badges-bar span')).backgroundColor,
+        frame: getComputedStyle(card.querySelector('.user-badge')).borderTopColor,
+    }));
+    expect(paint.bar).toBe(paint.frame);
     // Earned another way, there is no number to show.
     await expect(cardOf(page, 'first-responder').locator('.badges-card-count')).toHaveCount(0);
     await expect(cardOf(page, 'halloween-2026-gold').locator('.badges-card-count')).toHaveCount(0);

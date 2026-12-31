@@ -6,7 +6,8 @@
  * @touches window.SITE_BADGES, BADGE_GROUPS, badgeSlot and badgeWords (user_badges.js,
  *   loaded on use, so the account boxes share the one load),
  *   badge_holders (through publicReadClient), my_badge_progress, user_profiles.badges
- *   (the reader's own row), .profile-badges-bar (Modals.css)
+ *   (the reader's own row), .profile-badges-bar (Modals.css), --badge on each card,
+ *   which its bar is painted in (badges-page.css)
  * @watch only the highest rank is held, so a rank below it counts as the reader's, and
  *   a rank's holders are everyone at it or above
  * @see docs/shared-code.md
@@ -20,12 +21,11 @@
     };
     const number = n => n.toLocaleString('en-US');
     const kindOf = id => String(id).split(':')[0];
-    const bar = (share, color) => {
+    const bar = (share) => {
         const track = el('span', 'profile-badges-bar');
         track.setAttribute('aria-hidden', 'true');
         const done = el('span');
         done.style.width = `${Math.min(100, 100 * share)}%`;
-        if (color) done.style.background = color;
         track.appendChild(done);
         return track;
     };
@@ -81,6 +81,7 @@
         const badge = window.SITE_BADGES[kind];
         const item = el('li', 'badges-card');
         item.dataset.badge = kind;
+        if (badge.color) item.style.setProperty('--badge', badge.color);
 
         const words = window.badgeWords(kind);
         if (badge.ended) words.appendChild(el('span', 'badges-card-ended', 'Cannot be earned any more'));
@@ -96,7 +97,7 @@
             item.classList.add('is-locked');
             const count = own.progress && badge.counts ? Number(own.progress[badge.counts]) : NaN;
             if (Number.isFinite(count)) {
-                side.append(el('span', 'badges-card-count', `${number(Math.min(count, badge.goal))} of ${number(badge.goal)}`), bar(count / badge.goal, badge.color));
+                side.append(el('span', 'badges-card-count', `${number(Math.min(count, badge.goal))} of ${number(badge.goal)}`), bar(count / badge.goal));
             }
         }
         return item;
