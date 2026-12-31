@@ -72,6 +72,7 @@ const PAGES = [
     { url: '/characters/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/systems/tierlist/index.html', ready: ['#global-sidebar-nav a'] },
     { url: '/privacy-policy.html', ready: ['#global-sidebar-nav a'] },
+    { url: '/badges.html', ready: ['#global-sidebar-nav a', '.badges-card'] },
     // The Sign In box over the home page, on each of its two tabs, opened the way the
     // dock and the phone's bottom bar both open it.
     { url: '/index.html', title: 'the Sign In box', ready: ['#global-sidebar-nav a'],
