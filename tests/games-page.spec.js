@@ -98,8 +98,12 @@ test('a row for each game, names kept in English; JJS opens its wiki and its tie
     for (const name of GAMES.slice(1)) {
         await expect(rows.filter({ hasText: name }).getByRole('button', { name: 'COMING SOON' })).toBeDisabled();
     }
-    // Every picture there is drawn, Allusions 2's file included.
-    expect(await rows.locator('img').evaluateAll(imgs => imgs.map(i => i.complete && i.naturalWidth > 0))).toEqual([true, true]);
+    // Every picture there is drawn, the owner's own files included.
+    expect(await rows.locator('img').evaluateAll(imgs => imgs.map(i => [new URL(i.src).pathname.split('/').pop(), i.complete && i.naturalWidth > 0])))
+        .toEqual([['JJS_Icon.webp', true], ['Jojo_Foolery_Icon.webp', true], ['Allusions2_Icon.webp', true]]);
+    // Each row is tinted from its own picture, which the stylesheet names a second time.
+    expect(await rows.evaluateAll(els => els.map(row => getComputedStyle(row, '::before').backgroundImage.includes(new URL(row.querySelector('img').src).pathname.split('/').pop()))))
+        .toEqual([true, true, true]);
     const jjs = rows.filter({ hasText: GAMES[0] });
     await expect(rows.getByRole('link')).toHaveCount(2);
     await jjs.getByRole('link', { name: 'TIER LIST' }).click();
@@ -203,6 +207,60 @@ test('signed out, Contribute and the dock offer to sign in and open the box; sig
     await open(page, { session: SESSION });
     await expect(page.locator('#dock-btn-auth')).toBeVisible();
     await expect(line).toBeHidden();
+});
+
+test('Jojo Foolery\'s wordmark takes its name\'s place, drawn in the name\'s own colour in a dark theme and a light one', async ({ page }) => {
+    const asked = [];
+    page.on('response', r => { if (/Jojo_Foolery_Logo\.webp/.test(r.url())) asked.push(r.status()); });
+    const inks = [];
+    for (const theme of ['', 'light']) {
+        if (theme) await page.addInitScript(t => localStorage.setItem('dsl_site_settings', JSON.stringify({ theme: t })), theme);
+        const errors = await open(page);
+        const row = page.locator('.games-row', { hasText: 'Jojo Foolery' });
+        await expect(row.getByRole('heading', { level: 2 })).toHaveAccessibleName('Jojo Foolery');
+        const mark = row.locator('.games-wordmark');
+        await expect(mark).toBeVisible();
+        const drawn = await mark.evaluate(el => ({
+            mask: getComputedStyle(el).maskImage,
+            fill: getComputedStyle(el).backgroundColor,
+            ink: getComputedStyle(el.closest('h2')).color,
+            wide: el.getBoundingClientRect().width / el.getBoundingClientRect().height,
+        }));
+        expect(drawn.mask).toContain('Jojo_Foolery_Logo.webp');
+        expect(drawn.fill, `${theme || 'dark'}: the name's colour`).toBe(drawn.ink);
+        expect(drawn.wide, 'as wide for its height as the picture').toBeCloseTo(640 / 145, 1);
+        inks.push(drawn.ink);
+        expect(errors).toEqual([]);
+    }
+    expect(inks[0], 'the light theme gives it another colour').not.toBe(inks[1]);
+    await expect.poll(() => asked).toContain(200);
+});
+
+// The Default look lifts a card under the pointer, which makes the card a layer of its
+// own, so a list hanging out of it would draw under the cards after it.
+test('the search list stays over the cards after it while the pointer is on its card, wide and narrower', async ({ page }) => {
+    for (const width of [1400, 1100]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await open(page);
+        const card = page.locator('.games-account');
+        const input = card.locator('#site-search-input');
+        await input.fill('wa');
+        await expect(page.locator('#site-search-results .site-search-hit').first()).toBeVisible();
+        await input.hover();
+        await expect.poll(() => card.evaluate(el => getComputedStyle(el).transform), 'the card is lifted').not.toBe('none');
+        const seen = await page.evaluate(() => {
+            const bottom = document.querySelector('.games-account').getBoundingClientRect().bottom;
+            const hits = [...document.querySelectorAll('#site-search-results .site-search-hit')]
+                .map(hit => ({ hit, r: hit.getBoundingClientRect() }))
+                .filter(({ r }) => r.top > bottom && r.bottom < innerHeight);
+            return {
+                below: hits.length,
+                under: hits.filter(({ hit, r }) => !hit.contains(document.elementFromPoint(r.left + 20, r.top + r.height / 2))).map(({ hit }) => hit.textContent.trim()),
+            };
+        });
+        expect(seen.below, `${width}px: suggestions hang below the card`).toBeGreaterThan(0);
+        expect(seen.under, `${width}px: no suggestion under another card`).toEqual([]);
+    }
 });
 
 test('the search box finds a character and leads to their page', async ({ page }) => {

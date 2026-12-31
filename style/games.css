@@ -3,7 +3,8 @@
    wiki's search box and account dock above the Contribute and Tools boxes. Since v1.5.
    Touches: games_page.js fills News, Contribute and Tools; page_shell.js the dock and
    the footer; search.js the search box.
-   Watch: a game's picture is named twice, its <img> and its row's --game-art. The
+   Watch: a game's picture is named twice, its <img> and its row's --game-art, and a
+   wordmark's ratio is its picture's, written in .games-wordmark. The
    search box and account come first in the page, then the games, so a narrow screen
    shows them first; grid areas put News to the left of the games on a wide one. */
 
@@ -58,11 +59,15 @@
 .games-side { grid-area: side; display: flex; flex-direction: column; gap: 1.25rem; }
 .games-account { grid-area: acct; }
 .games-account .site-search { margin: 0 0 0.75rem; }
+/* A card lifted under the pointer is a layer of its own, so the open search list would
+   draw under the cards after it: while it is open, its card comes above them. */
+.games-account:has(.site-search-results:not(.hidden)) { z-index: 25; }
 .games-dock { display: flex; flex-direction: column; gap: 0.75rem; }
 .games-columns .wiki-section { margin: 0; }
 .games-columns .section-title { margin-top: 0; }
 
 .games-row-jjs { --game-art: url('../medias/images/JJS_Icon.webp'); }
+.games-row-jjf { --game-art: url('../medias/images/Jojo_Foolery_Icon.webp'); }
 .games-row-al2 { --game-art: url('../medias/images/Allusions2_Icon.webp'); }
 .games-row {
     position: relative;
@@ -93,16 +98,16 @@
 .games-row-soon::before { opacity: 0.2; }
 .games-row-soon .games-pic { filter: grayscale(0.5) brightness(0.8); }
 .games-pic { grid-area: pic; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
-.games-pic-letters {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    border: 2px dashed var(--border-color);
-    font-family: var(--font-title);
-    font-size: 2.2rem;
-    color: var(--text-muted);
-}
 .games-name { grid-area: name; align-self: end; margin: 0; font-family: var(--font-title); font-size: 1.5rem; color: var(--text-white); }
+/* A game's wordmark in place of its name: the picture gives only the shape, filled with
+   the name's colour, so a light theme darkens it like the words. */
+.games-wordmark {
+    display: block;
+    width: min(100%, 12rem);
+    aspect-ratio: 640 / 145;
+    background-color: currentColor;
+    mask: url('../medias/images/Jojo_Foolery_Logo.webp') left center / contain no-repeat;
+}
 .games-row-links { grid-area: links; align-self: start; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .games-row-links .btn-sys { text-align: center; }
 
