@@ -4,7 +4,8 @@
  * editor's PASTE TRACK. Nothing is uploaded: the recording is opened in the browser and
  * stays there.
  * @since v1.4
- * @touches registerWikiTool (tool_page.js); frameCounterFrames (frame_counter--frames.js);
+ * @touches registerWikiTool (tool_page.js); frameCounterFrames (frame_counter--frames.js) and
+ *   frameCounterText (frame_counter--text.js);
  *   loadPlayer (page_render.js) and dressPlayer,
  *   clipFrame, clipLength, showClipFrame and the player's paintProgress (video_player.js);
  *   FRAME_COLORS and FRAME_COLOR_LABELS (site_lookups.js) and the Skill Card's
@@ -170,6 +171,8 @@
             counts: p.counts,
             marks,
             drops: Array.isArray(p.drops) ? p.drops.filter(Number.isInteger) : null,
+            // Added from someone's table: counted on their recording, so never checked here.
+            theirs: p.theirs === true,
         };
     }
     function load() {
@@ -742,19 +745,26 @@
         parts.copy.disabled = !!problem;
         parts.copyNote.textContent = problem;
         parts.clear.disabled = !state.passes.length;
+        parts.copyTable.disabled = parts.copyDiscord.disabled = !fitting.length;
         const gone = state.removed;
         parts.undoNote.textContent = gone ? `Pass ${gone.at + 1} removed.` : '';
         parts.undo.hidden = !gone;
     }
 
     // Where in the recording a pass was counted, and GO to see it, on that recording.
+    function passFrames(pass) {
+        if (!pass.marks) return null;
+        const frames = pass.marks.flat();
+        return { from: Math.min(...frames), to: Math.max(...frames) };
+    }
+    const framesWords = (pass) => { const at = passFrames(pass); return at ? `${at.from} to ${at.to}` : '-'; };
     function placeCell(pass) {
         const cell = el('td');
-        if (!pass.marks) { cell.textContent = '-'; return cell; }
-        const frames = pass.marks.flat();
-        const [from, to] = [Math.min(...frames), Math.max(...frames)];
+        const at = passFrames(pass);
+        if (!at) { cell.textContent = framesWords(pass); return cell; }
+        const { from, to } = at;
         const place = el('div', 'fc-pass-place');
-        place.appendChild(el('span', 'fc-pass-frames', `${from} to ${to}`));
+        place.appendChild(el('span', 'fc-pass-frames', framesWords(pass)));
         cell.appendChild(place);
         if (pass.key && pass.key === state.key) {
             // Together, under the frames when the column is narrow.
@@ -791,17 +801,20 @@
         return drops.length >= checked * HALF_RATE.share && alone >= drops.length * HALF_RATE.alone;
     }
 
+    // A pass's Frame drops, in the table and in its copies.
+    function dropsWords(pass) {
+        if (pass.theirs) return { text: '-', tip: 'Counted on their recording.' };
+        if (pass.drops === null) return { text: '…' };
+        if (looksLike30(pass)) return { text: '⚠ 30 fps', tip: 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.' };
+        if (pass.drops.length) return { text: `⚠ ${pass.drops.length}`, tip: pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n') };
+        return { text: '0' };
+    }
     function paintDrops(cell, pass) {
+        const words = dropsWords(pass);
         cell.classList.toggle('has-drops', !!(pass.drops && pass.drops.length));
-        delete cell.dataset.tip;
-        if (pass.drops === null) cell.textContent = '…';
-        else if (looksLike30(pass)) {
-            cell.textContent = '⚠ 30 fps';
-            cell.dataset.tip = 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.';
-        } else if (pass.drops.length) {
-            cell.textContent = `⚠ ${pass.drops.length}`;
-            cell.dataset.tip = pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n');
-        } else cell.textContent = '0';
+        cell.textContent = words.text;
+        if (words.tip) cell.dataset.tip = words.tip;
+        else delete cell.dataset.tip;
     }
 
     // The bookmark buttons follow the frame on screen, so this runs with the strip.
@@ -1144,8 +1157,67 @@
         } catch (e) {
             // Deliberately quiet: PASTE TRACK reads the device's copy, not the clipboard.
         }
-        parts.copy.textContent = 'COPIED!';
-        setTimeout(() => { parts.copy.textContent = 'COPY'; }, 1200);
+        copied(parts.copy);
+    }
+
+    // A copy button says so for a moment.
+    function copied(btn) {
+        const word = btn.textContent;
+        btn.textContent = 'COPIED!';
+        setTimeout(() => { btn.textContent = word; }, 1200);
+    }
+
+    /** The table as frame_counter--text.js takes it: the passes counted with these phases. */
+    function tableNow() {
+        const cols = agreed();
+        const n = counted().length;
+        const byTrack = (fn) => allTracks().map(t => cols.filter(c => c.track === t.index).map(fn));
+        return {
+            groups: allTracks().map(t => ({ name: trackName(t.index), labels: cols.filter(c => c.track === t.index).map(c => typeName(c.type)) })),
+            rows: state.passes.map((p, k) => ({ p, k })).filter(({ p }) => fits(p)).map(({ p, k }) => ({
+                lead: [String(k + 1), p.name, framesWords(p)], counts: p.counts.map(c => c.map(String)), drops: dropsWords(p).text,
+            })),
+            mode: byTrack(c => (c.value === null ? 'tie' : String(c.value))),
+            ratio: byTrack(c => `${c.agree} of ${n}`),
+            notes: advantages(cols),
+        };
+    }
+
+    // COPY TABLE gives a spreadsheet or a document the cells, COPY FOR DISCORD the lined-up
+    // text. Unlike COPY, the clipboard is the whole point, so a refusal says so.
+    async function copyAs(btn, text, html) {
+        try {
+            if (html && window.ClipboardItem && navigator.clipboard.write) {
+                await navigator.clipboard.write([new window.ClipboardItem({
+                    'text/plain': new Blob([text], { type: 'text/plain' }),
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                })]);
+            } else {
+                await navigator.clipboard.writeText(text);
+            }
+        } catch (e) {
+            console.error('[Frame Counter] The browser refused the copy:', e);
+            parts.copyNote.textContent = 'The browser did not let the page copy.';
+            return;
+        }
+        copied(btn);
+    }
+    const copyTable = () => copyAs(parts.copyTable, window.frameCounterText.tsv(tableNow()), window.frameCounterText.html(tableNow()));
+    const copyDiscord = () => copyAs(parts.copyDiscord, window.frameCounterText.discord(tableNow()));
+
+    // Someone else's passes, from their copy of the table: kept, and in the Mode when they
+    // were counted with these phases.
+    function addTheirs(text) {
+        const got = window.frameCounterText.read(text);
+        if (got.problem) return got.problem;
+        const passes = got.passes.map(p => readPass({ ...p, key: '', tracks: got.tracks, theirs: true }, got.tracks));
+        if (passes.some(p => !p)) return 'A count in that table is not a whole number of frames.';
+        state.passes.push(...passes);
+        state.removed = null;
+        save();
+        paintPasses();
+        paintRepeats();
+        return '';
     }
 
     // Every key the tool answers, in the KEYS box's order: the handler and the box both
@@ -1431,7 +1503,10 @@
         parts.undoNote.setAttribute('role', 'status');
         parts.undo = button('btn-sys btn-sys-regular fc-undo', 'UNDO', undoRemove);
         parts.undo.hidden = true;
-        copyRow.append(parts.copy, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
+        parts.copyTable = button('btn-sys btn-sys-regular fc-copy-table', 'COPY TABLE', copyTable);
+        parts.copyDiscord = button('btn-sys btn-sys-regular fc-copy-discord', 'COPY FOR DISCORD', copyDiscord);
+        const theirs = button('btn-sys btn-sys-blue fc-add-theirs', 'ADD THEIR PASSES', () => window.frameCounterText.ask(addTheirs));
+        copyRow.append(parts.copy, parts.copyTable, parts.copyDiscord, theirs, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
         passing.append(scroll, parts.advantage, parts.otherNote, copyRow);
 
         root.append(phasing, open, switches, view, parts.frameNote, marking, repeats, passing, scanner);

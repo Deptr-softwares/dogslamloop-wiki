@@ -42,6 +42,8 @@
 .fc-keys { width: 100%; border-collapse: collapse; }
 .fc-keys td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); }
 .fc-keys-key { width: 1%; white-space: nowrap; }
+.fc-theirs-text { width: 100%; box-sizing: border-box; font-family: var(--text-mono); font-size: 0.75rem; resize: vertical; }
+.fc-theirs-note { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--red-text); }
 .fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .fc-file-note,
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }
