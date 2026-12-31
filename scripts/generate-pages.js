@@ -377,7 +377,8 @@ function docTitleFor(name, pageType) {
  * Turn navigation.json into the full set of files to write.
  * Pure: builds everything in memory, touches no disk.
  */
-// toolScripts: the set of page ids that have their own js/pages/tools/<id>.js.
+// toolScripts: the set of page ids that have their own js/pages/tools/<id>.js, with the
+// names of their parts, <id>--<part>.js, which load just before it in name order.
 // toolStyles: the same for style/tools/<id>.css.
 // Both passed in rather than read from disk here so buildPages stays pure and
 // its --check stays deterministic - the same reason previews arrives as a
@@ -490,7 +491,9 @@ function buildPages(nav, previews = {}, archived = {}, toolScripts = new Set(), 
                 html = mediaStub({
                     ...stubArgs,
                     pageType: 'tool',
-                    ownScript: toolScripts.has(cms.pageId) ? `pages/tools/${cms.pageId}.js` : null,
+                    ownScript: toolScripts.has(cms.pageId)
+                        ? [...[...toolScripts].filter(n => n.startsWith(`${cms.pageId}--`)).sort(), cms.pageId].map(n => `pages/tools/${n}.js`)
+                        : null,
                     ownStyle: toolStyles.has(cms.pageId) ? `tools/${cms.pageId}.css` : null,
                 });
             } else {
