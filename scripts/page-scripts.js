@@ -247,9 +247,9 @@ const PAGE_SCRIPTS = {
     // A hotfix note draws its full Block content.
     'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
-    // Above the games' wikis, so none of the wiki's shell: the games, the blog's newest
-    // posts (posts.js) and the site's newest updates (home_widgets.js).
-    games: [...SITE, 'dashboards/home_widgets.js', 'pages/community/posts.js', ANALYTICS],
+    // Above the games' wikis: no sidebar, but the shell's search box, account dock and
+    // footer; the News timeline reads the blog through posts.js.
+    games: [...SITE, ...SHELL, 'pages/community/posts.js', 'dashboards/games_page.js', ANALYTICS],
     forum: [
         ...SITE, ...SHELL,
         'pages/core/page_render.js',

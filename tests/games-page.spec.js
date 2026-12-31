@@ -1,25 +1,43 @@
 // The games page (games/index.html): the page above each game's wiki, at its own address
-// and reached only by typing it until a second game's wiki is live. A row for each game,
-// only JJS's opening anything, then the blog's newest posts and the site's newest
-// updates, drawn by the helpers the Blog page and the Main Dashboard use.
+// and reached only by typing it until a second game's wiki is live. The wiki's search box
+// and account dock, a banner, a row for each game (only JJS opens anything), the News
+// timeline (the blog, the Update Log and JJS's versions together), the Contribute and
+// Tools boxes, named by page id from navigation.json, and the footer.
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { expectKeptEnglish } = require('./helpers/translate-marks');
 
+const ROOT = path.join(__dirname, '..');
 const PAGE = '/games/index.html';
 const GAMES = ['Jujutsu Shenanigans', 'Jojo Foolery', 'Allusions 2'];
-const UPDATES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'updates.json'), 'utf8')).changelogs;
+const NAV = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'navigation.json'), 'utf8'));
+const GUIDES = ['writing_guide', 'starter-guide', 'terminologies', 'Forum-Rules'];
+const TOOLS = ['Frame-Counter', 'Editor-Playground', 'Create-Tier-List'];
+const SESSION = { user: { id: '11111111-1111-4111-8111-111111111111', email: 'me@site.test' }, access_token: 't' };
 
-const post = (i, over = {}) => ({
-    id: `p${i}`, kind: 'blog', status: 'published', title: `Post ${i}`, slug: `post-${i}`, summary: `Summary ${i}`,
-    content: [], author_name: 'Deptr', published_at: `2026-12-${String(20 - i).padStart(2, '0')}T00:00:00Z`, ...over,
+// A frozen Update Log, so the timeline's order is the test's, not the owner's next entry.
+const LOG = { changelogs: [
+    { date: '12/20/2026', type: 'site', title: 'Update <b>C</b>' },
+    { date: '12/05/2026', type: 'site', title: 'Update B' },
+    { date: '11/01/2026', type: 'site', title: 'Update A' },
+] };
+const post = (i, day, over = {}) => ({
+    id: `p${i}`, kind: 'blog', status: 'published', title: `Post ${i}`, slug: `post-${i}`, summary: '',
+    content: [], author_name: 'Deptr', published_at: `2026-${day}T12:00:00Z`, ...over,
 });
+const POSTS = [post(1, '12-24'), post(2, '12-10'), post(3, '12-01', { status: 'draft' })];
+const VERSIONS = [{ version: 'V1.88', released_at: '2026-12-25T12:00:00+00:00' }, { version: 'V1.87', released_at: '2026-12-12T12:00:00+00:00' }, { version: 'V1.86', released_at: '2026-11-29T12:00:00+00:00' }];
 
-// site_posts answered from rows, newest first as the database orders them; everything
-// else goes through. fail: the read errors.
-async function mockPosts(page, rows, { fail = false } = {}) {
-    await page.addInitScript(({ rows, fail }) => {
+// site_posts, list_game_updates and the session answered from fixtures. fail: the names
+// of the sources whose reads error.
+async function open(page, { posts = POSTS, versions = VERSIONS, session = null, fail = [], log = LOG, nav = null } = {}) {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/data/updates.json*', r => (fail.includes('log') ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ contentType: 'application/json', body: JSON.stringify(log) })));
+    if (nav) await page.route('**/data/navigation.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(nav) }));
+    await page.addInitScript(({ posts, versions, session, fail }) => {
+        window.__rpc = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
             get() { return window.__lib; },
@@ -30,9 +48,17 @@ async function mockPosts(page, rows, { fail = false } = {}) {
                 const orig = lib.createClient.bind(lib);
                 lib.createClient = (...args) => {
                     const client = orig(...args);
-                    const origFrom = client.from.bind(client);
+                    client.auth.getSession = async () => ({ data: { session } });
+                    client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+                    const rpc = client.rpc.bind(client);
+                    client.rpc = async (name, params) => {
+                        window.__rpc.push({ name, params });
+                        if (name !== 'list_game_updates') return rpc(name, params);
+                        return fail.includes('games') ? { data: null, error: { message: 'Stopped here.' } } : { data: versions.slice(0, params.p_limit), error: null };
+                    };
+                    const from = client.from.bind(client);
                     client.from = table => {
-                        if (table !== 'site_posts') return origFrom(table);
+                        if (table !== 'site_posts') return from(table);
                         const filters = {};
                         const chain = {
                             select() { return chain; },
@@ -40,10 +66,8 @@ async function mockPosts(page, rows, { fail = false } = {}) {
                             order() { return chain; },
                             limit(n) { filters.limit = n; return chain; },
                             then(resolve, reject) {
-                                window.__postQuery = { ...filters };
-                                if (fail) return Promise.resolve({ data: null, error: { message: 'Stopped here.' } }).then(resolve, reject);
-                                let data = rows.filter(r => r.status === filters.status && (!filters.kind || r.kind === filters.kind));
-                                if (filters.limit) data = data.slice(0, filters.limit);
+                                if (fail.includes('blog')) return Promise.resolve({ data: null, error: { message: 'Stopped here.' } }).then(resolve, reject);
+                                const data = posts.filter(r => r.status === filters.status && r.kind === filters.kind).slice(0, filters.limit);
                                 return Promise.resolve({ data, error: null }).then(resolve, reject);
                             },
                         };
@@ -53,18 +77,16 @@ async function mockPosts(page, rows, { fail = false } = {}) {
                 };
             },
         });
-    }, { rows, fail });
-}
-
-async function open(page, rows = [], options) {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await mockPosts(page, rows, options);
+    }, { posts, versions, session, fail });
     await page.goto(PAGE, { waitUntil: 'networkidle' });
     return errors;
 }
 
-test('a row for each game, names kept in English; only JJS opens, to the Main Dashboard', async ({ page }) => {
+const news = page => page.locator('#games-news-list');
+const titles = page => news(page).locator('.games-news-title').evaluateAll(els => els.map(el => el.textContent.trim()));
+const box = (page, heading) => page.locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) });
+
+test('a row for each game, names kept in English; JJS opens its wiki and its tier list, the others are coming', async ({ page }) => {
     const errors = await open(page);
     const rows = page.locator('.games-row');
     await expect(rows.getByRole('heading', { level: 2 })).toHaveText(GAMES);
@@ -72,84 +94,138 @@ test('a row for each game, names kept in English; only JJS opens, to the Main Da
     for (const name of GAMES.slice(1)) {
         await expect(rows.filter({ hasText: name }).getByRole('button', { name: 'COMING SOON' })).toBeDisabled();
     }
-    await expect(rows.getByRole('link')).toHaveCount(1);
-    await rows.filter({ hasText: GAMES[0] }).getByRole('link', { name: 'OPEN THE WIKI' }).click();
+    // Every picture there is drawn, Allusions 2's file included.
+    expect(await rows.locator('img').evaluateAll(imgs => imgs.map(i => i.complete && i.naturalWidth > 0))).toEqual([true, true]);
+    const jjs = rows.filter({ hasText: GAMES[0] });
+    await expect(rows.getByRole('link')).toHaveCount(2);
+    await jjs.getByRole('link', { name: 'TIER LIST' }).click();
+    await expect(page).toHaveURL(/\/systems\/tierlist\/index\.html$/);
+    await page.goBack({ waitUntil: 'networkidle' });
+    await page.locator('.games-row', { hasText: GAMES[0] }).getByRole('link', { name: 'OPEN THE WIKI' }).click();
     await expect(page).toHaveURL(/\/index\.html$/);
     await expect(page.locator('#roster-section')).toBeVisible();
     expect(errors).toEqual([]);
 });
 
+test('the banner leads to the Forum, the Discord server and Ko-fi; the footer is there', async ({ page }) => {
+    await open(page);
+    const links = page.locator('.games-hero-links a');
+    await expect(links).toHaveText(['FORUM', 'DISCORD', 'KO-FI']);
+    expect(await links.evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target]))).toEqual([
+        ['../forum.html', ''], ['https://discord.gg/nyTYVCDMBF', '_blank'], ['https://Ko-fi.com/deptr_software_coffee_corner', '_blank'],
+    ]);
+    const footer = page.locator('#site-footer');
+    await expect(footer.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '../privacy-policy.html');
+    await expect(footer.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '../terms.html');
+});
+
 test('search engines are asked to leave it out, and the sitemap does not name it', async ({ request }) => {
     const html = await (await request.get(PAGE)).text();
     expect(html).toMatch(/<meta name="robots" content="noindex">/);
-    expect(fs.readFileSync(path.join(__dirname, '..', 'sitemap.xml'), 'utf8')).not.toContain('/games/');
+    expect(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8')).not.toContain('/games/');
 });
 
-test('the Blog box lists the newest three posts, each to its own post, and View All opens the Blog', async ({ page }) => {
-    const errors = await open(page, [post(1), post(2), post(3, { status: 'draft' }), post(4), post(5), post(6, { kind: 'hotfix' })]);
-    const box = page.locator('section', { has: page.getByRole('heading', { name: 'Blog', exact: true }) });
-    await expect(box.locator('.post-card-title')).toHaveText(['Post 1', 'Post 2', 'Post 4']);
-    expect(await page.evaluate(() => window.__postQuery)).toEqual({ status: 'published', kind: 'blog', limit: 3 });
-    await box.getByRole('link', { name: 'Post 2' }).click();
-    await expect(page).toHaveURL(/\/blog\.html\?post=post-2$/);
-    await page.goto(PAGE, { waitUntil: 'networkidle' });
-    await page.locator('section', { has: page.getByRole('heading', { name: 'Blog', exact: true }) }).getByRole('link', { name: 'View All' }).click();
-    await expect(page).toHaveURL(/\/blog\.html$/);
-    expect(errors).toEqual([]);
-});
-
-test('the Blog box says when there is nothing, and when the posts cannot be read', async ({ page }) => {
-    await open(page, []);
-    const box = page.locator('#games-blog-list');
-    await expect(box).toHaveText('Nothing posted yet.');
-    await open(page, [post(1)], { fail: true });
-    await expect(box).toHaveText('Nothing posted yet.');
-});
-
-test('the Site updates box holds the Update Log\'s newest three, and View All opens the Update Log', async ({ page }) => {
+test('News is the blog, the Update Log and JJS\'s versions in one line, newest first, each to where it is', async ({ page }) => {
     const errors = await open(page);
-    const box = page.locator('section', { has: page.getByRole('heading', { name: 'Site updates', exact: true }) });
-    const titles = await box.locator('.update-title').evaluateAll(els => els.map(el => el.textContent.trim()));
-    expect(titles).toEqual(UPDATES.slice(0, 3).map(u => u.title.replace(/<[^>]*>/g, '').trim()));
-    // Each opens to its words, as on the Main Dashboard.
-    await box.locator('.update-log-summary').first().click();
-    await expect(box.locator('.update-log-body').first()).toBeVisible();
-    await box.getByRole('link', { name: 'View All' }).click();
+    expect(await titles(page)).toEqual(['Jujutsu Shenanigans V1.88', 'Post 1', 'Update C', 'Jujutsu Shenanigans V1.87', 'Post 2', 'Update B', 'Jujutsu Shenanigans V1.86', 'Update A']);
+    expect(await news(page).locator('.games-news-kind').allTextContents()).toEqual(['Game update', 'Blog', 'Site update', 'Game update', 'Blog', 'Site update', 'Game update', 'Site update']);
+    expect(await page.evaluate(() => window.__rpc.filter(c => c.name === 'list_game_updates'))).toEqual([{ name: 'list_game_updates', params: { p_limit: 8 } }]);
+    await expectKeptEnglish(page, { names: ['Jujutsu Shenanigans'], root: '#games-news-list' });
+    expect(await news(page).locator('time').first().getAttribute('datetime')).toBe('2026-12-25');
+    await news(page).getByRole('link', { name: 'Post 1' }).click();
+    await expect(page).toHaveURL(/\/blog\.html\?post=post-1$/);
+    await page.goBack({ waitUntil: 'networkidle' });
+    await news(page).getByRole('link', { name: 'Update C' }).click();
     await expect(page).toHaveURL(/\/systems\/updatelog\/index\.html$/);
     expect(errors).toEqual([]);
 });
 
-test('the Site updates box says so when the Update Log cannot be read', async ({ page }) => {
-    await page.route('**/data/updates.json*', r => r.fulfill({ status: 500, body: '' }));
-    await open(page);
-    await expect(page.locator('#games-updates-list')).toHaveText('Could not load the site updates. Try refreshing.');
+test('News holds eight at most, and says so when a source or every source fails', async ({ page }) => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ version: `V2.${i}`, released_at: `2027-01-${String(20 - i).padStart(2, '0')}T12:00:00+00:00` }));
+    await open(page, { versions: many });
+    await expect(news(page).locator('.games-news-item')).toHaveCount(8);
+    await open(page, { fail: ['games'] });
+    expect(await titles(page)).toEqual(['Post 1', 'Update C', 'Post 2', 'Update B', 'Update A']);
+    await expect(news(page).locator('li').last()).toHaveText('Some of the news could not be loaded. Try refreshing.');
+    await open(page, { fail: ['games', 'blog', 'log'] });
+    await expect(news(page).locator('li')).toHaveText(['Could not load the news. Try refreshing.']);
+    await open(page, { posts: [], versions: [], log: { changelogs: [] } });
+    await expect(news(page).locator('li')).toHaveText(['No news yet.']);
 });
 
-test('on a phone nothing is wider than the screen, and each button spans its row under the name', async ({ page }) => {
+test('Contribute and Tools hold their pages as the page list names them, and a hidden one leaves', async ({ page }) => {
+    const pages = Object.values(NAV).flat();
+    const named = ids => ids.map(id => pages.find(p => p.id === id)).filter(p => p && !p.isHidden);
+    await open(page);
+    for (const [heading, ids] of [['Contribute', GUIDES], ['Tools', TOOLS]]) {
+        const buttons = box(page, heading).locator('.games-buttons a');
+        expect(await buttons.evaluateAll(as => as.map(a => [a.textContent, new URL(a.href).pathname])), heading)
+            .toEqual(named(ids).map(p => [p.name, `/${p.url}`]));
+    }
+    // The page list changed under it: one renamed, one hidden.
+    const changed = JSON.parse(JSON.stringify(NAV));
+    for (const p of Object.values(changed).flat()) {
+        if (p.id === 'terminologies') p.name = 'Words We Use';
+        if (p.id === 'Frame-Counter') p.isHidden = true;
+    }
+    await open(page, { nav: changed });
+    await expect(box(page, 'Contribute').locator('.games-buttons a', { hasText: 'Words We Use' })).toHaveCount(1);
+    expect(await box(page, 'Tools').locator('.games-buttons a').allTextContents()).not.toContain(pages.find(p => p.id === 'Frame-Counter').name);
+    await expect(box(page, 'Tools').locator('.games-buttons a')).toHaveCount(named(TOOLS).length - 1);
+});
+
+test('signed out, Contribute and the dock offer to sign in and open the box; signed in, Contribute does not', async ({ page }) => {
+    await open(page);
+    const line = page.locator('#games-sign-in');
+    await expect(line).toBeVisible();
+    await line.getByRole('button', { name: 'SIGN IN' }).click();
+    await expect(page.locator('#auth-modal-overlay')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#dock-btn-auth').click();
+    await expect(page.locator('#auth-modal-overlay')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#dock-btn-settings').click();
+    await expect(page.locator('#site-settings-overlay')).toBeVisible();
+    await open(page, { session: SESSION });
+    await expect(page.locator('#dock-btn-auth')).toBeVisible();
+    await expect(line).toBeHidden();
+});
+
+test('the search box finds a character and leads to their page', async ({ page }) => {
+    await open(page);
+    const character = NAV.Characters[0];
+    const input = page.locator('.games-bar #site-search-input');
+    await input.fill(character.name);
+    const result = page.locator('#site-search-results a').first();
+    await expect(result).toBeVisible();
+    await result.click();
+    await expect.poll(() => new URL(page.url()).pathname).toContain('/' + character.url.replace(/index\.html$/, ''));
+});
+
+test('on a phone nothing is wider than the screen, a row\'s buttons span it under the name, and the boxes stack', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, [post(1)]);
+    await open(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     for (const name of GAMES) {
         const row = page.locator('.games-row', { hasText: name });
-        const [button, heading] = await Promise.all([row.locator('.btn-sys').boundingBox(), row.getByRole('heading').boundingBox()]);
+        const [links, heading] = await Promise.all([row.locator('.games-row-links').boundingBox(), row.getByRole('heading').boundingBox()]);
         const inner = await row.evaluate(el => { const s = getComputedStyle(el); return el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
-        expect(button.y, `${name}: the button is under the name`).toBeGreaterThanOrEqual(heading.y + heading.height);
-        expect(Math.abs(button.width - inner), `${name}: the button spans the row`).toBeLessThan(2);
+        expect(links.y, `${name}: the buttons are under the name`).toBeGreaterThanOrEqual(heading.y + heading.height);
+        expect(Math.abs(links.width - inner), `${name}: the buttons span the row`).toBeLessThan(2);
     }
-    // The two boxes are one above the other.
-    const [blog, updates] = await Promise.all(['#games-blog-list', '#games-updates-list'].map(id => page.locator(id).boundingBox()));
-    expect(updates.y).toBeGreaterThan(blog.y + blog.height);
+    const [newsBox, contribute] = await Promise.all([box(page, 'News').boundingBox(), box(page, 'Contribute').boundingBox()]);
+    expect(contribute.y).toBeGreaterThan(newsBox.y + newsBox.height);
 });
 
 test('on a wide screen the page is its full width and centred, however little it holds', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await open(page, []);
+    await open(page, { posts: [], versions: [], log: { changelogs: [] } });
     const main = page.locator('.games-page');
-    const [box, most, middle] = await Promise.all([
+    const [mainBox, most, middle] = await Promise.all([
         main.boundingBox(),
         main.evaluate(el => parseFloat(getComputedStyle(el).maxWidth)),
         page.evaluate(() => document.documentElement.clientWidth / 2),
     ]);
-    expect(Math.abs(box.width - most)).toBeLessThan(1);
-    expect(Math.abs(box.x + box.width / 2 - middle)).toBeLessThan(2);
+    expect(Math.abs(mainBox.width - most)).toBeLessThan(1);
+    expect(Math.abs(mainBox.x + mainBox.width / 2 - middle)).toBeLessThan(2);
 });

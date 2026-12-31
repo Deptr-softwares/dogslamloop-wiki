@@ -1165,10 +1165,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.initSkipLink) window.initSkipLink();
 });
 
-/** The sitewide footer, on every page with .site-layout. */
+/** The sitewide footer, on every page with .site-layout or [data-site-footer]. */
 window.buildSiteFooter = function() {
     if (document.getElementById('site-footer')) return;
-    if (!document.querySelector('.site-layout')) return;
+    if (!document.querySelector('.site-layout, [data-site-footer]')) return;
 
     const rootPath = typeof window.getRootPath === 'function' ? window.getRootPath() : './';
 

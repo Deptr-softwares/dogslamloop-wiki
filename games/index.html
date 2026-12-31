@@ -10,17 +10,17 @@
     <meta name="robots" content="noindex">
 
     <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
-    <link rel="stylesheet" href="../style/Common.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Layout.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/posts.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Cards.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Buttons.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Badges.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/ColorCoding.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Alerts.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Modals.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/Forms.css?v=b3712bad">
-    <link rel="stylesheet" href="../style/games.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Common.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Layout.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/posts.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Cards.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Buttons.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Badges.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/ColorCoding.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Alerts.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Modals.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/Forms.css?v=1a8efd7f">
+    <link rel="stylesheet" href="../style/games.css?v=1a8efd7f">
     <!-- END GENERATED: styles -->
     <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
     <script>window.applySiteSettings = function (s) {
@@ -84,73 +84,94 @@
 </head>
 <body class="site-body">
 
-    <main class="games-page">
-        <header class="games-head">
-            <img src="../medias/images/DogslamloopIcon.webp" alt="" width="72" height="72">
+    <header class="games-bar">
+        <div id="games-search-spot"></div>
+        <div id="auth-dock-container" class="games-dock"></div>
+    </header>
+
+    <main class="games-page" data-site-footer>
+        <section class="games-hero">
+            <img class="games-hero-logo" src="../medias/images/DogslamloopIcon.webp" alt="" width="96" height="96">
             <h1 class="home-main-title" translate="no">dogslamloop</h1>
-        </header>
+            <div class="games-hero-links">
+                <a class="btn-sys btn-sys-red" href="../forum.html">FORUM</a>
+                <a class="btn-sys btn-sys-purple" href="https://discord.gg/nyTYVCDMBF" target="_blank" rel="noopener">DISCORD</a>
+                <a class="btn-sys btn-sys-yellow" href="https://Ko-fi.com/deptr_software_coffee_corner" target="_blank" rel="noopener">KO-FI</a>
+            </div>
+        </section>
 
         <section class="games-list" aria-label="Games">
-            <article class="wiki-section games-row">
-                <img class="games-pic" src="../medias/images/JJS_Icon.webp" alt="" width="88" height="88">
+            <article class="wiki-section games-row games-row-jjs">
+                <img class="games-pic" src="../medias/images/JJS_Icon.webp" alt="" width="112" height="112">
                 <h2 class="games-name" translate="no">Jujutsu Shenanigans</h2>
-                <a class="btn-sys btn-sys-blue" href="../index.html">OPEN THE WIKI</a>
+                <div class="games-row-links">
+                    <a class="btn-sys btn-sys-blue" href="../index.html">OPEN THE WIKI</a>
+                    <a class="btn-sys btn-sys-regular" href="../systems/tierlist/index.html">TIER LIST</a>
+                </div>
             </article>
-            <article class="wiki-section games-row">
+            <article class="wiki-section games-row games-row-soon">
                 <div class="games-pic games-pic-letters" aria-hidden="true" translate="no">JJF</div>
                 <h2 class="games-name" translate="no">Jojo Foolery</h2>
-                <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+                <div class="games-row-links">
+                    <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+                </div>
             </article>
-            <article class="wiki-section games-row">
-                <div class="games-pic games-pic-letters" aria-hidden="true" translate="no">AL2</div>
+            <article class="wiki-section games-row games-row-al2 games-row-soon">
+                <img class="games-pic" src="../medias/images/Allusions2_Icon.webp" alt="" width="112" height="112">
                 <h2 class="games-name" translate="no">Allusions 2</h2>
-                <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+                <div class="games-row-links">
+                    <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+                </div>
             </article>
         </section>
 
-        <div class="games-news">
-            <section class="wiki-section" aria-labelledby="games-blog-title">
-                <div class="dashboard-header-split">
-                    <h2 class="section-title section-title-clean m-0" id="games-blog-title">Blog</h2>
-                    <a href="../blog.html" class="btn-manga m-0 games-view-all">View All</a>
-                </div>
-                <div id="games-blog-list">
-                    <p class="loading-msg loading-msg-busy">Loading posts...</p>
-                </div>
-            </section>
-            <section class="wiki-section" aria-labelledby="games-updates-title">
-                <div class="dashboard-header-split">
-                    <h2 class="section-title section-title-clean m-0" id="games-updates-title">Site updates</h2>
-                    <a href="../systems/updatelog/index.html" class="btn-manga m-0 games-view-all">View All</a>
-                </div>
-                <div id="games-updates-list" class="space-y-4">
-                    <p class="loading-msg loading-msg-busy">Fetching latest site updates...</p>
+        <div class="games-columns">
+            <section class="wiki-section games-news" aria-labelledby="games-news-title">
+                <h2 class="section-title section-title-clean" id="games-news-title">News</h2>
+                <ol class="games-timeline" id="games-news-list">
+                    <li class="loading-msg loading-msg-busy">Loading news...</li>
+                </ol>
+                <div class="games-news-more">
+                    <a href="../blog.html" class="btn-ghost">Blog ➔</a>
+                    <a href="../systems/updatelog/index.html" class="btn-ghost">Update Log ➔</a>
                 </div>
             </section>
+            <div class="games-side">
+                <section class="wiki-section" aria-labelledby="games-contribute-title">
+                    <h2 class="section-title section-title-clean" id="games-contribute-title">Contribute</h2>
+                    <p class="games-sign-in" id="games-sign-in" hidden>Sign in to contribute. <button type="button" class="btn-sys btn-sys-green">SIGN IN</button></p>
+                    <div class="games-buttons" id="games-guides">
+                        <p class="loading-msg loading-msg-busy">Loading...</p>
+                    </div>
+                </section>
+                <section class="wiki-section" aria-labelledby="games-tools-title">
+                    <h2 class="section-title section-title-clean" id="games-tools-title">Tools</h2>
+                    <div class="games-buttons" id="games-tools">
+                        <p class="loading-msg loading-msg-busy">Loading...</p>
+                    </div>
+                </section>
+            </div>
         </div>
     </main>
 
     <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
     <script src="../js/vendor/supabase-js-2.118.0.js"></script>
-    <script src="../js/utility/character_tabs.js?v=b3712bad"></script>
-    <script src="../js/utility/input_slots.js?v=b3712bad"></script>
-    <script src="../js/utility/site_utils.js?v=b3712bad"></script>
-    <script src="../js/utility/site_data.js?v=b3712bad"></script>
-    <script src="../js/utility/site_media.js?v=b3712bad"></script>
-    <script src="../js/utility/site_account.js?v=b3712bad"></script>
-    <script src="../js/utility/site_lookups.js?v=b3712bad"></script>
-    <script src="../js/dashboards/home_widgets.js?v=b3712bad"></script>
-    <script src="../js/pages/community/posts.js?v=b3712bad"></script>
-    <script defer src="../js/others/analytics.js?v=b3712bad"></script>
+    <script src="../js/utility/character_tabs.js?v=1a8efd7f"></script>
+    <script src="../js/utility/input_slots.js?v=1a8efd7f"></script>
+    <script src="../js/utility/site_utils.js?v=1a8efd7f"></script>
+    <script src="../js/utility/site_data.js?v=1a8efd7f"></script>
+    <script src="../js/utility/site_media.js?v=1a8efd7f"></script>
+    <script src="../js/utility/site_account.js?v=1a8efd7f"></script>
+    <script src="../js/utility/site_lookups.js?v=1a8efd7f"></script>
+    <script src="../js/pages/core/page_shell.js?v=1a8efd7f"></script>
+    <script src="../js/utility/search.js?v=1a8efd7f"></script>
+    <script src="../js/pages/community/posts.js?v=1a8efd7f"></script>
+    <script src="../js/dashboards/games_page.js?v=1a8efd7f"></script>
+    <script defer src="../js/others/analytics.js?v=1a8efd7f"></script>
     <!-- END GENERATED: scripts -->
 
-    <!-- The blog's newest posts and the site's newest updates, with the helpers the Blog
-         page and the Main Dashboard draw them with. -->
     <script type="module">
-        document.addEventListener('DOMContentLoaded', () => {
-            window.loadPostList('games-blog-list', { kind: 'blog', limit: 3 });
-            window.loadUpdateLogs('games-updates-list', 3);
-        });
+        document.addEventListener('DOMContentLoaded', () => window.drawGamesPage());
     </script>
 </body>
 </html>
