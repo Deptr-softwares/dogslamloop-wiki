@@ -1,14 +1,15 @@
 /* The games page (games/index.html): a bar with the wiki's search box and account dock,
-   the banner, a row for each game tinted from its picture, then News and the
-   Contribute and Tools boxes. Since v1.5.
+   the banner, then three columns: News, a row for each game tinted from its picture,
+   and the Contribute and Tools boxes. Since v1.5.
    Touches: games_page.js fills News, Contribute and Tools; page_shell.js the dock and
    the footer; search.js the search box.
-   Watch: a game's picture is named twice, its <img> and its row's --game-art; on a
-   phone a row's buttons go under its picture and name. */
+   Watch: a game's picture is named twice, its <img> and its row's --game-art. The
+   games come first in the page, so a narrow screen shows them first; grid areas put
+   News to their left on a wide one. */
 .games-bar,
 .games-page {
     width: 100%;
-    max-width: 64rem;
+    max-width: 96rem;
     margin: 0 auto;
 }
 .games-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
@@ -20,11 +21,24 @@
 
 .games-hero { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 1.5rem 1rem 2rem; text-align: center; }
 .games-hero-logo { width: 96px; height: 96px; }
-.games-hero .home-main-title { font-size: 2.5rem; }
+/* The site's name in its own face, whatever the look or the reader's font picks. */
+.games-hero .home-main-title { font-family: var(--face-finger-paint), serif; font-size: 3rem; letter-spacing: 0.02em; }
 .games-hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
 .games-hero-links .btn-sys { min-width: 10rem; font-size: 0.9rem; padding: 0.6rem 1.25rem; }
 
-.games-list { display: flex; flex-direction: column; gap: 1rem; }
+.games-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-areas: "news games side";
+    gap: 1.25rem;
+    align-items: start;
+}
+.games-list { grid-area: games; display: flex; flex-direction: column; gap: 1rem; }
+.games-news { grid-area: news; }
+.games-side { grid-area: side; display: flex; flex-direction: column; gap: 1.25rem; }
+.games-columns .wiki-section { margin: 0; }
+.games-columns .section-title { margin-top: 0; }
+
 .games-row-jjs { --game-art: url('../medias/images/JJS_Icon.webp'); }
 .games-row-al2 { --game-art: url('../medias/images/Allusions2_Icon.webp'); }
 .games-row {
@@ -32,14 +46,16 @@
     isolation: isolate;
     overflow: hidden;
     display: grid;
-    grid-template-columns: 7rem 1fr auto;
-    gap: 1.25rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas: "pic name" "pic links";
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
     align-items: center;
     margin: 0;
     padding: 1rem 1.25rem;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-/* The row's own picture, blurred and faint behind it. */
+/* The row's own picture, blurred, darkened and faint behind it. */
 .games-row::before {
     content: '';
     position: absolute;
@@ -53,7 +69,7 @@
 .games-row:hover { transform: translateY(-3px); }
 .games-row-soon::before { opacity: 0.2; }
 .games-row-soon .games-pic { filter: grayscale(0.5) brightness(0.8); }
-.games-pic { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.games-pic { grid-area: pic; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
 .games-pic-letters {
     display: grid;
     place-items: center;
@@ -63,14 +79,9 @@
     font-size: 2.2rem;
     color: var(--text-muted);
 }
-.games-name { margin: 0; font-family: var(--font-title); font-size: 1.6rem; color: var(--text-white); }
-.games-row-links { display: flex; flex-direction: column; gap: 0.5rem; }
+.games-name { grid-area: name; align-self: end; margin: 0; font-family: var(--font-title); font-size: 1.5rem; color: var(--text-white); }
+.games-row-links { grid-area: links; align-self: start; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .games-row-links .btn-sys { text-align: center; }
-
-.games-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
-.games-columns .wiki-section { margin: 0; }
-.games-columns .section-title { margin-top: 0; }
-.games-side { display: flex; flex-direction: column; gap: 1.25rem; }
 
 /* News: a line down the left, a dot for each day. */
 .games-timeline { list-style: none; margin: 1rem 0 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 1.1rem; }
@@ -97,14 +108,19 @@
 .games-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
 .games-buttons .btn-sys { text-align: center; }
 
+/* Too narrow for three: the games across the top, News and the boxes under them. */
+@media (max-width: 75rem) {
+    .games-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "games games" "news side"; }
+}
 @media (max-width: 40rem) {
     .games-bar { flex-direction: column; align-items: stretch; }
     .games-bar .site-search { width: 100%; }
     .games-dock { justify-content: flex-start; }
-    .games-hero .home-main-title { font-size: 1.8rem; }
+    .games-hero .home-main-title { font-size: 2rem; }
     .games-hero-links .btn-sys { min-width: 0; flex: 1 1 8rem; }
-    .games-row { grid-template-columns: 4.5rem 1fr; }
-    .games-row-links { grid-column: 1 / -1; }
-    .games-columns { grid-template-columns: 1fr; }
+    .games-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "games" "news" "side"; }
+    .games-row { grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-areas: "pic name" "links links"; }
+    .games-name { align-self: center; }
+    .games-row-links { flex-direction: column; }
     .games-buttons { grid-template-columns: 1fr; }
 }

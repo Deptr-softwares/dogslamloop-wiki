@@ -2,11 +2,12 @@
  * The games page (games/index.html): the News timeline, which is the blog, the Update
  * Log and each game's own versions together, newest first; and the Contribute and Tools
  * boxes, whose pages are named by id and drawn with their names from navigation.json.
- * The page's search box and account dock are the wiki's own (search.js, page_shell.js).
+ * The page's search box and account dock are the wiki's own (search.js, page_shell.js);
+ * site_account.js draws the dock on every page by itself.
  * @since v1.5
  * @touches site_posts (fetchPosts, posts.js), data/updates.json (logDay, posts.js),
  *   list_game_updates, data/navigation.json (fetchNavigationData), openAuthModal,
- *   initAuthDock, initSiteSearch
+ *   initSiteSearch
  * @watch a page id the registry no longer has, or one hidden, leaves its button out; a
  *   renamed page keeps its button under its new name
  * @see docs/home.md
@@ -105,7 +106,6 @@
     /** Everything the page draws after it is read. */
     window.drawGamesPage = function () {
         window.initSiteSearch('games-search-spot');
-        window.initAuthDock();
         window.drawGamesNews('games-news-list');
         window.drawGamesPages('games-guides', GUIDES);
         window.drawGamesPages('games-tools', TOOLS);

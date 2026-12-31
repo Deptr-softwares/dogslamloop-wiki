@@ -147,6 +147,9 @@ test('News holds eight at most, and says so when a source or every source fails'
     await open(page, { fail: ['games'] });
     expect(await titles(page)).toEqual(['Post 1', 'Update C', 'Post 2', 'Update B', 'Update A']);
     await expect(news(page).locator('li').last()).toHaveText('Some of the news could not be loaded. Try refreshing.');
+    await open(page, { fail: ['blog'] });
+    expect(await titles(page)).toEqual(['Jujutsu Shenanigans V1.88', 'Update C', 'Jujutsu Shenanigans V1.87', 'Update B', 'Jujutsu Shenanigans V1.86', 'Update A']);
+    await expect(news(page).locator('li').last()).toHaveText('Some of the news could not be loaded. Try refreshing.');
     await open(page, { fail: ['games', 'blog', 'log'] });
     await expect(news(page).locator('li')).toHaveText(['Could not load the news. Try refreshing.']);
     await open(page, { posts: [], versions: [], log: { changelogs: [] } });
@@ -213,12 +216,40 @@ test('on a phone nothing is wider than the screen, a row\'s buttons span it unde
         expect(links.y, `${name}: the buttons are under the name`).toBeGreaterThanOrEqual(heading.y + heading.height);
         expect(Math.abs(links.width - inner), `${name}: the buttons span the row`).toBeLessThan(2);
     }
-    const [newsBox, contribute] = await Promise.all([box(page, 'News').boundingBox(), box(page, 'Contribute').boundingBox()]);
+    // The games first, then News, then the boxes.
+    const [games, newsBox, contribute] = await Promise.all([page.locator('.games-list').boundingBox(), box(page, 'News').boundingBox(), box(page, 'Contribute').boundingBox()]);
+    expect(newsBox.y).toBeGreaterThan(games.y + games.height);
     expect(contribute.y).toBeGreaterThan(newsBox.y + newsBox.height);
 });
 
+test('wide, News is left of the games and the boxes right; narrower, the games go across the top', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await open(page);
+    const where = () => Promise.all([box(page, 'News'), page.locator('.games-list'), box(page, 'Contribute')].map(l => l.boundingBox()));
+    let [left, middle, right] = await where();
+    expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
+    expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
+    expect(Math.abs(left.y - middle.y) + Math.abs(right.y - middle.y), 'one row').toBeLessThan(2);
+    expect(middle.width, 'the games the widest').toBeGreaterThan(Math.max(left.width, right.width));
+    await page.setViewportSize({ width: 1100, height: 1000 });
+    [left, middle, right] = await where();
+    expect(left.y).toBeGreaterThan(middle.y + middle.height);
+    expect(right.y).toBeGreaterThan(middle.y + middle.height);
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+});
+
+test('the site\'s name is drawn in Finger Paint, in either look and whatever title font is picked', async ({ page }) => {
+    for (const settings of [{}, { look: 'classic' }, { fontTitle: 'mono' }]) {
+        await page.addInitScript(s => localStorage.setItem('dsl_site_settings', JSON.stringify(s)), settings);
+        await open(page);
+        const title = page.locator('.games-hero h1');
+        expect(await title.evaluate(el => getComputedStyle(el).fontFamily), JSON.stringify(settings)).toMatch(/^"?Finger-Paint/);
+        expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('48px "Finger-Paint"', 'dogslamloop'); }), 'the face loaded').toBe(true);
+    }
+});
+
 test('on a wide screen the page is its full width and centred, however little it holds', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1800, height: 900 });
     await open(page, { posts: [], versions: [], log: { changelogs: [] } });
     const main = page.locator('.games-page');
     const [mainBox, most, middle] = await Promise.all([
