@@ -102,7 +102,7 @@ window.buildNeedsWork = async function(containerId, limit = 6) {
             <ul class="needs-work-list">
                 ${shown.map(c => `
                     <li class="needs-work-row">
-                        <a href="${window.escapeHtml(c.url)}" class="needs-work-name">${window.escapeHtml(c.name)}</a>
+                        <a href="${window.escapeHtml(c.url)}" class="needs-work-name" translate="no">${window.escapeHtml(c.name)}</a>
                         <span class="needs-work-missing">${
                             // A page can be flagged in progress with every
                             // section already written - the flag is a
@@ -164,8 +164,8 @@ window.buildRecentCharacterEdits = async function(containerId, limit = 6) {
             <ul class="recent-edit-list">
                 ${rows.map(r => `
                     <li class="recent-edit-row">
-                        <a href="${window.escapeHtml(r.url)}" class="recent-edit-name">${window.escapeHtml(r.name)}</a>
-                        <span class="recent-edit-meta">${window.escapeHtml(relativeDate(r.created_at))} &middot; ${window.escapeHtml(r.author_name || 'someone')}</span>
+                        <a href="${window.escapeHtml(r.url)}" class="recent-edit-name" translate="no">${window.escapeHtml(r.name)}</a>
+                        <span class="recent-edit-meta">${window.escapeHtml(relativeDate(r.created_at))} &middot; ${r.author_name ? `<span translate="no">${window.escapeHtml(r.author_name)}</span>` : 'someone'}</span>
                     </li>
                 `).join('')}
             </ul>
