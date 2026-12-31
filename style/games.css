@@ -1,0 +1,43 @@
+/* The games page (games/index.html): the site's name, a row for each game, and the
+   blog's and the site's newest under them. Since v1.5.
+   Touches: the rows' pictures, the Blog and Site updates boxes, which posts.js and
+   home_widgets.js fill.
+   Watch: on a phone a row's button goes under its picture and name, the width of the row. */
+.games-page {
+    width: 100%;
+    max-width: 56rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.games-head { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+.games-list { display: flex; flex-direction: column; gap: 0.9rem; }
+.games-row {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.9rem 1rem;
+}
+.games-pic { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.games-pic-letters {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px dashed var(--border-color);
+    font-family: var(--font-title);
+    font-size: 1.8rem;
+    color: var(--text-muted);
+}
+.games-name { margin: 0; font-family: var(--font-title); font-size: 1.35rem; color: var(--text-white); }
+.games-news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.games-news > .wiki-section { margin: 0; }
+.games-view-all { padding: 0.25rem 0.5rem; font-size: 0.65rem; }
+
+@media (max-width: 40rem) {
+    .games-row { grid-template-columns: 4rem 1fr; }
+    .games-row .btn-sys { grid-column: 1 / -1; text-align: center; }
+    .games-news { grid-template-columns: 1fr; }
+}

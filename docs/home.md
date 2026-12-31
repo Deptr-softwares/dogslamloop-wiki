@@ -1,6 +1,6 @@
 # The home page and the hubs
 
-The three hand-written hub pages, the Main Dashboard (`index.html`), the Characters hub and the Systems hub: their CMS-written prose, headings and step lists, the Game Info panel, the computed widgets, the Update Log, the FAQ and the Credits. Readers see them first; the owner edits their words in the owner tools and the editor.
+The games page (`games/index.html`), above every game's wiki, and the three hand-written hub pages, the Main Dashboard (`index.html`), the Characters hub and the Systems hub: their CMS-written prose, headings and step lists, the Game Info panel, the computed widgets, the Update Log, the FAQ and the Credits. Readers see them first; the owner edits their words in the owner tools and the editor.
 
 ## Files
 
@@ -12,6 +12,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 - `js/dashboards/hub_roster.js`: the character roster with its filters, its Awakening toggle, icons and hover banners, the home page's category columns, and the Systems directory. Only the three hubs load it.
 - `style/dashboards.css`: the three hubs' widgets, grids, columns and matchup grid, loaded by the pages that load `hub_roster.js`.
 - `style/posts.css`: Update Log entries and their tables, the blog and hotfix notes, loaded by the pages that load `posts.js` or `home_widgets.js`.
+- `games/index.html` and `style/games.css`: the games page, a row for each game (JJS opens the Main Dashboard, Jojo Foolery and Allusions 2 are COMING SOON), then the Blog's newest three posts (`loadPostList`, `posts.js`) and the Update Log's newest three entries (`loadUpdateLogs`, `home_widgets.js`). None of the wiki's shell: no sidebar, dock or search. Test: `tests/games-page.spec.js`.
 
 ## Data
 
@@ -23,6 +24,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 
 ## Watch for
 
+- The games page is reached only by its address: nothing on the site links to it, it asks search engines to leave it out (`noindex`), and the sitemap, made from the wiki's navigation, does not name it. A second game's wiki going live is when that changes.
 - The hubs are hand-written (`NEVER_TOUCH` in `scripts/generate-pages.js`) and are not tabbed pages: `hub_content.js` never calls `loadPageDescriptions`.
 - The CMS is the only copy of the hubs' words: each container ships "Loading..." and is always replaced.
 - Every widget that reads `page_data` or the revision feed filters archived pages itself (`isEntryPointHidden`).
@@ -37,6 +39,7 @@ The three hand-written hub pages, the Main Dashboard (`index.html`), the Charact
 
 Newest first. One entry per decision.
 
+- **2026-12-31, v1.5, #NEXT.** The games page, `/games/`: the page above each game's wiki (the owner: "I think the new homepage can have its own adress until a second game is live, for now we can build it but the site would still direct to the JJS Main Dashboard first"; "let's go with /games/ address for this homepage thing for now. I think a way in is only via manual typing for now."). The games: "Show JJS, Jojo Foolery (JJF), and Allusions 2 (AL2)." The layout is the owner's pick of three mockups, one row per game, "with onle the game name and no character count" (turned down: three tiles side by side, and the live wiki big with the others below). The Blog is placed here (the owner: "this homepage is where I place the delegated Blog page"), its first way in since the Main Dashboard's From The Blog became Emotes, and the site's updates too ("Might also place the site update on the homepage as well, let see how it turns out"). Claude's calls: three of each, the Main Dashboard's own helpers drawing them; `noindex`; no sidebar, dock or search, since they are the JJS wiki's; JJS's picture is `JJS_Icon.webp` and the other two a lettered tile until the owner gives pictures; the words ("OPEN THE WIKI", "COMING SOON", "Blog", "Site updates") are Claude's for the owner to rewrite.
 - **2026-12-27, v1.4, #376.** Clicking the Boomcat picture under Credits plays the owner's boom ("Clicking on this boomcat picture in the Main Dashboard will play a boom sfx that I create myself."; their pick "Every click"), at 0.6, since readers set no volume.
 - **2026-12-24, v1.4, #368.** The Site Updates column shows the four newest entries of the Update Log; it showed two. The owner's list: "Site updates column can have 4 most recent site updates be displayed there". The column keeps its height and scrolls past it.
 

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dogslamloop</title>
+    <link rel="icon" type="image/jpg" href="../medias/images/DogslamloopIcon.webp">
+    <!-- Reached only by its address until a second game's wiki is live: nothing links
+         here, and search engines are asked to leave it out. -->
+    <meta name="robots" content="noindex">
+
+    <!-- BEGIN GENERATED: styles - scripts/page-scripts.js - do not edit by hand -->
+    <link rel="stylesheet" href="../style/Common.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Layout.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/posts.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Cards.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Buttons.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Badges.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/ColorCoding.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Alerts.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Modals.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/Forms.css?v=b3712bad">
+    <link rel="stylesheet" href="../style/games.css?v=b3712bad">
+    <!-- END GENERATED: styles -->
+    <!-- BEGIN GENERATED: settings - scripts/page-scripts.js - do not edit by hand -->
+    <script>window.applySiteSettings = function (s) {
+        var html = document.documentElement, put = function (id, css, first) {
+            var style = document.getElementById(id);
+            if (!css) { if (style) style.remove(); return; }
+            if (!style) { style = document.createElement('style'); style.id = id; document.head[first ? 'prepend' : 'appendChild'](style); }
+            if (style.textContent !== css) style.textContent = css;
+        };
+        html.classList.toggle('look-classic', s.look === 'classic');
+        html.classList.toggle('character-colors-off', s.characterColors === false);
+        html.classList.toggle('reduce-motion', s.motionOff === true || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+        ['Title', 'Label', 'Body'].forEach(function (role) {
+            var face = s['font' + role], prop = '--font-' + role.toLowerCase();
+            if (typeof face === 'string' && /^[a-z]+(-[a-z]+)*$/.test(face)) html.style.setProperty(prop, 'var(--face-' + face + ')');
+            else html.style.removeProperty(prop);
+        });
+        [['accent', 'data-accent'], ['background', 'data-background'], ['textColor', 'data-text-color']].forEach(function (p) {
+            var key = s[p[0]];
+            if (typeof key === 'string' && /^[a-z]+(-[a-z]+)*$/.test(key)) html.setAttribute(p[1], key);
+            else html.removeAttribute(p[1]);
+        });
+        var theme = typeof s.theme === 'string' && /^[a-z]+(-[a-z]+)*$/.test(s.theme) ? s.theme : '';
+        var css = theme && window.themeSheet(theme);
+        put('site-theme', css);
+        if (css) html.setAttribute('data-theme', theme); else html.removeAttribute('data-theme');
+        html.classList.toggle('theme-light', !!css && /color-scheme:\s*light/.test(css));
+        var own = null;
+        try {
+            // Once, as the page arrives: ticked again in the box, it comes back.
+            if (!document.body && /[?&]safe=1(&|$)/.test(location.search)) sessionStorage.setItem('dsl_own_css_off', '1');
+            if (s.ownCss === true && !sessionStorage.getItem('dsl_own_css_off')) own = localStorage.getItem('dsl_own_css');
+        } catch (e) { /* storage blocked: there is none */ }
+        put('site-own-css-first', own && '@layer own {' + own + '\n}', true);
+        put('site-own-css', own);
+        var said = (own || '').replace(/\/\*[^]*?\*\//g, '');
+        html.toggleAttribute('data-own-colors', /--(bg-(main|secondary)|border-color|text-(primary|white|muted))\s*:/.test(said));
+        if (/--site-motion\s*:\s*off/.test(said)) html.classList.add('reduce-motion');
+        if (own && !document.getElementById('site-style-hooks')) {
+            var hooks = document.createElement('script'), sheet = document.querySelector('link[href*="?v="]');
+            hooks.id = 'site-style-hooks';
+            hooks.src = '/js/utility/style_hooks.js' + (sheet ? sheet.href.slice(sheet.href.indexOf('?v=')) : '');
+            document.head.appendChild(hooks);
+        }
+    };
+    window.themeSheet = function (key) {
+        var name = 'dsl_theme_css_' + key, kept = null, link = document.querySelector('link[href*="?v="]');
+        var query = link ? link.href.slice(link.href.indexOf('?v=')) : '', mark = '/*' + query + '*/';
+        try { kept = localStorage.getItem(name); } catch (e) { /* blocked: the file, every time */ }
+        if ((kept && kept.indexOf(mark) === 0) || /^custom/.test(key)) return kept;
+        try {
+            var file = new XMLHttpRequest();
+            file.open('GET', '/style/themes/' + key + '.css' + query, false);
+            file.send();
+            if (file.status === 200) { kept = mark + file.responseText; localStorage.setItem(name, kept); }
+        } catch (e) { /* no connection, or no room to keep it: the copy there is */ }
+        return kept;
+    };
+    try { window.applySiteSettings(JSON.parse(localStorage.getItem('dsl_site_settings')) || {}); } catch (e) { window.applySiteSettings({}); }</script>
+    <!-- END GENERATED: settings -->
+</head>
+<body class="site-body">
+
+    <main class="games-page">
+        <header class="games-head">
+            <img src="../medias/images/DogslamloopIcon.webp" alt="" width="72" height="72">
+            <h1 class="home-main-title" translate="no">dogslamloop</h1>
+        </header>
+
+        <section class="games-list" aria-label="Games">
+            <article class="wiki-section games-row">
+                <img class="games-pic" src="../medias/images/JJS_Icon.webp" alt="" width="88" height="88">
+                <h2 class="games-name" translate="no">Jujutsu Shenanigans</h2>
+                <a class="btn-sys btn-sys-blue" href="../index.html">OPEN THE WIKI</a>
+            </article>
+            <article class="wiki-section games-row">
+                <div class="games-pic games-pic-letters" aria-hidden="true" translate="no">JJF</div>
+                <h2 class="games-name" translate="no">Jojo Foolery</h2>
+                <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+            </article>
+            <article class="wiki-section games-row">
+                <div class="games-pic games-pic-letters" aria-hidden="true" translate="no">AL2</div>
+                <h2 class="games-name" translate="no">Allusions 2</h2>
+                <button type="button" class="btn-sys btn-sys-regular" disabled>COMING SOON</button>
+            </article>
+        </section>
+
+        <div class="games-news">
+            <section class="wiki-section" aria-labelledby="games-blog-title">
+                <div class="dashboard-header-split">
+                    <h2 class="section-title section-title-clean m-0" id="games-blog-title">Blog</h2>
+                    <a href="../blog.html" class="btn-manga m-0 games-view-all">View All</a>
+                </div>
+                <div id="games-blog-list">
+                    <p class="loading-msg loading-msg-busy">Loading posts...</p>
+                </div>
+            </section>
+            <section class="wiki-section" aria-labelledby="games-updates-title">
+                <div class="dashboard-header-split">
+                    <h2 class="section-title section-title-clean m-0" id="games-updates-title">Site updates</h2>
+                    <a href="../systems/updatelog/index.html" class="btn-manga m-0 games-view-all">View All</a>
+                </div>
+                <div id="games-updates-list" class="space-y-4">
+                    <p class="loading-msg loading-msg-busy">Fetching latest site updates...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- BEGIN GENERATED: scripts - scripts/page-scripts.js - do not edit by hand -->
+    <script src="../js/vendor/supabase-js-2.118.0.js"></script>
+    <script src="../js/utility/character_tabs.js?v=b3712bad"></script>
+    <script src="../js/utility/input_slots.js?v=b3712bad"></script>
+    <script src="../js/utility/site_utils.js?v=b3712bad"></script>
+    <script src="../js/utility/site_data.js?v=b3712bad"></script>
+    <script src="../js/utility/site_media.js?v=b3712bad"></script>
+    <script src="../js/utility/site_account.js?v=b3712bad"></script>
+    <script src="../js/utility/site_lookups.js?v=b3712bad"></script>
+    <script src="../js/dashboards/home_widgets.js?v=b3712bad"></script>
+    <script src="../js/pages/community/posts.js?v=b3712bad"></script>
+    <script defer src="../js/others/analytics.js?v=b3712bad"></script>
+    <!-- END GENERATED: scripts -->
+
+    <!-- The blog's newest posts and the site's newest updates, with the helpers the Blog
+         page and the Main Dashboard draw them with. -->
+    <script type="module">
+        document.addEventListener('DOMContentLoaded', () => {
+            window.loadPostList('games-blog-list', { kind: 'blog', limit: 3 });
+            window.loadUpdateLogs('games-updates-list', 3);
+        });
+    </script>
+</body>
+</html>
