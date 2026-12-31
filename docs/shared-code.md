@@ -4,7 +4,7 @@ What every page loads before its own scripts: the reader's settings, paths and p
 
 ## Files
 
-- `js/utility/site_utils.js`: Site Settings (the store and the opener of its box), paths and page addresses, the Supabase client and its local-only override, the escapers, the role ladder, the system alert, the dropdowns, the dialog engine (`openDialog`, `runDialog`), the confirm and prompt any page can use (`siteConfirm`, `sitePrompt`), the toasts (`showToast`), the banner (`siteBanner`), the tab strips' roles and keys, and the mobile preview switch.
+- `js/utility/site_utils.js`: Site Settings (the store and the opener of its box), paths and page addresses, the Supabase client and its local-only override, a second client for reads anyone may make (`window.publicReadClient`, `docs/page-data.md`), the escapers, the role ladder, the system alert, the dropdowns, the dialog engine (`openDialog`, `runDialog`), the confirm and prompt any page can use (`siteConfirm`, `sitePrompt`), the toasts (`showToast`), the banner (`siteBanner`), the tab strips' roles and keys, and the mobile preview switch.
 - `js/utility/site_data.js`: page data (`docs/page-data.md`). The delta engine is `js/utility/submission_delta.js`, which only the editor, the Overseer and History load, after `js/utility/revision_place.js` (where a change is, which Recent Changes loads too).
 - `js/utility/site_media.js`: media framing, the blocked-media guard, the shared tooltip and math.
 - `js/utility/site_account.js`: signing in, the alert box, public profile lookups, role badges, the openers for the account boxes, and `window.profilePageUrl`, a person's profile page address, which the boxes, the profile page and the Overseer read.
