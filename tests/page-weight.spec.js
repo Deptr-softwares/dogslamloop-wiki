@@ -29,7 +29,7 @@ const BUDGET = {
     'the create_tier_list tool page': { js: 207, css: 52 },
     'the editor_playground tool page': { js: 196, css: 49 },
     'the free_submit_tier_list tool page': { js: 200, css: 51 },
-    'the frame_counter tool page': { js: 214, css: 53 },
+    'the frame_counter tool page': { js: 225, css: 53 },
     '404.html': { js: 220, css: 49 },
     'overseer.html': { js: 293, css: 87 },
     // The Overseer's old address: a forward, with nothing of its own to load.

@@ -53,6 +53,11 @@
     const FIND_STRIDE = 3;
     // The longest a read waits for the browser to show the frame it sought.
     const SHOWN_WAIT = 250;
+    // A pass looks counted on a 30 fps recording when at least this share of its frames,
+    // and this many, look like the one before, and this share of those stand alone.
+    const HALF_RATE = { share: 1 / 3, least: 4, alone: 0.8 };
+    // The other player's stun, as the Skill Card calls it, and what its end measures.
+    const STUN_WORDS = { 'bg-tick-targetstun': 'On hit', 'bg-tick-blockendlag': 'On block' };
 
     // The Skill Card's own phase types, in its legend's words.
     const phaseTypes = () => Object.keys(window.FRAME_COLORS || {});
@@ -281,6 +286,25 @@
             };
         });
     }
+    /**
+     * Frame advantage from the Mode: for each other track whose last phase is the other
+     * player's stun, the frame it ends on less the frame the move ends on, both from the
+     * press. Plus means the move's side acts first. None while a count it needs is a tie.
+     */
+    function advantages(cols) {
+        if (!counted().length) return [];
+        const end = (t) => cols.filter(c => c.track === t).reduce((sum, c) => (sum === null || c.value === null ? null : sum + c.value), 0);
+        const move = end(0);
+        const stunned = allTracks().slice(1).filter(t => STUN_WORDS[t.phases[t.phases.length - 1]]);
+        return stunned.map((t) => {
+            const theirs = end(t.index);
+            if (move === null || theirs === null) return null;
+            const n = theirs - move;
+            const words = `${STUN_WORDS[t.phases[t.phases.length - 1]]}: ${n > 0 ? '+' : ''}${n}`;
+            return stunned.length > 1 ? `${trackName(t.index)}, ${words.toLowerCase()}` : words;
+        }).filter(Boolean);
+    }
+
     function copyProblem(cols) {
         const n = counted().length;
         if (n < MIN_PASSES) return n < state.passes.length ? `COPY needs ${MIN_PASSES} passes with these phases.` : `COPY needs ${MIN_PASSES} passes.`;
@@ -788,6 +812,9 @@
         foot.append(card, agree);
         table.append(head, body, foot);
 
+        const ahead = advantages(cols);
+        parts.advantage.textContent = ahead.join('\n');
+        parts.advantage.hidden = !ahead.length;
         parts.otherNote.hidden = fitting.length === state.passes.length;
         const problem = copyProblem(cols);
         parts.copy.disabled = !!problem;
@@ -814,11 +841,27 @@
         return cell;
     }
 
+    // A 30 fps recording counted in the game's 60ths shows each of its frames twice, so
+    // about every other frame looks like the one before, seldom two in a row. Frames
+    // standing still, which a 60 fps recording has too, come in runs.
+    function looksLike30(pass) {
+        const drops = pass.drops || [];
+        if (!pass.marks || drops.length < HALF_RATE.least) return false;
+        const frames = pass.marks.flat();
+        const checked = Math.max(...frames) - Math.min(...frames);
+        const seen = new Set(drops);
+        const alone = drops.filter(f => !seen.has(f - 1)).length;
+        return drops.length >= checked * HALF_RATE.share && alone >= drops.length * HALF_RATE.alone;
+    }
+
     function paintDrops(cell, pass) {
         cell.classList.toggle('has-drops', !!(pass.drops && pass.drops.length));
         delete cell.dataset.tip;
         if (pass.drops === null) cell.textContent = '…';
-        else if (pass.drops.length) {
+        else if (looksLike30(pass)) {
+            cell.textContent = '⚠ 30 fps';
+            cell.dataset.tip = 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.';
+        } else if (pass.drops.length) {
             cell.textContent = `⚠ ${pass.drops.length}`;
             cell.dataset.tip = pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n');
         } else cell.textContent = '0';
@@ -1112,7 +1155,8 @@
     }
 
     function copyText(cols) {
-        const lines = allTracks().map(t => `${trackName(t.index)}: ${cols.filter(c => c.track === t.index && c.type !== GAP).map(c => `${typeName(c.type)} ${c.value}f`).join(', ')}`);
+        const lines = allTracks().map(t => `${trackName(t.index)}: ${cols.filter(c => c.track === t.index && c.type !== GAP).map(c => `${typeName(c.type)} ${c.value}f`).join(', ')}`)
+            .concat(advantages(cols));
         const passes = counted();
         const each = passes.map((p, n) => `${n + 1}. ${p.name}: ${countsWords(state.tracks, p.counts)}`);
         return [...lines, '', `${passes.length} passes:`, ...each].join('\n');
@@ -1389,6 +1433,10 @@
         const scroll = el('div', 'fc-table-scroll');
         parts.table = el('table', 'fc-passes');
         scroll.appendChild(parts.table);
+        // A frame data word and a number: kept in English.
+        parts.advantage = el('p', 'fc-advantage');
+        parts.advantage.translate = false;
+        parts.advantage.hidden = true;
         parts.otherNote = el('p', 'fc-other-note', 'Greyed passes were counted with other phases and are left out of the Mode.');
         parts.otherNote.hidden = true;
         const copyRow = el('div', 'fc-copy-row');
@@ -1401,7 +1449,7 @@
         parts.undo = button('btn-sys btn-sys-regular fc-undo', 'UNDO', undoRemove);
         parts.undo.hidden = true;
         copyRow.append(parts.copy, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
-        passing.append(scroll, parts.otherNote, copyRow);
+        passing.append(scroll, parts.advantage, parts.otherNote, copyRow);
 
         root.append(phasing, open, switches, view, parts.frameNote, marking, repeats, passing, scanner);
         mount.replaceChildren(root);

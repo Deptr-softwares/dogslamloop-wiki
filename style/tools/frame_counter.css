@@ -246,6 +246,8 @@ button.fc-region:disabled { cursor: default; color: var(--text-muted); }
 /* Counted with other phases: kept, and left out of the Mode. */
 .fc-passes tr.is-other { color: var(--text-muted); }
 .fc-other-counts { font-style: italic; }
+/* Frame advantage, a line for each stunned track. */
+.fc-advantage { margin: 0; white-space: pre-line; font-family: var(--text-mono); font-weight: bold; color: var(--text-white); }
 .fc-other-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
 .fc-other-note[hidden] { display: none; }
 

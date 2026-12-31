@@ -25,6 +25,8 @@ const path = require('path');
 const PAGE = '/tools/frame-counter/index.html';
 const CLIP = path.join(__dirname, 'fixtures', 'frame-counter-60fps.webm');
 const DROPPED = path.join(__dirname, 'fixtures', 'frame-counter-dropped.webm');
+// The 60 fps one's two seconds recorded at 30 a second: each of its frames fills two.
+const THIRTY = path.join(__dirname, 'fixtures', 'frame-counter-30fps.webm');
 const VIDEO = '.fc-player video';
 
 async function boot(page, clip = CLIP) {
@@ -560,6 +562,64 @@ test('UNDO puts a removed pass back in its place, kept on the device, until the 
     expect(errors).toEqual([]);
 });
 
+// Advantage is the other player's stun ending against the move ending, both from the
+// press: the move here ends on frame 45, 35 frames in.
+test('frame advantage from the Mode: on hit for Target Stun, on block for Block Endlag, plus or minus; none on a tie', async ({ page }) => {
+    const errors = await boot(page);
+    const line = page.locator('.fc-advantage');
+    await expect(line).toBeHidden();
+    // The stun ends on 60, 50 frames in: +15.
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await expect(line).toHaveText('On hit: +15');
+    await expect(line).toHaveAttribute('translate', 'no');
+    await pickPhase(page, 'Opponent track, phase 1', 'Block Endlag');
+    // That pass was counted with Target Stun, so there is no Mode to read.
+    await expect(line).toBeHidden();
+    // Blocked, the stun ends on 40, 30 frames in: -5.
+    await pass(page, [10, 22, 25, 45, 24, 40]);
+    await expect(line).toHaveText('On block: -5');
+    await pass(page, [10, 22, 25, 45, 24, 41]);
+    expect(await agreedRow(page)).toEqual(['12', '3', '20', '14', 'tie']);
+    await expect(line).toBeHidden();
+    await pass(page, [10, 22, 25, 45, 24, 55]);
+    await pass(page, [10, 22, 25, 45, 24, 55]);
+    await expect(line).toHaveText('On block: +10');
+    expect(errors).toEqual([]);
+});
+
+test('with two stunned tracks, each has its line, by name; a track ending in another phase has none', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-add-track]').click();
+    await pickPhase(page, 'Track 3, phase 1', 'Target Stun');
+    await page.locator('[data-fc-track-name="2"]').fill('Second hit');
+    // Out of the name field, so the marks' keys reach the tool.
+    await page.locator('[data-fc-track-name="2"]').blur();
+    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50]);
+    await page.locator('.fc-add-pass').click();
+    await expect(page.locator('.fc-advantage')).toHaveText('Opponent track, on hit: +15\nSecond hit, on hit: +5');
+    await page.locator('[data-fc-track="2"]').getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Misc', exact: true }).click();
+    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50]);
+    await page.locator('.fc-add-pass').click();
+    await expect(page.locator('.fc-advantage')).toHaveText('On hit: +15');
+    expect(errors).toEqual([]);
+});
+
+test('a pass on a 30 fps recording says so in its Frame drops; one dropped frame at 60 fps does not', async ({ page }) => {
+    const errors = await boot(page, THIRTY);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    const drops = page.locator('.fc-pass-drops');
+    await expect(drops.first()).toHaveText('⚠ 30 fps');
+    await expect(drops.first()).toHaveAttribute('data-tip', /30 fps/);
+    await open(page, DROPPED);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(drops.nth(1)).toHaveText('⚠ 1');
+    await open(page, CLIP);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(drops.nth(2)).toHaveText('0');
+    expect(errors).toEqual([]);
+});
+
 test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on the clipboard as text', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'the clipboard permissions are Chromium\'s');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -588,7 +648,7 @@ test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on t
     // Windows' clipboard gives the lines back with \r\n.
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text.split(/\r?\n/)).toEqual([
-        'Move track: Startup 12f, Active 3f, Recovery 20f', 'Opponent track: Target Stun 40f', '', '3 passes:',
+        'Move track: Startup 12f, Active 3f, Recovery 20f', 'Opponent track: Target Stun 40f', 'On hit: +17', '', '3 passes:',
         '1. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',
         '2. frame-counter-60fps.webm: Move track (Startup 13, Active 3, Recovery 19), Opponent track (Gap 13, Target Stun 39)',
         '3. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',
