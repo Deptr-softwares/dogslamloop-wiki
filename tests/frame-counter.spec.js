@@ -220,9 +220,23 @@ test('LOOP plays a pass from its first mark to its last, over and over; a step, 
     await loop.click();
     await expect.poll(paused).toBe(true);
     await expect(loop).toHaveAttribute('aria-pressed', 'false');
-    // Only on the recording the pass was counted on.
+    // ✖ on the pass that plays.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await page.locator('.fc-pass-remove').click();
+    await expect.poll(paused).toBe(true);
+    await page.getByRole('button', { name: 'UNDO' }).click();
+    // Another recording, opened while it plays: played there, nothing wraps back to 10.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
     await open(page, DROPPED);
     await expect(loop).toHaveCount(0);
+    await goTo(page, 50);
+    await page.keyboard.press('Space');
+    const after = await framesWhilePlaying(page, 1500);
+    // The player's Repeat starts the clip again from its end; the old loop would have at 62.
+    const back = after.findIndex((f, i) => i > 0 && f < after[i - 1] - 20);
+    expect(Math.max(...(back < 0 ? after : after.slice(0, back))), after.join(' ')).toBeGreaterThan(100);
     expect(errors).toEqual([]);
 });
 
