@@ -196,10 +196,14 @@ test('on a phone the count of a badge drops under its words, inside the screen',
     const box = await cardOf(page, 'goat').evaluate(card => {
         const words = card.querySelector('.badge-words').getBoundingClientRect();
         const side = card.querySelector('.badges-card-side').getBoundingClientRect();
-        return { below: side.top >= words.bottom - 1, right: side.right, width: document.documentElement.clientWidth };
+        const slot = card.querySelector('.user-badge').getBoundingClientRect();
+        const count = card.querySelector('.badges-card-holders').getBoundingClientRect();
+        return { below: side.top >= words.bottom - 1, right: side.right, width: document.documentElement.clientWidth, offset: count.left - slot.left };
     });
     expect(box.below).toBe(true);
     expect(box.right).toBeLessThanOrEqual(box.width);
+    // Under the badge, from its left edge, rather than pushed to the right.
+    expect(Math.abs(box.offset)).toBeLessThanOrEqual(2);
 });
 
 test('when the badges themselves cannot be loaded, it says so and draws none', async ({ page }) => {
