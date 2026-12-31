@@ -98,6 +98,7 @@ async function painted(page, variable) {
         return out;
     }, variable);
 }
+const pauseClip = (page) => page.locator(VIDEO).evaluate(v => v.pause());
 const backgroundOf = (loc) => loc.evaluate(e => getComputedStyle(e).backgroundColor);
 // The strip on screen, as a reader has it before pointing at it.
 const stripInView = (page) => page.locator('.fc-strip').scrollIntoViewIfNeeded();
@@ -138,11 +139,81 @@ test('a recording opens in the page and is never uploaded, and every step button
         await expectFrame(page, n);
         expect(await shownCode(page), key).toBe(n);
     }
-    // The player's own one-frame buttons count the same frames.
-    await page.locator('.fc-player [data-player-step="1"]').click();
-    await expectFrame(page, 22);
-    expect(await shownCode(page)).toBe(22);
+    // The player's own one-frame pair is not drawn beside the step buttons' -1 and +1;
+    // clip-player.spec.js presses it on a character page's clip.
+    await expect(page.locator('.fc-player [data-player-step]')).toHaveCount(2);
+    for (const own of await page.locator('.fc-player [data-player-step]').all()) await expect(own).toBeHidden();
     expect(sent).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('Space and K play and pause, Enter adds the pass, Shift and N goes back a bookmark; on a button Space and Enter press the button', async ({ page }) => {
+    const errors = await boot(page);
+    const video = page.locator(VIDEO);
+    await goTo(page, 10);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    for (const [key, playing] of [['Space', true], ['Space', false], ['k', true], ['k', false]]) {
+        await page.keyboard.press(key);
+        await expect.poll(() => video.evaluate(v => !v.paused), key).toBe(playing);
+    }
+    // Bookmarks on 10 and 30, then back from 50.
+    for (const n of [10, 30]) { await goTo(page, n); await page.keyboard.press('KeyB'); }
+    await goTo(page, 50);
+    await page.keyboard.press('Shift+KeyN');
+    await expectFrame(page, 30);
+    await page.keyboard.press('Shift+KeyN');
+    await expectFrame(page, 10);
+    await page.keyboard.press('KeyN');
+    await expectFrame(page, 30);
+
+    await markAt(page, [10, 22, 25, 45, 24, 60]);
+    await expect(next(page)).toHaveText('Next: ADD PASS');
+    // Focused, TAKE BACK takes its press, and no pass is added.
+    await page.getByRole('button', { name: 'TAKE BACK' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(next(page)).toHaveText(/^Next: Target Stun ends$/);
+    expect(await passRows(page)).toEqual([]);
+    await goTo(page, 60);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('KeyM');
+    await page.keyboard.press('Enter');
+    expect(await passRows(page)).toEqual([['12', '3', '20', '14', '36']]);
+    expect(errors).toEqual([]);
+});
+
+test('KEYS and ? open the list of keys, and every key it lists is one the tool answers', async ({ page }) => {
+    const errors = await boot(page);
+    const box = page.getByRole('dialog', { name: 'KEYS' });
+    await page.getByRole('button', { name: 'KEYS' }).click();
+    await expect(box).toBeVisible();
+    const listed = await box.locator('tr').evaluateAll(rows => rows.map(r => [r.querySelector('kbd').textContent, r.cells[1].textContent]));
+    expect(listed.length).toBeGreaterThan(10);
+    expect(await box.locator('kbd').evaluateAll(ks => ks.every(k => k.getAttribute('translate') === 'no'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(box).toBeHidden();
+
+    // Each listed key, pressed as its words say, is taken by the tool.
+    await page.evaluate(() => {
+        window.__taken = [];
+        // The Shift press of its own is left out: only the key it holds down.
+        window.addEventListener('keydown', (e) => { if (e.key !== 'Shift') window.__taken.push(e.defaultPrevented); });
+    });
+    const press = (words) => words.replace(/^Shift \+ /, 'Shift+').replace(/^([A-Z])$/, (m, c) => `Key${c}`);
+    for (const [words] of listed) {
+        await goTo(page, 60);
+        await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__taken = []; });
+        await page.keyboard.press(press(words));
+        expect(await page.evaluate(() => window.__taken), words).toEqual([true]);
+        if (words === '?') {
+            await expect(box).toBeVisible();
+            await page.keyboard.press('Escape');
+        }
+        await pauseClip(page);
+    }
+    // A key it does not list is left to the page.
+    await page.evaluate(() => { window.__taken = []; });
+    await page.keyboard.press('KeyX');
+    expect(await page.evaluate(() => window.__taken)).toEqual([false]);
     expect(errors).toEqual([]);
 });
 

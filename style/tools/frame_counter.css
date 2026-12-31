@@ -36,7 +36,12 @@
 }
 
 .fc-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.fc-tour-btn { margin-left: auto; }
+.fc-keys-btn { margin-left: auto; }
+/* The step buttons have -1 and +1 of their own. */
+.fc-player [data-player-step] { display: none; }
+.fc-keys { width: 100%; border-collapse: collapse; }
+.fc-keys td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); }
+.fc-keys-key { width: 1%; white-space: nowrap; }
 .fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .fc-file-note,
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }

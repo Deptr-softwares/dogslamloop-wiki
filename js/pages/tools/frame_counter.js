@@ -7,7 +7,7 @@
  * @touches registerWikiTool (tool_page.js); loadPlayer (page_render.js) and dressPlayer,
  *   clipFrame, clipLength, showClipFrame and the player's paintProgress (video_player.js);
  *   FRAME_COLORS and FRAME_COLOR_LABELS (site_lookups.js) and the Skill Card's
- *   .phase-solid colours (ColorCoding.css); siteConfirm (site_utils.js); localStorage
+ *   .phase-solid colours (ColorCoding.css); siteConfirm and openDialog (site_utils.js); localStorage
  *   dsl_frame_counter (the phases, the passes and each recording's bookmarks) and
  *   dsl_frame_counter_track (the copied track, read by PASTE TRACK in
  *   editor-framedata.js); the tour (site_tour.js, site-tour.css), loaded when TUTORIAL is
@@ -78,6 +78,7 @@
         'bookmarks': '.fc-repeats',
         'passes': '.fc-passes',
         'copy': '.fc-copy-row',
+        'keys': '.fc-keys-btn',
     };
 
     const state = {
@@ -1102,28 +1103,78 @@
         setTimeout(() => { parts.copy.textContent = 'COPY'; }, 1200);
     }
 
-    // Comma and full stop step a frame (ten with Shift), M marks, Backspace takes one back,
-    // [ and ] move the picked phase's ends, B bookmarks and N goes to the next bookmark.
+    // Every key the tool answers, in the KEYS box's order: the handler and the box both
+    // read this list. A key with shift is pressed with Shift, one without, without it.
+    const KEYS = [
+        { code: 'Space', words: 'Space', what: 'Play or pause', act: () => playPause() },
+        { code: 'KeyK', words: 'K', what: 'Play or pause', act: () => playPause() },
+        { code: 'Comma', words: ',', what: 'Back 1 frame', act: () => step(-1) },
+        { code: 'Period', words: '.', what: 'On 1 frame', act: () => step(1) },
+        { code: 'Comma', shift: true, words: 'Shift + ,', what: 'Back 10 frames', act: () => step(-10) },
+        { code: 'Period', shift: true, words: 'Shift + .', what: 'On 10 frames', act: () => step(10) },
+        { code: 'KeyM', words: 'M', what: 'Mark', act: () => mark() },
+        { code: 'Backspace', words: 'Backspace', what: 'Take back the last mark', act: () => takeBack() },
+        { code: 'BracketLeft', words: '[', what: 'The picked phase starts on this frame', act: () => moveEdge('start') },
+        { code: 'BracketRight', words: ']', what: 'The picked phase ends on this frame', act: () => moveEdge('end') },
+        { code: 'Enter', words: 'Enter', what: 'Add the pass', act: () => addPass() },
+        { code: 'KeyB', words: 'B', what: 'Bookmark this frame, or take its bookmark away', act: () => toggleBookmark() },
+        { code: 'KeyN', words: 'N', what: 'Next bookmark', act: () => goBookmark(1) },
+        { code: 'KeyN', shift: true, words: 'Shift + N', what: 'Bookmark before', act: () => goBookmark(-1) },
+        // By the character, wherever a keyboard puts it.
+        { char: '?', words: '?', what: 'This list', act: () => openKeys() },
+    ];
+
     function onKey(e) {
         if (!root || !root.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
         const target = e.target;
         if (!(root.contains(target) || target === document.body)) return;
         // Typing, and the site's dropdowns, which take letters to find an option.
         if (target.closest && target.closest('input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"]')) return;
+        // Space and Enter press a button, a link or a control that has the focus.
+        if ((e.code === 'Space' || e.code === 'Enter') && target.closest && target.closest('button, a[href], summary, [tabindex]')) return;
         if (document.querySelector('dialog[open]')) return;
-        const keys = {
-            Comma: () => step(e.shiftKey ? -10 : -1),
-            Period: () => step(e.shiftKey ? 10 : 1),
-            KeyM: mark,
-            Backspace: takeBack,
-            BracketLeft: () => moveEdge('start'),
-            BracketRight: () => moveEdge('end'),
-            KeyB: toggleBookmark,
-            KeyN: () => goBookmark(1),
-        };
-        if (!keys[e.code]) return;
+        const key = KEYS.find(k => (k.char ? e.key === k.char : k.code === e.code && !!k.shift === e.shiftKey));
+        if (!key) return;
         e.preventDefault();
-        keys[e.code]();
+        key.act();
+    }
+
+    // The player's own button, so a key does what pressing it does.
+    function playPause() {
+        const toggle = root.querySelector('.fc-player [data-player-toggle]');
+        if (state.url && toggle) toggle.click();
+    }
+
+    // Built the first time it opens, and kept: the list never changes.
+    function keysDialog() {
+        if (parts.keysBox) return parts.keysBox;
+        const box = el('dialog', 'site-dialog dialog-md fc-keys-dialog');
+        box.setAttribute('aria-labelledby', 'fc-keys-title');
+        const head = el('div', 'dialog-header');
+        const title = el('h3', '', 'KEYS');
+        title.id = 'fc-keys-title';
+        head.appendChild(title);
+        const list = el('table', 'fc-keys');
+        KEYS.forEach((k) => {
+            const row = el('tr');
+            const cell = el('td', 'fc-keys-key');
+            const kbd = el('kbd', 'sc-kbd', k.words);
+            kbd.translate = false;
+            cell.appendChild(kbd);
+            row.append(cell, el('td', '', k.what));
+            list.appendChild(row);
+        });
+        const body = el('div', 'dialog-body');
+        body.appendChild(list);
+        const foot = el('div', 'dialog-footer');
+        foot.appendChild(button('btn-sys btn-sys-regular', 'CLOSE', () => box.close()));
+        box.append(head, body, foot);
+        document.body.appendChild(box);
+        parts.keysBox = box;
+        return box;
+    }
+    function openKeys() {
+        window.openDialog(keysDialog(), { light: true });
     }
 
     // --- The tour ---
@@ -1195,7 +1246,8 @@
         parts.fileName = el('span', 'fc-file-name');
         parts.fileNote = el('span', 'fc-file-note');
         parts.fileNote.setAttribute('role', 'status');
-        open.append(pick, fileInput, parts.fileName, parts.fileNote);
+        open.append(pick, fileInput, parts.fileName, parts.fileNote,
+            button('btn-sys btn-sys-regular fc-keys-btn', 'KEYS', openKeys, { 'aria-keyshortcuts': '?' }));
         // Only once the page has a section to read it from, with a step in it.
         const tour = tourBlocks(page);
         if (tour.some(b => b.type === 'heading' && headingSize(b) === 3)) {
@@ -1277,7 +1329,7 @@
         const markRow = el('div', 'fc-mark-actions');
         parts.markBtn = button('btn-sys btn-sys-green fc-mark-btn', 'MARK', mark, { 'aria-keyshortcuts': 'M' });
         parts.takeBack = button('btn-sys btn-sys-regular', 'TAKE BACK', takeBack, { 'aria-keyshortcuts': 'Backspace' });
-        parts.addPass = button('btn-sys btn-sys-blue fc-add-pass', 'ADD PASS', addPass);
+        parts.addPass = button('btn-sys btn-sys-blue fc-add-pass', 'ADD PASS', addPass, { 'aria-keyshortcuts': 'Enter' });
         parts.markNote = el('span', 'fc-mark-note');
         parts.markNote.setAttribute('role', 'status');
         markRow.append(parts.markBtn, parts.takeBack, parts.addPass, parts.markNote);
@@ -1287,7 +1339,7 @@
         const bookRow = el('div', 'fc-repeat-actions');
         bookRow.setAttribute('role', 'group');
         bookRow.setAttribute('aria-label', 'Bookmarks');
-        parts.bookBack = button('btn-sys btn-sys-regular fc-book-back', 'BACK', () => goBookmark(-1));
+        parts.bookBack = button('btn-sys btn-sys-regular fc-book-back', 'BACK', () => goBookmark(-1), { 'aria-keyshortcuts': 'Shift+N' });
         parts.bookmark = button('btn-sys btn-sys-regular fc-bookmark', 'BOOKMARK', toggleBookmark, { 'aria-keyshortcuts': 'B', 'aria-pressed': 'false' });
         parts.bookNext = button('btn-sys btn-sys-regular fc-book-next', 'NEXT', () => goBookmark(1), { 'aria-keyshortcuts': 'N' });
         parts.bookCount = el('span', 'fc-book-count');
