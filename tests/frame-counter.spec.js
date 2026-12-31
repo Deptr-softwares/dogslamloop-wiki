@@ -27,6 +27,8 @@ const CLIP = path.join(__dirname, 'fixtures', 'frame-counter-60fps.webm');
 const DROPPED = path.join(__dirname, 'fixtures', 'frame-counter-dropped.webm');
 // The 60 fps one's two seconds recorded at 30 a second: each of its frames fills two.
 const THIRTY = path.join(__dirname, 'fixtures', 'frame-counter-30fps.webm');
+// 60 fps, still from frame 10 to 40, and frames 70, 80, 90, 100 and 110 repeating the one before.
+const STUTTER = path.join(__dirname, 'fixtures', 'frame-counter-stutter.webm');
 const VIDEO = '.fc-player video';
 
 async function boot(page, clip = CLIP) {
@@ -587,7 +589,7 @@ test('frame advantage from the Mode: on hit for Target Stun, on block for Block 
     expect(errors).toEqual([]);
 });
 
-test('with two stunned tracks, each has its line, by name; a track ending in another phase has none', async ({ page }) => {
+test('with two stunned tracks, each has its line, by name; a track whose stun is not its last phase has none', async ({ page }) => {
     const errors = await boot(page);
     await page.locator('[data-fc-add-track]').click();
     await pickPhase(page, 'Track 3, phase 1', 'Target Stun');
@@ -597,9 +599,11 @@ test('with two stunned tracks, each has its line, by name; a track ending in ano
     await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50]);
     await page.locator('.fc-add-pass').click();
     await expect(page.locator('.fc-advantage')).toHaveText('Opponent track, on hit: +15\nSecond hit, on hit: +5');
-    await page.locator('[data-fc-track="2"]').getByRole('combobox').click();
+    // Target Stun, then Misc.
+    await page.locator('[data-fc-add-phase="2"]').click();
+    await page.locator('[data-fc-track="2"]').getByRole('combobox').nth(1).click();
     await page.getByRole('option', { name: 'Misc', exact: true }).click();
-    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50]);
+    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50, 55]);
     await page.locator('.fc-add-pass').click();
     await expect(page.locator('.fc-advantage')).toHaveText('On hit: +15');
     expect(errors).toEqual([]);
@@ -609,7 +613,9 @@ test('a pass on a 30 fps recording says so in its Frame drops; one dropped frame
     const errors = await boot(page, THIRTY);
     await pass(page, [10, 22, 25, 45, 22, 62]);
     const drops = page.locator('.fc-pass-drops');
-    await expect(drops.first()).toHaveText('⚠ 30 fps');
+    // Each frame like the one before waits up to SHOWN_WAIT for the browser to show it,
+    // so a check with many takes seconds.
+    await expect(drops.first()).toHaveText('⚠ 30 fps', { timeout: 20000 });
     await expect(drops.first()).toHaveAttribute('data-tip', /30 fps/);
     await open(page, DROPPED);
     await pass(page, [10, 22, 25, 45, 22, 62]);
@@ -617,6 +623,19 @@ test('a pass on a 30 fps recording says so in its Frame drops; one dropped frame
     await open(page, CLIP);
     await pass(page, [10, 22, 25, 45, 22, 62]);
     await expect(drops.nth(2)).toHaveText('0');
+    expect(errors).toEqual([]);
+});
+
+test('at 60 fps, a still stretch and a few drops on their own are drops, not 30 fps', async ({ page }) => {
+    const errors = await boot(page, STUTTER);
+    // Frames 6 to 50: 11 to 40 look like the one before, all in one run.
+    await pass(page, [5, 17, 20, 50, 19, 50]);
+    // Frames 63 to 114: five, each on its own, too few for every other frame.
+    await pass(page, [62, 74, 77, 114, 76, 114]);
+    const drops = page.locator('.fc-pass-drops');
+    // As slow as a 30 fps check: every frame in the run waits for the browser.
+    await expect(drops.nth(0)).toHaveText('⚠ 30', { timeout: 20000 });
+    await expect(drops.nth(1)).toHaveText('⚠ 5', { timeout: 20000 });
     expect(errors).toEqual([]);
 });
 

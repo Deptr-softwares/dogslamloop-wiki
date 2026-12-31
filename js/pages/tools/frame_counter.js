@@ -292,7 +292,6 @@
      * press. Plus means the move's side acts first. None while a count it needs is a tie.
      */
     function advantages(cols) {
-        if (!counted().length) return [];
         const end = (t) => cols.filter(c => c.track === t).reduce((sum, c) => (sum === null || c.value === null ? null : sum + c.value), 0);
         const move = end(0);
         const stunned = allTracks().slice(1).filter(t => STUN_WORDS[t.phases[t.phases.length - 1]]);

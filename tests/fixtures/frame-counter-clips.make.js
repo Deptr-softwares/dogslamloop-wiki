@@ -13,7 +13,9 @@
  * top (white is 1, the left square the highest bit), and a white bar that moves 4px a
  * frame, so no two frames look alike. The dropped one repeats frame 39 where frame 40
  * would be, as a recording does when the game or the recorder misses a frame: its frame
- * 40 reads 39.
+ * 40 reads 39. The stutter one is the 60 fps one held still from frame 10 to 40 (11 to
+ * 40 show frame 10), and repeating frames 69, 79, 89, 99 and 109 where 70 to 110 would
+ * be: a still stretch, then a few drops on their own.
  *
  * The repeats one is 480 frames of one move done four times, pressed on frames 40, 160,
  * 290 and 400, with standing still between. The move is 23 frames: 8 of Startup (an arm
@@ -34,6 +36,7 @@ const CLIPS = [
     { name: 'frame-counter-dropped.webm', kind: 'count', frames: 120, duplicate: { at: 40, of: 39 } },
     { name: 'frame-counter-repeats.webm', kind: 'repeats', frames: 480, presses: [40, 160, 290, 400] },
     { name: 'frame-counter-30fps.webm', kind: 'count', frames: 60, fps: 30, every: 2 },
+    { name: 'frame-counter-stutter.webm', kind: 'count', frames: 120, still: [10, 40], drops: [70, 80, 90, 100, 110] },
 ];
 
 // What the page runs: draw, encode, and hand back the chunks.
@@ -83,7 +86,10 @@ async function encode(clip) {
     const fps = clip.fps || 60;
     encoder.configure({ codec: 'vp8', width: 320, height: 180, bitrate: 2000000, framerate: fps });
     for (let i = 0; i < clip.frames; i++) {
-        draw((clip.duplicate && i === clip.duplicate.at ? clip.duplicate.of : i) * (clip.every || 1));
+        let n = clip.duplicate && i === clip.duplicate.at ? clip.duplicate.of : i;
+        if (clip.still && i > clip.still[0] && i <= clip.still[1]) n = clip.still[0];
+        if (clip.drops && clip.drops.includes(i)) n = i - 1;
+        draw(n * (clip.every || 1));
         const frame = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
         encoder.encode(frame, { keyFrame: i % (fps / 2) === 0 });
         frame.close();
