@@ -3,8 +3,9 @@
  * approved, flagged) and where it is used, a clip opened only when a reviewer asks,
  * and deleting a file.
  * @since v0.13
- * @touches storage bucket wiki-media, media_moderation, media_usage(),
- *   currentUserCanDeleteMedia and adminPrompt (admin-core.js), setQueueCount
+ * @touches storage bucket wiki-media, media_moderation, media_usage(), the
+ *   media-copy-delete Edge Function, currentUserCanDeleteMedia and adminPrompt
+ *   (admin-core.js), setQueueCount
  * @watch "unused" means no reference was found, never "safe to delete":
  *   media_usage() can miss an unusual form, and the owner tools' garbage collector,
  *   which errs towards keeping files, is the one to believe. File names are
@@ -454,17 +455,34 @@ async function deleteMedia(row, path) {
 
     const { error: recordError } = await window.supabaseClient
         .rpc('record_media_deletion', { p_path: path, p_note: note });
+    const copyError = await deleteMediaCopy(path);
 
     // Gone from storage either way, so it leaves the list either way.
     mediaQueueRows = mediaQueueRows.filter(r => r.name !== path);
     mediaQueueUsage.delete(decodeMediaRef(path));
     window.renderMediaQueue();
 
-    if (recordError) {
-        window.adminAlert(
-            `The file was deleted, but its queue record could not be settled: ${recordError.message}\n\n`
-            + 'The file is gone. Press Load to refresh the queue.'
-        );
+    const left = [
+        recordError && `its queue record could not be settled: ${recordError.message}`,
+        copyError && `its copy on media.dogslamloop.com was not deleted: ${copyError}`,
+    ].filter(Boolean);
+    if (left.length) {
+        window.adminAlert(`The file was deleted, but ${left.join('\n\nAnd ')}\n\nThe file is gone. Press Load to refresh the queue.`);
+    }
+}
+
+// The file's copy on R2 goes with it, and Cloudflare's cache of it
+// (supabase/functions/media-copy-delete). Null when it went, or there was none; else why not.
+async function deleteMediaCopy(path) {
+    try {
+        const { error } = await window.supabaseClient.functions.invoke('media-copy-delete', { body: { path } });
+        if (!error) return null;
+        // The function says why in its answer; the client's own message only gives the status.
+        const said = error.context && typeof error.context.json === 'function'
+            ? await error.context.json().catch(() => null) : null;
+        return (said && said.error) || error.message || 'the function did not answer';
+    } catch (err) {
+        return err.message || 'the function did not answer';
     }
 }
 
