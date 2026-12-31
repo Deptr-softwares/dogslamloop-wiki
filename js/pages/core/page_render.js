@@ -2310,8 +2310,7 @@ function freeClipSlot(video) {
 
 function startClip(video) {
     const src = video.getAttribute('data-lazy-src');
-    // Holding a slot already: waiting for the list.
-    if (!src || clipLoading.has(video)) return;
+    if (!src) return;
     clipAheadObserver.unobserve(video);
 
     const free = () => freeClipSlot(video);

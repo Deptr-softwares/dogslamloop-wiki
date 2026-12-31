@@ -14,7 +14,7 @@ const TOKEN = 'signed-in-token';
 // The headers that would make the browser ask first: every one but those it adds itself
 // and Accept, which CORS lets through while its value holds none of these bytes
 // (fetch.spec.whatwg.org, "CORS-safelisted request-header").
-const BROWSER_OWN = /^(user-agent|referer|origin|accept-language|accept-encoding|sec-.*)$/;
+const BROWSER_OWN = /^(user-agent|referer|origin|accept-language|accept-encoding|host|connection|sec-.*)$/;
 const unsafeHeaders = (headers) => Object.keys(headers)
     .filter(name => !BROWSER_OWN.test(name))
     .filter(name => !(name === 'accept' && headers.accept.length <= 128 && !/["():<>?@[\\\]{}\x7f]/.test(headers.accept)))
