@@ -7,7 +7,8 @@
  *   address), the ownCss and ownCssName settings, style/own/
  * @watch checkOwnCss is the only gate: what it lets through is drawn as it is written.
  *   A sheet may come from a stranger, so a new way for CSS to load an address, or to
- *   read the page, is a new case there (tests/own-css.spec.js)
+ *   read the page, is a new case there (tests/own-css.spec.js). FONT_SERVICES is named
+ *   again in index.html's Content-Security-Policy, which must let the same ones in
  * @see docs/looks.md
  */
 (function () {
@@ -18,6 +19,13 @@
     // What an attribute may be matched to beside a picture from another website: the
     // page's own state and kind, never a value somebody typed or an account's id.
     const STATE = /^(class|id|type|role|open|hidden|lang|dir|aria-[\w-]+|data-(theme|accent|background|text-color))$/;
+    // The only websites a font may come from, each by where its stylesheets and its files
+    // are. Nobody but the service puts a font there, and the letters a page shows, which a
+    // font cut into ranges gives away by the files it asks for, reach only the service.
+    const FONT_SERVICES = [
+        { name: 'Google Fonts', sheets: 'fonts.googleapis.com', files: 'fonts.gstatic.com' },
+        { name: 'Bunny Fonts', sheets: 'fonts.bunny.net', files: 'fonts.bunny.net' },
+    ];
 
     /**
      * The pieces of a stylesheet that can load something or read the page, each with its
@@ -94,24 +102,37 @@
         return pieces;
     }
 
-    // The website an address loads from, when it is neither this one nor the wiki's
-    // storage; '' for everything else, a word in quotes included. Two backslashes are a
-    // network folder to a browser on Windows, and two slashes everywhere else; a file:
-    // address is read without its scheme, since Firefox leaves the computer's name out.
-    function otherWebsite(address) {
+    // An address as the browser reads it, or null. Two backslashes are a network folder to
+    // a browser on Windows, and two slashes everywhere else; a file: address is read
+    // without its scheme, since Firefox leaves the computer's name out.
+    function addressOf(address) {
         try {
-            const url = new URL(address.replace(/[\t\n\r]/g, '').replace(/\\/g, '/').replace(/^\s*file:/i, ''), document.baseURI);
-            const ours = [window.location.host, new URL(SUPABASE_URL).host];
-            return /^(https?|ftp|wss?):$/.test(url.protocol) && !ours.includes(url.host) ? url.host : '';
+            return new URL(address.replace(/[\t\n\r]/g, '').replace(/\\/g, '/').replace(/^\s*file:/i, ''), document.baseURI);
         } catch (e) {
-            return '';
+            return null;
         }
+    }
+    // The website an address loads from, when it is neither this one nor the wiki's
+    // storage; '' for everything else, a word in quotes included.
+    function otherWebsite(address) {
+        const url = addressOf(address);
+        const ours = [window.location.host, new URL(SUPABASE_URL).host];
+        return url && /^(https?|ftp|wss?):$/.test(url.protocol) && !ours.includes(url.host) ? url.host : '';
+    }
+    // The font service whose stylesheet (kind 'sheets') or file (kind 'files') an address
+    // is, by name, or ''. Only https, on its own name with no port or account in front.
+    function fontService(address, kind) {
+        const url = addressOf(address);
+        if (!url || url.protocol !== 'https:' || url.port || url.username || url.password) return '';
+        const service = FONT_SERVICES.find(s => s[kind] === url.hostname);
+        return service && (kind === 'files' || /^\/css2?$/.test(url.pathname)) ? service.name : '';
     }
 
     /**
-     * What keeps a stylesheet from being used, and the websites its pictures come from.
+     * What keeps a stylesheet from being used, the websites its pictures come from, and the
+     * font services it loads from.
      * @param {string} css
-     * @returns {{ problems: string[], websites: string[] }}
+     * @returns {{ problems: string[], websites: string[], fonts: string[] }}
      */
     window.checkOwnCss = function (css) {
         const problems = [];
@@ -128,31 +149,66 @@
         if (!rules && !has('import')) problems.push('There is no CSS rule in it.');
 
         const websites = new Set();
+        const fonts = new Set();
+        const fontLines = []; // every @font-face, and every @import of a service's fonts
         let font = 0; // the braces open since an @font-face, its own included
         let pending = false;
+        let importing = 0; // the line of an @import whose address has not come yet
+        let ruled = false; // a block has opened: an @import after it does nothing
+        const notImported = at => problems.push(`Line ${at}: @import loads another stylesheet, which is not allowed apart from a font from Google Fonts or Bunny Fonts. Paste its rules here instead.`);
         for (const { kind, text, line } of pieces) {
+            // An @import's address comes before anything else in it, or it has none.
+            if (importing && kind !== 'address') {
+                notImported(importing);
+                importing = 0;
+            }
             if (kind === 'rule') {
-                if (text === 'import') problems.push(`Line ${line}: @import loads another stylesheet, which is not allowed. Paste its rules here instead.`);
+                if (text === 'import') importing = line;
+                if (text === 'font-face') fontLines.push(line);
                 pending = text === 'font-face';
             } else if (kind === '{') {
                 if (pending || font) font++;
                 pending = false;
+                ruled = true;
             } else if (kind === '}') {
                 if (font) font--;
-            } else if (kind === 'address' && otherWebsite(text)) {
-                if (font) problems.push(`Line ${line}: a font from another website (${otherWebsite(text)}) is not allowed.`);
-                else websites.add(otherWebsite(text));
-            }
+            } else if (kind === 'address' && importing) {
+                const service = fontService(text, 'sheets');
+                if (!service) notImported(importing);
+                else if (ruled) problems.push(`Line ${importing}: @import works only at the very top, before any rule.`);
+                else {
+                    fonts.add(service);
+                    fontLines.push(importing);
+                }
+                importing = 0;
+            } else if (kind === 'address' && font) {
+                const service = fontService(text, 'files');
+                if (service) fonts.add(service);
+                else if (otherWebsite(text)) problems.push(`Line ${line}: a font from another website (${otherWebsite(text)}) is not allowed. Fonts can come from Google Fonts or Bunny Fonts.`);
+            } else if (kind === 'address' && otherWebsite(text)) websites.add(otherWebsite(text));
         }
+        if (importing) notImported(importing);
         // Together these could spell out parts of a page in the addresses a sheet asks
-        // another website for.
+        // another website for. A font counts whoever serves it: one cut into ranges loads,
+        // and changes how wide the text is, only for the letters on the page, and a picture
+        // can be asked for only at a width.
         if (websites.size) {
             for (const { kind, text, line } of pieces) {
                 if (kind === 'match' && !STATE.test(text)) problems.push(`Line ${line}: a stylesheet with pictures from other websites cannot read ${text === 'attr()' ? text : `[${text}]`}, since it could send that to them.`);
-                if (kind === 'rule' && text === 'font-face') problems.push(`Line ${line}: a stylesheet with pictures from other websites cannot bring a font too, since together they could send text from the page to them.`);
             }
+            fontLines.sort((a, b) => a - b).forEach(at => problems.push(`Line ${at}: a stylesheet with pictures from other websites cannot bring a font too, since together they could send text from the page to them.`));
         }
-        return { problems, websites: [...websites] };
+        return { problems, websites: [...websites], fonts: [...fonts] };
+    };
+
+    /**
+     * What a stylesheet loads from other websites, in words, for the line that warns about
+     * it: "pictures from a.example and fonts from Google Fonts", or '' for nothing.
+     * @param {{ websites?: string[], fonts?: string[] }} read checkOwnCss's answer
+     * @returns {string}
+     */
+    window.ownCssLoads = function ({ websites = [], fonts = [] }) {
+        return [websites.length && `pictures from ${websites.join(', ')}`, fonts.length && `fonts from ${fonts.join(' and ')}`].filter(Boolean).join(' and ');
     };
 
     const make = (tag, attrs = {}, text = '') => {
@@ -202,8 +258,10 @@
             [download, remove].forEach(b => { b.disabled = !css && !field.value; });
         };
         const inUse = css => {
-            const { websites } = window.checkOwnCss(css);
-            const from = websites.length ? ` It loads pictures from ${websites.join(', ')}: that website sees your IP address, and the Main Dashboard does not show them.` : '';
+            const read = window.checkOwnCss(css);
+            const loads = window.ownCssLoads(read);
+            const blocked = read.websites.length ? `, and the Main Dashboard does not show ${read.fonts.length ? 'the pictures' : 'them'}` : '';
+            const from = loads ? ` It loads ${loads}: that website sees your IP address${blocked}.` : '';
             return `${get('ownCssName') || 'Your stylesheet'}, ${size(css)}.${from}`;
         };
         // Kept only when nothing is wrong with it: the one before stays in use until then.

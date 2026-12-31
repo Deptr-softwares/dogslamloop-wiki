@@ -196,7 +196,99 @@ test('pictures from another website load with a warning that names it, and the M
     await page.goto(PAGE, { waitUntil: 'networkidle' });
     await openCustom(page);
     const own = await check(page, 'body { background: url(/medias/images/DogslamloopIcon.webp), url("data:image/png;base64,iVBORw0KGgo="), url(https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/a.webp); }');
-    expect(own).toEqual({ problems: [], websites: [] });
+    expect(own).toEqual({ problems: [], websites: [], fonts: [] });
+});
+
+// The two font services (FONT_SERVICES in own_css.js). Their stylesheets and files are
+// served here, the font being the site's own file, so nothing is fetched from them.
+const RUBIK = fs.readFileSync(path.join(ROOT, 'fonts', 'Rubik-Latin.woff2'));
+async function serveFonts(page) {
+    const asked = [];
+    const answer = (body, contentType) => r => {
+        asked.push(new URL(r.request().url()).host);
+        return r.fulfill({ body, contentType, headers: { 'Access-Control-Allow-Origin': '*' } });
+    };
+    const sheet = (family, file) => answer(`@font-face { font-family: '${family}'; src: url(${file}) format('woff2'); }`, 'text/css');
+    await page.route('https://fonts.googleapis.com/**', sheet('Probe Google', 'https://fonts.gstatic.com/s/probe/v1/probe.woff2'));
+    await page.route('https://fonts.gstatic.com/**', answer(RUBIK, 'font/woff2'));
+    await page.route(/^https:\/\/fonts\.bunny\.net\/css2?\?/, sheet('Probe Bunny', 'https://fonts.bunny.net/probe/files/probe.woff2'));
+    await page.route('https://fonts.bunny.net/probe/files/**', answer(RUBIK, 'font/woff2'));
+    return asked;
+}
+// A face has loaded, which a browser does only for text drawn in it.
+const drawsWith = (page, family) => page.evaluate(async name => {
+    await document.fonts.ready;
+    return [...document.fonts].some(f => f.family.replace(/["']/g, '') === name && f.status === 'loaded');
+}, family);
+
+test('a font from Google Fonts or Bunny Fonts is drawn, the Main Dashboard too, and the box names the service', async ({ page }) => {
+    const asked = await serveFonts(page);
+    await page.addInitScript(() => {
+        window.__refused = [];
+        document.addEventListener('securitypolicyviolation', e => window.__refused.push(`${e.effectiveDirective} ${e.blockedURI}`));
+    });
+    const lines = {
+        'Google Fonts': ["@import url('https://fonts.googleapis.com/css2?family=Probe+Google&display=swap');\nbody { font-family: 'Probe Google', monospace; }", 'Probe Google', ['fonts.googleapis.com', 'fonts.gstatic.com']],
+        'Bunny Fonts': ['@import "https://fonts.bunny.net/css?family=probe-bunny:400";\nbody { font-family: "Probe Bunny", monospace; }', 'Probe Bunny', ['fonts.bunny.net', 'fonts.bunny.net']],
+    };
+    for (const [service, [css, family, hosts]] of Object.entries(lines)) {
+        await open(page);
+        await openCustom(page);
+        asked.length = 0;
+        await save(page, css);
+        await expect(wrong(page)).toBeEmpty();
+        await expect(note(page)).toContainText(`It loads fonts from ${service}: that website sees your IP address.`);
+        await expect.poll(() => drawsWith(page, family), service).toBe(true);
+        expect(asked, `${service}: its stylesheet and its file`).toEqual(hosts);
+        // The one page with a Content-Security-Policy lets the service in.
+        await page.goto('/index.html', { waitUntil: 'networkidle' });
+        await expect.poll(() => drawsWith(page, family), `${service} on the Main Dashboard`).toBe(true);
+        expect(await page.evaluate(() => window.__refused.filter(r => /fonts\./.test(r)))).toEqual([]);
+    }
+});
+
+test('only the two services\' font stylesheets and files pass, at the top, and no font sits beside an outside picture', async ({ page }) => {
+    await open(page);
+    await openCustom(page);
+    const google = '@import url(https://fonts.googleapis.com/css2?family=A:wght@400;700&display=swap);';
+    const allowed = {
+        "Google's line": [`${google}\na { font-family: A }`, ['Google Fonts']],
+        "Google's older line": ['@import url(https://fonts.googleapis.com/css?family=A);\na { font-family: A }', ['Google Fonts']],
+        "Bunny's line, after @charset and a comment": ['@charset "utf-8";\n/* fonts */\n@import url("https://fonts.bunny.net/css2?family=a:400");\na { font-family: a }', ['Bunny Fonts']],
+        'an escaped @import': ['@\\69mport "https://fonts.bunny.net/css?family=a";\na { font-family: a }', ['Bunny Fonts']],
+        'both': [`${google}\n@import url(https://fonts.bunny.net/css?family=b);\na { font-family: A, b }`, ['Google Fonts', 'Bunny Fonts']],
+        "a face from Google's files": ["@font-face { font-family: A; src: url(https://fonts.gstatic.com/s/a/v1/a.woff2) format('woff2'); }\na { font-family: A }", ['Google Fonts']],
+        "a face from Bunny's files": ['@font-face { font-family: a; src: url("https://fonts.bunny.net/a/files/a-latin-400-normal.woff2"); }', ['Bunny Fonts']],
+        "beside the wiki's own pictures": [`${google}\nbody { background: url(/medias/images/DogslamloopIcon.webp), url(https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/a.webp); font-family: A }`, ['Google Fonts']],
+    };
+    for (const [how, [css, fonts]] of Object.entries(allowed)) {
+        expect(await check(page, css), how).toEqual({ problems: [], websites: [], fonts });
+    }
+    const refused = {
+        "another website's stylesheet": ['@import url(https://spy.example/css2?family=a);', '@import loads another stylesheet'],
+        "a name that only starts like Google's": ['@import url(https://fonts.googleapis.com.spy.example/css2?family=a);', '@import loads another stylesheet'],
+        "Google's name in the path": ['@import url(https://spy.example/fonts.googleapis.com/css2);', '@import loads another stylesheet'],
+        'not https': ['@import url(http://fonts.googleapis.com/css2?family=a);', '@import loads another stylesheet'],
+        'a port': ['@import url(https://fonts.googleapis.com:8443/css2?family=a);', '@import loads another stylesheet'],
+        'an account in front': ['@import url(https://spy@fonts.googleapis.com/css2?family=a);', '@import loads another stylesheet'],
+        'not a font stylesheet': ['@import url(https://fonts.googleapis.com/a.css);', '@import loads another stylesheet'],
+        "the files' website as a stylesheet": ['@import url(https://fonts.gstatic.com/css2?family=a);', '@import loads another stylesheet'],
+        'Fontsource on jsDelivr': ['@import url(https://cdn.jsdelivr.net/npm/@fontsource/rubik/index.css);', '@import loads another stylesheet'],
+        'no address': ['@import ;\na { color: red }', '@import loads another stylesheet'],
+        'no address, then a font stylesheet in a rule': ['@import ;\na { background: url(https://fonts.googleapis.com/css2?family=a) }', '@import loads another stylesheet'],
+        'after a rule': [`a { color: red }\n${google}`, 'Line 2: @import works only at the very top'],
+        "a face from Google's stylesheet website": ['@font-face { font-family: a; src: url(https://fonts.googleapis.com/a.woff2) }', 'a font from another website (fonts.googleapis.com)'],
+        'a face on jsDelivr': ['@font-face { font-family: a; src: url(https://cdn.jsdelivr.net/npm/@fontsource/rubik/files/rubik-latin-400-normal.woff2) }', 'a font from another website (cdn.jsdelivr.net)'],
+        "Google's line beside an outside picture": [`${google}\nbody { background: url(https://spy.example/wall) }`, 'Line 1: a stylesheet with pictures from other websites cannot bring a font too'],
+        "Google's face beside an outside picture": ['body { background: url(https://spy.example/wall) }\n@font-face { font-family: a; src: url(https://fonts.gstatic.com/s/a.woff2) }', 'Line 2: a stylesheet with pictures from other websites cannot bring a font too'],
+        "an @import that brings an outside picture with it": [`@import url(https://fonts.googleapis.com/css2?family=a) supports(background: url(https://spy.example/x));`, 'cannot bring a font too'],
+    };
+    const let_by = [];
+    for (const [how, [css, says]] of Object.entries(refused)) {
+        const { problems } = await check(page, css);
+        if (!problems.join(' ').includes(says)) let_by.push(`${how}: ${JSON.stringify(problems)}`);
+    }
+    expect(let_by).toEqual([]);
 });
 
 test('every way of writing an outside address is seen, however it is spelled', async ({ page }) => {
@@ -226,7 +318,7 @@ test('every way of writing an outside address is seen, however it is spelled', a
         if (websites.join() !== 'spy.example') missed.push(`${how}: ${websites.join() || 'nothing seen'}`);
     }
     expect(missed).toEqual([]);
-    expect(await check(page, '/* url(https://spy.example/a) */ a { content: "see: this"; color: red }')).toEqual({ problems: [], websites: [] });
+    expect(await check(page, '/* url(https://spy.example/a) */ a { content: "see: this"; color: red }')).toEqual({ problems: [], websites: [], fonts: [] });
 });
 
 // The browser is the judge: a sheet broken on purpose, around an address. Wherever the

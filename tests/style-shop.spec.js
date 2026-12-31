@@ -185,6 +185,31 @@ test('a stylesheet that breaks a rule is refused, and one with another website\'
     expect((await kept(page)).css).toBe(pictures);
 });
 
+test('a style with a font from Google Fonts asks first and names the service, and nothing is fetched before TRY IT', async ({ page }) => {
+    const css = "@import url('https://fonts.googleapis.com/css2?family=Probe');\nbody { font-family: Probe, monospace; }";
+    const asked = [];
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, r => { asked.push(r.request().url()); return r.abort(); });
+    await open(page, '/style-shop.html', { styles: [style({ css, css_size: css.length })] });
+    await cardOf(page, 'Night Shift').getByRole('button', { name: 'Try Night Shift' }).click();
+    const box = page.getByRole('dialog');
+    await expect(box).toContainText('This style loads fonts from Google Fonts. That website sees your IP address while you use it.');
+    expect(asked).toEqual([]);
+    await box.getByRole('button', { name: 'TRY IT' }).click();
+    await expect(bar(page)).toBeVisible();
+    await expect.poll(() => asked.some(u => u.startsWith('https://fonts.googleapis.com/css2?family=Probe'))).toBe(true);
+});
+
+test('the share box says a stylesheet loads fonts from a service, and from which', async ({ page }) => {
+    await page.route(/fonts\.(googleapis|gstatic)\.com|fonts\.bunny\.net/, r => r.abort());
+    await page.addInitScript(() => {
+        localStorage.setItem('dsl_own_css', '@import url(https://fonts.bunny.net/css?family=a);\nbody { font-family: a; }');
+        localStorage.setItem('dsl_site_settings', JSON.stringify({ ownCss: true }));
+    });
+    await open(page, '/style-shop.html', { session: SESSION });
+    await page.getByRole('button', { name: 'SHARE MY STYLE' }).click();
+    await expect(page.locator('.style-share-look')).toContainText('It loads fonts from Bunny Fonts, and people are warned before they try it.');
+});
+
 test('words on a card are text, its picture is only ever the wiki\'s, and one\'s own waiting style says so', async ({ page }) => {
     const errors = await open(page, '/style-shop.html', { styles: [
         style({ title: '<img src=x onerror="window.__xss=1">', picture: 'https://evil.example/x.png', thumb: 'https://evil.example/t.png' }),
