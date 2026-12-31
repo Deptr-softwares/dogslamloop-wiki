@@ -1,9 +1,12 @@
 /**
  * The Media Library: uploads to the wiki-media bucket, the list of files with one
- * preview, search, and the picker the Gallery bin opens.
+ * preview, search, and the picker the Gallery bin opens. On one's own User page it
+ * lists one's own pictures too, and without the permission uploads go there.
  * @since v0.4, as part of editor.js
  * @touches Storage bucket wiki-media, media_uploads (who uploaded what),
- *   get_public_profiles, can_upload_media, window.currentMediaFiles
+ *   get_public_profiles, can_upload_media, window.currentMediaFiles (a file of another
+ *   bucket carries it as .bucket), window.editorUserPage and userPageMedia
+ *   (editor-user-page.js), which list and upload one's own pictures there
  * @watch uploading needs the upload media permission, and Storage's own policy
  *   enforces it: this file only says so before somebody tries
  * @see docs/block-editor.md
@@ -377,13 +380,13 @@ window.initMediaLibrary = function() {
 
         if (!window.supabaseClient) return;
 
-        const { data, error } = await listWikiMediaBucket();
+        const [{ data, error }, own] = await Promise.all([listWikiMediaBucket(), window.editorUserPage ? window.userPageMedia.list() : []]);
         if (error) {
             grid.innerHTML = `<div class="media-error-msg">Error: ${window.escapeHtml(error.message)}</div>`;
             return;
         }
 
-        window.currentMediaFiles = data.filter(f => !f.name.startsWith('.'));
+        window.currentMediaFiles = [...own, ...data.filter(f => !f.name.startsWith('.'))];
         window.currentMediaPage = 1;
 
         // Not awaited: the files are usable whatever the answer.
@@ -509,7 +512,7 @@ window.initMediaLibrary = function() {
     };
 
     function publicUrlOf(file) {
-        return window.supabaseClient.storage.from('wiki-media').getPublicUrl(file.name).data.publicUrl;
+        return window.supabaseClient.storage.from(file.bucket || 'wiki-media').getPublicUrl(file.name).data.publicUrl;
     }
 
     // The file being looked at. Its button is the only way to use it: COPY LINK, or
@@ -697,11 +700,10 @@ window.initMediaLibrary = function() {
             renderUploadQueue(entries);
             if (uploadText) uploadText.textContent = `Uploading ${i + 1} of ${files.length}...`;
 
-            const result = await window.uploadWikiMedia(
-                files[i],
-                (status) => { entry.detail = status; renderUploadQueue(entries); },
-                uploadedNames
-            );
+            const status = (words) => { entry.detail = words; renderUploadQueue(entries); };
+            const result = ownFolder
+                ? await window.userPageMedia.upload(files[i], status)
+                : await window.uploadWikiMedia(files[i], status, uploadedNames);
 
             // One refused file does not cancel the rest.
             if (result.error) {
@@ -734,13 +736,16 @@ window.initMediaLibrary = function() {
     const uploadTextNode = document.getElementById('media-upload-text');
     const unlockedText = uploadTextNode ? uploadTextNode.textContent : '';
     let uploadLocked = false;
+    let ownFolder = false;
 
     async function applyUploadPermission() {
-        uploadLocked = !!window.editorPlayground || !(await mediaUploadAllowed());
+        const allowed = !window.editorPlayground && await mediaUploadAllowed();
+        ownFolder = !allowed && !window.editorPlayground && !!window.editorUserPage;
+        uploadLocked = !allowed && !ownFolder;
         dropZone.classList.toggle('media-upload-zone-locked', uploadLocked);
         dropZone.setAttribute('aria-disabled', uploadLocked ? 'true' : 'false');
         const lockedText = window.editorPlayground ? MEDIA_PLAYGROUND_TEXT : MEDIA_UPLOAD_LOCKED_TEXT;
-        if (uploadTextNode) uploadTextNode.textContent = uploadLocked ? lockedText : unlockedText;
+        if (uploadTextNode) uploadTextNode.textContent = uploadLocked ? lockedText : ownFolder ? window.userPageMedia.words : unlockedText;
     }
 
     btnRefresh.addEventListener('click', window.loadMediaGallery);

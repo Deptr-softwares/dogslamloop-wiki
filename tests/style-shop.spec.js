@@ -18,10 +18,10 @@ const style = (over = {}) => ({
     css_size: null, css: null, status: 'live', review_note: '', picture: null, replies: 2, updated_at: '2026-12-20T10:00:00.123456+00:00', ...over,
 });
 
-async function open(page, url, { styles = [], thread = null, session = null, role = null, answers = {}, uploadError = null } = {}) {
+async function open(page, url, { styles = [], thread = null, session = null, role = null, answers = {}, uploadError = null, pictures = [] } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ styles, thread, session, role, answers, uploadError }) => {
+    await page.addInitScript(({ styles, thread, session, role, answers, uploadError, pictures }) => {
         window.__calls = [];
         window.__from = [];
         window.__uploads = [];
@@ -43,7 +43,7 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                         if (name === 'list_styles') return { data: styles.filter(s => params.p_status === 'live' || s.status === 'waiting' || (s.held || []).length), error: null };
                         return { data: [], error: null };
                     };
-                    const rowsOf = { shared_styles: styles, style_pictures_held: styles.filter(s => s.held).map(s => ({ thread_id: s.thread_id, images: s.held })), forum_threads: thread ? [thread] : [], user_roles: role ? [{ user_id: session && session.user.id, role, can_moderate: false }] : [] };
+                    const rowsOf = { shared_styles: styles, style_pictures_held: styles.filter(s => s.held).map(s => ({ thread_id: s.thread_id, images: s.held })), forum_threads: thread ? [thread] : [], user_page_pictures: pictures, user_roles: role ? [{ user_id: session && session.user.id, role, can_moderate: false }] : [] };
                     // Uploads are recorded, not sent; the address shape is Supabase's own.
                     const realStorage = client.storage;
                     client.storage = { from(bucket) {
@@ -56,8 +56,8 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                         const q = new Proxy({}, { get(_t, prop) {
                             if (prop === 'then') return resolve => resolve({ data: rows, error: null });
                             if (prop === 'single' || prop === 'maybeSingle') return async () => ({ data: rows[0] || null, error: null });
-                            // A row asked for by its post is that post's.
-                            if (prop === 'eq') return (column, value) => { if (column === 'thread_id') rows = rows.filter(r => r.thread_id === value); return q; };
+                            // A row asked for by its post is that post's, and a User page's picture by its status.
+                            if (prop === 'eq') return (column, value) => { if (column === 'thread_id' || (name === 'user_page_pictures' && column === 'status')) rows = rows.filter(r => r[column] === value); return q; };
                             return () => q;
                         } });
                         return q;
@@ -66,7 +66,7 @@ async function open(page, url, { styles = [], thread = null, session = null, rol
                 };
             },
         });
-    }, { styles, thread, session, role, answers, uploadError });
+    }, { styles, thread, session, role, answers, uploadError, pictures });
     await page.goto(url, { waitUntil: 'networkidle' });
     return errors;
 }
@@ -412,6 +412,43 @@ test('the Overseer shows the pictures that wait, only the wiki\'s, and a live st
     expect(errors).toEqual([]);
 });
 
+test('the Overseer shows the pictures that wait on User pages, each answered on its own', async ({ page }) => {
+    await page.route(/\/storage\/v1\/object\/public\/discussion-media\//, r => r.fulfill({ status: 200, contentType: 'image/webp', body: Buffer.alloc(0) }));
+    const KIWI = 'b46c0000-0000-4000-8000-000000000001';
+    const pictures = [
+        { user_id: KIWI, path: `${KIWI}/one.webp`, status: 'held', created_at: '2026-12-30T10:00:00Z' },
+        { user_id: KIWI, path: `${KIWI}/two.jpg`, status: 'held', created_at: '2026-12-30T11:00:00Z' },
+        { user_id: KIWI, path: `${KIWI}/passed.webp`, status: 'live', created_at: '2026-12-30T09:00:00Z' },
+    ];
+    const errors = await open(page, '/overseer.html', { pictures, session: SESSION, role: 'reviewer', answers: {
+        get_public_profiles: { data: [{ user_id: KIWI, display_name: 'Kiwi', handle: 'kiwi' }], error: null },
+        review_user_picture: { data: 'Refused.', error: null },
+    } });
+    await page.locator('[data-queue-tab="styles"]').click();
+    const cards = page.locator('#style-queue-container .report-card');
+    await expect(cards).toHaveCount(2);
+    await expect(page.locator('#style-queue-container h4')).toHaveText('User page pictures');
+    await expect(page.locator('[data-queue-count="styles"]')).toHaveText('2');
+    const name = cards.first().locator('.report-page');
+    await expect(name).toHaveText('Kiwi\'s User page');
+    await expect(name).toHaveAttribute('href', '/u/kiwi');
+    await expect(name).toHaveAttribute('translate', 'no');
+    await expect(cards.first().locator('.report-images img')).toHaveAttribute('src', new RegExp(`/storage/v1/object/public/discussion-media/${KIWI}/one\\.webp$`));
+    await expect(cards.nth(1).locator('.report-images img')).toHaveAttribute('src', new RegExp(`${KIWI}/two\\.jpg$`));
+
+    await cards.nth(1).getByRole('button', { name: 'REFUSE' }).click();
+    await page.locator('#admin-prompt-input').fill('Too blurry');
+    await page.locator('#btn-admin-prompt-ok').click();
+    await expect(page.locator('#admin-alert-msg')).toHaveText('Refused.');
+    expect(await page.evaluate(() => window.__calls.filter(c => c.name === 'review_user_picture').map(c => c.params)))
+        .toEqual([{ p_user_id: KIWI, p_path: `${KIWI}/two.jpg`, p_approve: false, p_note: 'Too blurry' }]);
+    await page.locator('#btn-admin-alert-ok').click();
+    await cards.first().getByRole('button', { name: 'APPROVE' }).click();
+    await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.name === 'review_user_picture').map(c => [c.params.p_path.split('/')[1], c.params.p_approve])))
+        .toEqual([['two.jpg', false], ['one.webp', true]]);
+    expect(errors).toEqual([]);
+});
+
 // --- A look by link and by file ---
 
 const pack = settings => Buffer.from(JSON.stringify({ settings })).toString('base64url');
@@ -562,5 +599,24 @@ test('Fan Folks comes with the site beside Dusty, each with its picture, and try
     await cardOf(page, 'Fan Folks').getByRole('button', { name: 'Try Fan Folks' }).click();
     await expect(bar(page)).toContainText('You are trying Fan Folks.');
     expect(await kept(page)).toMatchObject({ css: FAN_FOLKS, ownCss: true, look: 'classic', theme: '' });
+    expect(errors).toEqual([]);
+});
+
+test('the shop asks for every live style, with no author, a page at a time', async ({ page }) => {
+    // The profile page asks the same function for one person's (profile-page.spec.js).
+    const many = Array.from({ length: 24 }, (_, i) => ({
+        thread_id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title: `Style ${i}`, author_name: 'Someone',
+        is_mine: false, settings: { look: 'classic' }, css_size: 0, status: 'live', review_note: '', picture: null,
+        replies: 0, updated_at: '2026-12-29T00:00:00Z', held: null,
+    }));
+    const errors = await open(page, '/style-shop.html', { styles: many });
+    await expect(page.locator('.style-card')).toHaveCount(2 + 24);
+    await page.getByRole('button', { name: 'LOAD MORE' }).click();
+    await expect(page.locator('.style-card')).toHaveCount(2 + 48);
+    const asked = await page.evaluate(() => window.__calls.filter(c => c.name === 'list_styles').map(c => c.params));
+    expect(asked).toEqual([
+        { p_status: 'live', p_limit: 24, p_offset: 0 },
+        { p_status: 'live', p_limit: 24, p_offset: 24 },
+    ]);
     expect(errors).toEqual([]);
 });

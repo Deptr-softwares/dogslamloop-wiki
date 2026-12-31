@@ -6,7 +6,7 @@ What every generated page is built from before its content arrives: the skeleton
 
 - `js/pages/core/page_router.js`: the skeleton a stub gets, written before the script that builds it.
 - `js/pages/core/page_boot.js`: what each page kind runs once the skeleton is in.
-- `js/pages/core/page_rescue.js`: on `404.html`, draws a page that exists in `site_pages` but has no stub yet.
+- `js/pages/core/page_rescue.js`: on `404.html`, draws a page that exists in `site_pages` but has no stub yet. An address `/u/<username>` is a profile page instead, never rescued (`docs/discussions.md`).
 - `js/utility/search.js`: the search box in the left sidebar.
 - `js/pages/types/tool_page.js`: the tool page type, a host for a tool's own renderer.
 - `js/pages/types/gallery.js`: the gallery page type, a flat searchable list of media.
@@ -27,6 +27,7 @@ What every generated page is built from before its content arrives: the skeleton
 - `page_router.js` runs before `site_utils.js` and `site_lookups.js`, so it keeps its own escaper and writes the icon markup itself. Hand-authored pages never set `PAGE_ROUTE`. Test: `tests/page-skeleton-parity.spec.js`.
 - `page_boot.js` stays the last script on a stub, so `site_lookups.js`'s character theme runs first. Its character and system branches differ on purpose (CLAUDE.md).
 - Every tab button `page_router.js` draws must be bound by `page_boot.js`, optional ones included, or it ships unclickable.
+- On `404.html`, an inline script where the not-found words are takes them out on `/u/<username>` before they are drawn, and sets `window.PROFILE_PAGE` to the username; the page's handler then loads `profile-page.js` in place of the rescue. The sidebar and dock are built as on any 404.
 - A rescued page is still an HTTP 404, so crawlers and Discord previews do not see it until the stub is generated.
 - A page's scripts and stylesheets change in its lists in `scripts/page-scripts.js`, then `npm run generate`, never in the page: `npm run validate` fails a block that does not match its list, and a script or stylesheet tag outside its block. Test: `tests/page-scripts.spec.js`.
 - Every page a reader can stay on carries the Site Settings block in `<head>`, after its stylesheets, so a setting is on before the first paint. A moved page's stub forwards first and has none (`tests/site-settings.spec.js`).

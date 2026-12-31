@@ -2,7 +2,8 @@
  * The account boxes a reader opens: their own profile (name, bio, flair, password,
  * signing out), another reader's public profile, and the inbox. Loaded the first time
  * one opens, by openAuthModal, openPublicProfile and openNotificationModal in
- * site_account.js, which stay on every page.
+ * site_account.js, which stay on every page. A person is drawn by personCard and
+ * fillPerson, which the profile page (profile-page.js) draws them with too.
  * @since v0.4, as part of site_utils.js, changed v1.4
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
  *   flair, badges), my_handle and set_my_handle (the handle), user_roles,
@@ -43,6 +44,7 @@ window.injectAccountBoxes = function () {
                     <div class="profile-handle-row">
                         <span class="profile-handle-at" aria-hidden="true">@</span>
                         <input type="text" id="profile-handle" class="editor-input" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="profile-handle-hint">
+                        <a id="profile-own-page" class="btn-sys btn-sys-regular" style="flex: none;" href="/">PROFILE PAGE</a>
                     </div>
                     <p class="profile-hint" id="profile-handle-hint"></p>
                 </div>
@@ -101,35 +103,17 @@ window.injectAccountBoxes = function () {
                 <h3 id="public-profile-title">PROFILE</h3>
                 <span class="status-dot online"></span>
             </div>
-            <div class="dialog-body">
-                <div class="profile-identity" id="pubprofile-identity">
-                    <span id="pubprofile-icon" class="profile-standing-icon"></span>
-                    <div class="profile-identity-text">
-                        <strong id="pubprofile-name"></strong>
-                        <span id="pubprofile-handle" class="pubprofile-handle hidden" translate="no"></span>
-                        <span id="pubprofile-standing" class="profile-standing-label"></span>
-                    </div>
-                </div>
-                <p id="pubprofile-flair" class="pubprofile-flair hidden"></p>
-                <div id="pubprofile-badges" class="pubprofile-badges hidden">
-                    <span class="pubprofile-badges-label" id="pubprofile-badges-title">Badges</span>
-                    <ul id="pubprofile-badges-list" class="pubprofile-badges-list" aria-labelledby="pubprofile-badges-title"></ul>
-                </div>
-                <div id="pubprofile-expertise" class="pubprofile-expertise hidden">
-                    <span class="pubprofile-expertise-label">Expert of</span>
-                    <span id="pubprofile-expertise-pages"></span>
-                </div>
-                <p id="pubprofile-bio" class="pubprofile-bio"></p>
-                <p id="pubprofile-joined" class="profile-hint"></p>
-            </div>
+            <div class="dialog-body"></div>
             <div class="dialog-footer">
-                <button type="button" class="btn-sys btn-sys-regular" style="width: 100%;" data-dialog-close>CLOSE</button>
+                <a id="pubprofile-page" class="btn-sys btn-sys-blue hidden" style="flex: 1;" href="/">PROFILE PAGE</a>
+                <button type="button" class="btn-sys btn-sys-regular" style="flex: 1;" data-dialog-close>CLOSE</button>
             </div>
     </dialog>`;
 
     const div = document.createElement('div');
     div.innerHTML = profileModalHTML + publicProfileHTML;
     while (div.firstChild) document.body.appendChild(div.firstChild);
+    document.querySelector('#public-profile-overlay .dialog-body').appendChild(window.personCard('pubprofile'));
 
     const btnLogout = document.getElementById('btn-profile-logout');
     const btnSave = document.getElementById('btn-profile-save');
@@ -472,6 +456,8 @@ async function fillHandleField() {
 
     input.value = data.handle;
     input.dataset.current = data.handle;
+    // Inside the field, so it shows when the field does.
+    document.getElementById('profile-own-page').href = window.profilePageUrl(data.handle);
     const next = data.next_change_at ? new Date(data.next_change_at) : null;
     const locked = !!next && next.getTime() > Date.now();
     input.disabled = locked;
@@ -502,24 +488,67 @@ window.showProfileBox = async function (session) {
     document.getElementById('profile-modal-overlay').scrollTop = 0;
 };
 
-window.showPublicProfile = async function (userId) {
-    if (!userId) return;
-    window.injectAccountBoxes();
-    const overlay = document.getElementById('public-profile-overlay');
-    if (!overlay) return;
+/**
+ * A person as their public profile shows them, empty until fillPerson: standing, name,
+ * username, flair, badges, Expert of, description and the month they joined. The box and
+ * the profile page both draw it, so a person looks the same in each.
+ * @since v1.5
+ * @param {string} prefix the first word of its parts' ids, one for each place it is drawn
+ * @param {{ heading?: boolean }} [options] heading: the name is the page's h1
+ * @returns {DocumentFragment}
+ */
+window.personCard = function (prefix, { heading = false } = {}) {
+    const part = (tag, className, name, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (name) node.id = `${prefix}-${name}`;
+        if (text) node.textContent = text;
+        return node;
+    };
+    const name = part(heading ? 'h1' : 'strong', heading ? 'home-main-title' : '', 'name');
+    const handle = part('span', 'pubprofile-handle hidden', 'handle');
+    [name, handle].forEach(node => node.setAttribute('translate', 'no'));
+    const words = part('div', 'profile-identity-text');
+    words.append(name, handle, part('span', 'profile-standing-label', 'standing'));
+    const identity = part('div', 'profile-identity', 'identity');
+    identity.append(part('span', 'profile-standing-icon', 'icon'), words);
 
-    const nameEl = document.getElementById('pubprofile-name');
-    const handleEl = document.getElementById('pubprofile-handle');
-    const standingEl = document.getElementById('pubprofile-standing');
-    const iconEl = document.getElementById('pubprofile-icon');
-    const flairEl = document.getElementById('pubprofile-flair');
-    const badgesEl = document.getElementById('pubprofile-badges');
-    const badgesList = document.getElementById('pubprofile-badges-list');
-    const bioEl = document.getElementById('pubprofile-bio');
-    const joinedEl = document.getElementById('pubprofile-joined');
+    const list = part('ul', 'pubprofile-badges-list', 'badges-list');
+    list.setAttribute('aria-labelledby', `${prefix}-badges-title`);
+    const badges = part('div', 'pubprofile-badges hidden', 'badges');
+    badges.append(part('span', 'pubprofile-badges-label', 'badges-title', 'Badges'), list);
+    const expertise = part('div', 'pubprofile-expertise hidden', 'expertise');
+    expertise.append(part('span', 'pubprofile-expertise-label', '', 'Expert of'), part('span', '', 'expertise-pages'));
 
-    // Opened on the click, not after the request: a modal that appears half a second
-    // later reads as a dead button and gets clicked again.
+    const card = document.createDocumentFragment();
+    card.append(identity, part('p', 'pubprofile-flair hidden', 'flair'), badges, expertise, part('p', 'pubprofile-bio', 'bio'), part('p', 'profile-hint', 'joined'));
+    return card;
+};
+
+/**
+ * Fills a personCard with what get_public_profiles and get_user_expert_pages say about
+ * someone. It empties the card first, before anything is asked, so a box can open on
+ * the click.
+ * @since v1.5
+ * @param {string} prefix the card's
+ * @param {string} userId
+ * @param {() => boolean} [current] false once a newer fill of the same card has started,
+ *   so a slow answer never overwrites it
+ * @returns {Promise<Object|null>} the profile, or null for an account that no longer exists
+ * @watch a flair and a bio are another person's words: every field goes in as text
+ */
+window.fillPerson = async function (prefix, userId, current = () => true) {
+    const get = name => document.getElementById(`${prefix}-${name}`);
+    const nameEl = get('name');
+    const handleEl = get('handle');
+    const standingEl = get('standing');
+    const iconEl = get('icon');
+    const flairEl = get('flair');
+    const badgesEl = get('badges');
+    const badgesList = get('badges-list');
+    const bioEl = get('bio');
+    const joinedEl = get('joined');
+
     nameEl.textContent = 'Loading...';
     handleEl.textContent = '';
     handleEl.classList.add('hidden');
@@ -531,19 +560,16 @@ window.showPublicProfile = async function (userId) {
     badgesList.textContent = '';
     bioEl.textContent = '';
     joinedEl.textContent = '';
-    // Nothing typed in it: a click outside closes it.
-    window.openDialog(overlay, { light: true });
+    get('expertise').classList.add('hidden');
+    get('expertise-pages').textContent = '';
 
-    // Clicking a second name before the first resolves must not have the first
-    // response overwrite the second.
-    const token = (window.__pubProfileToken = (window.__pubProfileToken || 0) + 1);
     const p = (await window.fetchPublicProfiles([userId])).get(userId);
-    if (token !== window.__pubProfileToken) return;
+    if (!current()) return null;
 
     if (!p) {
         nameEl.textContent = 'Unknown';
         bioEl.textContent = 'This account no longer exists.';
-        return;
+        return null;
     }
 
     nameEl.textContent = p.display_name || 'Anonymous';
@@ -589,27 +615,50 @@ window.showPublicProfile = async function (userId) {
             : `Joined ${d.toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}`;
     }
 
-    // Expertise last and on its own: a second request, so a failure costs a line, not
-    // the modal.
-    const expertiseEl = document.getElementById('pubprofile-expertise');
-    const pagesEl = document.getElementById('pubprofile-expertise-pages');
-    if (!expertiseEl || !pagesEl) return;
-    expertiseEl.classList.add('hidden');
-    pagesEl.textContent = '';
+    // Not awaited: a second request, so a failure costs a line, not the person.
+    fillExpertise(get, userId, current);
+    return p;
+};
 
+async function fillExpertise(get, userId, current) {
     try {
         const { data, error } = await window.supabaseClient
             .rpc('get_user_expert_pages', { target_user_id: userId });
-        if (token !== window.__pubProfileToken) return;
+        if (!current()) return;
         if (error || !Array.isArray(data) || !data.length) return;
 
         // Page names, not ids: "crow_charmer" is not what the page is called anywhere a
         // reader looks.
-        pagesEl.textContent = data.map(r => r.page_name || r.page_id).join(' · ');
-        expertiseEl.classList.remove('hidden');
+        get('expertise-pages').textContent = data.map(r => r.page_name || r.page_id).join(' · ');
+        get('expertise').classList.remove('hidden');
     } catch (e) {
         // Hidden, as for somebody who is an expert of nothing.
     }
+}
+
+/** Another reader's public profile, opened on the click and filled when it arrives. */
+window.showPublicProfile = async function (userId) {
+    if (!userId) return;
+    window.injectAccountBoxes();
+    const overlay = document.getElementById('public-profile-overlay');
+    if (!overlay) return;
+
+    // Clicking a second name before the first resolves must not have the first
+    // response overwrite the second.
+    const token = (window.__pubProfileToken = (window.__pubProfileToken || 0) + 1);
+    const current = () => token === window.__pubProfileToken;
+    const filled = window.fillPerson('pubprofile', userId, current);
+    const page = document.getElementById('pubprofile-page');
+    page.classList.add('hidden');
+    // Opened on the click, not after the request: a modal that appears half a second
+    // later reads as a dead button and gets clicked again. Nothing typed in it: a click
+    // outside closes it.
+    window.openDialog(overlay, { light: true });
+    const p = await filled;
+    // A profile page is found by its username, so someone without one has none.
+    if (!p || !p.handle || !current()) return;
+    page.href = window.profilePageUrl(p.handle);
+    page.classList.remove('hidden');
 };
 
 window.initNotifications = async function() {

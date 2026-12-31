@@ -437,6 +437,34 @@ test('a post refused after its images uploaded takes them back down', async ({ p
     await expect(page.locator('#discussion-section .discussion-attachment')).toHaveCount(1);
 });
 
+test('two pictures in one post are two files, each with its own name', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await openThread(page, { session: SESSION, roleRow: { role: 'trusted_editor' } });
+    // Picked together, as two files chosen at once.
+    await page.evaluate(async () => {
+        const dt = new DataTransfer();
+        for (const [w, h] of [[300, 300], [400, 200]]) {
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').fillRect(0, 0, w, h);
+            dt.items.add(new File([await new Promise(r => c.toBlob(r, 'image/png'))], `shot-${w}.png`, { type: 'image/png' }));
+        }
+        const input = document.querySelector('#discussion-section .discussion-composer .discussion-image-input');
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#discussion-section .discussion-attachment')).toHaveCount(2);
+    await page.click('#discussion-section .discussion-submit');
+    await expect.poll(() => page.evaluate(() => window.__inserts.length)).toBe(1);
+    const paths = await page.evaluate(() => window.__uploads.map(u => u.path));
+    expect(paths).toHaveLength(2);
+    expect(new Set(paths).size, 'neither file is written over the other').toBe(2);
+    const [[row]] = await page.evaluate(() => window.__inserts);
+    expect(row.images).toEqual(paths);
+    expect(errors).toEqual([]);
+});
+
 test('deleting your own post deletes its images too', async ({ page }) => {
     const mine = `${ME}/abc123.webp`;
     await openThread(page, { session: SESSION, roleRow: { role: 'trusted_editor' },

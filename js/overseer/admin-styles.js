@@ -1,9 +1,12 @@
 /**
  * The Styles queue: shared styles whose stylesheet or pictures wait for somebody on the
- * review team. Loaded the first time its tab opens.
+ * review team, and the pictures on User pages that wait the same way, one at a time.
+ * Loaded the first time its tab opens.
  * @since v1.4
  * @touches list_styles(), shared_styles, review_style(), checkOwnCss (own_css.js),
- *   adminPrompt and setQueueCount (admin-core.js), the discussion-media bucket
+ *   adminPrompt and setQueueCount (admin-core.js), the discussion-media bucket,
+ *   user_page_pictures and review_user_picture(), fetchPublicProfiles and profilePageUrl
+ *   (site_account.js)
  * @watch a stylesheet here is only ever read as text: it is tried on from its post, which
  *   is a reader's page, never on this one. The answer names the version that was read
  * @see docs/overseer.md
@@ -81,16 +84,69 @@
         return box;
     }
 
+    // A picture on somebody's User page, from their own folder, which nobody else sees
+    // until it is answered here.
+    function pictureCard(picture, person) {
+        const name = (person && person.display_name) || 'Unknown';
+        const box = el('div', 'report-card');
+        const head = el('div', 'report-card-head');
+        const page = el('a', 'report-page', `${name}'s User page`);
+        page.setAttribute('translate', 'no');
+        if (person && person.handle) Object.assign(page, { href: window.profilePageUrl(person.handle), target: '_blank', rel: 'noopener' });
+        head.append(page, el('span', 'report-time', new Date(picture.created_at).toLocaleString()));
+        box.append(head, pictures({ title: `${name}'s User page`, held: [picture.path] }));
+        const row = el('div', 'report-card-actions');
+        const answer = async (approve, note) => {
+            row.querySelectorAll('button').forEach(b => { b.disabled = true; });
+            const { data, error } = await window.supabaseClient.rpc('review_user_picture', { p_user_id: picture.user_id, p_path: picture.path, p_approve: approve, p_note: note });
+            await window.adminAlert(error ? error.message || 'Could not save that.' : data);
+            await window.loadStyleQueue();
+        };
+        const add = (text, tone, press) => {
+            const button = el('button', `btn-sys btn-sys-${tone}`, text);
+            button.type = 'button';
+            button.addEventListener('click', press);
+            row.append(button);
+        };
+        add('APPROVE', 'green', () => answer(true, ''));
+        add('REFUSE', 'red', async () => {
+            const note = await window.adminPrompt('Why not?');
+            if (note && note.trim()) await answer(false, note.trim());
+        });
+        box.append(row);
+        return box;
+    }
+
+    // The User pages' waiting pictures, oldest first, with whose page each is on, or the
+    // words for why they could not be read.
+    async function waitingPictures() {
+        const { data, error } = await window.supabaseClient.from('user_page_pictures')
+            .select('user_id, path, created_at').eq('status', 'held').order('created_at').limit(50);
+        if (error) {
+            return ['PGRST205', '42P01'].includes(error.code) || /schema cache/i.test(error.message || '')
+                ? { cards: [] }
+                : { problem: `Could not load the User pages' pictures: ${error.message}`, cards: [] };
+        }
+        const people = await window.fetchPublicProfiles(data.map(p => p.user_id));
+        return { cards: data.map(p => pictureCard(p, people.get(p.user_id))) };
+    }
+
     window.loadStyleQueue = async function () {
         if (!host() || !window.supabaseClient) return;
         host().replaceChildren(el('p', 'loading-msg admin-loading-msg loading-msg-busy', 'Loading styles...'));
-        const { data, error } = await window.supabaseClient.rpc('list_styles', { p_status: 'waiting', p_limit: 50, p_offset: 0 });
+        const [{ data, error }, held] = await Promise.all([
+            window.supabaseClient.rpc('list_styles', { p_status: 'waiting', p_limit: 50, p_offset: 0 }),
+            waitingPictures(),
+        ]);
         if (error) return empty(error.code === 'PGRST202' ? 'The style shop arrives with the next release.' : `Could not load the styles: ${error.message}`);
-        window.setQueueCount('styles', data.length);
-        if (!data.length) return empty('No style is waiting.');
+        window.setQueueCount('styles', data.length + held.cards.length);
+        const problem = held.problem ? [el('p', 'admin-error-text', held.problem)] : [];
+        const pictureList = held.cards.length ? [el('h4', 'report-meta', 'User page pictures'), ...held.cards] : [];
+        if (!data.length && !held.cards.length) return host().replaceChildren(...problem, el('p', 'admin-queue-empty-msg', 'No style is waiting.'));
+        if (!data.length) return host().replaceChildren(...problem, ...pictureList);
         const { data: sheets, error: unread } = await window.supabaseClient.from('shared_styles').select('thread_id, css').in('thread_id', data.map(s => s.thread_id));
         if (unread) return empty(`Could not load the stylesheets: ${unread.message}`);
         const css = new Map(sheets.map(s => [s.thread_id, s.css || '']));
-        host().replaceChildren(...data.map(style => card(style, css.get(style.thread_id) || '')));
+        host().replaceChildren(...data.map(style => card(style, css.get(style.thread_id) || '')), ...problem, ...pictureList);
     };
 })();

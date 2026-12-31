@@ -8,7 +8,7 @@
  * @touches .character-header, .character-nav and the contents' look (Layout.css),
  *   followTabStrip, refreshTOC and revealAnchorTarget (page_shell.js), the state chips
  *   (notebook-states.js) and a system page's ✎ (notebook-pages.js), which it places,
- *   window.notebookParts
+ *   window.notebookParts, window.editorUserPage (a User page draws neither)
  * @watch the header is a child of #standard-preview-container, which the page's
  *   drawing does not empty, but a tool or gallery page has neither tabs nor states and
  *   gets none. The contents list is the reader's (#dynamic-toc, through refreshTOC),
@@ -71,8 +71,9 @@
         if (!isCharacter() && !isSystem()) return;
         if (!header()) return;
         const choices = nb.tabChoices();
-        // A system page with no tabs has its + Add Tab on the page instead.
-        head.hidden = !choices.length;
+        // A system page with no tabs has its + Add Tab on the page instead. A User page is
+        // one page, its one tab never named or added to (editor-user-page.js).
+        head.hidden = !choices.length || !!window.editorUserPage;
         const list = head.querySelector('#nb-tab-nav > [role="tablist"]');
         const drawn = Array.from(list.children).map(b => `${b.dataset.nbShowTab}|${b.textContent}`).join('\n');
         if (drawn !== choices.map(c => `${c.id}|${c.label}`).join('\n')) {
@@ -81,7 +82,7 @@
         Array.from(list.children).forEach(b => b.classList.toggle('active', b.dataset.nbShowTab === nb.shownTab()));
         // A system page's ✎, after its tabs: the same element each time, which the row
         // it opens hands the focus back to.
-        if (isSystem()) {
+        if (isSystem() && !window.editorUserPage) {
             const edit = nb.tabEditButton();
             if (edit.parentElement !== byId('nb-tab-nav')) byId('nb-tab-nav').appendChild(edit);
         }

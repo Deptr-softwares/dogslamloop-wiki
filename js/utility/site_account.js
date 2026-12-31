@@ -239,6 +239,12 @@ window.getDisplayName = function(session) {
 };
 
 
+/**
+ * The address of the profile page of the person with this username.
+ * @since v1.5
+ */
+window.profilePageUrl = handle => `/u/${encodeURIComponent(handle)}`;
+
 // Somebody else's profile, cached for the page load: a thread asks for the same
 // authors twice, and nobody's standing changes while a thread is read.
 window.__publicProfileCache = window.__publicProfileCache || new Map();

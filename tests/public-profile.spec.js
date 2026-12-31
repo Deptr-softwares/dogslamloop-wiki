@@ -391,3 +391,31 @@ test('somebody who is an expert of nothing shows no expertise line', async ({ pa
     await expect(page.locator('#pubprofile-name')).toHaveText('mango_kun');
     await expect(page.locator('#pubprofile-expertise')).toHaveClass(/hidden/);
 });
+
+// v1.5: a person's profile page is /u/<username>, and the box goes there.
+test('the box links to the person\'s profile page, and someone with no username has no link', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await mockThread(page, {
+        rows: [post(), post({ id: 'p2', author_id: 'u-none', author_name: 'old_timer', created_at: '2026-08-13T11:00:00Z' })],
+        profiles: [
+            { user_id: 'u-other', display_name: 'mango_kun', handle: 'mango_kun', bio: null, flair: null, is_private: false, standing: null, joined_at: '2026-01-05T00:00:00Z' },
+            { user_id: 'u-none', display_name: 'old_timer', handle: null, bio: null, flair: null, is_private: false, standing: null, joined_at: '2026-01-05T00:00:00Z' },
+        ],
+    });
+    await open(page);
+    const box = page.locator('#public-profile-overlay');
+    const link = box.getByRole('link', { name: 'PROFILE PAGE' });
+
+    await page.locator('.discussion-author-link', { hasText: 'mango_kun' }).first().click();
+    await expect(page.locator('#pubprofile-name')).toHaveText('mango_kun');
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/u/mango_kun');
+    await box.getByRole('button', { name: 'CLOSE' }).click();
+
+    await page.locator('.discussion-author-link', { hasText: 'old_timer' }).first().click();
+    await expect(page.locator('#pubprofile-name')).toHaveText('old_timer');
+    await expect(box.locator('#pubprofile-page')).toBeHidden();
+    await expect(box.getByRole('button', { name: 'CLOSE' })).toBeVisible();
+    expect(errors).toEqual([]);
+});

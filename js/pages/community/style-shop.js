@@ -276,8 +276,17 @@
         if (!window.discussionViewer().canUploadMedia) fields.appendChild(el('p', 'style-share-hint', HELD));
     }
 
-    async function drawCards(grid, offset = 0) {
-        const { data, error } = await client().rpc('list_styles', { p_status: 'live', p_limit: PAGE_SIZE, p_offset: offset });
+    /**
+     * A page of the shop's cards after the ones in the grid, and LOAD MORE while a page
+     * comes back full: every live style, or one person's, with their own waiting ones for
+     * them. The profile page draws a person's with it.
+     * @since v1.5
+     * @param {HTMLElement} grid
+     * @param {{ author?: string|null, offset?: number }} [from] author: an account id
+     */
+    window.drawStyleCards = async function (grid, { author = null, offset = 0 } = {}) {
+        // Without an author the call is the shop's own, which a database without p_author answers.
+        const { data, error } = await client().rpc('list_styles', { p_status: 'live', p_limit: PAGE_SIZE, p_offset: offset, ...(author ? { p_author: author } : {}) });
         if (error) {
             const missing = error.code === 'PGRST202' || error.code === '42883';
             if (!missing) console.error('[Styles] Could not load the shop:', error);
@@ -286,10 +295,10 @@
         }
         data.forEach(style => grid.appendChild(card(style)));
         if (data.length < PAGE_SIZE) return;
-        const more = button('LOAD MORE', 'regular', () => { more.remove(); drawCards(grid, offset + PAGE_SIZE); });
+        const more = button('LOAD MORE', 'regular', () => { more.remove(); window.drawStyleCards(grid, { author, offset: offset + PAGE_SIZE }); });
         more.classList.add('forum-more');
         grid.after(more);
-    }
+    };
 
     window.initStyleShop = async function () {
         const root = document.getElementById('style-shop-root');
@@ -364,7 +373,7 @@
         const grid = el('div', 'style-grid');
         OURS.forEach(style => grid.appendChild(card(style)));
         root.append(panel, back, grid);
-        await drawCards(grid);
+        await window.drawStyleCards(grid);
     };
 
     /**

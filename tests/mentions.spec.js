@@ -342,6 +342,9 @@ test('the profile box shows your handle, and a change goes through set_my_handle
     await expect(input).toBeEnabled();
     await expect(page.locator('label[for="profile-handle"]')).toHaveText('USERNAME');
     await expect(page.locator('#profile-handle-hint')).toHaveText('Hey.');
+    // The way to your own profile page, at the username you have.
+    await expect(page.locator('#profile-own-page')).toBeVisible();
+    await expect(page.locator('#profile-own-page')).toHaveAttribute('href', '/u/me_here');
 
     await input.fill('@New_Me');
     await page.locator('#btn-profile-save').click();
@@ -387,5 +390,6 @@ test('a database without handles shows no handle field', async ({ page }) => {
     // The box has filled in (the standing is drawn) before the field is judged hidden.
     await expect(page.locator('#profile-standing-label')).not.toHaveText('');
     await expect(page.locator('#profile-handle-field')).toBeHidden();
+    await expect(page.locator('#profile-own-page')).toBeHidden();
     expect(errors).toEqual([]);
 });

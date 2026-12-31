@@ -11,8 +11,9 @@
  *   (a page of the thread with its replies, its authors' profiles and the page's
  *   experts, in one read), and KLIPY's
  *   API (only when a post is made, or from the GIF picker), youTubeId (page_render.js),
- *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it)
- *   and DslMentions (mentions.js: a post's @mentions and the @ list)
+ *   openGuideModal (profile_card.js, loaded on the first PLAY VIDEO where a page lacks it),
+ *   DslMentions (mentions.js: a post's @mentions and the @ list) and shrinkOwnPicture and
+ *   newPictureName (own_pictures.js, loaded when an image is first attached)
  * @watch the rules live in the database (authorship, the rate limit, the reply
  *   shape, the viewer ban); this file is the courtesy layer. A post is live the
  *   moment it is sent, so its text is never put in innerHTML: text nodes and real
@@ -35,11 +36,8 @@
     // The database's own limit, mirrored as a courtesy; the trigger enforces it.
     const POST_COOLDOWN_MS = 20000;
 
-    // Both limits mirror the database: the count is page_discussions_images_check, the
-    // size is discussion-media's own file_size_limit.
+    // The count mirrors page_discussions_images_check; the size is own_pictures.js's.
     const MAX_IMAGES = 4;
-    const IMAGE_MAX_EDGE = 1600;
-    const IMAGE_MAX_BYTES = 1024 * 1024;
     const IMAGE_BUCKET = 'discussion-media';
 
     // A stored path: the poster's id, then a name this page chose. Same rule as
@@ -350,69 +348,11 @@
         return box;
     }
 
-    // An image is shrunk to IMAGE_MAX_EDGE on its long side and re-encoded in the
-    // browser: WebP where the browser can encode it, JPEG where not (Safari, so every
-    // browser on iOS, returns a PNG when asked for WebP). Probed once with a 1px WebP.
-    let webpEncodes = null;
-
-    function canvasToBlob(canvas, type, quality) {
-        return new Promise(resolve => canvas.toBlob(resolve, type, quality));
-    }
-
-    async function canEncodeWebp() {
-        if (webpEncodes !== null) return webpEncodes;
-        const probe = document.createElement('canvas');
-        probe.width = probe.height = 1;
-        const blob = await canvasToBlob(probe, 'image/webp', 0.8);
-        webpEncodes = !!blob && blob.type === 'image/webp';
-        return webpEncodes;
-    }
-
+    // Shrunk and named by own_pictures.js, which a User page's editor uses too, loaded
+    // the first time an image is attached.
     async function prepareImage(file) {
-        let bitmap;
-        try {
-            bitmap = await createImageBitmap(file);
-        } catch (e) {
-            throw new Error('That image could not be read. PNG, JPEG and WebP all work.');
-        }
-
-        const type = (await canEncodeWebp()) ? 'image/webp' : 'image/jpeg';
-        const ext = type === 'image/webp' ? 'webp' : 'jpg';
-        let scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-
-        // Quality first, then size: a sharp smaller image beats a blotchy big
-        // one, but most images fit at the first quality and never get here.
-        for (let attempt = 0; attempt < 5; attempt++) {
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-            const ctx = canvas.getContext('2d');
-            // JPEG has no transparency, and a transparent pixel would otherwise
-            // come out black by accident rather than on purpose.
-            if (type === 'image/jpeg') {
-                ctx.fillStyle = '#000';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-            for (const quality of [0.85, 0.72, 0.6]) {
-                const blob = await canvasToBlob(canvas, type, quality);
-                if (blob && blob.type === type && blob.size <= IMAGE_MAX_BYTES) {
-                    if (bitmap.close) bitmap.close();
-                    return { blob, ext, previewUrl: URL.createObjectURL(blob) };
-                }
-            }
-            scale *= 0.75;
-        }
-        if (bitmap.close) bitmap.close();
-        throw new Error('That image is too large, even after shrinking it.');
-    }
-
-    // Random, so two uploads can never collide and a name says nothing about
-    // its poster or content. The trigger allows letters, digits, - and _.
-    function newImageName() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-        return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        await window.loadSiteFile('js/utility/own_pictures.js');
+        return window.shrinkOwnPicture(file);
     }
 
     // Best effort, never awaited by anything a reader waits on: a file left behind
@@ -1605,7 +1545,7 @@
         if (attachments.length && state.session) {
             setStatus('Uploading images…');
             for (const item of attachments) {
-                const path = `${state.session.user.id}/${newImageName()}.${item.ext}`;
+                const path = `${state.session.user.id}/${window.newPictureName()}.${item.ext}`;
                 const { error: upErr } = await client().storage.from(IMAGE_BUCKET)
                     .upload(path, item.blob, { contentType: item.blob.type, cacheControl: '31536000' });
                 if (upErr) {

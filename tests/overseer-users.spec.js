@@ -24,7 +24,7 @@ const vote = (over = {}) => ({
 });
 
 // overseer.html as `role`, with this database. Every call is kept in window.__calls.
-async function openOverseer(page, { role = 'reviewer', people = PEOPLE, votes = [], updates = [], pageBadges = [], refuse = {}, hold = null } = {}) {
+async function openOverseer(page, { role = 'reviewer', people = PEOPLE, votes = [], updates = [], pageBadges = [], refuse = {}, hold = null, userPages = {} } = {}) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript((o) => {
@@ -55,6 +55,8 @@ async function openOverseer(page, { role = 'reviewer', people = PEOPLE, votes = 
             take_back_badge: ({ target_user_id: id, badge_id }) => { const p = db.people.find(x => x.user_id === id); p.badges = p.badges.filter(b => b !== badge_id); },
             add_game_update: (a) => { db.updates.unshift({ id: 'g-new', version: a.update_version, released_at: a.update_released_at }); },
             remove_game_update: ({ update_id }) => { db.updates = db.updates.filter(u => u.id !== update_id); },
+            user_page: ({ p_user_id: id }) => db.userPages[id] || null,
+            clear_user_page: ({ target_user_id: id }) => { db.userPages[id] = { ...db.userPages[id], desc: {} }; },
         };
         const rows = {
             user_roles: () => (o.role ? [{ role: o.role }] : []), badge_votes: () => db.votes, game_updates: () => db.updates,
@@ -101,7 +103,7 @@ async function openOverseer(page, { role = 'reviewer', people = PEOPLE, votes = 
                 };
             },
         });
-    }, { role, people, votes, updates, pageBadges, refuse, hold, ME });
+    }, { role, people, votes, updates, pageBadges, refuse, hold, userPages, ME });
     await page.goto('/overseer.html', { waitUntil: 'domcontentloaded' });
     return errors;
 }
@@ -351,4 +353,47 @@ test('an admin adds a game update in their own time and removes one; a Reviewer 
     await openUsers(reviewer);
     await expect(reviewer.locator('#game-updates')).toBeHidden();
 });
+});
+
+// --- THEIR USER PAGE ---
+
+const userPageBox = page => pane(page).locator('.user-pane-box', { has: page.locator('h4', { hasText: 'USER PAGE' }) });
+const SORA_PAGE = { desc: { tabs: [{ tabId: 'user-page', tabLabel: 'User page', sections: [] }] }, held: [], refused: [], updated_at: '2026-12-30T10:00:00Z' };
+
+test('a card says when their User page was saved, links it, and takes it down with a reason for the log', async ({ page }) => {
+    const people = PEOPLE.map(p => (p.user_id === 'u-sora' ? { ...p, handle: 'sora' } : p));
+    const errors = await openSora(page, { people, userPages: { 'u-sora': SORA_PAGE } });
+    const box = userPageBox(page);
+    await expect(box).toContainText(`Saved ${new Date(SORA_PAGE.updated_at).toLocaleString()}.`);
+    await expect(box.getByRole('link', { name: 'OPEN' })).toHaveAttribute('href', '/u/sora');
+    expect(await calls(page, 'user_page')).toEqual([{ p_user_id: 'u-sora' }]);
+
+    // Asked first; cancelled, nothing is taken down.
+    await box.getByRole('button', { name: 'TAKE DOWN' }).click();
+    const prompt = page.locator('#admin-prompt-modal');
+    await expect(prompt.locator('h3')).toHaveText('TAKE DOWN USER PAGE');
+    await expect(page.locator('#admin-prompt-msg')).toHaveText('Take down sora\'s User page? Say why, for the log.');
+    await page.locator('#btn-admin-prompt-cancel').click();
+    await expect(prompt).toBeHidden();
+    expect(await calls(page, 'clear_user_page')).toEqual([]);
+
+    await box.getByRole('button', { name: 'TAKE DOWN' }).click();
+    await page.locator('#admin-prompt-input').fill('Rude words');
+    await page.locator('#btn-admin-prompt-ok').click();
+    await expect.poll(() => calls(page, 'clear_user_page')).toEqual([{ target_user_id: 'u-sora', reason: 'Rude words' }]);
+    await expect(userPageBox(page)).toHaveText(/USER PAGE\s*None\./);
+    await expect(userPageBox(page).getByRole('button', { name: 'TAKE DOWN' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('someone with no User page, or no username, has nothing to open or take down', async ({ page }) => {
+    let errors = await openSora(page);
+    await expect(userPageBox(page)).toHaveText(/USER PAGE\s*None\./);
+    await expect(userPageBox(page).locator('button, a')).toHaveCount(0);
+    expect(errors).toEqual([]);
+
+    errors = await openSora(page, { userPages: { 'u-sora': SORA_PAGE } });
+    await expect(userPageBox(page).getByRole('button', { name: 'TAKE DOWN' })).toBeVisible();
+    await expect(userPageBox(page).getByRole('link', { name: 'OPEN' })).toHaveCount(0);
+    expect(errors).toEqual([]);
 });
