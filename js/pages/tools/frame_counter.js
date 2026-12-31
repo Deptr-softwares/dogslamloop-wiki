@@ -101,6 +101,7 @@
         zoomAt: { x: 0.5, y: 0.5 },
         finding: null,  // the search under way: { stopped }
         removed: null,  // the pass ✖ took out last, for UNDO: { pass, at }
+        loop: null,     // the pass playing over and over: { pass, from, to }
     };
     let root = null;
     let video = null;
@@ -790,6 +791,7 @@
             const remove = el('td');
             remove.appendChild(button('btn-sys btn-sys-red fc-pass-remove', '✖', () => {
                 state.removed = { pass: state.passes.splice(n, 1)[0], at: n };
+                if (state.loop && state.loop.pass === pass) video.pause();
                 save();
                 paintPasses();
                 paintRepeats();
@@ -845,10 +847,25 @@
         place.appendChild(el('span', 'fc-pass-frames', `${from} to ${to}`));
         cell.appendChild(place);
         if (pass.key && pass.key === state.key) {
-            place.appendChild(button('btn-sys btn-sys-regular fc-pass-go', 'GO', () => { video.pause(); window.showClipFrame(video, from); },
-                { 'aria-label': `Go to frame ${from}` }));
+            // Together, under the frames when the column is narrow.
+            const acts = el('span', 'fc-pass-acts');
+            acts.append(
+                button('btn-sys btn-sys-regular fc-pass-go', 'GO', () => goToFrame(from), { 'aria-label': `Go to frame ${from}` }),
+                button('btn-sys btn-sys-regular fc-pass-loop', 'LOOP', () => toggleLoop(pass, from, to),
+                    { 'aria-pressed': String(!!state.loop && state.loop.pass === pass) }),
+            );
+            place.appendChild(acts);
         }
         return cell;
+    }
+
+    // Each pass's LOOP, pressed while that pass plays: in place, since the table is not
+    // drawn again for it.
+    function paintLoops() {
+        parts.table.querySelectorAll('.fc-pass-loop').forEach((b) => {
+            const pass = state.passes[Number(b.closest('tr').dataset.fcPass)];
+            b.setAttribute('aria-pressed', String(!!state.loop && state.loop.pass === pass));
+        });
     }
 
     // A 30 fps recording counted in the game's 60ths shows each of its frames twice, so
@@ -909,6 +926,7 @@
             return;
         }
         if (state.finding) state.finding.stopped = true;
+        state.loop = null;
         if (state.url) URL.revokeObjectURL(state.url);
         state.url = URL.createObjectURL(file);
         state.file = file.name;
@@ -926,16 +944,46 @@
         paintFrameNote(false);
     }
 
-    function step(frames) {
+    // Any frame, paused there: past the ends it holds on the first or the last.
+    function goToFrame(frame) {
         if (!state.url || !window.clipLength(video)) return;
         video.pause();
-        window.showClipFrame(video, window.clipFrame(video) + frames);
+        window.showClipFrame(video, frame);
+    }
+    const step = (frames) => goToFrame(window.clipFrame(video) + frames);
+
+    /**
+     * A pass played from its first mark to its last, over and over, at the speed picked;
+     * LOOP again, a pause, a step or a mark stops it.
+     * @watch the wrap is in the player's paintProgress, which runs every frame it plays
+     */
+    function toggleLoop(pass, from, to) {
+        const again = !!state.loop && state.loop.pass === pass;
+        state.loop = null;
+        if (again) {
+            video.pause();
+        } else {
+            // The frame after the move, or the recording's last frame when that is past it.
+            state.loop = { pass, from, to: Math.min(to, window.clipLength(video) - 1) };
+            window.showClipFrame(video, from);
+            video.play().catch((e) => {
+                console.error('[Frame Counter] The recording would not play:', e);
+                state.loop = null;
+                paintLoops();
+            });
+        }
+        paintLoops();
+    }
+    function keepLooping() {
+        const loop = state.loop;
+        if (loop && !video.paused && window.clipFrame(video) >= loop.to) window.showClipFrame(video, loop.from);
     }
 
     // The next mark in order, on the frame on screen, unless it would leave a phase with
     // no frames or put the other track's phase before the press.
     function mark() {
         if (!state.url || !window.clipLength(video)) return;
+        if (state.loop) video.pause();
         const next = nextMark();
         if (!next) return;
         const f = window.clipFrame(video);
@@ -1309,7 +1357,21 @@
             });
             return group;
         };
-        row.append(way(-1), way(1));
+        // Straight to a frame by its number, Enter or GO.
+        const field = el('input', 'editor-input fc-goto-input');
+        field.type = 'number';
+        field.min = '0';
+        field.step = '1';
+        field.placeholder = 'Frame';
+        field.setAttribute('aria-label', 'Go to frame');
+        const go = () => {
+            const n = Number(field.value);
+            if (field.value.trim() !== '' && Number.isInteger(n)) goToFrame(n);
+        };
+        field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        const goto = el('div', 'fc-goto');
+        goto.append(field, button('btn-sys btn-sys-regular fc-goto-btn', 'GO', go, { 'aria-label': 'Go to the frame typed' }));
+        row.append(way(-1), way(1), goto);
         return row;
     }
 
@@ -1469,12 +1531,17 @@
         // The strip and the bookmark buttons follow the frame wherever the player draws it:
         // every seek, and every frame while it plays.
         const paintProgress = player.paintProgress;
-        player.paintProgress = () => { paintProgress(); paintStrip(); paintRepeats(); };
+        player.paintProgress = () => { keepLooping(); paintProgress(); paintStrip(); paintRepeats(); };
         new ResizeObserver(() => { strip.width = main.clientWidth; paintStrip(); }).observe(main);
         video.addEventListener('seeked', () => { checkShownFrame(); paintDiff(); paintZoom(); });
         video.addEventListener('loadedmetadata', () => { paintTicks(); paintZoom(); paintMarking(); paintRepeats(); });
         video.addEventListener('timeupdate', () => { if (!video.paused) paintZoom(); });
-        video.addEventListener('pause', () => { checkShownFrame(); paintDiff(); });
+        video.addEventListener('pause', () => {
+            // The loop never pauses, so a pause is someone stopping it.
+            if (state.loop) { state.loop = null; paintLoops(); }
+            checkShownFrame();
+            paintDiff();
+        });
         paintAll();
     }
 

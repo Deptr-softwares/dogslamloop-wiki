@@ -152,6 +152,80 @@ test('a recording opens in the page and is never uploaded, and every step button
     expect(errors).toEqual([]);
 });
 
+test('a frame typed in the field goes there on Enter or GO, holding at the ends; an empty field goes nowhere', async ({ page }) => {
+    const errors = await boot(page);
+    const field = page.getByRole('spinbutton', { name: 'Go to frame' });
+    await field.fill('77');
+    await field.press('Enter');
+    await expectFrame(page, 77);
+    expect(await shownCode(page)).toBe(77);
+    await field.fill('500');
+    await page.getByRole('button', { name: 'Go to the frame typed' }).click();
+    await expectFrame(page, 119);
+    await field.fill('');
+    await field.press('Enter');
+    await expectFrame(page, 119);
+    await field.fill('3');
+    await field.press('Enter');
+    await expectFrame(page, 3);
+    expect(await shownCode(page)).toBe(3);
+    expect(errors).toEqual([]);
+});
+
+// Every 25 ms for a while: the frames the recording shows while it plays.
+const framesWhilePlaying = (page, ms) => page.evaluate(async ({ sel, ms }) => {
+    const v = document.querySelector(sel);
+    const out = [];
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+        out.push(window.clipFrame(v));
+        await new Promise(r => setTimeout(r, 25));
+    }
+    return out;
+}, { sel: VIDEO, ms });
+
+test('LOOP plays a pass from its first mark to its last, over and over; a step, a mark or LOOP again stops it', async ({ page }) => {
+    const errors = await boot(page);
+    // From frame 10 to 62.
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    const loop = page.locator('.fc-pass-loop');
+    const paused = () => page.locator(VIDEO).evaluate(v => v.paused);
+    await loop.click();
+    await expect(loop).toHaveAttribute('aria-pressed', 'true');
+    const seen = await framesWhilePlaying(page, 3000);
+    const wraps = seen.filter((f, i) => i > 0 && f < seen[i - 1] - 20).length;
+    expect(wraps, seen.join(' ')).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...seen)).toBeGreaterThanOrEqual(55);
+    // The wrap comes on the first frame drawn on or past the last mark, and the clock runs
+    // between frames, so a frame or two past it can be read.
+    expect(Math.max(...seen)).toBeLessThanOrEqual(64);
+    // A step.
+    await page.keyboard.press('Period');
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    const at = await page.locator(VIDEO).evaluate(v => window.clipFrame(v));
+    await page.waitForTimeout(400);
+    expect(await page.locator(VIDEO).evaluate(v => window.clipFrame(v))).toBe(at);
+    // A mark.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await page.keyboard.press('KeyM');
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    await expect(next(page)).toHaveText('Next: Active starts');
+    // LOOP again.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await loop.click();
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    // Only on the recording the pass was counted on.
+    await open(page, DROPPED);
+    await expect(loop).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('Space and K play and pause, Enter adds the pass, Shift and N goes back a bookmark; on a button Space and Enter press the button', async ({ page }) => {
     const errors = await boot(page);
     const video = page.locator(VIDEO);
