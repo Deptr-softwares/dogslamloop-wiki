@@ -201,3 +201,14 @@ test('on a phone the count of a badge drops under its words, inside the screen',
     expect(box.below).toBe(true);
     expect(box.right).toBeLessThanOrEqual(box.width);
 });
+
+test('when the badges themselves cannot be loaded, it says so and draws none', async ({ page }) => {
+    await serve(page, { holders: [] });
+    await page.route('**/js/utility/user_badges.js*', route => route.abort());
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/badges.html', { waitUntil: 'networkidle' });
+    await expect(page.locator('.badges-note')).toHaveText('Could not load the badges. Try refreshing.');
+    await expect(page.locator('.badges-card')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
