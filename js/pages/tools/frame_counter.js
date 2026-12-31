@@ -4,7 +4,8 @@
  * editor's PASTE TRACK. Nothing is uploaded: the recording is opened in the browser and
  * stays there.
  * @since v1.4
- * @touches registerWikiTool (tool_page.js); loadPlayer (page_render.js) and dressPlayer,
+ * @touches registerWikiTool (tool_page.js); frameCounterFrames (frame_counter--frames.js);
+ *   loadPlayer (page_render.js) and dressPlayer,
  *   clipFrame, clipLength, showClipFrame and the player's paintProgress (video_player.js);
  *   FRAME_COLORS and FRAME_COLOR_LABELS (site_lookups.js) and the Skill Card's
  *   .phase-solid colours (ColorCoding.css); siteConfirm and openDialog (site_utils.js); localStorage
@@ -32,12 +33,6 @@
     const MIN_PASSES = 3;
     // The other track's room before its first phase, so its bar lines up under the move's.
     const GAP = 'bg-transparent';
-    // Frames are compared at 160x90 in grey: big enough to see a move, small enough that a
-    // recording's compression noise mostly averages away. A pixel counts as changed past
-    // LEVEL of 255, and a frame with fewer than SAME_MAX changed looks like the one before.
-    const CHECK = { width: 160, height: 90 };
-    const LEVEL = 24;
-    const SAME_MAX = 8;
     // The difference view is drawn at most this wide; the zoom box shows ZOOM times what is
     // on screen.
     const DIFF_WIDTH = 640;
@@ -51,8 +46,6 @@
     // around the best.
     const FIND_SPAN = 60 * 60;
     const FIND_STRIDE = 3;
-    // The longest a read waits for the browser to show the frame it sought.
-    const SHOWN_WAIT = 250;
     // A pass looks counted on a 30 fps recording when at least this share of its frames,
     // and this many, look like the one before, and this share of those stand alone.
     const HALF_RATE = { share: 1 / 3, least: 4, alone: 0.8 };
@@ -317,92 +310,9 @@
 
     // --- Reading frames ---
 
-    // Each seek waits for the one before: two at once on one video land on neither.
-    let queue = Promise.resolve();
-    const inTurn = (job) => (queue = queue.then(job, job));
-
-    // A seek ends in seeked, and resolves whether it seeked: showClipFrame says when
-    // there is no seek, since the copy is on that frame already.
-    function seek(v, frame) {
-        return new Promise((done) => {
-            const seeked = () => done(true);
-            v.addEventListener('seeked', seeked, { once: true });
-            if (window.showClipFrame(v, frame) === false) {
-                v.removeEventListener('seeked', seeked);
-                done(false);
-            }
-        });
-    }
-    // The next frame the browser shows of v, or SHOWN_WAIT when it shows none.
-    function frameShown(v) {
-        return new Promise((done) => {
-            if (!v.requestVideoFrameCallback) { done(); return; }
-            const late = setTimeout(done, SHOWN_WAIT);
-            v.requestVideoFrameCallback(() => { clearTimeout(late); done(); });
-        });
-    }
-    function samePicture(a, b) {
-        for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) return false;
-        return true;
-    }
-    /**
-     * The second copy's frame, at a size. Every comparison reads both of its frames
-     * from that copy, so the one on screen can be anywhere, even mid-seek.
-     * @watch Chromium can end a seek with the picture still on the frame before it,
-     *   while the video on screen decodes too. That picture is the one drawn before the
-     *   seek, so a picture the same as it is drawn again once the browser shows a frame;
-     *   a recording's own repeated frame waits that long too.
-     */
-    async function frameAt(frame, width, height) {
-        if (scanner.readyState < 2) await new Promise(done => scanner.addEventListener('loadeddata', done, { once: true }));
-        const canvas = el('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const g = canvas.getContext('2d', { willReadFrequently: true });
-        const draw = () => {
-            g.drawImage(scanner, 0, 0, width, height);
-            return g.getImageData(0, 0, width, height);
-        };
-        const before = draw();
-        if (!(await seek(scanner, frame))) return before;
-        const now = draw();
-        if (!samePicture(before, now)) return now;
-        await frameShown(scanner);
-        return draw();
-    }
-    function grey(image) {
-        const d = image.data;
-        const out = new Uint8Array(d.length / 4);
-        for (let i = 0; i < out.length; i++) out[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10;
-        return out;
-    }
-    const smallGrey = async (frame) => grey(await frameAt(frame, CHECK.width, CHECK.height));
-    function changedPixels(a, b, enough = Infinity) {
-        let changed = 0;
-        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > LEVEL && ++changed >= enough) break;
-        return changed;
-    }
-    const looksSame = (a, b) => changedPixels(a, b, SAME_MAX) < SAME_MAX;
-
-    /** The frames from `from` to `to` that look like the one before them. */
-    function framesLikeTheLast(from, to) {
-        return inTurn(async () => {
-            const out = [];
-            let before = null;
-            let beforeFrame = -1;
-            for (let f = Math.max(1, from); f <= to; f++) {
-                if (!state.same.has(f)) {
-                    if (beforeFrame !== f - 1) before = await smallGrey(f - 1);
-                    const now = await smallGrey(f);
-                    state.same.set(f, looksSame(before, now));
-                    before = now;
-                    beforeFrame = f;
-                }
-                if (state.same.get(f)) out.push(f);
-            }
-            return out;
-        });
-    }
+    // The recording's frames read as pictures (frame_counter--frames.js), once its copy
+    // is on the page.
+    let reader = null;
 
     /** After the shown frame settles: whether it looks like the one before it. */
     let liveWanted = -1;
@@ -411,9 +321,9 @@
         liveWanted = f;
         if (f < 1 || !state.url) { paintFrameNote(false); return; }
         if (state.same.has(f)) { paintFrameNote(state.same.get(f)); paintTicks(); return; }
-        inTurn(async () => {
+        reader.inTurn(async () => {
             if (liveWanted !== f) return;
-            const same = looksSame(await smallGrey(f - 1), await smallGrey(f));
+            const same = reader.looksSame(await reader.smallGrey(f - 1), await reader.smallGrey(f));
             state.same.set(f, same);
             if (liveWanted === f) paintFrameNote(same);
             paintTicks();
@@ -428,17 +338,17 @@
         canvas.hidden = !state.diff || !state.url;
         if (canvas.hidden) return;
         const f = window.clipFrame(video);
-        inTurn(async () => {
+        reader.inTurn(async () => {
             const width = Math.min(DIFF_WIDTH, scanner.videoWidth || DIFF_WIDTH);
             const height = Math.round(width * (scanner.videoHeight || 9) / (scanner.videoWidth || 16));
-            const before = f > 0 ? (await frameAt(f - 1, width, height)).data : null;
-            const now = await frameAt(f, width, height);
+            const before = f > 0 ? (await reader.frameAt(f - 1, width, height)).data : null;
+            const now = await reader.frameAt(f, width, height);
             const [r, gr, b] = litColour();
             const d = now.data;
             for (let i = 0; i < d.length; i += 4) {
                 const lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
                 const was = before ? (before[i] * 3 + before[i + 1] * 6 + before[i + 2]) / 10 : lum;
-                if (Math.abs(lum - was) > LEVEL) { d[i] = r; d[i + 1] = gr; d[i + 2] = b; }
+                if (Math.abs(lum - was) > reader.LEVEL) { d[i] = r; d[i + 1] = gr; d[i + 2] = b; }
                 else { d[i] *= 0.35; d[i + 1] *= 0.35; d[i + 2] *= 0.35; }
             }
             canvas.width = width;
@@ -931,7 +841,7 @@
         state.url = URL.createObjectURL(file);
         state.file = file.name;
         state.key = `${file.name}:${file.size}`;
-        state.same = new Map();
+        state.same.clear();
         parts.fileName.textContent = file.name;
         parts.fileNote.textContent = '';
         parts.findNote.textContent = '';
@@ -1050,7 +960,7 @@
         window.showClipFrame(video, ahead === undefined ? last : ahead);
         paintRepeats();
         // Every frame the pass counted, against the one before it, up to the last mark.
-        framesLikeTheLast(Math.min(...frames) + 1, last).then((drops) => {
+        reader.framesLikeTheLast(Math.min(...frames) + 1, last).then((drops) => {
             pass.drops = drops;
             save();
             // Its own cell only: redrawing the table under a click on it would lose the click.
@@ -1133,12 +1043,12 @@
         const end = Math.min(length - 1, Math.max(...pass.marks.flat()));
         const from = Math.max(window.clipFrame(video) + back, end) + 1;
         const to = Math.min(length - 1, from + FIND_SPAN);
-        const greyAt = (f) => inTurn(() => smallGrey(f));
+        const greyAt = (f) => reader.inTurn(() => reader.smallGrey(f));
         const target = await greyAt(ref);
         // Half as different as the press or the frame after the move counts as alike.
-        const unlike = Math.max(changedPixels(target, await greyAt(move[0])), changedPixels(target, await greyAt(end)));
-        const alike = Math.max(SAME_MAX, unlike / 2);
-        const score = async (f) => changedPixels(target, await greyAt(f));
+        const unlike = Math.max(reader.changedPixels(target, await greyAt(move[0])), reader.changedPixels(target, await greyAt(end)));
+        const alike = Math.max(reader.SAME_MAX, unlike / 2);
+        const score = async (f) => reader.changedPixels(target, await greyAt(f));
         let best = null;
         // Frames like it where the search starts are the repeat on screen, still in its
         // Active frames: they are passed first.
@@ -1436,6 +1346,7 @@
         scanner.preload = 'auto';
         scanner.muted = true;
         scanner.setAttribute('aria-hidden', 'true');
+        reader = window.frameCounterFrames(scanner, state.same);
 
         // Dropping a recording on the player opens it too.
         stage.addEventListener('dragover', (e) => { e.preventDefault(); });
