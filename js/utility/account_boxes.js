@@ -8,8 +8,8 @@
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
  *   flair, badges), my_handle and set_my_handle (the handle), user_roles,
  *   user_notifications, pending_revisions (how many of theirs are approved),
- *   get_public_profiles, get_user_expert_pages, the badges (user_badges.js) and role
- *   badges (site_account.js)
+ *   get_public_profiles, get_user_expert_pages, the badges (user_badges.js), role
+ *   badges (site_account.js), and badges.html, which the badges link to
  * @watch a public profile shows another person's words: every field goes in as text
  * @see docs/shared-code.md
  */
@@ -56,7 +56,7 @@ window.injectAccountBoxes = function () {
                 </div>
 
                 <div class="profile-field hidden" id="profile-badges-field" role="group" aria-labelledby="profile-badges-title">
-                    <span class="profile-field-title" id="profile-badges-title">BADGES</span>
+                    <span class="profile-field-title"><span id="profile-badges-title">BADGES</span><a class="badges-page-link" href="/badges.html">ALL BADGES</a></span>
                     <div id="profile-badges-next" class="profile-hint profile-badges-next"></div>
                     <p class="profile-hint" id="profile-badges-hint">SHOW puts a badge on your profile. NAME puts it beside your name, 3 at most.</p>
                     <div id="profile-badges-list" class="profile-badges"></div>
@@ -516,7 +516,11 @@ window.personCard = function (prefix, { heading = false } = {}) {
     const list = part('ul', 'pubprofile-badges-list', 'badges-list');
     list.setAttribute('aria-labelledby', `${prefix}-badges-title`);
     const badges = part('div', 'pubprofile-badges hidden', 'badges');
-    badges.append(part('span', 'pubprofile-badges-label', 'badges-title', 'Badges'), list);
+    const head = part('div', 'pubprofile-badges-head');
+    const link = part('a', 'badges-page-link', '', 'All badges');
+    link.href = '/badges.html';
+    head.append(part('span', 'pubprofile-badges-label', 'badges-title', 'Badges'), link);
+    badges.append(head, list);
     const expertise = part('div', 'pubprofile-expertise hidden', 'expertise');
     expertise.append(part('span', 'pubprofile-expertise-label', '', 'Expert of'), part('span', '', 'expertise-pages'));
 

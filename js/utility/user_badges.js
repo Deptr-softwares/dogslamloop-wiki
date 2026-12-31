@@ -2,7 +2,7 @@
  * User badges: what each id means, which ones go beside a name, and how one is drawn
  * (a skill slot from the game with its picture in it). Loaded on use: with a thread
  * (page_boot.js, forum.html), with the account boxes (site_account.js) and with the
- * Overseer's Users tab; the badges page (badges.html) loads it with its tags.
+ * Overseer's Users tab, and by the badges page (badges-page.js).
  * @since v1.1, as part of site_account.js, changed v1.5
  * @touches user_profiles.badges and .shown_badges (through get_public_profiles),
  *   data/navigation.json (a page's name), .user-badge (Modals.css), .px-icon (Common.css)

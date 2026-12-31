@@ -469,6 +469,15 @@ dialog.site-dialog.tone-purple { --dialog-tone: var(--purple); --dialog-tone-tex
     text-transform: uppercase;
     color: var(--text-muted);
 }
+.pubprofile-badges-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+/* To the badges page, from both profiles' badges. */
+.badges-page-link {
+    font-family: var(--text-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+}
 .pubprofile-badges-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .pubprofile-badge { display: flex; align-items: center; gap: 0.6rem; }
 

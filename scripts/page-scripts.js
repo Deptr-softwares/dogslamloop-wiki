@@ -264,6 +264,8 @@ const PAGE_SCRIPTS = {
         ANALYTICS,
     ],
     'style-shop': [...SITE, ...SHELL, 'pages/community/style-shop.js', ANALYTICS],
+    // The badges themselves (user_badges.js) load on use, as on every page but the Forum.
+    badges: [...SITE, ...SHELL, 'pages/community/badges-page.js', ANALYTICS],
     // page_router.js and page_boot.js are the live page's markup and boot, which
     // history.js draws a past version with. Without window.PAGE_ROUTE neither
     // does anything while it loads.
@@ -445,6 +447,7 @@ const PAGE_STYLES = {
     games: [...readerStyles(POSTS), 'games.css'],
     forum: [...readerStyles(BLOCKS), 'FrameData.css', 'discussions.css', 'forum.css'],
     'style-shop': [...readerStyles(), 'forum.css'],
+    badges: [...readerStyles(), 'badges-page.css'],
     history: ['Common.css', 'ColorCoding.css', 'Buttons.css', 'Modals.css', 'Forms.css', 'Badges.css', 'Alerts.css', ...layout(BLOCKS, TIERLIST), 'Cards.css', 'FrameData.css'],
     'recent-changes': ['Common.css', 'Buttons.css', 'Badges.css', ...layout(), 'Cards.css', 'Modals.css', 'Forms.css', 'RecentChanges.css'],
     search: ['Common.css', 'Buttons.css', 'Badges.css', ...layout('search-page.css'), 'Cards.css', 'Modals.css', 'Forms.css'],
@@ -469,6 +472,7 @@ const HAND_WRITTEN = {
     'games/index.html': 'games',
     'forum.html': 'forum',
     'style-shop.html': 'style-shop',
+    'badges.html': 'badges',
     'history.html': 'history',
     'recent-changes.html': 'recent-changes',
     'search.html': 'search',

@@ -311,6 +311,11 @@ test('their profile names each badge they show and how it was earned', async ({ 
   await expect(box.locator('.pubprofile-badge')).toHaveCount(1);
   await expect(box).toContainText('DSL Halloween 2026 - Gold Ver');
   await expect(box).toContainText('Hit the final Black Flash on the first try');
+
+  // Every badge there is, from theirs.
+  await box.locator('.badges-page-link').click();
+  await expect(page).toHaveURL(/\/badges\.html$/);
+  await expect(page.locator('#badges-root .badges-card[data-badge="halloween-2026-gold"]')).toBeVisible();
 });
 
 test('their profile lists every badge, past three, and names the page of one earned on a page', async ({ page }) => {
@@ -429,6 +434,22 @@ test('a person sees how far the next rank is, from their own approved edits', as
   expect(share).toBeCloseTo(137 / 250, 2);
   const asked = await page.evaluate(() => window.__counted);
   expect(asked).toEqual(expect.arrayContaining([['eq', 'author_id', 'u1'], ['eq', 'status', 'approved']]));
+
+  // Every badge there is, from their own.
+  await page.locator('#profile-badges-field .badges-page-link').click();
+  await expect(page).toHaveURL(/\/badges\.html$/);
+  await expect(page.locator('#badges-root .badges-card').first()).toBeVisible();
+});
+
+test('the steps at 5 and 25 are goals on the way: 3 edits aim at Apprentice, 12 at Adept', async ({ page }) => {
+  await openOwnProfile(page, own({ badges: ['rank-novice'] }), { approved: 3 });
+  await expect(page.locator('#profile-badges-next')).toContainText('Next: Apprentice Editor');
+  await expect(page.locator('#profile-badges-next')).toContainText('3 of 5 edits approved');
+  const other = await page.context().newPage();
+  await openOwnProfile(other, own({ badges: ['rank-journeyman'] }), { approved: 12 });
+  await expect(other.locator('#profile-badges-next')).toContainText('Next: Adept Editor');
+  await expect(other.locator('#profile-badges-next')).toContainText('12 of 25 edits approved');
+  await other.close();
 });
 
 test('with no badge yet the first one is the goal; past Virtuoso, or banned, there is none', async ({ page }) => {
