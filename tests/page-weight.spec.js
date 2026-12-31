@@ -59,8 +59,9 @@ function generatedKinds() {
     const { toolScripts, toolStyles } = scanToolAssets();
     const entry = (name, url, pageId, pageType) => ({ name, url, cms_config: { pageId, pageType } });
     const made = [...GENERATED_PAGE_TYPES].map(type => entry('Probe', `${PAGE_DIRECTORIES[0]}/Probe_${type}/index.html`, `probe_${type}`, type));
-    // A tool with its own script and stylesheet loads them on top of the frame.
-    for (const id of [...toolScripts].sort()) made.push(entry(id, `${PAGE_DIRECTORIES[0]}/Tool_${id}/index.html`, id, 'tool'));
+    // A tool with its own script and stylesheet loads them on top of the frame. A part
+    // (<id>--<part>.js) is weighed with its tool, never as a page of its own.
+    for (const id of [...toolScripts].filter(n => !n.includes('--')).sort()) made.push(entry(id, `${PAGE_DIRECTORIES[0]}/Tool_${id}/index.html`, id, 'tool'));
     const { pages, problems } = buildPages({ Probe: made }, {}, {}, toolScripts, toolStyles);
     expect(problems).toEqual([]);
     return pages.map((p, i) => [made[i].cms_config.pageType === 'tool' && toolScripts.has(made[i].cms_config.pageId)

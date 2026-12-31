@@ -173,7 +173,8 @@ const BOOT = ['pages/core/page_boot.js', ANALYTICS];
 // Loads a page's discussion as the reader nears it, on the pages that have one.
 const THREAD = 'pages/community/discussion-loader.js';
 
-// Stands for a tool page's own script, js/pages/tools/<pageId>.js, when it has one.
+// Stands for a tool page's own script, js/pages/tools/<pageId>.js, when it has one, and its
+// parts, js/pages/tools/<pageId>--<part>.js, just before it.
 const OWN = { own: true };
 
 const deferred = list => list.map(entry => (typeof entry === 'string' ? { src: entry, defer: true } : entry));
@@ -491,14 +492,15 @@ function prefixFor(file) {
  * The script tags for one kind of page, one per line, unstamped.
  * @param {string} kind a key of PAGE_SCRIPTS
  * @param {string} prefix what goes before "js/": '../../' on a generated page
- * @param {{own?: string|null}} [options] own: a tool page's own script, under js/
+ * @param {{own?: string|string[]|null}} [options] own: a tool page's own script, or its
+ *   parts then its script, under js/
  * @watch throws on a kind with no list, so a page is never written without one
  */
 function scriptTags(kind, prefix, { own = null } = {}) {
     const list = PAGE_SCRIPTS[kind];
     if (!list) throw new Error(`page-scripts: no script list for the page kind "${kind}"`);
     return list
-        .flatMap(entry => (entry === OWN ? (own ? [own] : []) : [entry]))
+        .flatMap(entry => (entry === OWN ? [].concat(own || []) : [entry]))
         .map(entry => {
             const { src, async: isAsync, defer } = typeof entry === 'string' ? { src: entry } : entry;
             const flag = isAsync ? 'async ' : (defer ? 'defer ' : '');

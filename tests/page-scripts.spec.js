@@ -69,22 +69,24 @@ test('every list is used, by a generated page type or a hand-written page', () =
     expect(Object.keys(PAGE_STYLES).sort()).toEqual([...used, 'notice'].sort());
 });
 
-test('a generated page loads its type\'s list, and a tool its own script after the host', () => {
+test('a generated page loads its type\'s list, and a tool its own script after the host, its parts just before it', () => {
     const entry = (pageId, pageType) => ({
         name: pageId, url: `${PAGE_DIRECTORIES[0]}/${pageId}/index.html`, cms_config: { pageId, pageType },
     });
     const made = [...GENERATED_PAGE_TYPES].map(type => entry(`probe_${type}`, type));
     made.push(entry('probe_own', 'tool'));
-    const { pages, problems } = buildPages({ Probe: made }, {}, {}, new Set(['probe_own']));
+    // A part is <id>--<part>.js; the second sorts first, so the parts go in name order.
+    const { pages, problems } = buildPages({ Probe: made }, {}, {}, new Set(['probe_own', 'probe_own--z', 'probe_own--a']));
     expect(problems).toEqual([]);
 
     for (const page of pages) {
-        const own = page.pageId === 'probe_own' ? 'pages/tools/probe_own.js' : null;
+        const own = page.pageId === 'probe_own'
+            ? ['pages/tools/probe_own--a.js', 'pages/tools/probe_own--z.js', 'pages/tools/probe_own.js'] : null;
         expect(srcsOf(page.html), page.pageId).toEqual(srcsOf(scriptTags(page.pageType, '../../', { own })));
     }
     const withOwn = srcsOf(pages.find(p => p.pageId === 'probe_own').html);
     const host = withOwn.indexOf('../../js/pages/types/tool_page.js');
-    expect(withOwn[host + 1]).toBe('../../js/pages/tools/probe_own.js');
+    expect(withOwn.slice(host + 1, host + 4)).toEqual(['../../js/pages/tools/probe_own--a.js', '../../js/pages/tools/probe_own--z.js', '../../js/pages/tools/probe_own.js']);
     expect(withOwn[withOwn.length - 2]).toBe('../../js/pages/core/page_boot.js');
     expect(srcsOf(pages.find(p => p.pageId === 'probe_tool').html).join()).not.toContain('pages/tools/');
 });

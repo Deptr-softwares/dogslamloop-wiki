@@ -42,6 +42,8 @@
 .fc-keys { width: 100%; border-collapse: collapse; }
 .fc-keys td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); }
 .fc-keys-key { width: 1%; white-space: nowrap; }
+.fc-theirs-text { width: 100%; box-sizing: border-box; font-family: var(--text-mono); font-size: 0.75rem; resize: vertical; }
+.fc-theirs-note { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--red-text); }
 .fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .fc-file-note,
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }
@@ -95,6 +97,8 @@
 .fc-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
 .fc-steps-way { display: flex; gap: 0.4rem; }
 .fc-step { min-width: 2.6rem; }
+.fc-goto { display: flex; gap: 0.4rem; }
+.fc-goto-input { width: 5.5rem; }
 
 /* The strip: a row of frames per track, as many as fit at 8px or more. */
 .fc-strip {
@@ -241,7 +245,10 @@ button.fc-region:disabled { cursor: default; color: var(--text-muted); }
 .fc-count.is-spread,
 .fc-count.is-odd { color: var(--yellow-text); }
 .fc-count.is-odd { font-weight: bold; }
-.fc-pass-place { display: flex; align-items: center; gap: 0.5rem; }
+.fc-pass-place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; }
+.fc-pass-acts { display: flex; gap: 0.4rem; }
+/* Playing over and over: the green button's colours. */
+.fc-pass-loop[aria-pressed="true"] { --sys-edge: var(--green); --sys-fill: var(--green); --sys-text: var(--green-text); }
 .fc-pass-frames { font-family: var(--text-mono); }
 /* Counted with other phases: kept, and left out of the Mode. */
 .fc-passes tr.is-other { color: var(--text-muted); }

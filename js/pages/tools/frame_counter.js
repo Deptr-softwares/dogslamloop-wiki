@@ -4,7 +4,9 @@
  * editor's PASTE TRACK. Nothing is uploaded: the recording is opened in the browser and
  * stays there.
  * @since v1.4
- * @touches registerWikiTool (tool_page.js); loadPlayer (page_render.js) and dressPlayer,
+ * @touches registerWikiTool (tool_page.js); frameCounterFrames (frame_counter--frames.js) and
+ *   frameCounterText (frame_counter--text.js);
+ *   loadPlayer (page_render.js) and dressPlayer,
  *   clipFrame, clipLength, showClipFrame and the player's paintProgress (video_player.js);
  *   FRAME_COLORS and FRAME_COLOR_LABELS (site_lookups.js) and the Skill Card's
  *   .phase-solid colours (ColorCoding.css); siteConfirm and openDialog (site_utils.js); localStorage
@@ -32,12 +34,6 @@
     const MIN_PASSES = 3;
     // The other track's room before its first phase, so its bar lines up under the move's.
     const GAP = 'bg-transparent';
-    // Frames are compared at 160x90 in grey: big enough to see a move, small enough that a
-    // recording's compression noise mostly averages away. A pixel counts as changed past
-    // LEVEL of 255, and a frame with fewer than SAME_MAX changed looks like the one before.
-    const CHECK = { width: 160, height: 90 };
-    const LEVEL = 24;
-    const SAME_MAX = 8;
     // The difference view is drawn at most this wide; the zoom box shows ZOOM times what is
     // on screen.
     const DIFF_WIDTH = 640;
@@ -51,8 +47,6 @@
     // around the best.
     const FIND_SPAN = 60 * 60;
     const FIND_STRIDE = 3;
-    // The longest a read waits for the browser to show the frame it sought.
-    const SHOWN_WAIT = 250;
     // A pass looks counted on a 30 fps recording when at least this share of its frames,
     // and this many, look like the one before, and this share of those stand alone.
     const HALF_RATE = { share: 1 / 3, least: 4, alone: 0.8 };
@@ -101,6 +95,7 @@
         zoomAt: { x: 0.5, y: 0.5 },
         finding: null,  // the search under way: { stopped }
         removed: null,  // the pass ✖ took out last, for UNDO: { pass, at }
+        loop: null,     // the pass playing over and over: { pass, from, to }
     };
     let root = null;
     let video = null;
@@ -176,6 +171,8 @@
             counts: p.counts,
             marks,
             drops: Array.isArray(p.drops) ? p.drops.filter(Number.isInteger) : null,
+            // Added from someone's table: counted on their recording, so never checked here.
+            theirs: p.theirs === true,
         };
     }
     function load() {
@@ -316,92 +313,9 @@
 
     // --- Reading frames ---
 
-    // Each seek waits for the one before: two at once on one video land on neither.
-    let queue = Promise.resolve();
-    const inTurn = (job) => (queue = queue.then(job, job));
-
-    // A seek ends in seeked, and resolves whether it seeked: showClipFrame says when
-    // there is no seek, since the copy is on that frame already.
-    function seek(v, frame) {
-        return new Promise((done) => {
-            const seeked = () => done(true);
-            v.addEventListener('seeked', seeked, { once: true });
-            if (window.showClipFrame(v, frame) === false) {
-                v.removeEventListener('seeked', seeked);
-                done(false);
-            }
-        });
-    }
-    // The next frame the browser shows of v, or SHOWN_WAIT when it shows none.
-    function frameShown(v) {
-        return new Promise((done) => {
-            if (!v.requestVideoFrameCallback) { done(); return; }
-            const late = setTimeout(done, SHOWN_WAIT);
-            v.requestVideoFrameCallback(() => { clearTimeout(late); done(); });
-        });
-    }
-    function samePicture(a, b) {
-        for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) return false;
-        return true;
-    }
-    /**
-     * The second copy's frame, at a size. Every comparison reads both of its frames
-     * from that copy, so the one on screen can be anywhere, even mid-seek.
-     * @watch Chromium can end a seek with the picture still on the frame before it,
-     *   while the video on screen decodes too. That picture is the one drawn before the
-     *   seek, so a picture the same as it is drawn again once the browser shows a frame;
-     *   a recording's own repeated frame waits that long too.
-     */
-    async function frameAt(frame, width, height) {
-        if (scanner.readyState < 2) await new Promise(done => scanner.addEventListener('loadeddata', done, { once: true }));
-        const canvas = el('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const g = canvas.getContext('2d', { willReadFrequently: true });
-        const draw = () => {
-            g.drawImage(scanner, 0, 0, width, height);
-            return g.getImageData(0, 0, width, height);
-        };
-        const before = draw();
-        if (!(await seek(scanner, frame))) return before;
-        const now = draw();
-        if (!samePicture(before, now)) return now;
-        await frameShown(scanner);
-        return draw();
-    }
-    function grey(image) {
-        const d = image.data;
-        const out = new Uint8Array(d.length / 4);
-        for (let i = 0; i < out.length; i++) out[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10;
-        return out;
-    }
-    const smallGrey = async (frame) => grey(await frameAt(frame, CHECK.width, CHECK.height));
-    function changedPixels(a, b, enough = Infinity) {
-        let changed = 0;
-        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > LEVEL && ++changed >= enough) break;
-        return changed;
-    }
-    const looksSame = (a, b) => changedPixels(a, b, SAME_MAX) < SAME_MAX;
-
-    /** The frames from `from` to `to` that look like the one before them. */
-    function framesLikeTheLast(from, to) {
-        return inTurn(async () => {
-            const out = [];
-            let before = null;
-            let beforeFrame = -1;
-            for (let f = Math.max(1, from); f <= to; f++) {
-                if (!state.same.has(f)) {
-                    if (beforeFrame !== f - 1) before = await smallGrey(f - 1);
-                    const now = await smallGrey(f);
-                    state.same.set(f, looksSame(before, now));
-                    before = now;
-                    beforeFrame = f;
-                }
-                if (state.same.get(f)) out.push(f);
-            }
-            return out;
-        });
-    }
+    // The recording's frames read as pictures (frame_counter--frames.js), once its copy
+    // is on the page.
+    let reader = null;
 
     /** After the shown frame settles: whether it looks like the one before it. */
     let liveWanted = -1;
@@ -410,9 +324,9 @@
         liveWanted = f;
         if (f < 1 || !state.url) { paintFrameNote(false); return; }
         if (state.same.has(f)) { paintFrameNote(state.same.get(f)); paintTicks(); return; }
-        inTurn(async () => {
+        reader.inTurn(async () => {
             if (liveWanted !== f) return;
-            const same = looksSame(await smallGrey(f - 1), await smallGrey(f));
+            const same = reader.looksSame(await reader.smallGrey(f - 1), await reader.smallGrey(f));
             state.same.set(f, same);
             if (liveWanted === f) paintFrameNote(same);
             paintTicks();
@@ -427,17 +341,17 @@
         canvas.hidden = !state.diff || !state.url;
         if (canvas.hidden) return;
         const f = window.clipFrame(video);
-        inTurn(async () => {
+        reader.inTurn(async () => {
             const width = Math.min(DIFF_WIDTH, scanner.videoWidth || DIFF_WIDTH);
             const height = Math.round(width * (scanner.videoHeight || 9) / (scanner.videoWidth || 16));
-            const before = f > 0 ? (await frameAt(f - 1, width, height)).data : null;
-            const now = await frameAt(f, width, height);
+            const before = f > 0 ? (await reader.frameAt(f - 1, width, height)).data : null;
+            const now = await reader.frameAt(f, width, height);
             const [r, gr, b] = litColour();
             const d = now.data;
             for (let i = 0; i < d.length; i += 4) {
                 const lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
                 const was = before ? (before[i] * 3 + before[i + 1] * 6 + before[i + 2]) / 10 : lum;
-                if (Math.abs(lum - was) > LEVEL) { d[i] = r; d[i + 1] = gr; d[i + 2] = b; }
+                if (Math.abs(lum - was) > reader.LEVEL) { d[i] = r; d[i + 1] = gr; d[i + 2] = b; }
                 else { d[i] *= 0.35; d[i + 1] *= 0.35; d[i + 2] *= 0.35; }
             }
             canvas.width = width;
@@ -790,6 +704,7 @@
             const remove = el('td');
             remove.appendChild(button('btn-sys btn-sys-red fc-pass-remove', '✖', () => {
                 state.removed = { pass: state.passes.splice(n, 1)[0], at: n };
+                if (state.loop && state.loop.pass === pass) video.pause();
                 save();
                 paintPasses();
                 paintRepeats();
@@ -830,25 +745,47 @@
         parts.copy.disabled = !!problem;
         parts.copyNote.textContent = problem;
         parts.clear.disabled = !state.passes.length;
+        parts.copyTable.disabled = parts.copyDiscord.disabled = !fitting.length;
         const gone = state.removed;
         parts.undoNote.textContent = gone ? `Pass ${gone.at + 1} removed.` : '';
         parts.undo.hidden = !gone;
     }
 
     // Where in the recording a pass was counted, and GO to see it, on that recording.
+    function passFrames(pass) {
+        if (!pass.marks) return null;
+        const frames = pass.marks.flat();
+        return { from: Math.min(...frames), to: Math.max(...frames) };
+    }
+    const framesWords = (pass) => { const at = passFrames(pass); return at ? `${at.from} to ${at.to}` : '-'; };
     function placeCell(pass) {
         const cell = el('td');
-        if (!pass.marks) { cell.textContent = '-'; return cell; }
-        const frames = pass.marks.flat();
-        const [from, to] = [Math.min(...frames), Math.max(...frames)];
+        const at = passFrames(pass);
+        if (!at) { cell.textContent = framesWords(pass); return cell; }
+        const { from, to } = at;
         const place = el('div', 'fc-pass-place');
-        place.appendChild(el('span', 'fc-pass-frames', `${from} to ${to}`));
+        place.appendChild(el('span', 'fc-pass-frames', framesWords(pass)));
         cell.appendChild(place);
         if (pass.key && pass.key === state.key) {
-            place.appendChild(button('btn-sys btn-sys-regular fc-pass-go', 'GO', () => { video.pause(); window.showClipFrame(video, from); },
-                { 'aria-label': `Go to frame ${from}` }));
+            // Together, under the frames when the column is narrow.
+            const acts = el('span', 'fc-pass-acts');
+            acts.append(
+                button('btn-sys btn-sys-regular fc-pass-go', 'GO', () => goToFrame(from), { 'aria-label': `Go to frame ${from}` }),
+                button('btn-sys btn-sys-regular fc-pass-loop', 'LOOP', () => toggleLoop(pass, from, to),
+                    { 'aria-pressed': String(!!state.loop && state.loop.pass === pass) }),
+            );
+            place.appendChild(acts);
         }
         return cell;
+    }
+
+    // Each pass's LOOP, pressed while that pass plays: in place, since the table is not
+    // drawn again for it.
+    function paintLoops() {
+        parts.table.querySelectorAll('.fc-pass-loop').forEach((b) => {
+            const pass = state.passes[Number(b.closest('tr').dataset.fcPass)];
+            b.setAttribute('aria-pressed', String(!!state.loop && state.loop.pass === pass));
+        });
     }
 
     // A 30 fps recording counted in the game's 60ths shows each of its frames twice, so
@@ -864,17 +801,20 @@
         return drops.length >= checked * HALF_RATE.share && alone >= drops.length * HALF_RATE.alone;
     }
 
+    // A pass's Frame drops, in the table and in its copies.
+    function dropsWords(pass) {
+        if (pass.theirs) return { text: '-', tip: 'Counted on their recording.' };
+        if (pass.drops === null) return { text: '…' };
+        if (looksLike30(pass)) return { text: '⚠ 30 fps', tip: 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.' };
+        if (pass.drops.length) return { text: `⚠ ${pass.drops.length}`, tip: pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n') };
+        return { text: '0' };
+    }
     function paintDrops(cell, pass) {
+        const words = dropsWords(pass);
         cell.classList.toggle('has-drops', !!(pass.drops && pass.drops.length));
-        delete cell.dataset.tip;
-        if (pass.drops === null) cell.textContent = '…';
-        else if (looksLike30(pass)) {
-            cell.textContent = '⚠ 30 fps';
-            cell.dataset.tip = 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.';
-        } else if (pass.drops.length) {
-            cell.textContent = `⚠ ${pass.drops.length}`;
-            cell.dataset.tip = pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n');
-        } else cell.textContent = '0';
+        cell.textContent = words.text;
+        if (words.tip) cell.dataset.tip = words.tip;
+        else delete cell.dataset.tip;
     }
 
     // The bookmark buttons follow the frame on screen, so this runs with the strip.
@@ -909,11 +849,12 @@
             return;
         }
         if (state.finding) state.finding.stopped = true;
+        state.loop = null;
         if (state.url) URL.revokeObjectURL(state.url);
         state.url = URL.createObjectURL(file);
         state.file = file.name;
         state.key = `${file.name}:${file.size}`;
-        state.same = new Map();
+        state.same.clear();
         parts.fileName.textContent = file.name;
         parts.fileNote.textContent = '';
         parts.findNote.textContent = '';
@@ -926,16 +867,46 @@
         paintFrameNote(false);
     }
 
-    function step(frames) {
+    // Any frame, paused there: past the ends it holds on the first or the last.
+    function goToFrame(frame) {
         if (!state.url || !window.clipLength(video)) return;
         video.pause();
-        window.showClipFrame(video, window.clipFrame(video) + frames);
+        window.showClipFrame(video, frame);
+    }
+    const step = (frames) => goToFrame(window.clipFrame(video) + frames);
+
+    /**
+     * A pass played from its first mark to its last, over and over, at the speed picked;
+     * LOOP again, a pause, a step or a mark stops it.
+     * @watch the wrap is in the player's paintProgress, which runs every frame it plays
+     */
+    function toggleLoop(pass, from, to) {
+        const again = !!state.loop && state.loop.pass === pass;
+        state.loop = null;
+        if (again) {
+            video.pause();
+        } else {
+            // The frame after the move, or the recording's last frame when that is past it.
+            state.loop = { pass, from, to: Math.min(to, window.clipLength(video) - 1) };
+            window.showClipFrame(video, from);
+            video.play().catch((e) => {
+                console.error('[Frame Counter] The recording would not play:', e);
+                state.loop = null;
+                paintLoops();
+            });
+        }
+        paintLoops();
+    }
+    function keepLooping() {
+        const loop = state.loop;
+        if (loop && !video.paused && window.clipFrame(video) >= loop.to) window.showClipFrame(video, loop.from);
     }
 
     // The next mark in order, on the frame on screen, unless it would leave a phase with
     // no frames or put the other track's phase before the press.
     function mark() {
         if (!state.url || !window.clipLength(video)) return;
+        if (state.loop) video.pause();
         const next = nextMark();
         if (!next) return;
         const f = window.clipFrame(video);
@@ -1002,7 +973,7 @@
         window.showClipFrame(video, ahead === undefined ? last : ahead);
         paintRepeats();
         // Every frame the pass counted, against the one before it, up to the last mark.
-        framesLikeTheLast(Math.min(...frames) + 1, last).then((drops) => {
+        reader.framesLikeTheLast(Math.min(...frames) + 1, last).then((drops) => {
             pass.drops = drops;
             save();
             // Its own cell only: redrawing the table under a click on it would lose the click.
@@ -1085,12 +1056,12 @@
         const end = Math.min(length - 1, Math.max(...pass.marks.flat()));
         const from = Math.max(window.clipFrame(video) + back, end) + 1;
         const to = Math.min(length - 1, from + FIND_SPAN);
-        const greyAt = (f) => inTurn(() => smallGrey(f));
+        const greyAt = (f) => reader.inTurn(() => reader.smallGrey(f));
         const target = await greyAt(ref);
         // Half as different as the press or the frame after the move counts as alike.
-        const unlike = Math.max(changedPixels(target, await greyAt(move[0])), changedPixels(target, await greyAt(end)));
-        const alike = Math.max(SAME_MAX, unlike / 2);
-        const score = async (f) => changedPixels(target, await greyAt(f));
+        const unlike = Math.max(reader.changedPixels(target, await greyAt(move[0])), reader.changedPixels(target, await greyAt(end)));
+        const alike = Math.max(reader.SAME_MAX, unlike / 2);
+        const score = async (f) => reader.changedPixels(target, await greyAt(f));
         let best = null;
         // Frames like it where the search starts are the repeat on screen, still in its
         // Active frames: they are passed first.
@@ -1186,8 +1157,67 @@
         } catch (e) {
             // Deliberately quiet: PASTE TRACK reads the device's copy, not the clipboard.
         }
-        parts.copy.textContent = 'COPIED!';
-        setTimeout(() => { parts.copy.textContent = 'COPY'; }, 1200);
+        copied(parts.copy);
+    }
+
+    // A copy button says so for a moment.
+    function copied(btn) {
+        const word = btn.textContent;
+        btn.textContent = 'COPIED!';
+        setTimeout(() => { btn.textContent = word; }, 1200);
+    }
+
+    /** The table as frame_counter--text.js takes it: the passes counted with these phases. */
+    function tableNow() {
+        const cols = agreed();
+        const n = counted().length;
+        const byTrack = (fn) => allTracks().map(t => cols.filter(c => c.track === t.index).map(fn));
+        return {
+            groups: allTracks().map(t => ({ name: trackName(t.index), labels: cols.filter(c => c.track === t.index).map(c => typeName(c.type)) })),
+            rows: state.passes.map((p, k) => ({ p, k })).filter(({ p }) => fits(p)).map(({ p, k }) => ({
+                lead: [String(k + 1), p.name, framesWords(p)], counts: p.counts.map(c => c.map(String)), drops: dropsWords(p).text,
+            })),
+            mode: byTrack(c => (c.value === null ? 'tie' : String(c.value))),
+            ratio: byTrack(c => `${c.agree} of ${n}`),
+            notes: advantages(cols),
+        };
+    }
+
+    // COPY TABLE gives a spreadsheet or a document the cells, COPY FOR DISCORD the lined-up
+    // text. Unlike COPY, the clipboard is the whole point, so a refusal says so.
+    async function copyAs(btn, text, html) {
+        try {
+            if (html && window.ClipboardItem && navigator.clipboard.write) {
+                await navigator.clipboard.write([new window.ClipboardItem({
+                    'text/plain': new Blob([text], { type: 'text/plain' }),
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                })]);
+            } else {
+                await navigator.clipboard.writeText(text);
+            }
+        } catch (e) {
+            console.error('[Frame Counter] The browser refused the copy:', e);
+            parts.copyNote.textContent = 'The browser did not let the page copy.';
+            return;
+        }
+        copied(btn);
+    }
+    const copyTable = () => copyAs(parts.copyTable, window.frameCounterText.tsv(tableNow()), window.frameCounterText.html(tableNow()));
+    const copyDiscord = () => copyAs(parts.copyDiscord, window.frameCounterText.discord(tableNow()));
+
+    // Someone else's passes, from their copy of the table: kept, and in the Mode when they
+    // were counted with these phases.
+    function addTheirs(text) {
+        const got = window.frameCounterText.read(text);
+        if (got.problem) return got.problem;
+        const passes = got.passes.map(p => readPass({ ...p, key: '', tracks: got.tracks, theirs: true }, got.tracks));
+        if (passes.some(p => !p)) return 'A count in that table is not a whole number of frames.';
+        state.passes.push(...passes);
+        state.removed = null;
+        save();
+        paintPasses();
+        paintRepeats();
+        return '';
     }
 
     // Every key the tool answers, in the KEYS box's order: the handler and the box both
@@ -1309,7 +1339,21 @@
             });
             return group;
         };
-        row.append(way(-1), way(1));
+        // Straight to a frame by its number, Enter or GO.
+        const field = el('input', 'editor-input fc-goto-input');
+        field.type = 'number';
+        field.min = '0';
+        field.step = '1';
+        field.placeholder = 'Frame';
+        field.setAttribute('aria-label', 'Go to frame');
+        const go = () => {
+            const n = Number(field.value);
+            if (field.value.trim() !== '' && Number.isInteger(n)) goToFrame(n);
+        };
+        field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        const goto = el('div', 'fc-goto');
+        goto.append(field, button('btn-sys btn-sys-regular fc-goto-btn', 'GO', go, { 'aria-label': 'Go to the frame typed' }));
+        row.append(way(-1), way(1), goto);
         return row;
     }
 
@@ -1374,6 +1418,7 @@
         scanner.preload = 'auto';
         scanner.muted = true;
         scanner.setAttribute('aria-hidden', 'true');
+        reader = window.frameCounterFrames(scanner, state.same);
 
         // Dropping a recording on the player opens it too.
         stage.addEventListener('dragover', (e) => { e.preventDefault(); });
@@ -1458,7 +1503,10 @@
         parts.undoNote.setAttribute('role', 'status');
         parts.undo = button('btn-sys btn-sys-regular fc-undo', 'UNDO', undoRemove);
         parts.undo.hidden = true;
-        copyRow.append(parts.copy, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
+        parts.copyTable = button('btn-sys btn-sys-regular fc-copy-table', 'COPY TABLE', copyTable);
+        parts.copyDiscord = button('btn-sys btn-sys-regular fc-copy-discord', 'COPY FOR DISCORD', copyDiscord);
+        const theirs = button('btn-sys btn-sys-blue fc-add-theirs', 'ADD OTHERS\' PASSES', () => window.frameCounterText.ask(addTheirs));
+        copyRow.append(parts.copy, parts.copyTable, parts.copyDiscord, theirs, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
         passing.append(scroll, parts.advantage, parts.otherNote, copyRow);
 
         root.append(phasing, open, switches, view, parts.frameNote, marking, repeats, passing, scanner);
@@ -1469,12 +1517,17 @@
         // The strip and the bookmark buttons follow the frame wherever the player draws it:
         // every seek, and every frame while it plays.
         const paintProgress = player.paintProgress;
-        player.paintProgress = () => { paintProgress(); paintStrip(); paintRepeats(); };
+        player.paintProgress = () => { keepLooping(); paintProgress(); paintStrip(); paintRepeats(); };
         new ResizeObserver(() => { strip.width = main.clientWidth; paintStrip(); }).observe(main);
         video.addEventListener('seeked', () => { checkShownFrame(); paintDiff(); paintZoom(); });
         video.addEventListener('loadedmetadata', () => { paintTicks(); paintZoom(); paintMarking(); paintRepeats(); });
         video.addEventListener('timeupdate', () => { if (!video.paused) paintZoom(); });
-        video.addEventListener('pause', () => { checkShownFrame(); paintDiff(); });
+        video.addEventListener('pause', () => {
+            // The loop never pauses, so a pause is someone stopping it.
+            if (state.loop) { state.loop = null; paintLoops(); }
+            checkShownFrame();
+            paintDiff();
+        });
         paintAll();
     }
 

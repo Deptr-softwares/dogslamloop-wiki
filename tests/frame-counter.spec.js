@@ -152,6 +152,94 @@ test('a recording opens in the page and is never uploaded, and every step button
     expect(errors).toEqual([]);
 });
 
+test('a frame typed in the field goes there on Enter or GO, holding at the ends; an empty field goes nowhere', async ({ page }) => {
+    const errors = await boot(page);
+    const field = page.getByRole('spinbutton', { name: 'Go to frame' });
+    await field.fill('77');
+    await field.press('Enter');
+    await expectFrame(page, 77);
+    expect(await shownCode(page)).toBe(77);
+    await field.fill('500');
+    await page.getByRole('button', { name: 'Go to the frame typed' }).click();
+    await expectFrame(page, 119);
+    await field.fill('');
+    await field.press('Enter');
+    await expectFrame(page, 119);
+    await field.fill('3');
+    await field.press('Enter');
+    await expectFrame(page, 3);
+    expect(await shownCode(page)).toBe(3);
+    expect(errors).toEqual([]);
+});
+
+// Every 25 ms for a while: the frames the recording shows while it plays.
+const framesWhilePlaying = (page, ms) => page.evaluate(async ({ sel, ms }) => {
+    const v = document.querySelector(sel);
+    const out = [];
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+        out.push(window.clipFrame(v));
+        await new Promise(r => setTimeout(r, 25));
+    }
+    return out;
+}, { sel: VIDEO, ms });
+
+test('LOOP plays a pass from its first mark to its last, over and over; a step, a mark or LOOP again stops it', async ({ page }) => {
+    const errors = await boot(page);
+    // From frame 10 to 62.
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    const loop = page.locator('.fc-pass-loop');
+    const paused = () => page.locator(VIDEO).evaluate(v => v.paused);
+    await loop.click();
+    await expect(loop).toHaveAttribute('aria-pressed', 'true');
+    const seen = await framesWhilePlaying(page, 3000);
+    const wraps = seen.filter((f, i) => i > 0 && f < seen[i - 1] - 20).length;
+    expect(wraps, seen.join(' ')).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...seen)).toBeGreaterThanOrEqual(55);
+    // The wrap comes on the first frame drawn on or past the last mark, and the clock runs
+    // between frames, so a frame or two past it can be read.
+    expect(Math.max(...seen)).toBeLessThanOrEqual(64);
+    // A step.
+    await page.keyboard.press('Period');
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    const at = await page.locator(VIDEO).evaluate(v => window.clipFrame(v));
+    await page.waitForTimeout(400);
+    expect(await page.locator(VIDEO).evaluate(v => window.clipFrame(v))).toBe(at);
+    // A mark.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await page.keyboard.press('KeyM');
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    await expect(next(page)).toHaveText('Next: Active starts');
+    // LOOP again.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await loop.click();
+    await expect.poll(paused).toBe(true);
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    // ✖ on the pass that plays.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await page.locator('.fc-pass-remove').click();
+    await expect.poll(paused).toBe(true);
+    await page.getByRole('button', { name: 'UNDO' }).click();
+    // Another recording, opened while it plays: played there, nothing wraps back to 10.
+    await loop.click();
+    await expect.poll(paused).toBe(false);
+    await open(page, DROPPED);
+    await expect(loop).toHaveCount(0);
+    await goTo(page, 50);
+    await page.keyboard.press('Space');
+    const after = await framesWhilePlaying(page, 1500);
+    // The player's Repeat starts the clip again from its end; the old loop would have at 62.
+    const back = after.findIndex((f, i) => i > 0 && f < after[i - 1] - 20);
+    expect(Math.max(...(back < 0 ? after : after.slice(0, back))), after.join(' ')).toBeGreaterThan(100);
+    expect(errors).toEqual([]);
+});
+
 test('Space and K play and pause, Enter adds the pass, Shift and N goes back a bookmark; on a button Space and Enter press the button', async ({ page }) => {
     const errors = await boot(page);
     const video = page.locator(VIDEO);
@@ -647,6 +735,165 @@ test('at 60 fps, a still stretch and a few drops on their own are drops, not 30 
     // As slow as a 30 fps check: every frame in the run waits for the browser.
     await expect(drops.nth(0)).toHaveText('⚠ 30', { timeout: 20000 });
     await expect(drops.nth(1)).toHaveText('⚠ 5', { timeout: 20000 });
+    expect(errors).toEqual([]);
+});
+
+// Tables as someone pasted them before, frozen: what COPY TABLE and COPY FOR DISCORD wrote
+// must still read, whatever they write next.
+const THEIR_TSV = [
+    'Pass\tRecording\tFrames\tMove track\t\t\tOpponent track\t\tFrame drops',
+    '\t\t\tStartup\tActive\tRecovery\tGap\tTarget Stun\t',
+    '1\tLocust Guy M1.mp4\t100 to 160\t12\t3\t20\t14\t36\t0',
+    '2\tLocust Guy M1.mp4\t300 to 361\t13\t3\t20\t14\t37\t⚠ 1',
+    'Mode\t\t\t12\t3\t20\t14\t36\t',
+    'Mode\'s ratio\t\t\t1 of 2\t2 of 2\t2 of 2\t2 of 2\t1 of 2\t',
+    '',
+    'On hit: +15',
+].join('\n');
+const THEIR_DISCORD = [
+    '```',
+    'Pass  Recording          Frames      | Move track                | Opponent track    | Frame drops',
+    '                                     | Startup  Active  Recovery | Gap  Target Stun  |',
+    '1     Locust Guy M1.mp4  100 to 160  | 12       3       20       | 14   36           | 0',
+    '3     Locust Guy M1.mp4  -           | 12       4       20       | 14   36           | -',
+    'Mode                                 | 12       tie     20       | 14   36           |',
+    'Mode\'s ratio                         | 2 of 2   1 of 2  2 of 2   | 2 of 2  2 of 2    |',
+    '',
+    'On hit: +15',
+    '```',
+].join('\n');
+
+async function addTheirs(page, text) {
+    await page.getByRole('button', { name: 'ADD OTHERS\' PASSES' }).click();
+    const box = page.getByRole('dialog', { name: 'ADD OTHERS\' PASSES' });
+    await expect(box).toBeVisible();
+    await box.getByRole('textbox', { name: 'Their table' }).fill(text);
+    await box.getByRole('button', { name: 'ADD', exact: true }).click();
+    return box;
+}
+const passNames = (page) => page.locator('.fc-passes tbody .fc-pass-name').allTextContents();
+
+test('ADD OTHERS\' PASSES reads a table from COPY TABLE and one from COPY FOR DISCORD: their passes join the table and the Mode, with no GO and no drop check', async ({ page }) => {
+    const errors = await boot(page);
+    for (const text of [THEIR_TSV, THEIR_DISCORD]) {
+        await page.evaluate(() => localStorage.removeItem('dsl_frame_counter'));
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.fc-tool .wiki-player-count')).toBeVisible({ timeout: 20000 });
+        const box = await addTheirs(page, text);
+        await expect(box).toBeHidden();
+        const counts = text === THEIR_TSV
+            ? [['12', '3', '20', '14', '36'], ['13', '3', '20', '14', '37']]
+            : [['12', '3', '20', '14', '36'], ['12', '4', '20', '14', '36']];
+        expect(await passRows(page)).toEqual(counts);
+        expect(await passNames(page)).toEqual(['Locust Guy M1.mp4', 'Locust Guy M1.mp4']);
+        await expect(page.locator('.fc-passes tbody .fc-pass-drops')).toHaveText(['-', '-']);
+        await expect(page.locator('.fc-pass-go')).toHaveCount(0);
+        await expect(page.locator('.fc-passes tbody tr.is-other')).toHaveCount(0);
+        // Kept on the device as theirs.
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_frame_counter')).passes.map(p => p.theirs))).toEqual([true, true]);
+    }
+    expect(errors).toEqual([]);
+});
+
+test('ADD OTHERS\' PASSES: a table with other phases is set apart; one that is not a table, or names a phase it does not know, is refused in the box with the text kept', async ({ page }) => {
+    const errors = await boot(page);
+    const blocked = THEIR_TSV.replace('Target Stun', 'Block Endlag');
+    let box = await addTheirs(page, blocked);
+    await expect(box).toBeHidden();
+    await expect(page.locator('.fc-passes tbody tr.is-other')).toHaveCount(2);
+    for (const [text, said] of [
+        ['hello there', 'That is not a table from COPY TABLE or COPY FOR DISCORD.'],
+        [THEIR_TSV.replace('Target Stun', 'Stun'), '"Stun" is not a phase the Frame Counter knows.'],
+        [THEIR_TSV.replace('\t12\t3\t20\t14\t36\t0', '\t12\t3\tx\t14\t36\t0'), 'A count in that table is not a whole number of frames.'],
+    ]) {
+        box = await addTheirs(page, text);
+        await expect(box.locator('.fc-theirs-note')).toHaveText(said);
+        await expect(box).toBeVisible();
+        await expect(box.getByRole('textbox', { name: 'Their table' })).toHaveValue(text);
+        await box.getByRole('button', { name: 'CANCEL' }).click();
+        await expect(box).toBeHidden();
+    }
+    // Only the two set apart: nothing refused was added.
+    await expect(page.locator('.fc-passes tbody tr')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
+test('COPY TABLE gives a spreadsheet the cells and a document a table; pasted back, the same passes', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the clipboard permissions are Chromium\'s');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = await boot(page, null);
+    await page.locator('[data-fc-file]').setInputFiles({ name: 'a <b>clip</b>.webm', mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
+    await expect(counter(page)).toHaveText(/\/ 120$/);
+    await expect(page.getByRole('button', { name: 'COPY TABLE' })).toBeDisabled();
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await pass(page, [10, 23, 25, 45, 24, 61]);
+    // A fourth, counted with Block Endlag, is set apart, and stays out of the copy.
+    await pickPhase(page, 'Opponent track, phase 1', 'Block Endlag');
+    await pass(page, [10, 22, 25, 45, 24, 50]);
+    await pickPhase(page, 'Opponent track, phase 1', 'Target Stun');
+    await expect(page.locator('.fc-passes tbody tr.is-other')).toHaveCount(1);
+    await expect(page.locator('.fc-passes tbody .fc-pass-drops')).toHaveText(['0', '0', '0', '0']);
+    const before = await passRows(page);
+    await page.getByRole('button', { name: 'COPY TABLE' }).click();
+    await expect(page.locator('.fc-copy-table')).toHaveText('COPIED!');
+    const { text, html } = await page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read();
+        return { text: await (await item.getType('text/plain')).text(), html: await (await item.getType('text/html')).text() };
+    });
+    expect(text.split(/\r?\n/).map(l => l.split('\t'))).toEqual([
+        ['Pass', 'Recording', 'Frames', 'Move track', '', '', 'Opponent track', '', 'Frame drops'],
+        ['', '', '', 'Startup', 'Active', 'Recovery', 'Gap', 'Target Stun', ''],
+        ['1', 'a <b>clip</b>.webm', '10 to 60', '12', '3', '20', '14', '36', '0'],
+        ['2', 'a <b>clip</b>.webm', '10 to 60', '12', '3', '20', '14', '36', '0'],
+        ['3', 'a <b>clip</b>.webm', '10 to 61', '13', '2', '20', '14', '37', '0'],
+        ['Mode', '', '', '12', '3', '20', '14', '36', ''],
+        ['Mode\'s ratio', '', '', '2 of 3', '2 of 3', '3 of 3', '3 of 3', '2 of 3', ''],
+        [''],
+        ['On hit: +15'],
+    ]);
+    // The name as text in the document's table, never markup.
+    expect(html).toContain('<td>a &lt;b&gt;clip&lt;/b&gt;.webm</td>');
+    expect(html).not.toContain('<b>');
+    await page.locator('.fc-copy-row').getByText('CLEAR').click();
+    await page.locator('#site-confirm-ok').click();
+    await addTheirs(page, text);
+    expect(await passRows(page)).toEqual(before.filter(r => r.length));
+    expect(errors).toEqual([]);
+});
+
+test('COPY FOR DISCORD lines the table up in a code block, a bar between the tracks; pasted back, the same passes', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the clipboard permissions are Chromium\'s');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = await boot(page, null);
+    // A bar in the file's name, and a track named longer than its columns are wide.
+    await page.locator('[data-fc-file]').setInputFiles({ name: 'take | 2.webm', mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
+    await expect(counter(page)).toHaveText(/\/ 120$/);
+    await page.locator('[data-fc-track-name="1"]').fill('Opponent track, standing and blocking');
+    await page.locator('[data-fc-track-name="1"]').blur();
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await pass(page, [10, 23, 25, 45, 24, 61]);
+    const before = await passRows(page);
+    await page.getByRole('button', { name: 'COPY FOR DISCORD' }).click();
+    await expect(page.locator('.fc-copy-discord')).toHaveText('COPIED!');
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const lines = text.split(/\r?\n/);
+    expect(lines[0]).toBe('```');
+    expect(lines[lines.length - 1]).toBe('```');
+    const table = lines.slice(1, lines.indexOf(''));
+    expect(table).toHaveLength(7);
+    // Every bar in the same column on every line.
+    const bars = table.map(l => [...l].map((c, i) => (c === '|' ? i : -1)).filter(i => i >= 0).join());
+    expect(new Set(bars).size, table.join('\n')).toBe(1);
+    expect(table[0]).toMatch(/^Pass\s+Recording\s+Frames\s+\| Move track\s+\| Opponent track, standing and blocking \| Frame drops$/);
+    expect(table[2]).toMatch(/^1\s+take \/ 2\.webm\s+10 to 60 \| /);
+    expect(table[1]).toMatch(/\| Startup\s{2,}Active\s{2,}Recovery\s+\| Gap\s{2,}Target Stun\s+\|$/);
+    expect(lines).toContain('On hit: +15');
+    await page.locator('.fc-copy-row').getByText('CLEAR').click();
+    await page.locator('#site-confirm-ok').click();
+    await addTheirs(page, text);
+    expect(await passRows(page)).toEqual(before);
     expect(errors).toEqual([]);
 });
 
