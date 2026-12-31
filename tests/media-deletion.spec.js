@@ -29,10 +29,12 @@ async function openQueue(page, {
     canDeleteMedia = false,
     removeError = null,
     recordError = null,
+    copyError = null,
 } = {}) {
     await page.addInitScript((cfg) => {
         window.__removed = [];
         window.__rpcCalls = [];
+        window.__calls = [];
 
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -81,6 +83,7 @@ async function openQueue(page, {
 
                     client.rpc = async (name, params) => {
                         window.__rpcCalls.push({ name, params });
+                        window.__calls.push(name);
                         if (name === 'media_usage') return { data: cfg.usage, error: null };
                         if (name === 'record_media_deletion') {
                             return cfg.recordError ? { data: null, error: cfg.recordError } : { data: 'ok', error: null };
@@ -94,16 +97,27 @@ async function openQueue(page, {
                             getPublicUrl: (p) => ({ data: { publicUrl: `https://example.test/${p}` } }),
                             remove: async (paths) => {
                                 window.__removed.push(...paths);
+                                window.__calls.push('remove');
                                 return cfg.removeError ? { data: null, error: cfg.removeError } : { data: paths, error: null };
                             },
                         }),
                     };
 
+                    // The media-copy-delete Edge Function, which answers a failure with its reason.
+                    // A property of its own: the client's is a getter that makes a new one each time.
+                    Object.defineProperty(client, 'functions', { value: {
+                        invoke: async (name, options) => {
+                            window.__calls.push(`function:${name}:${JSON.stringify(options.body)}`);
+                            if (!cfg.copyError) return { data: { copy: 'deleted' }, error: null };
+                            return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ error: cfg.copyError }) } } };
+                        },
+                    } });
+
                     return client;
                 };
             },
         });
-    }, { files, moderation, usage, role, canDeleteMedia, removeError, recordError });
+    }, { files, moderation, usage, role, canDeleteMedia, removeError, recordError, copyError });
 
     await page.goto('/overseer.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.loadMediaQueue === 'function');
@@ -288,4 +302,40 @@ test('a hostile file name is never parsed as markup in the confirmation', async 
     expect(result.pwned).toBe(false);
     expect(result.imgs).toBe(0);
     expect(result.title).toContain('<img');
+});
+
+test('a deleted file\'s copy on media.dogslamloop.com is deleted next, by the Edge Function', async ({ page }) => {
+    await openQueue(page, { files: [file({ name: 'copied clip.webm' })] });
+    await page.evaluate(() => { window.adminAlert = (m) => { window.__alert = m; }; });
+
+    await deleteBtn(page).click();
+    await page.click('[data-action="delete-confirm"]');
+
+    await expect(page.locator('.media-queue-row')).toHaveCount(0);
+    // After the file is gone: the function refuses a file still in the bucket.
+    const calls = await page.evaluate(() => window.__calls.filter(c => c === 'remove' || c === 'record_media_deletion' || c.startsWith('function:')));
+    expect(calls).toEqual(['remove', 'record_media_deletion', 'function:media-copy-delete:{"path":"copied clip.webm"}']);
+    expect(await page.evaluate(() => window.__alert || '')).toBe('');
+});
+
+test('a copy that could not be deleted says why, and that the file is gone', async ({ page }) => {
+    await openQueue(page, { files: [file({ name: 'stuck.webm' })], copyError: 'R2 refused to delete the copy (HTTP 500).' });
+    await page.evaluate(() => { window.adminAlert = (m) => { window.__alert = m; }; });
+
+    await deleteBtn(page).click();
+    await page.click('[data-action="delete-confirm"]');
+
+    await expect.poll(async () => await page.evaluate(() => window.__alert || '')).toContain('R2 refused to delete the copy (HTTP 500).');
+    const alerted = await page.evaluate(() => window.__alert);
+    expect(alerted).toContain('copy on media.dogslamloop.com was not deleted');
+    expect(alerted).toContain('file is gone');
+    await expect(page.locator('.media-queue-row')).toHaveCount(0);
+});
+
+test('a refused storage delete asks nothing of the copy', async ({ page }) => {
+    await openQueue(page, { files: [file({ name: 'kept.webm' })], removeError: { message: 'new row violates row-level security policy' } });
+    await deleteBtn(page).click();
+    await page.click('[data-action="delete-confirm"]');
+    await expect(page.locator('.media-queue-confirm-status')).toContainText('row-level security');
+    expect(await page.evaluate(() => window.__calls.filter(c => c.startsWith('function:')))).toEqual([]);
 });

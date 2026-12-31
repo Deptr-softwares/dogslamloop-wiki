@@ -267,12 +267,14 @@ window.fetchCloudCharacterData = async function(pageId) {
     }
 };
 
+// Read as anyone reads it (publicReadClient), with no preflight. Readers get a User page,
+// the one row anyone cannot read, from user_page, never here.
 async function fetchCloudCharacterDataUncached(pageId) {
     // No Supabase client: no data.
-    if (!window.supabaseClient) return null;
-    
+    if (!window.publicReadClient) return null;
+
     try {
-        const { data, error } = await window.supabaseClient
+        const { data, error } = await window.publicReadClient
             .from('page_data')
             .select('*')
             .eq('page_id', pageId)

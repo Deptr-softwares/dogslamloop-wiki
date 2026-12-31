@@ -53,7 +53,8 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                     client.auth.getSession = async () => ({ data: { session } });
                     client.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
                     client.rpc = async (name, params) => {
-                        window.__calls.push({ name, params });
+                        // signedIn: asked through the client with the session, not the public reader.
+                        window.__calls.push({ name, params, signedIn: client === window.supabaseClient });
                         // An answer comes later, as one from the network does, never in the same turn.
                         await new Promise(resolve => setTimeout(resolve, 5));
                         if (name === 'user_by_handle') {
@@ -300,6 +301,9 @@ test('someone with a User page has it first, under their name, and their posts o
     await expect(page.locator('#profile-pane-activity .forum-list .forum-row')).toHaveCount(20);
     await expect(page.getByRole('link', { name: 'EDIT USER PAGE' }), 'signed out, nothing of one\'s own').toHaveCount(0);
     expect((await calls(page, 'user_page')).map(c => c.params)).toEqual([{ p_user_id: 'u-mango' }]);
+    // Through the signed-in client: user_page shows a private profile to its person and
+    // staff only, which the public reader never is.
+    expect((await calls(page, 'user_page')).map(c => c.signedIn)).toEqual([true]);
     expect(errors).toEqual([]);
 });
 

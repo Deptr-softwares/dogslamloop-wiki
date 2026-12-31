@@ -154,6 +154,34 @@ test('an edit shows in the open Skill Card at once, with no Sync, and every othe
     expect(errors).toEqual([]);
 });
 
+test('a clip playing its copy stays the same element through an edit, as one playing the file does', async ({ page }) => {
+    // The jab's clip a wiki-media file the list says has a copy (page_render.js), so the
+    // element plays the copy's address while the drawing names the file's.
+    const file = 'https://example.supabase.co/storage/v1/object/public/wiki-media/Nb%20Jab.webm';
+    const desc = JSON.parse(JSON.stringify(PAGE));
+    desc.frame_data.m1s[0].media.src = file;
+    const clip = fs.readFileSync(path.join(__dirname, '..', 'medias', 'videos', 'example-video5.webm'));
+    await page.route('**/data/video-stills.json*', route => route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ 'Nb Jab.webm': { still: `medias/stills/${'a'.repeat(16)}.webp`, w: 1280, h: 720, etag: '"n1"', copied: '"n1"' } }) }));
+    await page.route('https://media.dogslamloop.com/**', route => route.fulfill({ status: 200, contentType: 'video/webm', body: clip }));
+    await page.route('**/storage/v1/object/public/wiki-media/**', route => route.abort());
+    const errors = await openNotebook(page, desc);
+    await showMoves(page);
+    await move(page, 'm1s', 0).locator('.skill-stats-box').click();
+    const playing = openMove(page).locator('.skill-media-img');
+    await expect(playing).toHaveAttribute('src', 'https://media.dogslamloop.com/Nb%20Jab.webm?v=n1');
+    await playing.evaluate(el => { window.clipSeen = el; });
+
+    await openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]').fill('5');
+    await expect(openMove(page).locator('[data-nb-stat="0"][data-nb-part="value"]')).toHaveValue('5');
+    // Closing the move draws its card again, the clip moved into the new drawing.
+    await done(page);
+    await expect(openMove(page)).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector('.nb-move[data-nb-tab="m1s"][data-nb-index="0"] .skill-media-img') === window.clipSeen
+        && window.clipSeen.isConnected), 'the clip started again from a new element').toBe(true);
+    expect(errors).toEqual([]);
+});
+
 // Jab with a Strategy long enough that fields after it would open screens away.
 const LONG_STRATEGY = JSON.parse(JSON.stringify(PAGE));
 LONG_STRATEGY.desc_data.moveStrategies.jab = Array.from({ length: 12 }, (_, i) => ({

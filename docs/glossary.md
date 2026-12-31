@@ -10,6 +10,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Ultimate (an editor tab) | `ultimateAtk` | `page_data.frame_data.ultimateAtk` | `edit.html` |
 | Skill Card: a move's box on a character page | the Frame Data Engine | a move in `page_data.frame_data` | `skill_card.js` |
 | Frame Track: a move's timeline of phases, in its Skill Card and the editor's frame data | the DAW: `initDawEditor`, `renderDaw`, `#daw-*` ids, `.daw-*` classes | a move's phases | `editor-framedata.js` |
+| Nothing on screen: a video's copy, on media.dogslamloop.com (Cloudflare R2) | `MEDIA_COPY_BASE`, `copyAddressOf`, `giveSource`, `playOriginal`; `r2Bucket`, `deleteCopy` | `copied`, an entry's mark in `data/video-stills.json`; the R2 bucket, keyed by the file's path in wiki-media | `page_render.js`, `scripts/copy-videos.js`, `supabase/functions/_shared/media-copies.mjs`, `supabase/functions/media-copy-delete` |
 | Micro Variant | `daw-variant-*` | a move's variants | `editor-framedata.js` |
 | Frame Counter (a tool page); a pass: one count of a move, a mark per phase | `frame_counter`, `.fc-*` classes | `dsl_frame_counter` and `dsl_frame_counter_track` on the device | `frame_counter.js` |
 | A phase's colour (Startup, Active, Recovery and the rest) | `bg-tick-start`, `bg-tick-active`, `bg-tick-recov` and six more | the class name itself, stored in each phase | `ColorCoding.css` |

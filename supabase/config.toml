@@ -392,6 +392,12 @@ deno_version = 2
 enabled = true
 verify_jwt = false
 
+# The media-copy-delete function (v1.5): when the media queue deletes a file, its copy
+# on R2 goes too. The caller's own token decides, through can_delete_media().
+[functions.media-copy-delete]
+enabled = true
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327

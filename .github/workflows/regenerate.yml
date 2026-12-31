@@ -192,6 +192,23 @@ jobs:
       - name: Make video stills
         run: node scripts/fetch-video-stills.js --write
 
+      # The copies of those videos on Cloudflare R2, which media.dogslamloop.com
+      # serves, so readers download clips from Cloudflare and not from Supabase
+      # (v1.5). Right after the stills, whose list it reads and marks. Only a video
+      # that is new, changed or missing from the bucket is fetched, for 8 minutes a
+      # run at most. One it cannot copy plays from Supabase and is a warning on the
+      # run. The R2 secrets are this step's alone; without them it does nothing.
+      # continue-on-error: the copies only save bandwidth, so a step that breaks
+      # never stops the content, and the list is written only at its end.
+      - name: Copy videos to R2
+        run: node scripts/copy-videos.js
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+
       # navigation.json is generated too as of v0.10. buildNavigation is
       # round-trip tested against the committed file, and this script refuses
       # to write if the result fails validation - it drives every menu on the

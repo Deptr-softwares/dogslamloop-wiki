@@ -1,4 +1,7 @@
-// Video stills on the page (v1.2; the owner's performance card, 2026-11-17).
+// Video stills on the page (v1.2; the owner's performance card, 2026-11-17), and the
+// copies the same list marks (v1.5): a video whose file the nightly job copied to
+// media.dogslamloop.com plays from there, never from Supabase, and a copy that fails
+// plays the file from Supabase.
 //
 // Owner: "For videos that takes time to load, there should be a thumbnail that
 // stands in place for those videos with the exact dimension it has." The
@@ -51,9 +54,12 @@ async function stillBytes(page, [width, height]) {
     return Buffer.from(b64, 'base64');
 }
 
-async function boot(page, { list = {}, listStatus = 200, holdList = false, arrives = [], stillShape = [64, 36], holdStills = false } = {}) {
+// The videos' copies, which the list marks (scripts/copy-videos.js).
+const COPIES = 'https://media.dogslamloop.com/';
+
+async function boot(page, { list = {}, listStatus = 200, holdList = false, arrives = [], missing = [], copies = 'serve', stillShape = [64, 36], holdStills = false } = {}) {
     const body = await stillBytes(page, stillShape);
-    const net = { stills: [], errors: [], listAsked: 0 };
+    const net = { stills: [], errors: [], listAsked: 0, store: [], copies: [] };
     page.on('pageerror', (e) => net.errors.push(e.message));
 
     let releaseList = () => {};
@@ -61,9 +67,19 @@ async function boot(page, { list = {}, listStatus = 200, holdList = false, arriv
     net.releaseList = () => releaseList();
 
     await page.route('**/rest/v1/**', (route) => route.abort());
-    // Held, so the video never arrives, unless the test names it in `arrives`.
+    // Held, so the video never arrives, unless the test names it in `arrives`, or
+    // answered 404 when it names it in `missing`.
     await page.route(`${STORE}**`, (route) => {
-        if (arrives.includes(decodeURIComponent(route.request().url().split('/').pop()))) return serveClip(route);
+        const file = decodeURIComponent(route.request().url().split('/').pop());
+        net.store.push(file);
+        if (missing.includes(file)) return route.fulfill({ status: 404, body: '' });
+        if (arrives.includes(file)) return serveClip(route);
+    });
+    // Every copy is the clip, unless `copies` says 404 or 'held'.
+    await page.route(`${COPIES}**`, (route) => {
+        net.copies.push({ url: route.request().url(), range: route.request().headers().range || null });
+        if (copies === 404) return route.fulfill({ status: 404, body: '' });
+        if (copies === 'serve') return serveClip(route);
     });
     await page.route('**/medias/stills/*.webp', (route) => {
         net.stills.push(new URL(route.request().url()).pathname.split('/').pop());
@@ -97,14 +113,14 @@ async function place(page, items) {
         }
         const h = window.innerHeight;
         const batch = document.createElement('div');
-        items.forEach(({ name, url, at, left = 20, skill = false }) => {
+        items.forEach(({ name, url, at, left = 20, skill = false, onDemand = false }) => {
             const slot = document.createElement('div');
             slot.className = 'vs-slot';
             slot.dataset.name = name;
             Object.assign(slot.style, { position: 'absolute', top: `${Math.round(at * h)}px`, left: `${left}px`, width: '320px' });
             slot.innerHTML = skill
                 ? `<div class="skill-media-wrapper">${window.wikiClipHTML(url, { className: 'skill-media-img' })}</div>`
-                : window.wikiClipHTML(url);
+                : window.wikiClipHTML(url, { onDemand });
             batch.appendChild(slot);
         });
         host.appendChild(batch);
@@ -247,4 +263,113 @@ test('without the list, every video draws as it did before', async ({ page }) =>
     expect(await video(page, 'plain').getAttribute('poster')).toBeNull();
     expect(await heightOf(video(page, 'plain'))).toBe(DEFAULT_HEIGHT);
     expect(net.errors).toEqual([]);
+});
+
+// --- Copies ---
+
+// An entry the nightly job copied: marked with the ETag of the file it copied.
+const copied = (c, etag) => ({ still: still(c), w: 640, h: 360, etag, copied: etag });
+
+test('a clip with a copy of its file plays the copy, and Supabase is never asked for it', async ({ page }) => {
+    const net = await boot(page, { list: { 'Has Copy.webm': copied('a', '"e1"') } });
+    await place(page, [{ name: 'copy', url: `${STORE}Has%20Copy.webm`, at: 0.1 }]);
+
+    const clip = video(page, 'copy');
+    // The file's version in the address, so a file uploaded again under its name is new.
+    await expect(clip).toHaveAttribute('src', `${COPIES}Has%20Copy.webm?v=e1`);
+    await expect.poll(() => clip.evaluate((v) => v.readyState), { timeout: 15000 }).toBeGreaterThan(0);
+    await expect.poll(() => clip.evaluate((v) => !v.paused), 'on screen, so it plays').toBe(true);
+    expect(net.store).toEqual([]);
+    expect(net.errors).toEqual([]);
+});
+
+test('a clip whose copy is of an older file, or that has none, plays from Supabase', async ({ page }) => {
+    const net = await boot(page, { list: {
+        'Changed.webm': { still: still('a'), w: 640, h: 360, etag: '"new"', copied: '"old"' },
+        'Uncopied.webm': { still: still('b'), w: 640, h: 360, etag: '"e1"' },
+    } });
+    await place(page, [
+        { name: 'changed', url: `${STORE}Changed.webm`, at: 0.1 },
+        { name: 'uncopied', url: `${STORE}Uncopied.webm`, at: 0.1, left: 380 },
+    ]);
+    await expect(video(page, 'changed')).toHaveAttribute('src', `${STORE}Changed.webm`);
+    await expect(video(page, 'uncopied')).toHaveAttribute('src', `${STORE}Uncopied.webm`);
+    expect(net.copies).toEqual([]);
+});
+
+test('a copy that fails plays the file from Supabase, and a file that fails there too is missing', async ({ page }) => {
+    const net = await boot(page, {
+        list: { 'Broken Copy.webm': copied('a', '"e3"'), 'Gone.webm': copied('b', '"e4"') },
+        copies: 404, arrives: ['Broken Copy.webm'], missing: ['Gone.webm'],
+    });
+    await place(page, [
+        { name: 'fallback', url: `${STORE}Broken%20Copy.webm`, at: 0.1 },
+        { name: 'gone', url: `${STORE}Gone.webm`, at: 0.1, left: 380 },
+    ]);
+
+    const fallback = video(page, 'fallback');
+    await expect(fallback).toHaveAttribute('src', `${STORE}Broken%20Copy.webm`);
+    await expect.poll(() => fallback.evaluate((v) => v.readyState), { timeout: 15000 }).toBeGreaterThan(0);
+    await expect.poll(() => fallback.evaluate((v) => !v.paused), 'it was playing, so it plays on').toBe(true);
+    await expect(page.locator('.vs-slot[data-name="fallback"] .media-missing-notice')).toHaveCount(0);
+
+    // Once: the copy, then the file, then the box.
+    await expect(page.locator('.vs-slot[data-name="gone"] .media-missing-notice')).toBeVisible();
+    expect(net.copies.some((c) => c.url.startsWith(`${COPIES}Gone.webm`))).toBe(true);
+    expect(net.store).toContain('Gone.webm');
+    expect(net.errors).toEqual([]);
+});
+
+test('a clip that would start before the list is here waits for it, then plays the copy', async ({ page }) => {
+    const net = await boot(page, { list: { 'Early.webm': copied('a', '"e2"') }, holdList: true });
+    await place(page, [{ name: 'early', url: `${STORE}Early.webm`, at: 0.1 }]);
+
+    const early = video(page, 'early');
+    await settle(page);
+    expect(await early.getAttribute('src'), 'no source while the list is on its way').toBeNull();
+    net.releaseList();
+    await expect(early).toHaveAttribute('src', `${COPIES}Early.webm?v=e2`);
+    expect(net.store).toEqual([]);
+});
+
+test('an on-demand clip with a copy waits for the list, keeps its still, and nothing of the copy is read before it plays', async ({ page }) => {
+    const net = await boot(page, { list: { 'Card.webm': copied('d', '"e6"') }, holdList: true });
+    await place(page, [{ name: 'card', url: `${STORE}Card.webm`, at: 0.1, onDemand: true }]);
+
+    const card = video(page, 'card');
+    await settle(page);
+    expect(await card.getAttribute('src'), 'no source while the list is on its way').toBeNull();
+    net.releaseList();
+    await expect(card).toHaveAttribute('src', `${COPIES}Card.webm?v=e6`);
+    await expect(card).toHaveAttribute('poster', new RegExp(`${still('d')}$`));
+    await settle(page);
+    expect(net.copies, 'its first frame read from the copy, which the still already is').toEqual([]);
+});
+
+test('a copied clip\'s corner button opens the pop-up playing the copy, with the inputs saved under its address', async ({ page }) => {
+    const net = await boot(page, { list: { 'Inputs.webm': copied('c', '"e5"') } });
+    const address = `${STORE}Inputs.webm`;
+    // The page's own inputs, filed under the address the page saved, as desc_data.clipInputs is.
+    await page.evaluate((address) => window.rememberPageConfig(window.PAGE_ROUTE.pageId,
+        { clipInputs: { [address]: [['M1', 0, 10], ['Space', 20, 30]] } }), address);
+    await place(page, [{ name: 'inputs', url: address, at: 0.1 }]);
+    await expect(video(page, 'inputs')).toHaveAttribute('src', `${COPIES}Inputs.webm?v=e5`);
+
+    await page.locator('.vs-slot[data-name="inputs"] .wiki-clip-open').click();
+    const modal = page.locator('#wiki-video-modal');
+    await expect(modal.locator('video')).toHaveAttribute('src', `${COPIES}Inputs.webm?v=e5`);
+    await expect(modal.locator('.clip-keys .clip-key')).toHaveCount(2);
+    expect((await modal.locator('.clip-keys .clip-key').allTextContents()).sort()).toEqual(['M1', 'Space']);
+    expect(net.store).toEqual([]);
+    expect(net.errors).toEqual([]);
+});
+
+test('the home page\'s security policy lets the copies play', () => {
+    // The host as page_render.js builds the address, not typed again here.
+    const base = fs.readFileSync(path.join(__dirname, '..', 'js', 'pages', 'core', 'page_render.js'), 'utf8')
+        .match(/const MEDIA_COPY_BASE = '([^']+)'/)[1];
+    const policy = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
+        .match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+    const mediaSrc = policy.split(';').map((d) => d.trim().split(/\s+/)).find(([name]) => name === 'media-src');
+    expect(mediaSrc).toContain(new URL(base).origin);
 });
