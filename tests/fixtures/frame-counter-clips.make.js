@@ -1,17 +1,21 @@
 /**
  * Makes the Frame Counter's test recordings, frame-counter-60fps.webm,
- * frame-counter-dropped.webm and frame-counter-repeats.webm. Run by hand when they need
- * to change:
- *   node tests/fixtures/frame-counter-clips.make.js
+ * frame-counter-dropped.webm, frame-counter-repeats.webm and frame-counter-30fps.webm.
+ * Run by hand when they need to change, all or one by name:
+ *   node tests/fixtures/frame-counter-clips.make.js [frame-counter-30fps.webm]
  * Nothing in the suite runs it: the files are committed.
  *
- * Each is at exactly 60 frames a second, 320x180, VP8, a keyframe every 30.
+ * Each is at exactly 60 frames a second, 320x180, VP8, a keyframe every half second,
+ * but the 30 fps one, which is the 60 fps one's two seconds recorded at 30: its frame k
+ * shows what game frame 2k would, so each of its frames fills two of the game's.
  *
  * The first two are 120 frames. A frame shows its own number as eight squares along the
  * top (white is 1, the left square the highest bit), and a white bar that moves 4px a
  * frame, so no two frames look alike. The dropped one repeats frame 39 where frame 40
  * would be, as a recording does when the game or the recorder misses a frame: its frame
- * 40 reads 39.
+ * 40 reads 39. The stutter one is the 60 fps one held still from frame 10 to 40 (11 to
+ * 40 show frame 10), and repeating frames 69, 79, 89, 99 and 109 where 70 to 110 would
+ * be: a still stretch, then a few drops on their own.
  *
  * The repeats one is 480 frames of one move done four times, pressed on frames 40, 160,
  * 290 and 400, with standing still between. The move is 23 frames: 8 of Startup (an arm
@@ -31,6 +35,8 @@ const CLIPS = [
     { name: 'frame-counter-60fps.webm', kind: 'count', frames: 120 },
     { name: 'frame-counter-dropped.webm', kind: 'count', frames: 120, duplicate: { at: 40, of: 39 } },
     { name: 'frame-counter-repeats.webm', kind: 'repeats', frames: 480, presses: [40, 160, 290, 400] },
+    { name: 'frame-counter-30fps.webm', kind: 'count', frames: 60, fps: 30, every: 2 },
+    { name: 'frame-counter-stutter.webm', kind: 'count', frames: 120, still: [10, 40], drops: [70, 80, 90, 100, 110] },
 ];
 
 // What the page runs: draw, encode, and hand back the chunks.
@@ -77,11 +83,15 @@ async function encode(clip) {
         },
         error: (e) => { throw e; },
     });
-    encoder.configure({ codec: 'vp8', width: 320, height: 180, bitrate: 2000000, framerate: 60 });
+    const fps = clip.fps || 60;
+    encoder.configure({ codec: 'vp8', width: 320, height: 180, bitrate: 2000000, framerate: fps });
     for (let i = 0; i < clip.frames; i++) {
-        draw(clip.duplicate && i === clip.duplicate.at ? clip.duplicate.of : i);
-        const frame = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / 60), duration: Math.round(1e6 / 60) });
-        encoder.encode(frame, { keyFrame: i % 30 === 0 });
+        let n = clip.duplicate && i === clip.duplicate.at ? clip.duplicate.of : i;
+        if (clip.still && i > clip.still[0] && i <= clip.still[1]) n = clip.still[0];
+        if (clip.drops && clip.drops.includes(i)) n = i - 1;
+        draw(n * (clip.every || 1));
+        const frame = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        encoder.encode(frame, { keyFrame: i % (fps / 2) === 0 });
         frame.close();
     }
     await encoder.flush();
@@ -102,18 +112,18 @@ const uint = (id, n) => { const b = []; for (let v = n; b.length === 0 || v > 0;
 const str = (id, s) => el(id, [...Buffer.from(s, 'ascii')]);
 const float = (id, x) => { const b = Buffer.alloc(8); b.writeDoubleBE(x); return el(id, [...b]); };
 
-function webm(chunks, frames) {
+function webm(chunks, frames, fps) {
     const header = el(0x1A45DFA3, [
         ...uint(0x4286, 1), ...uint(0x42F7, 1), ...uint(0x42F2, 4), ...uint(0x42F3, 8),
         ...str(0x4282, 'webm'), ...uint(0x4287, 2), ...uint(0x4285, 2),
     ]);
     const info = el(0x1549A966, [
         ...uint(0x2AD7B1, 1000000), ...str(0x4D80, 'frame-counter-clips'), ...str(0x5741, 'frame-counter-clips'),
-        ...float(0x4489, frames * 1000 / 60),
+        ...float(0x4489, frames * 1000 / fps),
     ]);
     const tracks = el(0x1654AE6B, el(0xAE, [
         ...uint(0xD7, 1), ...uint(0x73C5, 1), ...uint(0x83, 1), ...str(0x86, 'V_VP8'),
-        ...uint(0x23E383, Math.round(1e9 / 60)),
+        ...uint(0x23E383, Math.round(1e9 / fps)),
         ...el(0xE0, [...uint(0xB0, 320), ...uint(0xBA, 180)]),
     ]));
     // One Cluster, as ffmpeg writes a clip this short (it starts another every 5 seconds).
@@ -139,7 +149,7 @@ function webm(chunks, frames) {
         if (only && clip.name !== only) continue;
         const chunks = await page.evaluate(encode, clip);
         const file = path.join(__dirname, clip.name);
-        fs.writeFileSync(file, webm(chunks, clip.frames));
+        fs.writeFileSync(file, webm(chunks, clip.frames, clip.fps || 60));
         console.log(`${clip.name}: ${chunks.length} frames, ${fs.statSync(file).size} bytes`);
     }
     await browser.close();

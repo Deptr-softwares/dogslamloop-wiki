@@ -26,6 +26,7 @@ Locally, run the specs a change touches plus `npm run validate`, not the full su
   Point such a test at the new source of truth rather than loosening it.
 - **Grep for how tests read the text you changed, not for the feature's name.** #302 put a `?v=` stamp on every stylesheet link and its specs were picked by the word "stamp". CI then failed two specs that matched links ending in `.css"`, which no link does any more. The old text's shape finds them: `grep -ln '\.css"' tests/*.spec.js`.
 - **A selector that exists in only one state encodes the default.** `.block-card-summary` exists only on a collapsed block, so flipping the default turned 18 tests into timeouts.
+- **A new kind of page or a new stylesheet is checked by every spec that walks them all,** not only its own. #391's first push went red on three such rules nothing near the games page named: every sheet inside a layer, a kind that loads `page_shell.js` loading `format_tags.js`, and no spec reading `navigation.json` outside the content gate. Find them by what they walk (the kinds' lists, the sheets, the specs themselves): `grep -ln 'PAGE_SCRIPTS\|PAGE_STYLES\|readdirSync(__dirname)\|readdirSync(.*style' tests/*.spec.js` names all three, and three more.
 
 ## Read the counts
 

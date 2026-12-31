@@ -7,7 +7,7 @@
  * @touches registerWikiTool (tool_page.js); loadPlayer (page_render.js) and dressPlayer,
  *   clipFrame, clipLength, showClipFrame and the player's paintProgress (video_player.js);
  *   FRAME_COLORS and FRAME_COLOR_LABELS (site_lookups.js) and the Skill Card's
- *   .phase-solid colours (ColorCoding.css); siteConfirm (site_utils.js); localStorage
+ *   .phase-solid colours (ColorCoding.css); siteConfirm and openDialog (site_utils.js); localStorage
  *   dsl_frame_counter (the phases, the passes and each recording's bookmarks) and
  *   dsl_frame_counter_track (the copied track, read by PASTE TRACK in
  *   editor-framedata.js); the tour (site_tour.js, site-tour.css), loaded when TUTORIAL is
@@ -53,6 +53,11 @@
     const FIND_STRIDE = 3;
     // The longest a read waits for the browser to show the frame it sought.
     const SHOWN_WAIT = 250;
+    // A pass looks counted on a 30 fps recording when at least this share of its frames,
+    // and this many, look like the one before, and this share of those stand alone.
+    const HALF_RATE = { share: 1 / 3, least: 4, alone: 0.8 };
+    // The other player's stun, as the Skill Card calls it, and what its end measures.
+    const STUN_WORDS = { 'bg-tick-targetstun': 'On hit', 'bg-tick-blockendlag': 'On block' };
 
     // The Skill Card's own phase types, in its legend's words.
     const phaseTypes = () => Object.keys(window.FRAME_COLORS || {});
@@ -78,6 +83,7 @@
         'bookmarks': '.fc-repeats',
         'passes': '.fc-passes',
         'copy': '.fc-copy-row',
+        'keys': '.fc-keys-btn',
     };
 
     const state = {
@@ -94,6 +100,7 @@
         zoom: false,
         zoomAt: { x: 0.5, y: 0.5 },
         finding: null,  // the search under way: { stopped }
+        removed: null,  // the pass ✖ took out last, for UNDO: { pass, at }
     };
     let root = null;
     let video = null;
@@ -199,6 +206,9 @@
     // A track's name, or its place when it has none.
     const nameOf = (track, t) => String(track.name || '').trim() || `Track ${t + 1}`;
     const trackName = (t) => nameOf(state.tracks[t], t);
+    // What a track's fields are read out as.
+    const phaseLabel = (t, p) => `${trackName(t)}, phase ${p + 1}`;
+    const removeTrackLabel = (t) => `Remove ${trackName(t)}`;
     // The table's columns: the move's phases, then each other track's gap and phases.
     function columnsOf(tracks) {
         const out = [];
@@ -279,6 +289,24 @@
             };
         });
     }
+    /**
+     * Frame advantage from the Mode: for each other track whose last phase is the other
+     * player's stun, the frame it ends on less the frame the move ends on, both from the
+     * press. Plus means the move's side acts first. None while a count it needs is a tie.
+     */
+    function advantages(cols) {
+        const end = (t) => cols.filter(c => c.track === t).reduce((sum, c) => (sum === null || c.value === null ? null : sum + c.value), 0);
+        const move = end(0);
+        const stunned = allTracks().slice(1).filter(t => STUN_WORDS[t.phases[t.phases.length - 1]]);
+        return stunned.map((t) => {
+            const theirs = end(t.index);
+            if (move === null || theirs === null) return null;
+            const n = theirs - move;
+            const words = `${STUN_WORDS[t.phases[t.phases.length - 1]]}: ${n > 0 ? '+' : ''}${n}`;
+            return stunned.length > 1 ? `${trackName(t.index)}, ${words.toLowerCase()}` : words;
+        }).filter(Boolean);
+    }
+
     function copyProblem(cols) {
         const n = counted().length;
         if (n < MIN_PASSES) return n < state.passes.length ? `COPY needs ${MIN_PASSES} passes with these phases.` : `COPY needs ${MIN_PASSES} passes.`;
@@ -600,9 +628,17 @@
             name.setAttribute('aria-label', `Track ${t + 1}, name`);
             name.dataset.fcTrackName = String(t);
             // Everything that shows the name, but not this list: drawing it again would
-            // take the field away from under the typing.
+            // take the field away from under the typing. Its fields' names are changed in
+            // place instead, the site's dropdown's button too, which copied its select's.
             name.addEventListener('input', () => {
                 track.name = name.value;
+                // The hidden select is read by nothing while the dropdown stands in for it.
+                row.querySelectorAll('select.fc-phase-type').forEach((pick, p) => {
+                    const trigger = pick.nextElementSibling && pick.nextElementSibling.querySelector('[role="combobox"]');
+                    if (trigger) trigger.setAttribute('aria-label', phaseLabel(t, p));
+                });
+                const remove = row.querySelector('.fc-track-remove');
+                if (remove) remove.setAttribute('aria-label', removeTrackLabel(t));
                 save();
                 paintRegions();
                 paintPasses();
@@ -613,14 +649,14 @@
                 head.appendChild(button('btn-sys btn-sys-red fc-track-remove', '✖', () => changePhases(() => {
                     state.tracks.splice(t, 1);
                     state.marks.splice(t, 1);
-                }), { 'aria-label': `Remove ${trackName(t)}`, 'data-fc-remove-track': String(t) }));
+                }), { 'aria-label': removeTrackLabel(t), 'data-fc-remove-track': String(t) }));
             }
             row.appendChild(head);
             const chips = el('div', 'fc-phase-list');
             track.phases.forEach((type, p) => {
                 const chip = el('div', 'fc-phase');
                 const pick = el('select', 'editor-select fc-phase-type');
-                pick.setAttribute('aria-label', `${trackName(t)}, phase ${p + 1}`);
+                pick.setAttribute('aria-label', phaseLabel(t, p));
                 phaseTypes().forEach((key) => {
                     const option = el('option', '', typeName(key));
                     option.value = key;
@@ -733,8 +769,17 @@
             const row = el('tr', fits(pass) ? '' : 'is-other');
             row.dataset.fcPass = String(n);
             row.append(el('td', '', String(n + 1)), el('td', 'fc-pass-name', pass.name), placeCell(pass));
-            if (fits(pass)) pass.counts.flat().forEach(v => row.appendChild(el('td', 'fc-count', String(v))));
-            else {
+            if (fits(pass)) {
+                pass.counts.flat().forEach((v, k) => {
+                    const cell = el('td', 'fc-count', String(v));
+                    // Not the count seen most often: the pass to look at again.
+                    if (cols[k].value !== null && v !== cols[k].value) {
+                        cell.classList.add('is-odd');
+                        cell.dataset.tip = `Not the Mode (${cols[k].value})`;
+                    }
+                    row.appendChild(cell);
+                });
+            } else {
                 // Under its own tracks and phases, which are not the columns.
                 const cell = el('td', 'fc-other-counts', countsWords(pass.tracks, pass.counts));
                 cell.colSpan = cols.length;
@@ -744,7 +789,7 @@
             paintDrops(drops, pass);
             const remove = el('td');
             remove.appendChild(button('btn-sys btn-sys-red fc-pass-remove', '✖', () => {
-                state.passes.splice(n, 1);
+                state.removed = { pass: state.passes.splice(n, 1)[0], at: n };
                 save();
                 paintPasses();
                 paintRepeats();
@@ -754,10 +799,17 @@
         });
 
         const foot = el('tfoot');
+        // Each label spans the pass, its recording and its frames, so the widest of them
+        // does not widen the pass number's column.
+        const label = (text) => {
+            const th = el('th', '', text);
+            th.colSpan = 3;
+            return th;
+        };
         const card = el('tr', 'fc-agreed');
-        card.append(el('th', '', 'Mode'), el('td', '', ''), el('td', '', ''));
+        card.appendChild(label('Mode'));
         const agree = el('tr', 'fc-agree');
-        agree.append(el('th', '', 'Mode\'s ratio'), el('td', '', ''), el('td', '', ''));
+        agree.appendChild(label('Mode\'s ratio'));
         cols.forEach((c) => {
             const cell = el('td', 'fc-count', fitting.length ? (c.value === null ? 'tie' : String(c.value)) : '-');
             if (fitting.length && c.value === null) cell.classList.add('is-tie');
@@ -770,11 +822,17 @@
         foot.append(card, agree);
         table.append(head, body, foot);
 
+        const ahead = advantages(cols);
+        parts.advantage.textContent = ahead.join('\n');
+        parts.advantage.hidden = !ahead.length;
         parts.otherNote.hidden = fitting.length === state.passes.length;
         const problem = copyProblem(cols);
         parts.copy.disabled = !!problem;
         parts.copyNote.textContent = problem;
         parts.clear.disabled = !state.passes.length;
+        const gone = state.removed;
+        parts.undoNote.textContent = gone ? `Pass ${gone.at + 1} removed.` : '';
+        parts.undo.hidden = !gone;
     }
 
     // Where in the recording a pass was counted, and GO to see it, on that recording.
@@ -793,11 +851,27 @@
         return cell;
     }
 
+    // A 30 fps recording counted in the game's 60ths shows each of its frames twice, so
+    // about every other frame looks like the one before, seldom two in a row. Frames
+    // standing still, which a 60 fps recording has too, come in runs.
+    function looksLike30(pass) {
+        const drops = pass.drops || [];
+        if (!pass.marks || drops.length < HALF_RATE.least) return false;
+        const frames = pass.marks.flat();
+        const checked = Math.max(...frames) - Math.min(...frames);
+        const seen = new Set(drops);
+        const alone = drops.filter(f => !seen.has(f - 1)).length;
+        return drops.length >= checked * HALF_RATE.share && alone >= drops.length * HALF_RATE.alone;
+    }
+
     function paintDrops(cell, pass) {
         cell.classList.toggle('has-drops', !!(pass.drops && pass.drops.length));
         delete cell.dataset.tip;
         if (pass.drops === null) cell.textContent = '…';
-        else if (pass.drops.length) {
+        else if (looksLike30(pass)) {
+            cell.textContent = '⚠ 30 fps';
+            cell.dataset.tip = 'Every other frame looks the same as the one before, as in a 30 fps recording. Counts need a 60 fps one.';
+        } else if (pass.drops.length) {
             cell.textContent = `⚠ ${pass.drops.length}`;
             cell.dataset.tip = pass.drops.map(f => `Frame ${f} looks the same as frame ${f - 1}`).join('\n');
         } else cell.textContent = '0';
@@ -904,6 +978,7 @@
 
     function addPass() {
         if (!state.url || nextMark()) return;
+        state.removed = null;
         const marks = state.marks.map(m => m.slice());
         const pass = {
             name: state.file,
@@ -941,6 +1016,18 @@
     async function clearPasses() {
         if (!(await window.siteConfirm('Every pass goes, on this device.', { title: 'CLEAR THE PASSES?', confirmText: 'CLEAR' }))) return;
         state.passes = [];
+        state.removed = null;
+        save();
+        paintPasses();
+        paintRepeats();
+    }
+
+    // The pass ✖ took out, back in its place. Only until the passes change again.
+    function undoRemove() {
+        const gone = state.removed;
+        if (!gone) return;
+        state.removed = null;
+        state.passes.splice(Math.min(gone.at, state.passes.length), 0, gone.pass);
         save();
         paintPasses();
         paintRepeats();
@@ -1078,7 +1165,8 @@
     }
 
     function copyText(cols) {
-        const lines = allTracks().map(t => `${trackName(t.index)}: ${cols.filter(c => c.track === t.index && c.type !== GAP).map(c => `${typeName(c.type)} ${c.value}f`).join(', ')}`);
+        const lines = allTracks().map(t => `${trackName(t.index)}: ${cols.filter(c => c.track === t.index && c.type !== GAP).map(c => `${typeName(c.type)} ${c.value}f`).join(', ')}`)
+            .concat(advantages(cols));
         const passes = counted();
         const each = passes.map((p, n) => `${n + 1}. ${p.name}: ${countsWords(state.tracks, p.counts)}`);
         return [...lines, '', `${passes.length} passes:`, ...each].join('\n');
@@ -1102,28 +1190,78 @@
         setTimeout(() => { parts.copy.textContent = 'COPY'; }, 1200);
     }
 
-    // Comma and full stop step a frame (ten with Shift), M marks, Backspace takes one back,
-    // [ and ] move the picked phase's ends, B bookmarks and N goes to the next bookmark.
+    // Every key the tool answers, in the KEYS box's order: the handler and the box both
+    // read this list. A key with shift is pressed with Shift, one without, without it.
+    const KEYS = [
+        { code: 'Space', words: 'Space', what: 'Play or pause', act: () => playPause() },
+        { code: 'KeyK', words: 'K', what: 'Play or pause', act: () => playPause() },
+        { code: 'Comma', words: ',', what: 'Back 1 frame', act: () => step(-1) },
+        { code: 'Period', words: '.', what: 'On 1 frame', act: () => step(1) },
+        { code: 'Comma', shift: true, words: 'Shift + ,', what: 'Back 10 frames', act: () => step(-10) },
+        { code: 'Period', shift: true, words: 'Shift + .', what: 'On 10 frames', act: () => step(10) },
+        { code: 'KeyM', words: 'M', what: 'Mark', act: () => mark() },
+        { code: 'Backspace', words: 'Backspace', what: 'Take back the last mark', act: () => takeBack() },
+        { code: 'BracketLeft', words: '[', what: 'The picked phase starts on this frame', act: () => moveEdge('start') },
+        { code: 'BracketRight', words: ']', what: 'The picked phase ends on this frame', act: () => moveEdge('end') },
+        { code: 'Enter', words: 'Enter', what: 'Add the pass', act: () => addPass() },
+        { code: 'KeyB', words: 'B', what: 'Bookmark this frame, or take its bookmark away', act: () => toggleBookmark() },
+        { code: 'KeyN', words: 'N', what: 'Next bookmark', act: () => goBookmark(1) },
+        { code: 'KeyN', shift: true, words: 'Shift + N', what: 'Bookmark before', act: () => goBookmark(-1) },
+        // By the character, wherever a keyboard puts it.
+        { char: '?', words: '?', what: 'This list', act: () => openKeys() },
+    ];
+
     function onKey(e) {
         if (!root || !root.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
         const target = e.target;
         if (!(root.contains(target) || target === document.body)) return;
         // Typing, and the site's dropdowns, which take letters to find an option.
         if (target.closest && target.closest('input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"]')) return;
+        // Space and Enter press a button, a link or a control that has the focus.
+        if ((e.code === 'Space' || e.code === 'Enter') && target.closest && target.closest('button, a[href], summary, [tabindex]')) return;
         if (document.querySelector('dialog[open]')) return;
-        const keys = {
-            Comma: () => step(e.shiftKey ? -10 : -1),
-            Period: () => step(e.shiftKey ? 10 : 1),
-            KeyM: mark,
-            Backspace: takeBack,
-            BracketLeft: () => moveEdge('start'),
-            BracketRight: () => moveEdge('end'),
-            KeyB: toggleBookmark,
-            KeyN: () => goBookmark(1),
-        };
-        if (!keys[e.code]) return;
+        const key = KEYS.find(k => (k.char ? e.key === k.char : k.code === e.code && !!k.shift === e.shiftKey));
+        if (!key) return;
         e.preventDefault();
-        keys[e.code]();
+        key.act();
+    }
+
+    // The player's own button, so a key does what pressing it does.
+    function playPause() {
+        const toggle = root.querySelector('.fc-player [data-player-toggle]');
+        if (state.url && toggle) toggle.click();
+    }
+
+    // Built the first time it opens, and kept: the list never changes.
+    function keysDialog() {
+        if (parts.keysBox) return parts.keysBox;
+        const box = el('dialog', 'site-dialog dialog-md fc-keys-dialog');
+        box.setAttribute('aria-labelledby', 'fc-keys-title');
+        const head = el('div', 'dialog-header');
+        const title = el('h3', '', 'KEYS');
+        title.id = 'fc-keys-title';
+        head.appendChild(title);
+        const list = el('table', 'fc-keys');
+        KEYS.forEach((k) => {
+            const row = el('tr');
+            const cell = el('td', 'fc-keys-key');
+            const kbd = el('kbd', 'sc-kbd', k.words);
+            kbd.translate = false;
+            cell.appendChild(kbd);
+            row.append(cell, el('td', '', k.what));
+            list.appendChild(row);
+        });
+        const body = el('div', 'dialog-body');
+        body.appendChild(list);
+        const foot = el('div', 'dialog-footer');
+        foot.appendChild(button('btn-sys btn-sys-regular', 'CLOSE', () => box.close()));
+        box.append(head, body, foot);
+        document.body.appendChild(box);
+        parts.keysBox = box;
+        return box;
+    }
+    function openKeys() {
+        window.openDialog(keysDialog(), { light: true });
     }
 
     // --- The tour ---
@@ -1195,7 +1333,8 @@
         parts.fileName = el('span', 'fc-file-name');
         parts.fileNote = el('span', 'fc-file-note');
         parts.fileNote.setAttribute('role', 'status');
-        open.append(pick, fileInput, parts.fileName, parts.fileNote);
+        open.append(pick, fileInput, parts.fileName, parts.fileNote,
+            button('btn-sys btn-sys-regular fc-keys-btn', 'KEYS', openKeys, { 'aria-keyshortcuts': '?' }));
         // Only once the page has a section to read it from, with a step in it.
         const tour = tourBlocks(page);
         if (tour.some(b => b.type === 'heading' && headingSize(b) === 3)) {
@@ -1277,7 +1416,7 @@
         const markRow = el('div', 'fc-mark-actions');
         parts.markBtn = button('btn-sys btn-sys-green fc-mark-btn', 'MARK', mark, { 'aria-keyshortcuts': 'M' });
         parts.takeBack = button('btn-sys btn-sys-regular', 'TAKE BACK', takeBack, { 'aria-keyshortcuts': 'Backspace' });
-        parts.addPass = button('btn-sys btn-sys-blue fc-add-pass', 'ADD PASS', addPass);
+        parts.addPass = button('btn-sys btn-sys-blue fc-add-pass', 'ADD PASS', addPass, { 'aria-keyshortcuts': 'Enter' });
         parts.markNote = el('span', 'fc-mark-note');
         parts.markNote.setAttribute('role', 'status');
         markRow.append(parts.markBtn, parts.takeBack, parts.addPass, parts.markNote);
@@ -1287,7 +1426,7 @@
         const bookRow = el('div', 'fc-repeat-actions');
         bookRow.setAttribute('role', 'group');
         bookRow.setAttribute('aria-label', 'Bookmarks');
-        parts.bookBack = button('btn-sys btn-sys-regular fc-book-back', 'BACK', () => goBookmark(-1));
+        parts.bookBack = button('btn-sys btn-sys-regular fc-book-back', 'BACK', () => goBookmark(-1), { 'aria-keyshortcuts': 'Shift+N' });
         parts.bookmark = button('btn-sys btn-sys-regular fc-bookmark', 'BOOKMARK', toggleBookmark, { 'aria-keyshortcuts': 'B', 'aria-pressed': 'false' });
         parts.bookNext = button('btn-sys btn-sys-regular fc-book-next', 'NEXT', () => goBookmark(1), { 'aria-keyshortcuts': 'N' });
         parts.bookCount = el('span', 'fc-book-count');
@@ -1304,6 +1443,10 @@
         const scroll = el('div', 'fc-table-scroll');
         parts.table = el('table', 'fc-passes');
         scroll.appendChild(parts.table);
+        // A frame data word and a number: kept in English.
+        parts.advantage = el('p', 'fc-advantage');
+        parts.advantage.translate = false;
+        parts.advantage.hidden = true;
         parts.otherNote = el('p', 'fc-other-note', 'Greyed passes were counted with other phases and are left out of the Mode.');
         parts.otherNote.hidden = true;
         const copyRow = el('div', 'fc-copy-row');
@@ -1311,8 +1454,12 @@
         parts.clear = button('btn-sys btn-sys-red', 'CLEAR', clearPasses);
         parts.copyNote = el('span', 'fc-copy-note');
         parts.copyNote.setAttribute('role', 'status');
-        copyRow.append(parts.copy, parts.clear, parts.copyNote);
-        passing.append(scroll, parts.otherNote, copyRow);
+        parts.undoNote = el('span', 'fc-undo-note');
+        parts.undoNote.setAttribute('role', 'status');
+        parts.undo = button('btn-sys btn-sys-regular fc-undo', 'UNDO', undoRemove);
+        parts.undo.hidden = true;
+        copyRow.append(parts.copy, parts.clear, parts.copyNote, parts.undoNote, parts.undo);
+        passing.append(scroll, parts.advantage, parts.otherNote, copyRow);
 
         root.append(phasing, open, switches, view, parts.frameNote, marking, repeats, passing, scanner);
         mount.replaceChildren(root);

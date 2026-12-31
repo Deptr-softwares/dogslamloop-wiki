@@ -19,11 +19,16 @@
 // where frame 40 would be. The long-recording parts are frame-counter-repeats.spec.js.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
+const fs = require('fs');
 const path = require('path');
 
 const PAGE = '/tools/frame-counter/index.html';
 const CLIP = path.join(__dirname, 'fixtures', 'frame-counter-60fps.webm');
 const DROPPED = path.join(__dirname, 'fixtures', 'frame-counter-dropped.webm');
+// The 60 fps one's two seconds recorded at 30 a second: each of its frames fills two.
+const THIRTY = path.join(__dirname, 'fixtures', 'frame-counter-30fps.webm');
+// 60 fps, still from frame 10 to 40, and frames 70, 80, 90, 100 and 110 repeating the one before.
+const STUTTER = path.join(__dirname, 'fixtures', 'frame-counter-stutter.webm');
 const VIDEO = '.fc-player video';
 
 async function boot(page, clip = CLIP) {
@@ -98,6 +103,7 @@ async function painted(page, variable) {
         return out;
     }, variable);
 }
+const pauseClip = (page) => page.locator(VIDEO).evaluate(v => v.pause());
 const backgroundOf = (loc) => loc.evaluate(e => getComputedStyle(e).backgroundColor);
 // The strip on screen, as a reader has it before pointing at it.
 const stripInView = (page) => page.locator('.fc-strip').scrollIntoViewIfNeeded();
@@ -138,11 +144,81 @@ test('a recording opens in the page and is never uploaded, and every step button
         await expectFrame(page, n);
         expect(await shownCode(page), key).toBe(n);
     }
-    // The player's own one-frame buttons count the same frames.
-    await page.locator('.fc-player [data-player-step="1"]').click();
-    await expectFrame(page, 22);
-    expect(await shownCode(page)).toBe(22);
+    // The player's own one-frame pair is not drawn beside the step buttons' -1 and +1;
+    // clip-player.spec.js presses it on a character page's clip.
+    await expect(page.locator('.fc-player [data-player-step]')).toHaveCount(2);
+    for (const own of await page.locator('.fc-player [data-player-step]').all()) await expect(own).toBeHidden();
     expect(sent).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('Space and K play and pause, Enter adds the pass, Shift and N goes back a bookmark; on a button Space and Enter press the button', async ({ page }) => {
+    const errors = await boot(page);
+    const video = page.locator(VIDEO);
+    await goTo(page, 10);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    for (const [key, playing] of [['Space', true], ['Space', false], ['k', true], ['k', false]]) {
+        await page.keyboard.press(key);
+        await expect.poll(() => video.evaluate(v => !v.paused), key).toBe(playing);
+    }
+    // Bookmarks on 10 and 30, then back from 50.
+    for (const n of [10, 30]) { await goTo(page, n); await page.keyboard.press('KeyB'); }
+    await goTo(page, 50);
+    await page.keyboard.press('Shift+KeyN');
+    await expectFrame(page, 30);
+    await page.keyboard.press('Shift+KeyN');
+    await expectFrame(page, 10);
+    await page.keyboard.press('KeyN');
+    await expectFrame(page, 30);
+
+    await markAt(page, [10, 22, 25, 45, 24, 60]);
+    await expect(next(page)).toHaveText('Next: ADD PASS');
+    // Focused, TAKE BACK takes its press, and no pass is added.
+    await page.getByRole('button', { name: 'TAKE BACK' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(next(page)).toHaveText(/^Next: Target Stun ends$/);
+    expect(await passRows(page)).toEqual([]);
+    await goTo(page, 60);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('KeyM');
+    await page.keyboard.press('Enter');
+    expect(await passRows(page)).toEqual([['12', '3', '20', '14', '36']]);
+    expect(errors).toEqual([]);
+});
+
+test('KEYS and ? open the list of keys, and every key it lists is one the tool answers', async ({ page }) => {
+    const errors = await boot(page);
+    const box = page.getByRole('dialog', { name: 'KEYS' });
+    await page.getByRole('button', { name: 'KEYS' }).click();
+    await expect(box).toBeVisible();
+    const listed = await box.locator('tr').evaluateAll(rows => rows.map(r => [r.querySelector('kbd').textContent, r.cells[1].textContent]));
+    expect(listed.length).toBeGreaterThan(10);
+    expect(await box.locator('kbd').evaluateAll(ks => ks.every(k => k.getAttribute('translate') === 'no'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(box).toBeHidden();
+
+    // Each listed key, pressed as its words say, is taken by the tool.
+    await page.evaluate(() => {
+        window.__taken = [];
+        // The Shift press of its own is left out: only the key it holds down.
+        window.addEventListener('keydown', (e) => { if (e.key !== 'Shift') window.__taken.push(e.defaultPrevented); });
+    });
+    const press = (words) => words.replace(/^Shift \+ /, 'Shift+').replace(/^([A-Z])$/, (m, c) => `Key${c}`);
+    for (const [words] of listed) {
+        await goTo(page, 60);
+        await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__taken = []; });
+        await page.keyboard.press(press(words));
+        expect(await page.evaluate(() => window.__taken), words).toEqual([true]);
+        if (words === '?') {
+            await expect(box).toBeVisible();
+            await page.keyboard.press('Escape');
+        }
+        await pauseClip(page);
+    }
+    // A key it does not list is left to the page.
+    await page.evaluate(() => { window.__taken = []; });
+    await page.keyboard.press('KeyX');
+    expect(await page.evaluate(() => window.__taken)).toEqual([false]);
     expect(errors).toEqual([]);
 });
 
@@ -401,6 +477,179 @@ test('each phase takes its Mode: a tie takes none, a spread over 1 frame is mark
     expect(errors).toEqual([]);
 });
 
+test('a count that is not the Mode is marked, its tip saying the Mode; a tie has no Mode, so nothing in it is', async ({ page }) => {
+    const errors = await boot(page);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 23, 26, 45, 23, 62]);
+    const odd = page.locator('.fc-passes tbody .fc-count.is-odd');
+    expect(await odd.evaluateAll(cells => cells.map(c => [c.closest('tr').dataset.fcPass, c.textContent, c.dataset.tip]))).toEqual([
+        ['2', '13', 'Not the Mode (12)'], ['2', '19', 'Not the Mode (20)'], ['2', '13', 'Not the Mode (12)'], ['2', '39', 'Not the Mode (40)'],
+    ]);
+    // Painted in the yellow text shade; Active beside it, the Mode, is not.
+    const yellow = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--yellow-text)';
+        document.querySelector('.fc-tool').appendChild(probe);
+        const out = getComputedStyle(probe).color;
+        probe.remove();
+        return out;
+    });
+    const third = page.locator('.fc-passes tbody tr').nth(2).locator('.fc-count');
+    expect(await third.nth(0).evaluate(c => getComputedStyle(c).color)).toBe(yellow);
+    expect(await third.nth(1).evaluate(c => getComputedStyle(c).color)).not.toBe(yellow);
+    // 12 against 13: a tie.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    expect(await agreedRow(page)).toEqual(['tie', '3', 'tie', 'tie', 'tie']);
+    await expect(odd).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('at 1400px the table fits its box with no sideways scroll, a long file name wrapping, its last column in view, each Mode under its phase', async ({ page }) => {
+    const errors = await boot(page, null);
+    const name = 'Locust Guy Second M1 On Block 2026-12-27 18-30-12.webm';
+    await page.locator('[data-fc-file]').setInputFiles({ name, mimeType: 'video/webm', buffer: fs.readFileSync(CLIP) });
+    await expect(counter(page)).toHaveText(/\/ 120$/);
+    for (let n = 0; n < 3; n++) await pass(page, [10, 22, 25, 45, 22, 62]);
+    const scroll = page.locator('.fc-table-scroll');
+    const [wide, room] = await scroll.evaluate(el => [el.scrollWidth, el.clientWidth]);
+    expect(wide, 'no sideways scroll').toBeLessThanOrEqual(room);
+    const [box, last] = await Promise.all([scroll.boundingBox(), page.locator('.fc-pass-remove').last().boundingBox()]);
+    expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
+    await expect(page.locator('.fc-pass-name').first()).toHaveText(name);
+    // Each Mode and ratio sits under its own phase's heading.
+    const misplaced = await page.evaluate(() => {
+        const heads = [...document.querySelectorAll('.fc-passes thead tr:last-child th')].slice(3);
+        return ['.fc-agreed', '.fc-agree'].flatMap(row => [...document.querySelectorAll(`${row} .fc-count`)].map((cell, k) => {
+            const c = cell.getBoundingClientRect();
+            const h = heads[k].getBoundingClientRect();
+            const middle = c.left + c.width / 2;
+            return middle > h.left && middle < h.right ? null : `${row} ${k}: ${cell.textContent} under ${heads[k].textContent}`;
+        })).filter(Boolean);
+    });
+    expect(misplaced).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('UNDO puts a removed pass back in its place, kept on the device, until the passes change again', async ({ page }) => {
+    const errors = await boot(page);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await pass(page, [10, 23, 26, 45, 23, 62]);
+    await pass(page, [10, 24, 27, 45, 24, 62]);
+    const before = await passRows(page);
+    const undo = page.getByRole('button', { name: 'UNDO' });
+    const line = page.locator('.fc-undo-note');
+    await expect(undo).toBeHidden();
+    await page.locator('.fc-passes tbody tr').nth(1).locator('.fc-pass-remove').click();
+    await expect(line).toHaveText('Pass 2 removed.');
+    expect(await passRows(page)).toEqual([before[0], before[2]]);
+    await undo.click();
+    expect(await passRows(page)).toEqual(before);
+    await expect(undo).toBeHidden();
+    await expect(line).toHaveText('');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dsl_frame_counter')).passes.map(p => p.counts.flat()[0]))).toEqual([12, 13, 14]);
+    // A new pass, and the one removed before it is gone for good.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    await expect(undo).toBeVisible();
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(undo).toBeHidden();
+    expect(await passRows(page)).toEqual([before[1], before[2], before[0]]);
+    // CLEAR too: nothing is left to put back.
+    await page.locator('.fc-passes tbody tr').first().locator('.fc-pass-remove').click();
+    await expect(undo).toBeVisible();
+    await page.locator('.fc-copy-row').getByText('CLEAR').click();
+    await page.locator('#site-confirm-ok').click();
+    await expect(page.locator('.fc-passes tbody tr')).toHaveCount(0);
+    await expect(undo).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+// Advantage is the other player's stun ending against the move ending, both from the
+// press: the move here ends on frame 45, 35 frames in.
+test('frame advantage from the Mode: on hit for Target Stun, on block for Block Endlag, plus or minus; none on a tie', async ({ page }) => {
+    const errors = await boot(page);
+    const line = page.locator('.fc-advantage');
+    await expect(line).toBeHidden();
+    // The stun ends on 60, 50 frames in: +15.
+    await pass(page, [10, 22, 25, 45, 24, 60]);
+    await expect(line).toHaveText('On hit: +15');
+    await expect(line).toHaveAttribute('translate', 'no');
+    await pickPhase(page, 'Opponent track, phase 1', 'Block Endlag');
+    // That pass was counted with Target Stun, so there is no Mode to read.
+    await expect(line).toBeHidden();
+    // Blocked, the stun ends on 40, 30 frames in: -5.
+    await pass(page, [10, 22, 25, 45, 24, 40]);
+    await expect(line).toHaveText('On block: -5');
+    await pass(page, [10, 22, 25, 45, 24, 41]);
+    expect(await agreedRow(page)).toEqual(['12', '3', '20', '14', 'tie']);
+    await expect(line).toBeHidden();
+    await pass(page, [10, 22, 25, 45, 24, 55]);
+    await pass(page, [10, 22, 25, 45, 24, 55]);
+    await expect(line).toHaveText('On block: +10');
+    expect(errors).toEqual([]);
+});
+
+test('a renamed track\'s phase fields and its ✖ go by the new name at once', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-add-track]').click();
+    await page.locator('[data-fc-add-phase="2"]').click();
+    await page.locator('[data-fc-track-name="2"]').fill('Second hit');
+    for (const n of [1, 2]) await expect(page.getByRole('combobox', { name: `Second hit, phase ${n}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove Second hit', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /^Track 3/ })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('with two stunned tracks, each has its line, by name; a track whose stun is not its last phase has none', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-add-track]').click();
+    await pickPhase(page, 'Track 3, phase 1', 'Target Stun');
+    await page.locator('[data-fc-track-name="2"]').fill('Second hit');
+    // Out of the name field, so the marks' keys reach the tool.
+    await page.locator('[data-fc-track-name="2"]').blur();
+    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50]);
+    await page.locator('.fc-add-pass').click();
+    await expect(page.locator('.fc-advantage')).toHaveText('Opponent track, on hit: +15\nSecond hit, on hit: +5');
+    // Target Stun, then Misc.
+    await page.locator('[data-fc-add-phase="2"]').click();
+    await page.locator('[data-fc-track="2"]').getByRole('combobox').nth(1).click();
+    await page.getByRole('option', { name: 'Misc', exact: true }).click();
+    await markAt(page, [10, 22, 25, 45, 24, 60, 30, 50, 55]);
+    await page.locator('.fc-add-pass').click();
+    await expect(page.locator('.fc-advantage')).toHaveText('On hit: +15');
+    expect(errors).toEqual([]);
+});
+
+test('a pass on a 30 fps recording says so in its Frame drops; one dropped frame at 60 fps does not', async ({ page }) => {
+    const errors = await boot(page, THIRTY);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    const drops = page.locator('.fc-pass-drops');
+    // Each frame like the one before waits up to SHOWN_WAIT for the browser to show it,
+    // so a check with many takes seconds.
+    await expect(drops.first()).toHaveText('⚠ 30 fps', { timeout: 20000 });
+    await expect(drops.first()).toHaveAttribute('data-tip', /30 fps/);
+    await open(page, DROPPED);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(drops.nth(1)).toHaveText('⚠ 1');
+    await open(page, CLIP);
+    await pass(page, [10, 22, 25, 45, 22, 62]);
+    await expect(drops.nth(2)).toHaveText('0');
+    expect(errors).toEqual([]);
+});
+
+test('at 60 fps, a still stretch and a few drops on their own are drops, not 30 fps', async ({ page }) => {
+    const errors = await boot(page, STUTTER);
+    // Frames 6 to 50: 11 to 40 look like the one before, all in one run.
+    await pass(page, [5, 17, 20, 50, 19, 50]);
+    // Frames 63 to 114: five, each on its own, too few for every other frame.
+    await pass(page, [62, 74, 77, 114, 76, 114]);
+    const drops = page.locator('.fc-pass-drops');
+    // As slow as a 30 fps check: every frame in the run waits for the browser.
+    await expect(drops.nth(0)).toHaveText('⚠ 30', { timeout: 20000 });
+    await expect(drops.nth(1)).toHaveText('⚠ 5', { timeout: 20000 });
+    expect(errors).toEqual([]);
+});
+
 test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on the clipboard as text', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'the clipboard permissions are Chromium\'s');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -429,7 +678,7 @@ test('COPY keeps the agreed track on the device for PASTE TRACK and puts it on t
     // Windows' clipboard gives the lines back with \r\n.
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text.split(/\r?\n/)).toEqual([
-        'Move track: Startup 12f, Active 3f, Recovery 20f', 'Opponent track: Target Stun 40f', '', '3 passes:',
+        'Move track: Startup 12f, Active 3f, Recovery 20f', 'Opponent track: Target Stun 40f', 'On hit: +17', '', '3 passes:',
         '1. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',
         '2. frame-counter-60fps.webm: Move track (Startup 13, Active 3, Recovery 19), Opponent track (Gap 13, Target Stun 39)',
         '3. frame-counter-60fps.webm: Move track (Startup 12, Active 3, Recovery 20), Opponent track (Gap 12, Target Stun 40)',

@@ -36,7 +36,12 @@
 }
 
 .fc-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.fc-tour-btn { margin-left: auto; }
+.fc-keys-btn { margin-left: auto; }
+/* The step buttons have -1 and +1 of their own. */
+.fc-player [data-player-step] { display: none; }
+.fc-keys { width: 100%; border-collapse: collapse; }
+.fc-keys td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); }
+.fc-keys-key { width: 1%; white-space: nowrap; }
 .fc-file-name { font-family: var(--text-mono); font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .fc-file-note,
 .fc-copy-note { font-size: 0.8rem; color: var(--red-text); }
@@ -214,6 +219,8 @@ button.fc-region:disabled { cursor: default; color: var(--text-muted); }
 .fc-repeat-actions,
 .fc-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .fc-mark-note { font-size: 0.8rem; color: var(--red-text); }
+.fc-undo-note { font-size: 0.8rem; color: var(--text-muted); }
+.fc-undo[hidden] { display: none; }
 .fc-book-count,
 .fc-find-note { font-size: 0.8rem; color: var(--text-muted); }
 
@@ -225,17 +232,22 @@ button.fc-region:disabled { cursor: default; color: var(--text-muted); }
 .fc-passes tbody tr { border-bottom: 1px dashed var(--border-color); }
 .fc-passes tfoot th { color: var(--accent-text); font-size: 0.75rem; text-transform: uppercase; }
 .fc-col-track { color: var(--accent-text); }
-.fc-pass-name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+/* A long file name wraps, so the table fits beside the player without sideways scroll. */
+.fc-passes .fc-pass-name { min-width: 6rem; white-space: normal; overflow-wrap: anywhere; }
 .fc-count { text-align: center; font-family: var(--text-mono); }
 .fc-pass-drops.has-drops { color: var(--red-text); }
 .fc-agreed .fc-count { font-weight: bold; }
 .fc-count.is-tie,
-.fc-count.is-spread { color: var(--yellow-text); }
+.fc-count.is-spread,
+.fc-count.is-odd { color: var(--yellow-text); }
+.fc-count.is-odd { font-weight: bold; }
 .fc-pass-place { display: flex; align-items: center; gap: 0.5rem; }
 .fc-pass-frames { font-family: var(--text-mono); }
 /* Counted with other phases: kept, and left out of the Mode. */
 .fc-passes tr.is-other { color: var(--text-muted); }
 .fc-other-counts { font-style: italic; }
+/* Frame advantage, a line for each stunned track. */
+.fc-advantage { margin: 0; white-space: pre-line; font-family: var(--text-mono); font-weight: bold; color: var(--text-white); }
 .fc-other-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
 .fc-other-note[hidden] { display: none; }
 
