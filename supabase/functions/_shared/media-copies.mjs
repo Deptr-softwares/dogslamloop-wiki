@@ -127,12 +127,12 @@ export async function deleteCopy(o) {
 async function deleteCopyOrThrow({ path, env, canDeleteMedia, AwsClient }) {
     if (!(await canDeleteMedia())) return { status: 403, body: { error: 'Only someone who can delete media can delete a copy.' } };
     const key = copyKey(path);
-    if (!key) return { status: 400, body: { error: 'That is not a file of the wiki\'s media.' } };
+    if (!key) return { status: 400, body: { error: 'That is not a file in the library.' } };
 
     const there = await fetch(storageAddress(env.SUPABASE_URL, key), { headers: { Range: 'bytes=0-0' } });
     if (!(await goneFromStorage(there))) {
         return there.ok
-            ? { status: 409, body: { error: 'The file is still in the wiki\'s media, so its copy stays.' } }
+            ? { status: 409, body: { error: 'The file is still in the library, so its copy stays.' } }
             : { status: 502, body: { error: `Could not tell whether the file is gone (HTTP ${there.status}).` } };
     }
 
