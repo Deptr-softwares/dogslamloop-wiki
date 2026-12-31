@@ -202,8 +202,8 @@ window.renderGalleryPage = async function(pageId, host = null) {
     // The editor's own object wins, as on a tool page, so the notebook editor shows
     // unsaved work.
     let data = window.currentEditorDescData || null;
-    if (!data && window.supabaseClient) {
-        const { data: row } = await window.supabaseClient
+    if (!data && window.publicReadClient) {
+        const { data: row } = await window.publicReadClient
             .from('page_data').select('desc_data').eq('page_id', pageId).maybeSingle();
         data = row ? row.desc_data : null;
         window.rememberPageConfig(pageId, data);

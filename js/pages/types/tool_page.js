@@ -110,8 +110,8 @@ window.renderToolPage = async function(pageId, host = null) {
     // The editor's own object wins, as in page_render.js and skill_card.js, so the
     // preview shows unsaved work.
     let data = window.currentEditorDescData || null;
-    if (!data && window.supabaseClient) {
-        const { data: row } = await window.supabaseClient
+    if (!data && window.publicReadClient) {
+        const { data: row } = await window.publicReadClient
             .from('page_data').select('desc_data').eq('page_id', pageId).maybeSingle();
         data = row ? row.desc_data : null;
         if (typeof window.rememberPageConfig === 'function') window.rememberPageConfig(pageId, data);

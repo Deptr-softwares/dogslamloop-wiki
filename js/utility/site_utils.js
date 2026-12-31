@@ -1,8 +1,9 @@
 /**
  * What every other file leans on, loaded on every page right after the Supabase
  * library: the reader's Site Settings, paths and page addresses, the Supabase client
- * and its local-only override, the escapers, the role ladder, the system alert, the
- * dropdowns, the dialog engine, the toasts, the banner and the tab strips' roles and keys.
+ * and its local-only override, a second client for public reads, the escapers, the role
+ * ladder, the system alert, the dropdowns, the dialog engine, the toasts, the banner and
+ * the tab strips' roles and keys.
  * site_data.js, site_media.js and site_account.js follow it, in that order.
  * @since v0.3
  * @touches localStorage (dsl_site_settings, dsl_supabase_override),
@@ -409,11 +410,36 @@ function showOverrideBanner(url) {
     else document.addEventListener('DOMContentLoaded', paint);
 }
 
+/**
+ * A second client, for reads anyone may make. It asks as a signed-out reader, with the
+ * key in the address and no header but Accept, so the browser sends the request with no
+ * CORS preflight before it: one trip to the database's region fewer.
+ * @since v1.5
+ * @watch it reads as signed out whoever is signed in, so a row only its person and staff
+ *   may read comes back as none; and it only reads
+ */
+function makePublicReadClient(target) {
+    const plainRead = (input, init = {}) => {
+        if (init.method && init.method !== 'GET') return Promise.reject(new Error('The public read client only reads.'));
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        url.searchParams.set('apikey', target.key);
+        const accept = new Headers(init.headers).get('Accept');
+        return fetch(url.href, { headers: accept ? { Accept: accept } : {}, signal: init.signal });
+    };
+    // Its own storage key: two clients on one key warn, and share a session.
+    return window.supabase.createClient(target.url, target.key, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'dsl-public-read' },
+        global: { fetch: plainRead },
+    });
+}
+
 window.supabaseClient = null;
+window.publicReadClient = null;
 try {
     const target = resolveSupabaseTarget();
     if (window.supabase && target.url.startsWith('http')) {
         window.supabaseClient = window.supabase.createClient(target.url, target.key);
+        window.publicReadClient = makePublicReadClient(target);
         window.supabaseIsOverridden = target.overridden;
         if (target.overridden) {
             // Loud on purpose, on every page load: a preview mistaken for production, or the

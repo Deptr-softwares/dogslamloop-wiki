@@ -87,7 +87,7 @@ async function mountGallery(page, items, intro = []) {
   await page.addScriptTag({ path: 'js/pages/types/gallery.js' });
   return page.evaluate(async ({ items: rows, intro: introBlocks }) => {
     document.body.innerHTML = '<main class="main-content-area"></main>';
-    window.supabaseClient = {
+    window.publicReadClient = {
       from() {
         return {
           select() { return this; },
@@ -217,7 +217,7 @@ async function mountTool(page, descData) {
   return page.evaluate(async (data) => {
     document.body.innerHTML = '<main class="main-content-area"></main>';
     window.PAGE_ROUTE = { pageId: 'id_reader', pageType: 'tool', title: 'ID Reader' };
-    window.supabaseClient = {
+    window.publicReadClient = {
       from() {
         return {
           select() { return this; },
@@ -240,7 +240,7 @@ test('a tool with its own script takes over the page', async ({ page }) => {
   const result = await page.evaluate(async () => {
     document.body.innerHTML = '<main class="main-content-area"></main>';
     window.PAGE_ROUTE = { pageId: 'certified_tierlist', pageType: 'tool', title: 'Certified Tier List' };
-    window.supabaseClient = {
+    window.publicReadClient = {
       from() {
         return {
           select() { return this; },
@@ -281,7 +281,7 @@ test('a tool that throws does not take the page prose down with it', async ({ pa
   const result = await page.evaluate(async () => {
     document.body.innerHTML = '<main class="main-content-area"></main>';
     window.PAGE_ROUTE = { pageId: 'broken_tool', pageType: 'tool', title: 'Broken' };
-    window.supabaseClient = {
+    window.publicReadClient = {
       from() {
         return {
           select() { return this; },
