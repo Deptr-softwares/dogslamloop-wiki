@@ -56,7 +56,7 @@
      *   "Discussion Upload Few A Day" policy, which refuses past 8 a day and for a Viewer
      */
     window.userPageMedia = {
-        words: 'Your account doesn\'t have upload permission, so you can only upload 8 pictures per day and they would need to be approved by reviewers before you can use them.',
+        words: 'Your account doesn\'t have upload permission, so you can only upload 8 pictures per day and they would need to be approved by reviewers before anyone can view them.',
 
         async list() {
             const { data: { session } } = await window.supabaseClient.auth.getSession();
