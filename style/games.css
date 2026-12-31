@@ -1,0 +1,165 @@
+/* The games page (games/index.html): the banner over its picture, then three
+   columns: News, a row for each game tinted from its picture, and on the right the
+   wiki's search box and account dock above the Contribute and Tools boxes. Since v1.5.
+   Touches: games_page.js fills News, Contribute and Tools; page_shell.js the dock and
+   the footer; search.js the search box.
+   Watch: a game's picture is named twice, its <img> and its row's --game-art. The
+   search box and account come first in the page, then the games, so a narrow screen
+   shows them first; grid areas put News to the left of the games on a wide one. */
+
+@layer site {
+
+.games-page {
+    width: 100%;
+    max-width: 96rem;
+    margin: 0 auto;
+}
+
+.games-page { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.games-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem 2.5rem;
+    text-align: center;
+    border: 2px solid var(--border-color);
+    box-shadow: 6px 6px 0 var(--manga-shadow);
+    background: linear-gradient(rgb(from var(--black) r g b / 0.35), rgb(from var(--black) r g b / 0.8)),
+        url('../medias/images/Dogslamloop_top_banner.webp') center 35% / cover, var(--bg-main);
+}
+.games-hero-logo { width: 96px; height: 96px; }
+/* The site's name in its own face, whatever the look or the reader's font picks, and
+   white over the darkened picture, whatever the theme makes the page's text. Not a
+   .home-main-title: the Dogslamloop look's layer gives those the font around them. */
+.games-hero-title {
+    margin: 0;
+    font-family: var(--face-finger-paint), serif;
+    font-size: 3rem;
+    font-weight: normal;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    text-shadow: 0 2px 8px var(--black);
+}
+.games-hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
+.games-hero-links .btn-sys { min-width: 10rem; font-size: 0.9rem; padding: 0.6rem 1.25rem; }
+
+.games-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-areas: "news games acct" "news games side";
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+.games-list { grid-area: games; display: flex; flex-direction: column; gap: 1rem; }
+.games-news { grid-area: news; }
+.games-side { grid-area: side; display: flex; flex-direction: column; gap: 1.25rem; }
+.games-account { grid-area: acct; }
+.games-account .site-search { margin: 0 0 0.75rem; }
+.games-dock { display: flex; flex-direction: column; gap: 0.75rem; }
+.games-columns .wiki-section { margin: 0; }
+.games-columns .section-title { margin-top: 0; }
+
+.games-row-jjs { --game-art: url('../medias/images/JJS_Icon.webp'); }
+.games-row-al2 { --game-art: url('../medias/images/Allusions2_Icon.webp'); }
+.games-row {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas: "pic name" "pic links";
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+    align-items: center;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+/* The row's own picture, blurred, darkened and faint behind it. */
+.games-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--game-art, none) center / cover;
+    filter: blur(28px) saturate(1.3) brightness(0.5);
+    transform: scale(1.4);
+    opacity: 0.5;
+}
+.games-row:hover { transform: translateY(-3px); }
+.games-row-soon::before { opacity: 0.2; }
+.games-row-soon .games-pic { filter: grayscale(0.5) brightness(0.8); }
+.games-pic { grid-area: pic; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.games-pic-letters {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px dashed var(--border-color);
+    font-family: var(--font-title);
+    font-size: 2.2rem;
+    color: var(--text-muted);
+}
+.games-name { grid-area: name; align-self: end; margin: 0; font-family: var(--font-title); font-size: 1.5rem; color: var(--text-white); }
+.games-row-links { grid-area: links; align-self: start; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.games-row-links .btn-sys { text-align: center; }
+
+/* News: a line down the left, a dot for each day. */
+.games-timeline { list-style: none; margin: 1rem 0 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 1.1rem; }
+.games-news-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.games-news-item::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.25rem - 6px);
+    top: 0.3rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-blue);
+}
+.games-news-day { font-weight: bold; color: var(--text-white); }
+.games-news-kind { font-family: var(--font-label); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.05rem 0.4rem; border: 1px solid currentColor; }
+.games-news-kind-blog { color: var(--accent-text); }
+.games-news-kind-site { color: var(--green-text); }
+.games-news-kind-game { color: var(--yellow-text); }
+.games-news-more { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; }
+
+.games-sign-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.75rem 0; }
+.games-sign-in[hidden] { display: none; }
+.games-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+.games-buttons .btn-sys { text-align: center; }
+
+/* Too narrow for three: the games across the top, News and the boxes under them. */
+@media (max-width: 75rem) {
+    .games-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "acct acct" "games games" "news side"; grid-template-rows: auto; }
+    /* Across the top here, as a bar: the search box, and the dock's buttons beside it. */
+    .games-account { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .games-account .site-search { width: min(22rem, 100%); margin: 0; }
+    .games-dock { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+    .games-dock .dock-action-btn { width: auto; }
+}
+@media (max-width: 40rem) {
+    .games-account { flex-direction: column; align-items: stretch; }
+    .games-account .site-search { width: 100%; }
+    .games-dock { justify-content: flex-start; }
+    .games-hero-title { font-size: 2rem; }
+    .games-hero-links .btn-sys { min-width: 0; flex: 1 1 8rem; }
+    .games-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "acct" "games" "news" "side"; }
+    .games-row { grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-areas: "pic name" "links links"; }
+    .games-name { align-self: center; }
+    .games-row-links { flex-direction: column; }
+    .games-buttons { grid-template-columns: 1fr; }
+}
+
+}
+
+/* What the Dogslamloop look draws differently: its cards are padded 1.5rem and its
+   headings bold, so a game's row keeps its own padding here and the name its weight. */
+@layer dogslamloop {
+html:not(.look-classic) {
+.games-row { padding: 1rem 1.25rem; }
+.games-hero-title { font-weight: bold; }
+}
+}

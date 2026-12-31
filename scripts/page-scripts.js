@@ -247,6 +247,10 @@ const PAGE_SCRIPTS = {
     // A hotfix note draws its full Block content.
     'update-log': [...SITE, ...SHELL, BANNERS, 'dashboards/home_widgets.js', ...RENDER, 'pages/community/posts.js', ANALYTICS],
     blog: [...SITE, ...SHELL, ...RENDER, 'pages/community/posts.js', ANALYTICS],
+    // Above the games' wikis: no sidebar, but the shell's search box, account dock and
+    // footer, whose tooltips draw format tags (format_tags.js); the News timeline reads
+    // the blog through posts.js.
+    games: [...SITE, ...SHELL, 'pages/community/posts.js', 'pages/core/format_tags.js', 'dashboards/games_page.js', ANALYTICS],
     forum: [
         ...SITE, ...SHELL,
         'pages/core/page_render.js',
@@ -437,6 +441,7 @@ const PAGE_STYLES = {
     'tier-lists': ['Common.css', ...layout(BLOCKS, TIERLIST), 'certified-tier-lists.css', 'Cards.css', 'Buttons.css', 'Badges.css', 'ColorCoding.css', 'Alerts.css', 'Modals.css', 'Forms.css'],
     'update-log': [...readerStyles(BLOCKS, POSTS)],
     blog: [...readerStyles(BLOCKS, POSTS), 'FrameData.css'],
+    games: [...readerStyles(POSTS), 'games.css'],
     forum: [...readerStyles(BLOCKS), 'FrameData.css', 'discussions.css', 'forum.css'],
     'style-shop': [...readerStyles(), 'forum.css'],
     history: ['Common.css', 'ColorCoding.css', 'Buttons.css', 'Modals.css', 'Forms.css', 'Badges.css', 'Alerts.css', ...layout(BLOCKS, TIERLIST), 'Cards.css', 'FrameData.css'],
@@ -460,6 +465,7 @@ const HAND_WRITTEN = {
     'systems/tierlist/index.html': 'tier-lists',
     'systems/updatelog/index.html': 'update-log',
     'blog.html': 'blog',
+    'games/index.html': 'games',
     'forum.html': 'forum',
     'style-shop.html': 'style-shop',
     'history.html': 'history',

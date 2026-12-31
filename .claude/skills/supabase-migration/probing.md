@@ -28,6 +28,7 @@ npx supabase db query --db-url "$POSTGRES_URL" "<sql>" 2>/dev/null
 - **A preview exists per PR, not per push.** With no PR open, `branches list` shows only `main`. To verify a migration while its batch is still being built, open the batch PR as a draft. A preview lives as long as its PR stays open, and its compute sits outside the org spend cap.
 - **The `status` column is not the verdict.** On 2026-10-01 a preview read `MIGRATIONS_FAILED` while its database held all 65 migrations and the check had passed. Read `supabase_migrations.schema_migrations` through `--db-url` and look for the objects the migration creates.
 - `POSTGRES_URL_NON_POOLING`'s host is IPv6-only and does not resolve on this machine: use `POSTGRES_URL`, the pooler.
+- **`POSTGRES_URL` is the transaction pooler (port 6543), so a plain `SET` outlives the call.** The pooler hands the same database connection to the next caller, settings and all. On PR #390's preview a `SET ROLE authenticated` and a `SET session_replication_role = replica` stayed on it, and the calls after ran as `authenticated` with triggers off. Connect to the same host on port 5432 (session mode, one connection per client), or use `SET LOCAL` inside one transaction. If it happened, end the pooled connection from a session-mode one: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'Supavisor' AND pid <> pg_backend_pid()`.
 
 ## The seeded accounts
 

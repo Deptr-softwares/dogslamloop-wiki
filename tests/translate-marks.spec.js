@@ -120,6 +120,9 @@ test('the home page keeps people\'s names in its credits and the site\'s name in
 test('the characters page keeps every character\'s name in English', async ({ page }) => {
     await page.goto('/characters/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.roster-card-text').first()).toBeAttached({ timeout: 20000 });
+    // The widgets that name characters (the tier snapshot among them) draw after their own
+    // reads, later than the roster: check once every read has answered.
+    await page.waitForLoadState('networkidle');
     await expectKeptEnglish(page, { names: await characterNames(page), selectors: ['.roster-card-text'] });
 });
 

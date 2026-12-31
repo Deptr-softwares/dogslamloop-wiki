@@ -27,7 +27,8 @@
 }
 
 /* --- FONTS ---
-   Any font on your device, or one of the site's own. */
+   Any font on your device, one of the site's own, or one from Google Fonts or Bunny Fonts:
+   put the @import line they give you at the very top of this file. */
 :root {
     /* --font-title: Georgia, serif; */       /* titles, the big tabs and buttons */
     /* --font-label: Arial, sans-serif; */    /* small headings, labels and badges */

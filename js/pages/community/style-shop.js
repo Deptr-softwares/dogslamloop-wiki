@@ -3,7 +3,8 @@
  * link and by file, and the panel of a Forum post that carries a style.
  * @since v1.4
  * @touches list_styles, shared_styles, style_pictures_held, share_style, update_my_style;
- *   presets.js (loaded on use through window.loadPresets), mountDiscussionComposer
+ *   presets.js and own_css.js (window.ownCssLoads; loaded on use through
+ *   window.loadPresets), mountDiscussionComposer
  *   (discussions.js), style/own/dusty.css and fan-folks.css (the styles that come with
  *   the site), ?style= in the address, and the clipboard
  * @watch a style's words and settings are a stranger's: words are set as text, and a style
@@ -84,12 +85,13 @@
         return data.css || '';
     }
 
-    // Checks a style from anywhere and puts it on. One that loads pictures from another
-    // website says which, before anything is loaded from there.
+    // Checks a style from anywhere and puts it on. One that loads pictures or fonts from
+    // another website says which, before anything is loaded from there.
     async function putOn(raw, about, say, refused) {
         const read = window.readPreset(raw);
         if (read.problems.length) return refused(read.problems);
-        if (read.websites.length && !(await window.siteConfirm(`This style loads pictures from ${read.websites.join(', ')}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
+        const loads = window.ownCssLoads(read);
+        if (loads && !(await window.siteConfirm(`This style loads ${loads}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
         const done = window.tryPreset(read.preset, about);
         say(done ? 'On. Keep it or go back with the bar below.' : 'This browser could not keep it: its storage is full or blocked.');
     }
@@ -228,7 +230,7 @@
 
     // What the form or a change would share: the look on now, or why it cannot be.
     function lookToShare(host) {
-        const { preset, problems, websites } = window.readPreset(window.presetFromHere());
+        const { preset, problems, websites, fonts } = window.readPreset(window.presetFromHere());
         const size = new Blob([preset.css]).size;
         host.replaceChildren();
         if (!preset.css && !Object.keys(preset.settings).length) {
@@ -241,7 +243,8 @@
         }
         host.append(el('p', 'style-share-title', 'You are sharing the look you have on now'), el('p', 'style-share-holds', contents(preset.settings, size).join(' · ')));
         host.append(el('p', 'style-share-hint', preset.css ? 'A style with a stylesheet waits for a reviewer before others can try it.' : 'Others can try it as soon as you post it.'));
-        if (websites.length) host.append(el('p', 'style-share-hint', `It loads pictures from ${websites.join(', ')}, and people are warned before they try it.`));
+        const loads = window.ownCssLoads({ websites, fonts });
+        if (loads) host.append(el('p', 'style-share-hint', `It loads ${loads}, and people are warned before they try it.`));
         return preset;
     }
 
