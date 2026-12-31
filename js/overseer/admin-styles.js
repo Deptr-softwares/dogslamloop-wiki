@@ -110,7 +110,7 @@
         };
         add('APPROVE', 'green', () => answer(true, ''));
         add('REFUSE', 'red', async () => {
-            const note = await window.adminPrompt('Why not? Its person reads this.');
+            const note = await window.adminPrompt('Why not?');
             if (note && note.trim()) await answer(false, note.trim());
         });
         box.append(row);

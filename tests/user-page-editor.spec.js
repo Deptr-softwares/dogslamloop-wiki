@@ -1,6 +1,6 @@
 // Someone's own User page in the editor: edit.html?type=user&page=user:<account id>.
 //
-// It opens in the new editor alone, as one page of sections with no tab strip, and SAVE
+// It opens in the new editor alone, as one page of sections with no tab strip, and PUBLISH
 // puts it live through save_my_user_page, never the review queue. Without the upload
 // permission the Media Library puts a picture into the person's own folder of
 // discussion-media and lists their pictures there. Supabase is mocked: what the database
@@ -88,12 +88,12 @@ const ready = (page) => page.waitForSelector('body.notebook-on .nb-cell[data-nb-
 const saveButton = (page) => page.locator('#submit-payload-btn');
 const rpcs = (page, name) => page.evaluate(n => window.__rpc.filter(c => c.name === n), name);
 
-test('your User page opens in the new editor as one page, and SAVE puts it live without the queue', async ({ page }) => {
+test('your User page opens in the new editor as one page, and PUBLISH puts it live without the queue', async ({ page }) => {
     // Ticked or not, the legacy editor never opens a User page, and offers no switch here.
     const errors = await openUserPage(page, { legacy: true });
     await ready(page);
     await expect(page.locator('#editor-title')).toHaveText('Your User page');
-    await expect(saveButton(page)).toHaveText('SAVE');
+    await expect(saveButton(page)).toHaveText('PUBLISH');
     await expect(page.locator('#nb-page-nav')).toBeHidden();
     await expect(page.locator('#nb-tab-edit')).toHaveCount(0);
     await expect(page.locator('.live-preview-pane')).toContainText('Hello from Mango');
@@ -108,7 +108,7 @@ test('your User page opens in the new editor as one page, and SAVE puts it live 
     const changed = () => page.evaluate(async () => (await window.collectEditorDeltas()).length);
     expect(await changed(), 'a change against the page as it opened').toBeGreaterThan(0);
     await saveButton(page).click();
-    await expect(saveButton(page)).toHaveText('SAVED!');
+    await expect(saveButton(page)).toHaveText('PUBLISHED!');
 
     const saved = await rpcs(page, 'save_my_user_page');
     expect(saved).toHaveLength(1);
@@ -118,7 +118,7 @@ test('your User page opens in the new editor as one page, and SAVE puts it live 
     expect(await page.evaluate(() => [window.editorBasedOn, localStorage.getItem('wiki_draft_user:u-mango')])).toEqual(['2026-12-31T01:00:00+00:00', null]);
     expect(await changed(), 'measured against what was saved').toBe(0);
     expect(await page.evaluate(() => window.__from.includes('editor_drafts')), 'no draft is kept with the account').toBe(false);
-    await expect(saveButton(page)).toHaveText('SAVE', { timeout: 5000 });
+    await expect(saveButton(page)).toHaveText('PUBLISH', { timeout: 5000 });
     expect(errors).toEqual([]);
 });
 
@@ -128,7 +128,7 @@ test('a save the database refuses shows its words, and the page is still there t
     await saveButton(page).click();
     await expect(page.locator('#editor-alert-modal')).toBeVisible();
     await expect(page.locator('#editor-alert-msg')).toHaveText('A User page holds at most 64 KB.');
-    await expect(saveButton(page)).toHaveText('SAVE');
+    await expect(saveButton(page)).toHaveText('PUBLISH');
     await expect(saveButton(page)).toBeEnabled();
     expect(errors.filter(e => !/User page was not saved/.test(e))).toEqual([]);
 });
@@ -166,7 +166,7 @@ test('without the upload permission, a picture goes into your own folder, listed
     const errors = await openUserPage(page, { ownFiles: ['older.webp'] });
     await ready(page);
     await page.locator('#nb-media').click();
-    await expect(page.locator('#media-upload-text')).toHaveText(/your own folder \(8 a day\)/);
+    await expect(page.locator('#media-upload-text')).toHaveText(/8 pictures per day/);
     const rows = page.locator('#media-gallery-grid .media-row');
     await expect(rows.first()).toHaveAttribute('data-media-name', `${ME}/older.webp`);
 
@@ -192,7 +192,7 @@ test('with the upload permission, a picture goes to the wiki\'s media as on any 
     const errors = await openUserPage(page, { canUpload: true });
     await ready(page);
     await page.locator('#nb-media').click();
-    await expect(page.locator('#media-upload-text')).not.toHaveText(/your own folder/);
+    await expect(page.locator('#media-upload-text')).not.toHaveText(/8 pictures per day/);
     await page.locator('#media-file-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
     await expect.poll(() => page.evaluate(() => window.__uploads.length)).toBe(1);
     expect((await page.evaluate(() => window.__uploads))[0].bucket).toBe('wiki-media');
@@ -216,7 +216,7 @@ test('a User page reopened from Drafts is still a User page, whatever kind the d
     // The draft names the kind the page is drawn as; the page id says what it is.
     expect(new URL(page.url()).searchParams.get('type')).toBe('system');
     await expect(page.locator('#editor-title')).toHaveText('Your User page');
-    await expect(saveButton(page)).toHaveText('SAVE');
+    await expect(saveButton(page)).toHaveText('PUBLISH');
     await expect(page.locator('#nb-page-nav')).toBeHidden();
     await expect(page.locator('#nb-tab-edit')).toHaveCount(0);
     await expect(page.locator('.live-preview-pane')).toContainText('Kept as a draft.');
@@ -227,7 +227,7 @@ test('a User page reopened from Drafts is still a User page, whatever kind the d
     expect(await page.evaluate(() => window.editorExitDestination())).toBe('index.html');
 
     await saveButton(page).click();
-    await expect(saveButton(page)).toHaveText('SAVED!');
+    await expect(saveButton(page)).toHaveText('PUBLISHED!');
     expect(await rpcs(page, 'save_my_user_page')).toHaveLength(1);
     await expect(page.locator('#dynamic-qa-modal-overlay[open]'), 'no submission box').toHaveCount(0);
     expect(await page.evaluate(() => window.__inserted), 'nothing goes to the review queue').toEqual([]);

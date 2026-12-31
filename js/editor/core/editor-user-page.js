@@ -1,7 +1,7 @@
 /**
  * Someone's own User page in the editor, edit.html?type=user&page=user:<account id>: a
  * system page of one tab, which the new editor opens with no tab strip, saved live at
- * once by SAVE in place of Submit, never through the review queue. Without the upload
+ * once by PUBLISH in place of Submit, never through the review queue. Without the upload
  * permission, its pictures go into one's own folder of discussion-media. Loaded by the
  * editor's boot (editor-core.js) for that address alone.
  * @since v1.5
@@ -56,7 +56,7 @@
      *   "Discussion Upload Few A Day" policy, which refuses past 8 a day and for a Viewer
      */
     window.userPageMedia = {
-        words: 'Without the upload permission, pictures go into your own folder (8 a day), and wait for a reviewer before anyone else sees them on your User page.',
+        words: 'Your account doesn\'t have upload permission, so you can only upload 8 pictures per day and they would need to be approved by reviewers before you can use them.',
 
         async list() {
             const { data: { session } } = await window.supabaseClient.auth.getSession();
@@ -72,7 +72,7 @@
         },
 
         async upload(file, onStatus = () => {}) {
-            if (!/^image\//.test(file.type || '')) return { error: 'Only pictures go into your own folder.' };
+            if (!/^image\//.test(file.type || '')) return { error: 'You have your own folder for pictures, this and that.' };
             const { data: { session } } = await window.supabaseClient.auth.getSession();
             if (!session) return { error: 'Sign in to upload.' };
             onStatus('Shrinking...');
@@ -96,10 +96,10 @@
         },
     };
 
-    /** SAVE: the whole page to the database, which keeps the version it replaces. */
+    /** PUBLISH: the whole page to the database, which keeps the version it replaces. */
     window.wireUserPageSave = function (button) {
         const rest = () => {
-            button.textContent = 'SAVE';
+            button.textContent = 'PUBLISH';
             button.style.backgroundColor = '';
             button.style.color = '';
         };
@@ -112,13 +112,13 @@
 
             const page = window.editorMasterDescData || window.currentEditorDescData;
             button.disabled = true;
-            button.textContent = 'SAVING...';
+            button.textContent = 'PUBLISHING...';
             const { data: savedAt, error } = await window.supabaseClient.rpc('save_my_user_page', { p_desc: page });
             button.disabled = false;
             if (error) {
                 console.error('[Editor] The User page was not saved:', error);
                 rest();
-                window.editorAlert(error.message || 'Could not save your User page.');
+                window.editorAlert(error.message || 'Could not publish your User page.');
                 return;
             }
 
@@ -133,7 +133,7 @@
                 // Blocked storage keeps no draft to remove.
             }
             window.editorSound?.('sent');
-            button.textContent = 'SAVED!';
+            button.textContent = 'PUBLISHED!';
             button.style.backgroundColor = 'var(--green)';
             button.style.color = 'var(--black)';
             setTimeout(rest, 3000);

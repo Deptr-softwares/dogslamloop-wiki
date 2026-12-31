@@ -364,7 +364,7 @@ BEGIN
     END IF;
 
     IF NOT "p_approve" AND "staff_note" = '' THEN
-        RAISE EXCEPTION 'Say why, so its person can fix it.' USING ERRCODE = '22023';
+        RAISE EXCEPTION 'Say why.' USING ERRCODE = '22023';
     END IF;
 
     UPDATE "public"."user_page_pictures"
@@ -379,7 +379,7 @@ BEGIN
         VALUES (
             "p_user_id",
             CASE WHEN "p_approve"
-                 THEN 'A picture on your User page was approved: anyone can see it now.'
+                 THEN 'A picture on your User page was approved.'
                  ELSE 'A picture on your User page was refused. Staff Note: "' || "staff_note" || '"' END,
             (SELECT 'u/' || up."handle" FROM "public"."user_profiles" up
              WHERE up."user_id" = "p_user_id" AND up."handle" IS NOT NULL)
