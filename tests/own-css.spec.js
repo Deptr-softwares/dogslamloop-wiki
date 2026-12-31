@@ -240,8 +240,14 @@ test('a font from Google Fonts or Bunny Fonts is drawn, the Main Dashboard too, 
         await expect(note(page)).toContainText(`It loads fonts from ${service}: that website sees your IP address.`);
         await expect.poll(() => drawsWith(page, family), service).toBe(true);
         expect(asked, `${service}: its stylesheet and its file`).toEqual(hosts);
-        // The one page with a Content-Security-Policy lets the service in.
+        // The one page with a Content-Security-Policy lets the service in: a sheet saved there,
+        // after the policy is read, and one it arrives with.
+        await page.evaluate(() => localStorage.removeItem('dsl_own_css'));
         await page.goto('/index.html', { waitUntil: 'networkidle' });
+        await openCustom(page);
+        await save(page, css);
+        await expect.poll(() => drawsWith(page, family), `${service}, saved on the Main Dashboard`).toBe(true);
+        await page.reload({ waitUntil: 'networkidle' });
         await expect.poll(() => drawsWith(page, family), `${service} on the Main Dashboard`).toBe(true);
         expect(await page.evaluate(() => window.__refused.filter(r => /fonts\./.test(r)))).toEqual([]);
     }
