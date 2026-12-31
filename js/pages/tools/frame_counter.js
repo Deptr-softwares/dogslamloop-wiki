@@ -206,6 +206,9 @@
     // A track's name, or its place when it has none.
     const nameOf = (track, t) => String(track.name || '').trim() || `Track ${t + 1}`;
     const trackName = (t) => nameOf(state.tracks[t], t);
+    // What a track's fields are read out as.
+    const phaseLabel = (t, p) => `${trackName(t)}, phase ${p + 1}`;
+    const removeTrackLabel = (t) => `Remove ${trackName(t)}`;
     // The table's columns: the move's phases, then each other track's gap and phases.
     function columnsOf(tracks) {
         const out = [];
@@ -625,9 +628,17 @@
             name.setAttribute('aria-label', `Track ${t + 1}, name`);
             name.dataset.fcTrackName = String(t);
             // Everything that shows the name, but not this list: drawing it again would
-            // take the field away from under the typing.
+            // take the field away from under the typing. Its fields' names are changed in
+            // place instead, the site's dropdown's button too, which copied its select's.
             name.addEventListener('input', () => {
                 track.name = name.value;
+                // The hidden select is read by nothing while the dropdown stands in for it.
+                row.querySelectorAll('select.fc-phase-type').forEach((pick, p) => {
+                    const trigger = pick.nextElementSibling && pick.nextElementSibling.querySelector('[role="combobox"]');
+                    if (trigger) trigger.setAttribute('aria-label', phaseLabel(t, p));
+                });
+                const remove = row.querySelector('.fc-track-remove');
+                if (remove) remove.setAttribute('aria-label', removeTrackLabel(t));
                 save();
                 paintRegions();
                 paintPasses();
@@ -638,14 +649,14 @@
                 head.appendChild(button('btn-sys btn-sys-red fc-track-remove', '✖', () => changePhases(() => {
                     state.tracks.splice(t, 1);
                     state.marks.splice(t, 1);
-                }), { 'aria-label': `Remove ${trackName(t)}`, 'data-fc-remove-track': String(t) }));
+                }), { 'aria-label': removeTrackLabel(t), 'data-fc-remove-track': String(t) }));
             }
             row.appendChild(head);
             const chips = el('div', 'fc-phase-list');
             track.phases.forEach((type, p) => {
                 const chip = el('div', 'fc-phase');
                 const pick = el('select', 'editor-select fc-phase-type');
-                pick.setAttribute('aria-label', `${trackName(t)}, phase ${p + 1}`);
+                pick.setAttribute('aria-label', phaseLabel(t, p));
                 phaseTypes().forEach((key) => {
                     const option = el('option', '', typeName(key));
                     option.value = key;

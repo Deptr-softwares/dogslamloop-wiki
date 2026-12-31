@@ -589,6 +589,17 @@ test('frame advantage from the Mode: on hit for Target Stun, on block for Block 
     expect(errors).toEqual([]);
 });
 
+test('a renamed track\'s phase fields and its ✖ go by the new name at once', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-fc-add-track]').click();
+    await page.locator('[data-fc-add-phase="2"]').click();
+    await page.locator('[data-fc-track-name="2"]').fill('Second hit');
+    for (const n of [1, 2]) await expect(page.getByRole('combobox', { name: `Second hit, phase ${n}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove Second hit', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /^Track 3/ })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('with two stunned tracks, each has its line, by name; a track whose stun is not its last phase has none', async ({ page }) => {
     const errors = await boot(page);
     await page.locator('[data-fc-add-track]').click();
