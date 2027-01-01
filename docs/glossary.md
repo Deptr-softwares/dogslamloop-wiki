@@ -43,7 +43,7 @@ What each thing is called on screen, in the code and in the data, where those di
 | Game version (History's choice): the page as it was for a version | `list_game_versions`, `get_page_as_of` | `game_updates` | `history.js` |
 | UNDO THIS EDIT (History), an undo in the queue | `undoOnLivePage` (`editor-core.js`), `editorUndoOf` | `qa_metadata.undo_of` on the undo, `get_page_before_revision` | `history.js`, `editor-core.js` |
 | User badges; SHOW and NAME on the profile | `SITE_BADGES`, `badgesByName`; `.user-badge` | `user_profiles.badges`, `hidden_badges`, `shown_badges` | `user_badges.js`, `account_boxes.js` |
-| The badges page; OBTAINED, "You have N of M" | `initBadgesPage`, `BADGE_GROUPS`; `.badges-card`, `.is-had`, `.is-locked` | `badge_holders()`, `my_badge_progress()` | `badges.html`, `badges-page.js` |
+| The badges page; OBTAINED, "You have N of M" | `initBadgesPage`, `BADGE_GROUPS`; `.badges-card`, `.is-had`, `.is-locked` | `badge_holders()`, `my_badge_progress()`, `badge_counts()`, `check_my_badges()` | `badges.html`, `badges-page.js` |
 | Users, Badge Votes and Game Updates (the Overseer) | `showUser`, `loadBadgeVotes`; `.user-pane`, `.badge-vote` | `badge_votes`, `game_updates` | `admin-users.js`, `admin-badge-votes.js` |
 | A strike; "Counts as a strike"; MAKE VIEWER and LIFT VIEWER | `strikeSection`, `strikeTickField`; `.user-strike`, `.strike-tick` | a row of `user_strikes`, live while `live_strikes()` lists it; a Viewer is `user_roles.role = 'viewer'` | `admin-strikes.js`, `admin-actions.js`, `discussions.js` |
 | Featured guide; Players to watch | `.profile-guide`, `.profile-player` | `desc_data.profile.guide`, `.players` | `profile_card.js`, `editor-guide-players.js` |
