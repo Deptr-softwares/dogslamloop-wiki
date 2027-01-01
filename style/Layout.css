@@ -761,6 +761,11 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     font-size: 0.85rem;
     font-weight: normal;
 }
+/* 24px, the smallest target WCAG 2.2 allows this close to the next. Only where the
+   sidebar is a sidebar: in the drawer every .btn-sys is 44px (Buttons.css). */
+@media (min-width: 1024px) {
+    .btn-sys.dock-action-btn { min-height: 24px; }
+}
 .btn-sys.dock-action-btn:is(:hover, :active):not(:disabled) {
     background: none;
     color: var(--accent-hover-text);

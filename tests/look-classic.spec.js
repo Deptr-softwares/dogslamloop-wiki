@@ -342,6 +342,28 @@ test('in Default the account buttons keep their own colour at rest and pressed, 
     expect((await read())['dock-btn-inbox'].colour, 'hovered: black on the fill').toBe('rgb(0, 0, 0)');
 });
 
+// WCAG 2.2's target size (2.5.8): a control at least 24px tall, or far enough from the
+// next. Classic's account links were 19.8px, 2.4px apart, and the axe run here is signed
+// out, so it never met them.
+test('signed in, every account link in Classic is at least 24px tall, and axe finds no target too small', async ({ page }) => {
+    await signedIn(page);
+    await boot(page, 'classic');
+    await expect(page.locator('#dock-btn-submissions')).toBeVisible();
+    const heights = await page.evaluate(() => Object.fromEntries(['dock-btn-edit', 'dock-btn-inbox', 'dock-btn-submissions', 'dock-btn-auth', 'dock-btn-settings']
+        .map(id => [id, document.getElementById(id).getBoundingClientRect().height])));
+    for (const [id, height] of Object.entries(heights)) expect(height, id).toBeGreaterThanOrEqual(24);
+    const AxeBuilder = require('@axe-core/playwright').default;
+    const { violations } = await new AxeBuilder({ page }).include('#sidebar-dynamic-dock').withRules(['target-size']).analyze();
+    expect(violations.flatMap(v => v.nodes.map(n => n.target.join(' ')))).toEqual([]);
+
+    // In the phone's drawer every button keeps the 44px it grows to there.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await boot(page, 'classic');
+    await expect(page.locator('#dock-btn-submissions')).toBeAttached();
+    const phone = await page.evaluate(() => ['dock-btn-inbox', 'dock-btn-submissions'].map(id => document.getElementById(id).getBoundingClientRect().height));
+    for (const height of phone) expect(height).toBeGreaterThanOrEqual(44);
+});
+
 test('the account links are spaced the same on the home page as on a character page, in both looks', async ({ page }) => {
     // Owner, 2026-11-20: the Classic account links sat further apart on the
     // Main Hub than on a character or system page, "a CSS inconsistency that

@@ -31,7 +31,7 @@ const BUDGET = {
     'the free_submit_tier_list tool page': { js: 204, css: 52 },
     'the frame_counter tool page': { js: 225, css: 53 },
     '404.html': { js: 225, css: 49 },
-    'overseer.html': { js: 296, css: 87 },
+    'overseer.html': { js: 296, css: 88 },
     // The Overseer's old address: a forward, with nothing of its own to load.
     'admin.html': { js: 0, css: 0 },
     'badges.html': { js: 142, css: 38 },
@@ -50,7 +50,7 @@ const BUDGET = {
     'style-shop.html': { js: 143, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 210, css: 51 },
-    'systems/tierlist/index.html': { js: 201, css: 52 },
+    'systems/tierlist/index.html': { js: 201, css: 53 },
     'systems/updatelog/index.html': { js: 196, css: 47 },
     'terms.html': { js: 135, css: 35 },
     'tier-editor.html': { js: 271, css: 81 },
