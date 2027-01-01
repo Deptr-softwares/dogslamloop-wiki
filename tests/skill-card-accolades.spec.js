@@ -404,3 +404,32 @@ test("the editor's preview shows the badges once synced", async ({ page }) => {
     await page.locator('#btn-sync').click();
     await expect(page.locator('.live-preview-pane .skill-accolades .skill-accolade')).toHaveText(['Neutral Skip']);
 });
+
+// The three added in v1.5: Projectile, Hold (a move with a hold gimmick) and True
+// Ragdoll (a move that inflicts the status).
+const ADDED = ['projectile', 'hold', 'true-ragdoll'];
+
+test('Projectile and Hold and True Ragdoll tick in the editor and show on a Skill Card with their own icon and words', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockEditor(page, SWIPE());
+    await page.goto('/edit.html?char=boomcat&type=character&tab=specials', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.accolade-picker')).toBeVisible({ timeout: 45000 });
+    const added = await page.evaluate(ids => ids.map(id => window.ACCOLADES.find(a => a.id === id) || null), ADDED);
+    expect(added.every(Boolean), 'each is an accolade').toBe(true);
+    for (const a of [...added].reverse()) await chip(page, a.name).click();
+    const order = await page.evaluate(() => window.ACCOLADES.map(a => a.id));
+    expect((await stored(page)).accolades).toEqual([...ADDED].sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+
+    const reader = await page.context().newPage();
+    await drawMoves(reader, [SWIPE(ADDED)]);
+    const card = reader.locator('#tab-specials .skill-entry-card', { hasText: 'Swipe' });
+    const tip = reader.locator('#wiki-frame-tooltip');
+    for (const a of added) {
+        const badge = card.locator(`.skill-accolade[data-accolade="${a.id}"]`);
+        await expect(badge).toHaveText(a.name);
+        expect(await badge.evaluate(el => getComputedStyle(el.firstElementChild).maskImage)).toContain(`/medias/icons/accolades/${a.id}.png`);
+        await badge.hover();
+        await expect(tip).toContainText(a.description);
+    }
+    await reader.close();
+});

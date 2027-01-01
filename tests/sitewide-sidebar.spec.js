@@ -24,6 +24,7 @@ const PAGES = [
     ['/search.html', null],
     ['/submissions.html', null],
     ['/style-shop.html', 'style-shop.html'],
+    ['/badges.html', null],
 ];
 const SITEWIDE = ['forum.html', 'style-shop.html', 'recent-changes.html'];
 

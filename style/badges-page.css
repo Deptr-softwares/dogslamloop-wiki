@@ -1,0 +1,69 @@
+/* The badges page (badges.html): how many the reader has, then a row for each badge,
+   group by group. The slots and words are the profile's (.user-badge, .badge-words and
+   .profile-badges-bar in Modals.css), drawn larger here.
+   Since v1.5.
+   See: docs/shared-code.md */
+
+@layer site {
+
+.badges-mine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 1.5rem;
+    font-family: var(--text-mono);
+    font-size: 0.85rem;
+    color: var(--text-white);
+}
+.badges-mine .profile-badges-bar span { height: 8px; background: var(--accent-blue); }
+
+.badges-note { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 1rem; }
+
+.badges-group { margin: 0 0 2rem; }
+
+.badges-list {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.badges-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0.9rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+.badges-card .user-badge-medium { width: 56px; height: 56px; }
+.badges-card .user-badge-medium .px-icon { --px-size: 48px; }
+.badges-card .user-badge-medium .user-badge-mark { font-size: 1.75rem; }
+.badges-card .badge-words { flex: 1 1 auto; }
+.badges-card .profile-badges-bar span { background: var(--badge, var(--accent-blue)); }
+.badges-card .badge-words strong { font-size: 0.85rem; }
+.badges-card .badge-words span { font-size: 0.75rem; }
+.badges-card.is-locked .user-badge { filter: grayscale(1); opacity: 0.45; }
+
+.badges-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+    flex: 0 0 9rem;
+    font-family: var(--text-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: right;
+}
+.badges-card-side .profile-badges-bar { align-self: stretch; }
+.badges-card-had { color: var(--green-text); font-weight: bold; }
+
+@media (max-width: 600px) {
+    .badges-card { flex-wrap: wrap; }
+    .badges-card-side { flex: 1 0 100%; align-items: flex-start; text-align: left; }
+}
+
+}

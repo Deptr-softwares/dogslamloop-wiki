@@ -11,9 +11,23 @@ const fs = require('fs');
 const path = require('path');
 const { fakeThreadRead } = require('./helpers/discussion-thread');
 
-const migration = name => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', name), 'utf8').replace(/--[^\n]*/g, ' ');
+const MIGRATIONS = path.join(__dirname, '..', 'supabase', 'migrations');
+const migration = name => fs.readFileSync(path.join(MIGRATIONS, name), 'utf8').replace(/--[^\n]*/g, ' ');
 const FIRST = migration('20261023000000_user_badges.sql');
 const CODE = migration('20261220000000_editor_badges.sql');
+// A function as production runs it: its definition in the last migration that makes it.
+function latest(fn) {
+  const opener = `CREATE OR REPLACE FUNCTION "public"."${fn}"(`;
+  let body = null;
+  for (const file of fs.readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort()) {
+    const sql = migration(file);
+    const start = sql.lastIndexOf(opener);
+    if (start === -1) continue;
+    const open = sql.indexOf('$$', start);
+    body = sql.slice(start, sql.indexOf('$$', open + 2));
+  }
+  return body;
+}
 const GOLD = 'halloween-2026-gold';
 const PLAIN = 'halloween-2026';
 const THREAD = '/characters/Honored_one/index.html';
@@ -139,20 +153,36 @@ async function openThread(page, profiles, rows = [post()]) {
 // --- THE MIGRATION ---
 
 test('the badges the database names are exactly the ones the site draws, with the same names and numbers', async ({ page }) => {
-  const named = Object.fromEntries([...CODE.matchAll(/WHEN '([a-z-]+)' THEN '([^']+)'/g)]
-    .filter(m => !['boomcat', 'incredible', 'certified'].includes(m[2])).map(m => [m[1], m[2]]));
-  const numbers = Object.fromEntries([...CODE.matchAll(/WHEN "approved" >= (\d+) THEN '([a-z-]+)'/g)].map(m => [m[2], Number(m[1])]));
-  const goesWith = Object.fromEntries([...CODE.matchAll(/WHEN '([a-z-]+)' THEN '(boomcat|incredible|certified)'/g)].map(m => [m[1], m[2]]));
+  const named = Object.fromEntries([...latest('badge_name').matchAll(/WHEN '([a-z-]+)' THEN '([^']+)'/g)].map(m => [m[1], m[2]]));
+  const numbers = Object.fromEntries([...latest('edit_rank').matchAll(/WHEN "approved" >= (\d+) THEN '([a-z-]+)'/g)].map(m => [m[2], Number(m[1])]));
+  const goesWith = Object.fromEntries([...latest('propose_badge').matchAll(/WHEN '([a-z-]+)' THEN '(boomcat|incredible|certified)'/g)].map(m => [m[1], m[2]]));
+  const award = latest('award_edit_badges');
+  const progress = latest('my_badge_progress');
 
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   const site = await page.evaluate(async () => {
     await window.loadSiteFile('js/utility/user_badges.js');
-    return { badges: window.SITE_BADGES, pageBadges: Object.keys(window.PAGE_BADGES.quality) };
+    return { badges: window.SITE_BADGES, groups: window.BADGE_GROUPS, pageBadges: Object.keys(window.PAGE_BADGES.quality) };
   });
   const ids = Object.keys(site.badges).filter(id => !id.startsWith('halloween-'));
   expect(named).toEqual(Object.fromEntries(ids.map(id => [id, site.badges[id].name])));
-  expect(Object.keys(numbers)).toHaveLength(7);
+  expect(Object.keys(numbers)).toHaveLength(9);
   expect(numbers).toEqual(Object.fromEntries(ids.filter(id => site.badges[id].edits).map(id => [id, site.badges[id].edits])));
+  // The corner keys count up the ladder, 1 to 9.
+  const ladder = Object.entries(numbers).sort((a, b) => a[1] - b[1]).map(([id]) => site.badges[id].key);
+  expect(ladder).toEqual(ladder.map((_, i) => String(i + 1)));
+  // What the badges page counts toward each: a number my_badge_progress() gives, and the
+  // goal the database gives it at.
+  expect(site.badges.specialist).toMatchObject({ counts: 'one_character', goal: Number(award.match(/c\."edits" >= (\d+)/)[1]) });
+  expect(site.badges['jack-of-all-trades']).toMatchObject({ counts: 'characters', goal: Number(award.match(/FROM "on_characters"\) >= (\d+)/)[1]) });
+  // Master of all: every character page there is, so its goal is the database's count.
+  expect(site.badges['master-of-all']).toMatchObject({ counts: 'characters', of: 'all_characters' });
+  expect(award).toMatch(/>= \(SELECT "all" FROM "characters"\)\s+THEN ARRAY\['master-of-all'\]/);
+  for (const [id, b] of Object.entries(site.badges)) {
+    expect(Object.keys(site.groups), `${id}'s group`).toContain(b.group);
+    if (b.counts) expect(progress, `${id} counts '${b.counts}'`).toContain(`'${b.counts}'`);
+    if (b.of) expect(progress, `${id} is out of '${b.of}'`).toContain(`'${b.of}'`);
+  }
   // The page badge an editor badge goes with, and that it is one a page can have.
   expect(goesWith).toEqual(Object.fromEntries(ids.filter(id => typeof site.badges[id].vote === 'string').map(id => [id, site.badges[id].vote])));
   expect(site.pageBadges).toEqual(expect.arrayContaining(Object.values(goesWith)));
@@ -285,6 +315,11 @@ test('their profile names each badge they show and how it was earned', async ({ 
   await expect(box.locator('.pubprofile-badge')).toHaveCount(1);
   await expect(box).toContainText('DSL Halloween 2026 - Gold Ver');
   await expect(box).toContainText('Hit the final Black Flash on the first try');
+
+  // Every badge there is, from theirs.
+  await box.locator('.badges-page-link').click();
+  await expect(page).toHaveURL(/\/badges\.html$/);
+  await expect(page.locator('#badges-root .badges-card[data-badge="halloween-2026-gold"]')).toBeVisible();
 });
 
 test('their profile lists every badge, past three, and names the page of one earned on a page', async ({ page }) => {
@@ -403,6 +438,22 @@ test('a person sees how far the next rank is, from their own approved edits', as
   expect(share).toBeCloseTo(137 / 250, 2);
   const asked = await page.evaluate(() => window.__counted);
   expect(asked).toEqual(expect.arrayContaining([['eq', 'author_id', 'u1'], ['eq', 'status', 'approved']]));
+
+  // Every badge there is, from their own.
+  await page.locator('#profile-badges-field .badges-page-link').click();
+  await expect(page).toHaveURL(/\/badges\.html$/);
+  await expect(page.locator('#badges-root .badges-card').first()).toBeVisible();
+});
+
+test('the steps at 5 and 25 are goals on the way: 3 edits aim at Apprentice, 12 at Adept', async ({ page }) => {
+  await openOwnProfile(page, own({ badges: ['rank-novice'] }), { approved: 3 });
+  await expect(page.locator('#profile-badges-next')).toContainText('Next: Apprentice Editor');
+  await expect(page.locator('#profile-badges-next')).toContainText('3 of 5 edits approved');
+  const other = await page.context().newPage();
+  await openOwnProfile(other, own({ badges: ['rank-journeyman'] }), { approved: 12 });
+  await expect(other.locator('#profile-badges-next')).toContainText('Next: Adept Editor');
+  await expect(other.locator('#profile-badges-next')).toContainText('12 of 25 edits approved');
+  await other.close();
 });
 
 test('with no badge yet the first one is the goal; past Virtuoso, or banned, there is none', async ({ page }) => {
