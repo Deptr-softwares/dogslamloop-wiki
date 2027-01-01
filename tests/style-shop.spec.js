@@ -207,6 +207,16 @@ test('the Overseer says which of a waiting style\'s outside pictures do not load
     expect(errors).toEqual([]);
 });
 
+test('the Overseer says so when every outside picture of a waiting style loads', async ({ page }) => {
+    await outsideAnswers(page);
+    const css = 'body { background: url(https://fine.example/a.png); } h1 { background: url(https://fine.example/b.png); }';
+    await open(page, '/overseer.html', { styles: [style({ css, css_size: css.length, status: 'waiting' })], session: SESSION, role: 'reviewer' });
+    await page.locator('[data-queue-tab="styles"]').click();
+    const card = page.locator('#style-queue-container .report-card');
+    await expect(card).toContainText('All 2 pictures load.', { timeout: 15000 });
+    await expect(card.locator('.admin-error-text')).toHaveCount(0);
+});
+
 test('TRY IT puts a style with a refused picture on, then says how many did not load and from where', async ({ page }) => {
     await outsideAnswers(page);
     await open(page, '/style-shop.html', { styles: [style({ css: OUTSIDE, css_size: OUTSIDE.length })] });
@@ -215,7 +225,7 @@ test('TRY IT puts a style with a refused picture on, then says how many did not 
     await expect(bar(page)).toBeVisible();
     expect((await kept(page)).css).toBe(OUTSIDE);
     await expect(cardOf(page, 'Night Shift').locator('.style-card-note'))
-        .toHaveText('On, but 1 of its 2 pictures did not load, from refusing.example. Keep it or go back with the bar below.', { timeout: 15000 });
+        .toHaveText('Successfully put the stylesheet on, but 1 of 2 pictures did not load. The failed pictures are from refusing.example. You can go back with the bar below.', { timeout: 15000 });
 });
 
 test('a style with a font from Google Fonts asks first and names the service, and nothing is fetched before TRY IT', async ({ page }) => {

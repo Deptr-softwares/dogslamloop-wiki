@@ -42,11 +42,11 @@
     // no reader once the style is approved. The reviewer decides.
     function outsidePictures(addresses) {
         const holder = el('div');
-        const line = el('p', 'report-note', 'Checking whether its pictures load…');
+        const line = el('p', 'report-note', 'Checking whether the pictures load or not...');
         holder.append(line);
         window.picturesThatDoNotLoad(addresses).then((failed) => {
             if (!failed.length) {
-                line.textContent = addresses.length === 1 ? 'Its picture loads.' : `All ${addresses.length} of its pictures load.`;
+                line.textContent = addresses.length === 1 ? "This stylesheet's picture loads." : `All ${addresses.length} pictures load.`;
                 return;
             }
             line.className = 'admin-error-text';

@@ -99,8 +99,9 @@
         const failed = read.pictures.length ? await window.picturesThatDoNotLoad(read.pictures) : [];
         if (failed.length) {
             const from = [...new Set(failed.map(address => new URL(address).host))].join(', ');
-            const which = read.pictures.length === 1 ? 'its picture' : `${failed.length} of its ${read.pictures.length} pictures`;
-            say(`On, but ${which} did not load, from ${from}. Keep it or go back with the bar below.`);
+            say(read.pictures.length === 1
+                ? `Successfully put the stylesheet on, but its picture did not load. The failed picture is from ${from}. You can go back with the bar below.`
+                : `Successfully put the stylesheet on, but ${failed.length} of ${read.pictures.length} pictures did not load. The failed pictures are from ${from}. You can go back with the bar below.`);
         }
     }
 
