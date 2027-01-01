@@ -99,12 +99,12 @@ test('every badge is on the page, under its group, in the catalog order, with ho
     await expect(goat).toContainText(badges.goat.how);
 
     // A rank's people are everyone at it or above: each holds only their highest.
-    await expect(cardOf(page, 'rank-virtuoso').locator('.badges-card-holders')).toHaveText('Held by 1');
-    await expect(cardOf(page, 'rank-grandmaster').locator('.badges-card-holders')).toHaveText('Held by 1');
-    await expect(cardOf(page, 'rank-journeyman').locator('.badges-card-holders')).toHaveText('Held by 21');
-    await expect(cardOf(page, 'rank-apprentice').locator('.badges-card-holders')).toHaveText('Held by 21');
-    await expect(cardOf(page, 'rank-novice').locator('.badges-card-holders')).toHaveText('Held by 151');
-    await expect(cardOf(page, 'specialist').locator('.badges-card-holders')).toHaveText('Held by 2');
+    await expect(cardOf(page, 'rank-virtuoso').locator('.badges-card-holders')).toHaveText('1 person already has this');
+    await expect(cardOf(page, 'rank-grandmaster').locator('.badges-card-holders')).toHaveText('1 person already has this');
+    await expect(cardOf(page, 'rank-journeyman').locator('.badges-card-holders')).toHaveText('21 people already have this');
+    await expect(cardOf(page, 'rank-apprentice').locator('.badges-card-holders')).toHaveText('21 people already have this');
+    await expect(cardOf(page, 'rank-novice').locator('.badges-card-holders')).toHaveText('151 people already have this');
+    await expect(cardOf(page, 'specialist').locator('.badges-card-holders')).toHaveText('2 people already have this');
     await expect(goat.locator('.badges-card-holders')).toHaveText('Nobody has it yet');
 
     // A past event's says so; one that can still be earned does not.

@@ -333,7 +333,7 @@ test('their profile lists every badge, past three, and names the page of one ear
   await page.locator('.discussion-author-link').first().click();
   const rows = page.locator('#pubprofile-badges .pubprofile-badge');
   await expect(rows).toHaveCount(4);
-  await expect(rows.nth(0)).toContainText('100 edits approved');
+  await expect(rows.nth(0)).toContainText('Get at least 100 edits to be approved.');
   // The page's own name from the site's list, not its id.
   await expect(rows.nth(1)).toContainText(/40 edits approved on one character: [A-Z]/);
 });

@@ -181,7 +181,7 @@ test('hovering a badge shows its name and what it means', async ({ page }) => {
     await card.locator('.skill-accolade', { hasText: 'Safe on Block' }).hover();
     await expect(tip).toBeVisible();
     await expect(tip).toContainText('Safe on Block');
-    await expect(tip).toContainText('This move cannot be punished on Block');
+    await expect(tip).toContainText('This move cannot be punished by a 14f M1 on Block');
 
     await card.locator('.skill-accolade', { hasText: 'Execution' }).hover();
     await expect(tip).toContainText('This move kills earlier than its total damage');
