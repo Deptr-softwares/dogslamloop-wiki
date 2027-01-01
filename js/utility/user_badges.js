@@ -80,14 +80,14 @@
         dedicated: { name: 'Dedicated', how: 'Have a bunch of edits be approved on 7 different days.', color: '#f97316', mark: '🔥', group: 'time', counts: 'edit_days', goal: 7 },
         devoted: { name: 'Devoted', how: 'Have a bunch of edits be approved on 30 different days.', color: '#f43f5e', mark: '❤️', group: 'time', counts: 'edit_days', goal: 30 },
 
-        'full-roster': { name: 'Full Roster', how: 'Open every character page', color: '#f2c94c', image: 'medias/images/badge-full-roster.png', group: 'visiting', counts: 'visited_characters', of: 'sidebar_characters' },
-        tourist: { name: 'Tourist', how: 'Open every page in the sidebar', color: '#d97706', image: 'medias/images/badge-tourist.png', group: 'visiting', counts: 'visited_pages', of: 'sidebar_pages' },
+        'full-roster': { name: 'Full Roster', how: 'Visit every single character page.', color: '#f2c94c', image: 'medias/images/badge-full-roster.png', group: 'visiting', counts: 'visited_characters', of: 'sidebar_characters' },
+        tourist: { name: 'Tourist', how: 'Visit every single page that appears in the sidebar on Dogslamloop.', color: '#d97706', image: 'medias/images/badge-tourist.png', group: 'visiting', counts: 'visited_pages', of: 'sidebar_pages' },
 
-        boom: { name: 'Boom!', how: 'Click Boomcat on the Main Dashboard', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', group: 'hidden', secret: true },
-        'spooky-season': { name: 'Spooky Season', how: 'The Shadow theme with the orange accent', color: '#fb923c', image: 'medias/images/badge-spooky-season.png', group: 'hidden', secret: true },
-        lost: { name: 'Lost', how: 'Find a page that is not there', color: '#94a3b8', image: 'medias/images/badge-lost.png', group: 'hidden', secret: true },
-        'slow-motion': { name: 'Slow Motion', how: 'Watch a clip at 0.25x', color: '#a3e635', image: 'medias/images/badge-slow-motion.png', group: 'hidden', secret: true },
-        'konami-code': { name: 'Konami Code', how: 'The Konami Code on the Main Dashboard', color: '#4ade80', image: 'medias/images/badge-konami.png', group: 'hidden', secret: true },
+        boom: { name: 'Boom!', how: 'Boomcat explodes.', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', group: 'hidden', secret: true },
+        'spooky-season': { name: 'Spooky Season', how: "Wow, nostalgia already? Bro, this event wasn't even that big.", color: '#fb923c', image: 'medias/images/badge-spooky-season.png', group: 'hidden', secret: true },
+        lost: { name: 'Lost', how: 'Find a page that is not there.', color: '#94a3b8', image: 'medias/images/badge-lost.png', group: 'hidden', secret: true },
+        'slow-motion': { name: 'Slow Motion', how: 'Watch a clip at 0.25x.', color: '#a3e635', image: 'medias/images/badge-slow-motion.png', group: 'hidden', secret: true },
+        'konami-code': { name: 'Konami Code', how: 'Are you Konami-ing it?', color: '#4ade80', image: 'medias/images/badge-konami.png', group: 'hidden', secret: true },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },
