@@ -125,6 +125,9 @@ test('the banner wears its picture, white words on it in any theme, and leads to
     await expect.poll(() => asked).toContain(200);
     expect(await page.evaluate(() => document.documentElement.classList.contains('theme-light')), 'a light theme is on').toBe(true);
     expect(await hero.locator('h1').evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+    const welcome = hero.locator('.games-hero-welcome');
+    expect(await welcome.evaluate(el => el.innerText.split('\n'))).toEqual(['Welcome to Dogslamloop Wiki', 'A "competitive" community-built place of information for Roblox\'s best fighting games.']);
+    expect(await welcome.evaluate(el => getComputedStyle(el).color), 'white in a light theme').toBe('rgb(255, 255, 255)');
     const links = page.locator('.games-hero-links a');
     await expect(links).toHaveText(['FORUM', 'DISCORD', 'KO-FI']);
     expect(await links.evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target]))).toEqual([
@@ -320,6 +323,26 @@ test('the site\'s name is drawn in Finger Paint, in either look and whatever tit
         expect(await title.evaluate(el => getComputedStyle(el).fontFamily), JSON.stringify(settings)).toMatch(/^"?Finger-Paint/);
         expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('48px "Finger-Paint"', 'dogslamloop'); }), 'the face loaded').toBe(true);
     }
+});
+
+test('Allusions 2\'s name is drawn in Roboto Condensed bold italic, in either look and whatever title font is picked', async ({ page }) => {
+    const asked = [];
+    page.on('response', r => { if (/RobotoCondensed-BoldItalic-Latin\.woff2/.test(r.url())) asked.push(r.status()); });
+    for (const settings of [{}, { look: 'classic' }, { fontTitle: 'mono' }]) {
+        await page.addInitScript(s => localStorage.setItem('dsl_site_settings', JSON.stringify(s)), settings);
+        const errors = await open(page);
+        const name = page.locator('.games-row', { hasText: 'Allusions 2' }).getByRole('heading', { level: 2 });
+        const drawn = await name.evaluate(async el => {
+            await document.fonts.ready;
+            const cs = getComputedStyle(el);
+            // check() answers true for a family no @font-face names, so the face itself is read.
+            const face = [...document.fonts].find(f => f.family.replace(/"/g, '') === 'Roboto Condensed' && f.style === 'italic');
+            return { family: cs.fontFamily, style: cs.fontStyle, weight: cs.fontWeight, face: face && face.status };
+        });
+        expect(drawn, JSON.stringify(settings)).toEqual({ family: expect.stringMatching(/^"?Roboto Condensed/), style: 'italic', weight: '700', face: 'loaded' });
+        expect(errors).toEqual([]);
+    }
+    expect(asked).toContain(200);
 });
 
 test('on a wide screen the page is its full width and centred, however little it holds', async ({ page }) => {

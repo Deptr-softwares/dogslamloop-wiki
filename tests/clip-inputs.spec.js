@@ -133,6 +133,34 @@ test('Route has every input in order, outlines the one on screen, and goes to th
     await expect(now).toHaveText('1held 50f');
 });
 
+// A step stayed filled from its first frame until the next step, so a tap looked held
+// through the gap after it, while Keys and History had let go.
+test('a key on Route fills only on the frames it is down, and the outline stays on the step until the next starts', async ({ page }) => {
+    const errors = await open(page);
+    await watch(page);
+    const routeNow = () => steps(page).evaluateAll(buttons => buttons.map((b) => {
+        const caps = [...b.querySelectorAll('.clip-key')].map((cap) => {
+            const s = getComputedStyle(cap);
+            const filled = s.backgroundColor === s.borderTopColor && s.opacity === '1';
+            return `${cap.textContent}${filled ? ' down' : ''}${s.outlineStyle === 'solid' && s.outlineColor === getComputedStyle(b).color ? ' outlined' : ''}`;
+        });
+        return caps.join('+');
+    }));
+    // M1 5-11, M1 30-36, Space 50-60 with M1 53-59, 1 70-120 with R 90-96.
+    for (const [frame, route] of [
+        [8, ['M1 down outlined', 'M1', 'Space+M1', '1', 'R']],
+        [20, ['M1 outlined', 'M1', 'Space+M1', '1', 'R']],
+        [55, ['M1', 'M1', 'Space down outlined+M1 down outlined', '1', 'R']],
+        [59, ['M1', 'M1', 'Space down outlined+M1 outlined', '1', 'R']],
+        [92, ['M1', 'M1', 'Space+M1', '1 down', 'R down outlined']],
+        [100, ['M1', 'M1', 'Space+M1', '1 down', 'R outlined']],
+    ]) {
+        await showFrame(page, frame);
+        await expect.poll(routeNow, `frame ${frame}`).toEqual(route);
+    }
+    expect(errors).toEqual([]);
+});
+
 test('Keys, History and Route follow the clip as it plays', async ({ page }) => {
     await open(page);
     await watch(page);

@@ -79,6 +79,36 @@ test('an Audio Block draws its waveform and its length, and nothing downloads un
     expect(errors).toEqual([]);
 });
 
+// It borrowed the picture Blocks' placeholder, the site's icon, so it read as a picture.
+for (const [name, where] of [['a page', 'reader'], ['the new editor', 'notebook'], ['the legacy editor', 'legacy']]) {
+    test(`${name}: an Audio Block with no file draws its own player, greyed, with nothing to press`, async ({ page }) => {
+        const empty = page1([audioBlock({ src: '', peaks: [], duration: 0, caption: '' })]);
+        const errors = where === 'reader'
+            ? await openReader(page, { ...CROW, desc: empty })
+            : await openEditor(page, { notebook: where === 'notebook', desc: empty });
+        const held = page.locator('.wiki-audio-placeholder').first();
+        await expect(held).toBeVisible();
+        await expect(held.locator('.wiki-media-placeholder-label')).toHaveText('Placeholder');
+        expect(await page.locator('.wiki-media-placeholder-icon').count(), 'not the picture placeholder').toBe(0);
+        const drawn = () => held.evaluate(el => {
+            const paint = (sel, prop) => getComputedStyle(el.querySelector(sel))[prop];
+            // The label's colour is the quiet text colour the player is drawn in.
+            const quiet = paint('.wiki-media-placeholder-label', 'color');
+            return {
+                bars: el.querySelectorAll('.wiki-audio-bar').length,
+                time: el.querySelector('.wiki-audio-time').textContent,
+                border: getComputedStyle(el).borderTopStyle,
+                press: paint('.wiki-audio-controls', 'pointerEvents'),
+                quiet: [paint('.wiki-player-glyph', 'backgroundColor'), paint('.wiki-audio-bar', 'backgroundColor'), paint('.wiki-player-btn', 'borderTopColor'), paint('.wiki-audio-time', 'color')].every(c => c === quiet),
+                controls: el.querySelectorAll('button, audio, [tabindex]').length,
+            };
+        });
+        // The player's sheet loads once the Block is on the page.
+        await expect.poll(drawn).toEqual({ bars: 40, time: '0:00', border: 'dashed', press: 'none', quiet: true, controls: 0 });
+        expect(errors).toEqual([]);
+    });
+}
+
 test('a page with no Audio Block loads none of the player', async ({ page }) => {
     const asked = await serveSounds(page);
     await openReader(page, { ...CROW, desc: page1([{ type: 'paragraph', content: ['Words.'], align: 'left' }]) });

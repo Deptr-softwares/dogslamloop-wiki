@@ -189,10 +189,6 @@ window.updateAdminSidebar = function() {
             btn.appendChild(content);
 
             navContainer.appendChild(btn);
-
-            btn.addEventListener('click', () => {
-                setTimeout(updateAdminTOC, 150);
-            });
         });
 
         if (typeof setupTabs === 'function') {

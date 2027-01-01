@@ -76,7 +76,10 @@
 .clip-step small { font: 0.7rem var(--text-mono); }
 .clip-step > .clip-key { opacity: 0.6; }
 .clip-step:is(.is-past, :hover) > .clip-key { opacity: 0.85; }
-.clip-step[aria-current] > .clip-key { opacity: 1; background: var(--key); color: var(--ink); }
+/* The step on screen: outlined in the strong text colour, since the Route sits on the
+   page's ground and not the keys' own. A key fills only while it is down. */
+.clip-step[aria-current] > .clip-key { opacity: 1; outline: 2px solid var(--text-white); outline-offset: 1px; }
+.clip-step > .clip-key.is-down { opacity: 1; }
 .clip-step:focus-visible { outline: 2px solid var(--accent-text); }
 
 .clip-inputs-off:not(.clip-editing) :is(.clip-keys, .clip-history, .clip-route) { display: none; }

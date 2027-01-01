@@ -48,6 +48,8 @@ test('a system page shows one strip, keeps the address, and leaves the next page
     await expect(page.locator('#preview-status-text')).toContainText('TEST_SERVERS', { timeout: 15000 });
     await expect(page.locator('#preview-content-area')).toContainText('Public text.', { timeout: 15000 });
     await expect.poll(() => visibleStrips(page)).toEqual([['Public', 'Limited', 'PS']]);
+    // No contents list beside the submission: it only repeated the headings on screen.
+    await expect(page.locator('#dynamic-toc, #admin-sidebar .toc-list')).toHaveCount(0);
 
     // The Overseer's own strip, and the address stays the Overseer's.
     const address = page.url();

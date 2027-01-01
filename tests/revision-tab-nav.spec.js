@@ -36,7 +36,7 @@ test('admin: the revision tabs sit above the content, not inside the sidebar', a
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const nav = doc.getElementById('preview-tab-nav');
     const content = doc.getElementById('preview-content-area');
-    const sidebar = doc.getElementById('preview-nav-sidebar');
+    const sidebar = doc.getElementById('admin-sidebar');
     return {
       navExists: !!nav,
       // Structural, not pixel geometry: the strip must precede the content
@@ -49,7 +49,7 @@ test('admin: the revision tabs sit above the content, not inside the sidebar', a
       buttonIds: tabs.map(t => !!doc.getElementById(`nav-${t}`)),
       // Same shape as the live page's nav (js/pages/core/page_render.js, page_router.js).
       allManga: tabs.every(t => doc.getElementById(`nav-${t}`)?.classList.contains('btn-manga')),
-      sidebarKeepsToc: !!(sidebar && sidebar.querySelector('#dynamic-toc')),
+      contentsList: !!doc.getElementById('dynamic-toc'),
     };
   }, { html, tabs: CHARACTER_TABS });
 
@@ -59,7 +59,8 @@ test('admin: the revision tabs sit above the content, not inside the sidebar', a
   expect(layout.navSharesParentWithContent).toBe(true);
   expect(layout.buttonIds).toEqual(CHARACTER_TABS.map(() => true));
   expect(layout.allManga, 'same button shape as the live character page').toBe(true);
-  expect(layout.sidebarKeepsToc, '"On This Page" is a different thing and stays').toBe(true);
+  // Its contents list went in v1.5: while a submission is open it only repeated the headings on screen.
+  expect(layout.contentsList, 'no contents list beside a submission').toBe(false);
 });
 
 test('admin: clicking a revision tab switches which content pane is shown', async ({ page }) => {

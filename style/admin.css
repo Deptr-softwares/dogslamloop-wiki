@@ -64,44 +64,6 @@
     background: var(--accent-blue);
 }
 
-/* The sidebar's table of contents */
-#preview-nav-sidebar .sidebar-nav-title {
-    font-family: var(--font-label), sans-serif;
-    font-size: 0.7rem; 
-    color: var(--accent-text);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 0.75rem;
-    text-shadow: 1px 1px 0px var(--black);
-}
-
-#preview-nav-sidebar .toc-list {
-    list-style: none;
-    padding-left: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem; 
-}
-
-#preview-nav-sidebar .toc-btn {
-    display: block;
-    padding: 0.25rem 0.5rem; 
-    text-decoration: none;
-    font-size: 0.75rem; 
-    color: var(--text-muted);
-    border-left: 2px solid transparent;
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-#preview-nav-sidebar .toc-btn:hover {
-    border-left-color: var(--accent-blue);
-    color: var(--text-white);
-    background: rgb(from var(--accent-blue) r g b / 0.05);
-}
-
-
 .admin-body { margin: 0; overflow: hidden; background-color: var(--grey-05); }
 
 .admin-sidebar { 
@@ -299,10 +261,8 @@
 .admin-mobile-menu-btn { display: none; font-size: 0.65rem; padding: 0.4rem 0.6rem; }
 .admin-sidebar-content { padding: 1.5rem; flex: 1; display: flex; flex-direction: column; }
 
-#preview-nav-sidebar { display: block; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px dashed var(--grey-33); }
 .admin-split-header { margin-bottom: 0.75rem; border-bottom: 1px solid var(--accent-blue); padding-bottom: 0.5rem; }
 .admin-section-title { color: var(--text-white); font-size: 0.9rem; margin: 0; text-transform: uppercase; }
-.admin-toc-empty { color: var(--text-muted); font-style: italic; font-size: 0.75rem; margin: 0; }
 
 /* The queue cards */
 .update-log-item {

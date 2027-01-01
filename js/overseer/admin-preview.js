@@ -53,7 +53,6 @@ async function previewRevision(revId) {
     updateActionButtons(rev);
     renderQaReport(rev);
     if (typeof window.setQueueOpen === 'function') window.setQueueOpen(false);
-    document.getElementById('preview-nav-sidebar').classList.remove('hidden');
     document.getElementById('preview-tab-nav').classList.remove('hidden');
 
     // A column list, so a new page_data column must be named here too.
@@ -341,14 +340,10 @@ async function switchVersionView(mode) {
         }
 
         changes.finish();
-
-        setTimeout(updateAdminTOC, 200);
         return;
     }
 
     await renderPreviewVersion(mode);
-
-    setTimeout(updateAdminTOC, 300);
 }
 
 /**
@@ -537,7 +532,6 @@ async function renderSideBySideDiff() {
         extraButtons: [list],
     });
     if (typeof window.applyInternalStyling === 'function') setTimeout(window.applyInternalStyling, 50);
-    setTimeout(updateAdminTOC, 200);
 }
 
 // Every kind of page is drawn on one stage, and a system page takes the stage's panes

@@ -742,7 +742,23 @@ function mediaFrameHTML(bData, innerHtml) {
 const AUDIO_EVEN_BARS = 40;
 function audioBlockHTML(block) {
     const bData = block.data || block;
-    return mediaFrameHTML(bData, window.wikiAudioPlayerHTML(bData.src, bData.peaks, bData.duration));
+    return mediaFrameHTML(bData, window.wikiAudioPlayerHTML(bData.src, bData.peaks, bData.duration) || audioPlaceholderHTML());
+}
+
+// An Audio Block with no file yet: its own player, greyed, with flat bars and nothing to
+// play. data-wiki-audio loads the player's sheet; with no <audio>, no controls are built.
+function audioPlaceholderHTML() {
+    const bars = '<span class="wiki-audio-bar" style="height: 8%"></span>'.repeat(AUDIO_EVEN_BARS);
+    return `
+        <div class="wiki-audio wiki-audio-placeholder" data-wiki-audio>
+            <span class="wiki-media-placeholder-label">Placeholder</span>
+            <div class="wiki-audio-controls" aria-hidden="true">
+                <span class="wiki-player-btn wiki-audio-toggle"><span class="wiki-player-glyph"></span></span>
+                <div class="wiki-audio-wave"><span class="wiki-audio-bars">${bars}</span></div>
+                <span class="wiki-audio-time">0:00</span>
+            </div>
+        </div>
+    `;
 }
 
 /**

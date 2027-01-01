@@ -240,15 +240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (typeof setupTabs === 'function') {
         setupTabs('nav', 'tab', adminTabIds, 'major');
-
-        adminTabIds.forEach(tabId => {
-            const btn = document.getElementById(`nav-${tabId}`);
-            if (btn) {
-                btn.addEventListener('click', () => {
-                    setTimeout(updateAdminTOC, 150);
-                });
-            }
-        });
     }
 
     let typingThrottle = false;

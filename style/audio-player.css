@@ -14,6 +14,13 @@
     background: var(--tint-8);
     box-shadow: 3px 3px 0px var(--manga-shadow);
 }
+/* An Audio Block with no file yet (audioPlaceholderHTML): the player in the quiet text
+   colour, not the accent (a character's dark colour would vanish), with nothing to press. */
+.wiki-audio-placeholder { display: flex; flex-direction: column; gap: 0.4rem; border-style: dashed; border-color: var(--border-color); }
+.wiki-audio-placeholder .wiki-audio-controls { pointer-events: none; }
+.wiki-audio-placeholder .wiki-player-btn { border-color: var(--text-muted); box-shadow: none; }
+.wiki-audio-placeholder :is(.wiki-player-glyph, .wiki-audio-bar) { background: var(--text-muted); }
+.wiki-audio-placeholder .wiki-audio-time { color: var(--text-muted); }
 .wiki-audio-controls {
     display: flex;
     align-items: center;

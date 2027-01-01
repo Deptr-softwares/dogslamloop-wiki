@@ -10,6 +10,15 @@
 
 @layer site {
 
+/* Allusions 2's name: the site's own copy of Roboto Condensed, bold italic, Latin letters
+   only (fonts/RobotoCondensed-OFL.txt). */
+@font-face {
+    font-family: 'Roboto Condensed';
+    src: url('../fonts/RobotoCondensed-BoldItalic-Latin.woff2') format('woff2');
+    font-weight: 700; font-style: italic; font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .games-page {
     width: 100%;
     max-width: 96rem;
@@ -43,6 +52,8 @@
     color: var(--white);
     text-shadow: 0 2px 8px var(--black);
 }
+/* White over the darkened picture in any theme, like the name. */
+.games-hero-welcome { margin: 0; max-width: 40rem; font-size: 1.05rem; line-height: 1.5; color: var(--white); text-shadow: 0 1px 6px var(--black); }
 .games-hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
 .games-hero-links .btn-sys { min-width: 10rem; font-size: 0.9rem; padding: 0.6rem 1.25rem; }
 
@@ -99,6 +110,8 @@
 .games-row-soon .games-pic { filter: grayscale(0.5) brightness(0.8); }
 .games-pic { grid-area: pic; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
 .games-name { grid-area: name; align-self: end; margin: 0; font-family: var(--font-title); font-size: 1.5rem; color: var(--text-white); }
+/* A game's name in its own type, whatever the look or the reader's font picks. */
+.games-row-al2 .games-name { font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif; font-style: italic; font-weight: 700; }
 /* A game's wordmark in place of its name: the picture gives only the shape, filled with
    the name's colour, so a light theme darkens it like the words. */
 .games-wordmark {

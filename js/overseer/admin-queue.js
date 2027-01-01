@@ -1,6 +1,6 @@
 /**
- * The revision queue: its cards grouped by page, its filters, the preview's
- * table of contents, the action buttons for the open revision, and closing it.
+ * The revision queue: its cards grouped by page, its filters, the action buttons
+ * for the open revision, and closing it.
  * @since v0.4, as part of admin.js
  * @touches pending_revisions (with qa_metadata, supporters, opposers),
  *   window.currentQueueData, previewRevision (admin-preview.js), openMergeCompiler
@@ -10,47 +10,6 @@
  *   buttons only decide what to show; RLS gates the writes behind them.
  * @see docs/overseer.md
  */
-
-function updateAdminTOC() {
-    const tocList = document.getElementById('dynamic-toc');
-    if (!tocList) return;
-    tocList.innerHTML = '';
-
-    // Only the pane on screen: the preview area holds every tab and the diff at
-    // once, and only visibility tells them apart for both page types.
-    const visiblePane = document.querySelector('#preview-content-area > div:not(.hidden)') || document.getElementById('preview-content-area');
-    // The side by side draws every heading twice; the list leads to the submission's.
-    const activePane = visiblePane.querySelector('.sbs-col-right') || visiblePane;
-    const headers = activePane.querySelectorAll('h3.strategy-title, h3.diff-section-title, h3.card-header-title');
-
-    if (headers.length === 0) {
-        tocList.innerHTML = `<li><p class="admin-toc-empty">Nothing to index here.</p></li>`;
-        return;
-    }
-
-    headers.forEach((h, i) => {
-        const safeId = 'toc-target-admin-' + i;
-        h.id = safeId;
-
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.className = 'toc-btn';
-
-        let cleanText = h.textContent.replace(/\(.*?\)/g, '').trim();
-        a.textContent = cleanText || 'Section';
-
-        a.onclick = (e) => {
-            e.preventDefault();
-            h.scrollIntoView({ behavior: window.scrollMotion(), block: 'center' });
-            h.style.transition = 'color 0.3s ease';
-            h.style.color = 'var(--accent-blue)';
-            setTimeout(() => h.style.color = '', 800);
-        };
-
-        li.appendChild(a);
-        tocList.appendChild(li);
-    });
-}
 
 /**
  * Brings the queue column out or puts it away. Opening a submission or a page's
@@ -351,7 +310,6 @@ function resetPreviewState() {
     window.activePreviewCharId = null;
     document.getElementById('preview-status-text').textContent = "Select a revision from the queue to preview...";
     document.getElementById('preview-action-buttons').classList.add('hidden');
-    document.getElementById('preview-nav-sidebar').classList.add('hidden');
     document.getElementById('ticket-workspace').classList.add('hidden');
     const qaReport = document.getElementById('qa-report-panel');
     if (qaReport) qaReport.classList.add('hidden');
@@ -383,7 +341,6 @@ function resetPreviewState() {
 
     document.getElementById('tab-overview').classList.remove('hidden');
     document.getElementById('nav-overview').classList.add('active');
-    document.getElementById('dynamic-toc').innerHTML = '<li><p class="admin-toc-empty">Navigation unavailable.</p></li>';
 }
 
 // `change`, not `input`: the site's custom dropdown only dispatches change.
