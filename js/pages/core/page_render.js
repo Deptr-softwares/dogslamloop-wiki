@@ -2092,8 +2092,12 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             const oldNav = document.getElementById('system-dynamic-nav');
             if (oldNav) oldNav.remove();
 
-            const isEditor = !!document.getElementById('interactive-builder');
-            let navHTML = `<nav id="system-dynamic-nav" class="character-nav" role="tablist" aria-label="Page tabs" style="display: ${isEditor ? 'none' : 'flex'}; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue); align-items: center;">`;
+            // The strip is the page's own only where the address names this page: its
+            // reader page, and History showing it. A page that shows another inside it
+            // (the editor, the Overseer) has a strip of its own, so there this one is
+            // drawn hidden and leaves the address alone.
+            const ownPage = !!window.PAGE_ROUTE && window.PAGE_ROUTE.pageId === pageId;
+            let navHTML = `<nav id="system-dynamic-nav" class="character-nav" role="tablist" aria-label="Page tabs" style="display: ${ownPage ? 'flex' : 'none'}; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--accent-blue); align-items: center;">`;
             
             const tabIdsForPageBuilder = [];
 
@@ -2137,9 +2141,7 @@ async function loadPageDescriptions(pageId, pageType = 'character', modeId = nul
             });
 
             if (typeof window.setupTabs === 'function') {
-                // The address only on the reader's page: the editor renders
-                // this strip too, hidden, and its address is its own.
-                window.setupTabs('nav', 'tab', tabIdsForPageBuilder, 'major', { address: !isEditor });
+                window.setupTabs('nav', 'tab', tabIdsForPageBuilder, 'major', { address: ownPage });
             }
 
             if (typeof window.applyInternalStyling === 'function') window.applyInternalStyling();

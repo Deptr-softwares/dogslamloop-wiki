@@ -196,7 +196,7 @@ test('pictures from another website load with a warning that names it, and the M
     await page.goto(PAGE, { waitUntil: 'networkidle' });
     await openCustom(page);
     const own = await check(page, 'body { background: url(/medias/images/DogslamloopIcon.webp), url("data:image/png;base64,iVBORw0KGgo="), url(https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/a.webp); }');
-    expect(own).toEqual({ problems: [], websites: [], fonts: [] });
+    expect(own).toEqual({ problems: [], websites: [], pictures: [], fonts: [] });
 });
 
 // The two font services (FONT_SERVICES in own_css.js). Their stylesheets and files are
@@ -268,7 +268,7 @@ test('only the two services\' font stylesheets and files pass, at the top, and n
         "beside the wiki's own pictures": [`${google}\nbody { background: url(/medias/images/DogslamloopIcon.webp), url(https://gtqswjspxymjdopljmfi.supabase.co/storage/v1/object/public/wiki-media/a.webp); font-family: A }`, ['Google Fonts']],
     };
     for (const [how, [css, fonts]] of Object.entries(allowed)) {
-        expect(await check(page, css), how).toEqual({ problems: [], websites: [], fonts });
+        expect(await check(page, css), how).toEqual({ problems: [], websites: [], pictures: [], fonts });
     }
     const refused = {
         "another website's stylesheet": ['@import url(https://spy.example/css2?family=a);', '@import loads another stylesheet'],
@@ -320,11 +320,12 @@ test('every way of writing an outside address is seen, however it is spelled', a
     };
     const missed = [];
     for (const [how, css] of Object.entries(hidden)) {
-        const { websites } = await check(page, css);
+        const { websites, pictures } = await check(page, css);
         if (websites.join() !== 'spy.example') missed.push(`${how}: ${websites.join() || 'nothing seen'}`);
+        else if (pictures.length !== 1 || new URL(pictures[0]).host !== 'spy.example') missed.push(`${how}: its address ${pictures.join() || 'not kept'}`);
     }
     expect(missed).toEqual([]);
-    expect(await check(page, '/* url(https://spy.example/a) */ a { content: "see: this"; color: red }')).toEqual({ problems: [], websites: [], fonts: [] });
+    expect(await check(page, '/* url(https://spy.example/a) */ a { content: "see: this"; color: red }')).toEqual({ problems: [], websites: [], pictures: [], fonts: [] });
 });
 
 // The browser is the judge: a sheet broken on purpose, around an address. Wherever the

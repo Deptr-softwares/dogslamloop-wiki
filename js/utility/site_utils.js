@@ -82,6 +82,8 @@
         if (!Object.prototype.hasOwnProperty.call(DEFAULTS, key) || !valid(key, value)) return false;
         stored = Object.assign({}, stored, { [key]: value });
         apply();
+        // A look can earn a badge (site_account.js), the moment it is picked.
+        if (typeof window.noteLook === 'function') window.noteLook();
         try {
             window.localStorage.setItem(STORE_KEY, JSON.stringify(stored));
             return true;

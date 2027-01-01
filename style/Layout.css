@@ -477,7 +477,9 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
    page (sidebar-button-parity.spec.js). */
 .btn-sys.tab-editor-btn-sidebar { display: none; font-size: 0.6rem; padding: 0.25rem 0.5rem; align-items: center; gap: 0.35rem; flex: 1; }
 .btn-sys.tab-editor-btn-sidebar.is-active { display: flex; }
-#sidebar-btn-group { display: flex; gap: 0.5rem; width: 100%; }
+/* Wraps: the two fill the row to the pixel, so a style that widens buttons sends Edit
+   under History, never off the side. */
+#sidebar-btn-group { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
 /* Compound: .sidebar-tab-header's own base rule sets align-items: flex-end
    at the same specificity. */
 .sidebar-tab-header.sidebar-tab-header-stacked { flex-direction: column; align-items: stretch; gap: 0.75rem; }
@@ -758,6 +760,11 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     color: var(--accent-text);
     font-size: 0.85rem;
     font-weight: normal;
+}
+/* 24px, the smallest target WCAG 2.2 allows this close to the next. Only where the
+   sidebar is a sidebar: in the drawer every .btn-sys is 44px (Buttons.css). */
+@media (min-width: 1024px) {
+    .btn-sys.dock-action-btn { min-height: 24px; }
 }
 .btn-sys.dock-action-btn:is(:hover, :active):not(:disabled) {
     background: none;

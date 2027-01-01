@@ -129,10 +129,10 @@
     }
 
     /**
-     * What keeps a stylesheet from being used, the websites its pictures come from, and the
-     * font services it loads from.
+     * What keeps a stylesheet from being used, the websites its pictures come from and
+     * those pictures' addresses, and the font services it loads from.
      * @param {string} css
-     * @returns {{ problems: string[], websites: string[], fonts: string[] }}
+     * @returns {{ problems: string[], websites: string[], pictures: string[], fonts: string[] }}
      */
     window.checkOwnCss = function (css) {
         const problems = [];
@@ -149,6 +149,7 @@
         if (!rules && !has('import')) problems.push('There is no CSS rule in it.');
 
         const websites = new Set();
+        const pictures = new Set();
         const fonts = new Set();
         const fontLines = []; // every @font-face, and every @import of a service's fonts
         let font = 0; // the braces open since an @font-face, its own included
@@ -185,7 +186,10 @@
                 const service = fontService(text, 'files');
                 if (service) fonts.add(service);
                 else if (otherWebsite(text)) problems.push(`Line ${line}: a font from another website (${otherWebsite(text)}) is not allowed. Fonts can come from Google Fonts or Bunny Fonts.`);
-            } else if (kind === 'address' && otherWebsite(text)) websites.add(otherWebsite(text));
+            } else if (kind === 'address' && otherWebsite(text)) {
+                websites.add(otherWebsite(text));
+                pictures.add(addressOf(text).href);
+            }
         }
         if (importing) notImported(importing);
         // Together these could spell out parts of a page in the addresses a sheet asks
@@ -198,7 +202,27 @@
             }
             fontLines.sort((a, b) => a - b).forEach(at => problems.push(`Line ${at}: a stylesheet with pictures from other websites cannot bring a font too, since together they could send text from the page to them.`));
         }
-        return { problems, websites: [...websites], fonts: [...fonts] };
+        return { problems, websites: [...websites], pictures: [...pictures], fonts: [...fonts] };
+    };
+
+    /**
+     * The pictures from other websites that this browser does not load: refused to other
+     * websites' pages (Cross-Origin-Resource-Policy), not there, or not in after 10
+     * seconds. Each is asked for as a stylesheet asks, so the answer is a reader's page's.
+     * @param {string[]} addresses checkOwnCss's pictures
+     * @returns {Promise<string[]>} the ones that did not load, in the order given
+     */
+    window.picturesThatDoNotLoad = async function (addresses) {
+        const loads = address => new Promise(resolve => {
+            const img = new Image();
+            const done = ok => { clearTimeout(timer); img.onload = img.onerror = null; resolve(ok); };
+            const timer = setTimeout(() => done(false), 10000);
+            img.onload = () => done(true);
+            img.onerror = () => done(false);
+            img.src = address;
+        });
+        const loaded = await Promise.all(addresses.map(loads));
+        return addresses.filter((_, i) => !loaded[i]);
     };
 
     /**

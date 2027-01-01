@@ -10,6 +10,8 @@
  *   initPreviewStates (admin-modes.js), SideBySide.mount (side-by-side.js), live_strikes()
  * @watch the change list of a submission's parts is change_list.js, shared with History;
  *   a whole-page submission's is drawn here, from the tabs it changed
+ * @watch every page is drawn on one stage, #preview-content-area, and a system page's
+ *   draw changes its panes: each submission starts from the stage as overseer.html ships it
  * @see docs/overseer.md
  */
 
@@ -44,6 +46,7 @@ async function previewRevision(revId) {
     window.activePreviewRevId = rev.id;
     window.activePreviewCharId = rev.page_id;
     window.activePreviewPageType = pageType;
+    freshPreviewStage();
     document.getElementById('preview-status-text').innerHTML = `REVIEWING: <strong class="admin-preview-status-highlight">${window.escapeHtml(rev.page_id.toUpperCase())}</strong> (By ${window.escapeHtml(rev.author_name)})`;
     showAuthorStrikes(rev);
 
@@ -536,6 +539,20 @@ async function renderSideBySideDiff() {
     if (typeof window.applyInternalStyling === 'function') setTimeout(window.applyInternalStyling, 50);
     setTimeout(updateAdminTOC, 200);
 }
+
+// Every kind of page is drawn on one stage, and a system page takes the stage's panes
+// for its own tabs (page_render.js), so each submission starts from the stage as
+// overseer.html ships it.
+let stageAsShipped = null;
+function freshPreviewStage() {
+    const stage = document.getElementById('preview-content-area');
+    if (!stage || !stageAsShipped) return;
+    stage.replaceChildren(...stageAsShipped.cloneNode(true).childNodes);
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const stage = document.getElementById('preview-content-area');
+    if (stage) stageAsShipped = stage.cloneNode(true);
+});
 
 // A tab picked while DIFF VIEW is open shows that tab side by side, after
 // setupTabs has switched the panes.

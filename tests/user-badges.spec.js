@@ -165,7 +165,7 @@ test('the badges the database names are exactly the ones the site draws, with th
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   const site = await page.evaluate(async () => {
     await window.loadSiteFile('js/utility/user_badges.js');
-    return { badges: window.SITE_BADGES, groups: window.BADGE_GROUPS, pageBadges: Object.keys(window.PAGE_BADGES.quality) };
+    return { badges: window.SITE_BADGES, groups: window.BADGE_GROUPS, pageBadges: Object.keys(window.PAGE_BADGES.quality), browser: Object.keys(await window.visitCounts()) };
   });
   const ids = Object.keys(site.badges).filter(id => !id.startsWith('halloween-'));
   expect(named).toEqual(Object.fromEntries(ids.map(id => [id, site.badges[id].name])));
@@ -186,8 +186,11 @@ test('the badges the database names are exactly the ones the site draws, with th
   expect(award).toMatch(/>= \("counts"->>'all_characters'\)::bigint\s+THEN ARRAY\['master-of-all'\]/);
   for (const [id, b] of Object.entries(site.badges)) {
     expect(Object.keys(site.groups), `${id}'s group`).toContain(b.group);
-    if (b.counts) expect(progress, `${id} counts '${b.counts}'`).toContain(`'${b.counts}'`);
-    if (b.of) expect(progress, `${id} is out of '${b.of}'`).toContain(`'${b.of}'`);
+    // Each count is the database's, or one this browser keeps (the visiting badges).
+    for (const key of [b.counts, b.of].filter(Boolean)) {
+      if (site.browser.includes(key)) continue;
+      expect(progress, `${id} reads '${key}'`).toContain(`'${key}'`);
+    }
   }
   // The page badge an editor badge goes with, and that it is one a page can have.
   expect(goesWith).toEqual(Object.fromEntries(ids.filter(id => typeof site.badges[id].vote === 'string').map(id => [id, site.badges[id].vote])));

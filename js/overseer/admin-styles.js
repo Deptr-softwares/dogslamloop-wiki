@@ -38,6 +38,28 @@
         return strip;
     }
 
+    // Whether its pictures from other websites load here: one a website refuses shows to
+    // no reader once the style is approved. The reviewer decides.
+    function outsidePictures(addresses) {
+        const holder = el('div');
+        const line = el('p', 'report-note', 'Checking whether the pictures load or not...');
+        holder.append(line);
+        window.picturesThatDoNotLoad(addresses).then((failed) => {
+            if (!failed.length) {
+                line.textContent = addresses.length === 1 ? "This stylesheet's picture loads." : `All ${addresses.length} pictures load.`;
+                return;
+            }
+            line.className = 'admin-error-text';
+            line.textContent = addresses.length === 1 ? 'Its picture did not load in this browser:'
+                : `${failed.length} of its ${addresses.length} pictures did not load in this browser:`;
+            holder.append(...failed.map(address => el('p', 'report-note', address)));
+        }).catch((error) => {
+            console.error('[Styles] Could not check its pictures:', error);
+            line.textContent = 'Could not check whether its pictures load.';
+        });
+        return holder;
+    }
+
     function card(style, css) {
         const box = el('div', 'report-card');
         const head = el('div', 'report-card-head');
@@ -50,9 +72,9 @@
         box.append(head, el('p', 'report-meta', 'Open its post to try it on. A bar there puts your own look back.'));
 
         // Only what waits is shown: an approved stylesheet is not answered again.
-        const { problems, websites } = style.status === 'waiting' ? window.checkOwnCss(css) : { problems: [], websites: [] };
+        const { problems, websites, pictures: outside } = style.status === 'waiting' ? window.checkOwnCss(css) : { problems: [], websites: [], pictures: [] };
         if (problems.length) box.append(el('p', 'admin-error-text', 'The site will not put this style on:'), ...problems.map(p => el('p', 'report-note', p)));
-        if (websites.length) box.append(el('p', 'report-note', `It loads pictures from ${websites.join(', ')}. Whoever runs that website can change them after you approve it.`));
+        if (websites.length) box.append(el('p', 'report-note', `It loads pictures from ${websites.join(', ')}. Whoever runs that website can change them after you approve it.`), outsidePictures(outside));
         if (style.status === 'waiting') {
             const code = el('textarea', 'editor-input');
             Object.assign(code, { value: css, readOnly: true, rows: 12, spellcheck: false });

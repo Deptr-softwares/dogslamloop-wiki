@@ -94,3 +94,55 @@ for (const dir of CHARACTER_PAGES) {
     expect(result.btnGroupTop).toBeGreaterThanOrEqual(result.titleBottom);
   });
 }
+
+// HISTORY and EDIT TAB filled the right sidebar's row to the pixel at 1600px on Windows,
+// so a style that made buttons any wider scrolled the sidebar sideways. They go onto a
+// second line instead, and stay side by side while both fit. Whether they fit with no
+// style depends on the fonts (Linux draws them wider), so each layout is made on purpose.
+const rowOf = (page) => page.evaluate(() => {
+  const row = document.getElementById('sidebar-btn-group');
+  const side = row.closest('.local-sidebar-right');
+  const buttons = [...row.children];
+  const [history, edit] = buttons.map(b => b.getBoundingClientRect());
+  // The buttons stretch to fill the row, so the room is read from what each one holds.
+  const needs = buttons.map(b => {
+    const cs = getComputedStyle(b);
+    const range = document.createRange();
+    range.selectNodeContents(b);
+    return range.getBoundingClientRect().width + ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + parseFloat(cs[k]), 0);
+  });
+  const room = row.clientWidth - needs.reduce((a, b) => a + b, 0) - parseFloat(getComputedStyle(row).columnGap);
+  return { rowFits: row.scrollWidth <= row.clientWidth, sideFits: side.scrollWidth <= side.clientWidth, sameLine: history.top === edit.top, room, editRight: edit.right, sideRight: side.getBoundingClientRect().right };
+});
+
+test('HISTORY and EDIT TAB sit side by side while both fit, and a style that widens them puts EDIT TAB underneath, never off the side', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  await expect(page.locator('#btn-history-current-tab')).toBeVisible({ timeout: 20000 });
+  const alone = await rowOf(page);
+  expect(alone).toMatchObject({ rowFits: true, sideFits: true });
+  expect(alone.editRight).toBeLessThanOrEqual(alone.sideRight);
+
+  const narrower = await page.addStyleTag({ content: '.btn-sys { letter-spacing: 0; padding-left: 0.2rem; padding-right: 0.2rem; font-size: 0.45rem; }' });
+  const narrowed = await rowOf(page);
+  expect(narrowed.room, 'the narrowing style leaves room to spare').toBeGreaterThan(16);
+  expect(narrowed).toMatchObject({ rowFits: true, sideFits: true, sameLine: true });
+  await narrower.evaluate(el => el.remove());
+
+  await page.addStyleTag({ content: '.btn-sys { letter-spacing: 0.2em; padding-left: 1rem; padding-right: 1rem; }' });
+  const widened = await rowOf(page);
+  expect(widened.room, 'the widening style leaves no room').toBeLessThan(0);
+  expect(widened).toMatchObject({ rowFits: true, sideFits: true, sameLine: false });
+  expect(widened.editRight).toBeLessThanOrEqual(widened.sideRight);
+});
+
+// Measured at 1400px: a system page's EDIT PAGE ran 2px past the row, 10px in Classic,
+// with no style at all. The owner's pick: "Stack only when they don't fit".
+test('at 1400px a system page\'s HISTORY and EDIT PAGE stay inside the row', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/systems/hud/index.html', { waitUntil: 'networkidle' });
+  await expect(page.locator('#btn-history-current-tab')).toBeVisible({ timeout: 20000 });
+  const row = await rowOf(page);
+  expect(row).toMatchObject({ rowFits: true, sideFits: true });
+  expect(row.editRight).toBeLessThanOrEqual(row.sideRight);
+});

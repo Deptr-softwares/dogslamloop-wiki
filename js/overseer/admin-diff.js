@@ -149,6 +149,14 @@ window.updateAdminSidebar = function() {
 
     navContainer.querySelectorAll('.system-nav-btn').forEach(btn => btn.remove());
 
+    // A system page or a tier list shows its own tabs in place of the character's, which
+    // come back for the next page. An optional tab it is off for stays out.
+    const ownTabs = window.activePreviewPageType === 'system' || window.activePreviewPageType === 'tierlist';
+    window.getCharacterTabIds({ editableOnly: true }).forEach(tab => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (btn) btn.classList.toggle('hidden', ownTabs);
+    });
+
     // A page without tabs draws into the Overview pane. previewRevision shows the
     // strip again for the next revision.
     if (window.isOnePanePage(window.activePreviewPageType)) {
@@ -157,12 +165,7 @@ window.updateAdminSidebar = function() {
         return;
     }
 
-    if (window.activePreviewPageType === 'system' || window.activePreviewPageType === 'tierlist') {
-        window.getCharacterTabIds({ editableOnly: true }).forEach(tab => {
-            const btn = document.getElementById(`nav-${tab}`);
-            if (btn) btn.classList.add('hidden');
-        });
-
+    if (ownTabs) {
         const sysTabs = window.currentPendingDescData.tabs || window.currentLiveDescData.tabs || [];
         const tabIds = [];
 
