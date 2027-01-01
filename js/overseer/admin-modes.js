@@ -204,10 +204,6 @@
 
             if (after) document.getElementById(`nav-${after}`).insertAdjacentElement('afterend', created);
             else nav.prepend(created);
-
-            created.addEventListener('click', () => {
-                if (typeof updateAdminTOC === 'function') setTimeout(updateAdminTOC, 150);
-            });
         }
 
         if (!panel) {

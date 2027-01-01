@@ -347,7 +347,6 @@ async function bootAdminWithTechsOn(page) {
   // button is present, un-hidden and still 0x0, so a click times out for a
   // reason that has nothing to do with the bug.
   await page.evaluate(() => {
-    document.getElementById('preview-nav-sidebar').classList.remove('hidden');
     document.getElementById('preview-tab-nav').classList.remove('hidden');
     window.applyOptionalTabsFromPageRow({ tab_settings: { techs: true } });
     window.applyOptionalTabVisibility();
