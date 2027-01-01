@@ -322,6 +322,26 @@ test('the site\'s name is drawn in Finger Paint, in either look and whatever tit
     }
 });
 
+test('Allusions 2\'s name is drawn in Roboto Condensed bold italic, in either look and whatever title font is picked', async ({ page }) => {
+    const asked = [];
+    page.on('response', r => { if (/RobotoCondensed-BoldItalic-Latin\.woff2/.test(r.url())) asked.push(r.status()); });
+    for (const settings of [{}, { look: 'classic' }, { fontTitle: 'mono' }]) {
+        await page.addInitScript(s => localStorage.setItem('dsl_site_settings', JSON.stringify(s)), settings);
+        const errors = await open(page);
+        const name = page.locator('.games-row', { hasText: 'Allusions 2' }).getByRole('heading', { level: 2 });
+        const drawn = await name.evaluate(async el => {
+            await document.fonts.ready;
+            const cs = getComputedStyle(el);
+            // check() answers true for a family no @font-face names, so the face itself is read.
+            const face = [...document.fonts].find(f => f.family.replace(/"/g, '') === 'Roboto Condensed' && f.style === 'italic');
+            return { family: cs.fontFamily, style: cs.fontStyle, weight: cs.fontWeight, face: face && face.status };
+        });
+        expect(drawn, JSON.stringify(settings)).toEqual({ family: expect.stringMatching(/^"?Roboto Condensed/), style: 'italic', weight: '700', face: 'loaded' });
+        expect(errors).toEqual([]);
+    }
+    expect(asked).toContain(200);
+});
+
 test('on a wide screen the page is its full width and centred, however little it holds', async ({ page }) => {
     await page.setViewportSize({ width: 1800, height: 900 });
     await open(page, { posts: [], versions: [], log: { changelogs: [] } });
