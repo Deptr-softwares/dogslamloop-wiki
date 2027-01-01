@@ -67,7 +67,9 @@ const wordsSaying = (page, pattern) => page.evaluate((source) => {
   const root = document.getElementById('interactive-builder');
   const out = [];
   for (const el of root.querySelectorAll('*')) {
-    if (el.closest('[data-field="variant"]')) continue;
+    // An accolade's description is about the move in the game, where a variant is the
+    // in-game kind, as the move's own Variant field is.
+    if (el.closest('[data-field="variant"], .accolade-chip')) continue;
     const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ');
     for (const text of [own, el.getAttribute('placeholder') || '', el.getAttribute('data-tip') || '']) {
       if (text && re.test(text)) out.push(text);
