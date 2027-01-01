@@ -6,10 +6,12 @@
  * @touches window.SITE_BADGES, BADGE_GROUPS, badgeSlot and badgeWords (user_badges.js,
  *   loaded on use, so the account boxes share the one load),
  *   badge_holders (through publicReadClient), my_badge_progress, user_profiles.badges
- *   (the reader's own row), .profile-badges-bar (Modals.css), --badge on each card,
+ *   (the reader's own row), visitCounts (site_account.js, the visiting badges),
+ *   .profile-badges-bar (Modals.css), --badge on each card,
  *   which its bar is painted in (badges-page.css)
  * @watch only the highest rank is held, so a rank below it counts as the reader's, and
- *   a rank's holders are everyone at it or above
+ *   a rank's holders are everyone at it or above. A secret badge is drawn as ??? until the
+ *   reader holds it; its words are still in user_badges.js for anyone reading the source
  * @see docs/shared-code.md
  */
 (function () {
@@ -69,7 +71,23 @@
         ]);
         if (row.error) throw row.error;
         if (progress.error) throw progress.error;
-        return { held: (row.data && row.data.badges) || [], progress: progress.data };
+        // The visiting badges are counted in this browser, never by the database.
+        const visits = progress.data && window.visitCounts ? await window.visitCounts().catch(() => ({})) : {};
+        return { held: (row.data && row.data.badges) || [], progress: progress.data && { ...progress.data, ...visits } };
+    }
+
+    // A secret badge that is not yours yet: a question mark, and ??? for its words.
+    function secretSlot() {
+        const slot = el('span', 'user-badge user-badge-medium');
+        const mark = el('span', 'user-badge-mark', '?');
+        mark.setAttribute('aria-hidden', 'true');
+        slot.appendChild(mark);
+        return slot;
+    }
+    function secretWords() {
+        const words = el('span', 'badge-words');
+        words.append(el('strong', '', '???'), el('span', '', '???'));
+        return words;
     }
 
     function holdersText(count) {
@@ -84,11 +102,12 @@
         item.dataset.badge = kind;
         if (badge.color) item.style.setProperty('--badge', badge.color);
 
-        const words = window.badgeWords(kind);
+        const secret = badge.secret && !(own && own.had.has(kind));
+        const words = secret ? secretWords() : window.badgeWords(kind);
         if (badge.ended) words.appendChild(el('span', 'badges-card-ended', 'Cannot be earned any more'));
         const side = el('div', 'badges-card-side');
         if (holders) side.appendChild(el('span', 'badges-card-holders', holdersText(holders[kind])));
-        item.append(window.badgeSlot(kind, { size: 'medium' }), words, side);
+        item.append(secret ? secretSlot() : window.badgeSlot(kind, { size: 'medium' }), words, side);
 
         if (!own) return item;
         if (own.had.has(kind)) {

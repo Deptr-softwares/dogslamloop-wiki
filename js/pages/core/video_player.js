@@ -132,7 +132,11 @@
         const speed = make('select', { class: 'editor-select wiki-player-speed', 'data-player-speed': '', 'aria-label': 'Speed' },
             ...SPEEDS.map(s => make('option', { value: s, ...(s === 1 ? { selected: '' } : {}) }, `${s}x`)));
         // defaultPlaybackRate too: loading a source puts playbackRate back to it.
-        speed.addEventListener('change', () => { video.defaultPlaybackRate = video.playbackRate = Number(speed.value); });
+        speed.addEventListener('change', () => {
+            video.defaultPlaybackRate = video.playbackRate = Number(speed.value);
+            // The slowest speed: the Slow Motion badge (site_account.js).
+            if (video.playbackRate === SPEEDS[0] && window.earnBadge) window.earnBadge('slow-motion');
+        });
 
         // Ahead of what an editor's page has put there (Edit inputs).
         row.prepend(toggle, mute, track, count, stepper(-1, 'Back one frame'), stepper(1, 'Forward one frame'), repeat, speed);

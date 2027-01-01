@@ -29,6 +29,8 @@
         posting: 'Posting',
         community: 'Community',
         time: 'Time',
+        visiting: 'Visiting',
+        hidden: 'Hidden',
         events: 'Events',
     };
 
@@ -38,6 +40,8 @@
      * `vote` is the page badge an editor badge goes with, or true for one with no page.
      * `counts` names the number in my_badge_progress() that earns it at `goal`, or at
      * the number `of` names there, and `ended` marks one that can no longer be earned.
+     * `secret` is one the badges page shows as ??? until it is yours. The visiting and
+     * hidden ones are found in the browser and claimed (site_account.js, earnBadge).
      */
     window.SITE_BADGES = {
         goat: { name: 'GOAT', how: 'Voted in by the review team', color: '#f2c94c', mark: '🐐', vote: true, group: 'voted' },
@@ -75,6 +79,15 @@
         'one-year-in': { name: 'One Year In', how: 'Your Dogslamloop account finally reaches 1 year, yay.', color: '#e5e7eb', mark: 'Ⅰ', group: 'time', counts: 'days_on_site', goal: 365 },
         dedicated: { name: 'Dedicated', how: 'Have a bunch of edits be approved on 7 different days.', color: '#f97316', mark: '🔥', group: 'time', counts: 'edit_days', goal: 7 },
         devoted: { name: 'Devoted', how: 'Have a bunch of edits be approved on 30 different days.', color: '#f43f5e', mark: '❤️', group: 'time', counts: 'edit_days', goal: 30 },
+
+        'full-roster': { name: 'Full Roster', how: 'Open every character page', color: '#f2c94c', image: 'medias/images/badge-full-roster.png', group: 'visiting', counts: 'visited_characters', of: 'sidebar_characters' },
+        tourist: { name: 'Tourist', how: 'Open every page in the sidebar', color: '#d97706', image: 'medias/images/badge-tourist.png', group: 'visiting', counts: 'visited_pages', of: 'sidebar_pages' },
+
+        boom: { name: 'Boom!', how: 'Click Boomcat on the Main Dashboard', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', group: 'hidden', secret: true },
+        'spooky-season': { name: 'Spooky Season', how: 'The Shadow theme with the orange accent', color: '#fb923c', image: 'medias/images/badge-spooky-season.png', group: 'hidden', secret: true },
+        lost: { name: 'Lost', how: 'Find a page that is not there', color: '#94a3b8', image: 'medias/images/badge-lost.png', group: 'hidden', secret: true },
+        'slow-motion': { name: 'Slow Motion', how: 'Watch a clip at 0.25x', color: '#a3e635', image: 'medias/images/badge-slow-motion.png', group: 'hidden', secret: true },
+        'konami-code': { name: 'Konami Code', how: 'The Konami Code on the Main Dashboard', color: '#4ade80', image: 'medias/images/badge-konami.png', group: 'hidden', secret: true },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },

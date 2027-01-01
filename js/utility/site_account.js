@@ -338,6 +338,105 @@ function checkMyBadges(userId) {
     });
 }
 
+// The badges found on the site, hidden and visiting: found in the browser and claimed
+// through claim_badge(). Which pages someone opened stays in the browser; only the
+// badge reaches the account.
+const FOUND_KEY = 'dsl_found_badges';
+const VISITED_KEY = 'dsl_pages_visited';
+const readList = (key) => {
+    try {
+        const list = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(list) ? list : [];
+    } catch (e) {
+        return [];
+    }
+};
+const keepList = (key, list) => {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* storage blocked: found again the next time */ }
+};
+
+async function claimFound(userId, ids) {
+    const doneKey = `dsl_badges_claimed_${userId}`;
+    for (const id of ids) {
+        if (readList(doneKey).includes(id)) continue;
+        const { data, error } = await window.supabaseClient.rpc('claim_badge', { badge_id: id });
+        // 42501 is an answer too (a Viewer earns none), so it is not asked again.
+        if (error && error.code !== '42501') {
+            console.warn('[Badges] Could not claim a badge:', error.message);
+            continue;
+        }
+        keepList(doneKey, [...readList(doneKey), id]);
+        if (data) window.showToast(`Badge earned: ${data}`);
+    }
+}
+
+/**
+ * A badge found by doing something on the site. Claimed at once when signed in;
+ * signed out, it waits in the browser and is claimed at the next sign-in.
+ * @since v1.5
+ * @touches claim_badge, localStorage dsl_found_badges and dsl_badges_claimed_<account id>
+ */
+window.earnBadge = async function (id) {
+    if (!window.supabaseClient) return;
+    const { data: { session } } = await window.supabaseClient.auth.getSession();
+    if (session) return claimFound(session.user.id, [id]);
+    const waiting = readList(FOUND_KEY);
+    if (!waiting.includes(id)) keepList(FOUND_KEY, [...waiting, id]);
+};
+
+function claimWaiting(userId) {
+    const waiting = readList(FOUND_KEY);
+    if (!waiting.length) return;
+    claimFound(userId, waiting).then(() => {
+        const done = readList(`dsl_badges_claimed_${userId}`);
+        keepList(FOUND_KEY, readList(FOUND_KEY).filter(id => !done.includes(id)));
+    });
+}
+
+/**
+ * How many of the sidebar's pages, and of its characters, this browser has opened,
+ * against the sidebar as it is now.
+ * @since v1.5
+ * @touches localStorage dsl_pages_visited, data/navigation.json
+ */
+window.visitCounts = async function () {
+    const visited = new Set(readList(VISITED_KEY));
+    const nav = await window.fetchNavigationData() || {};
+    const ids = list => (list || []).map(entry => entry && entry.cms_config && entry.cms_config.pageId).filter(Boolean);
+    const all = ids(Object.values(nav).flat());
+    const characters = ids(nav.Characters);
+    const seen = list => list.filter(id => visited.has(id)).length;
+    return { visited_pages: seen(all), sidebar_pages: all.length, visited_characters: seen(characters), sidebar_characters: characters.length };
+};
+
+async function noteVisit(pageId) {
+    const visited = readList(VISITED_KEY);
+    if (!visited.includes(pageId)) keepList(VISITED_KEY, [...visited, pageId]);
+    const counts = await window.visitCounts();
+    if (counts.sidebar_characters && counts.visited_characters >= counts.sidebar_characters) window.earnBadge('full-roster');
+    if (counts.sidebar_pages && counts.visited_pages >= counts.sidebar_pages) window.earnBadge('tourist');
+}
+
+/** Spooky Season: the Halloween look, the Shadow theme with the orange accent. */
+window.noteLook = function () {
+    const settings = window.siteSettings;
+    if (settings && settings.get('theme') === 'shadow' && settings.get('accent') === 'orange') window.earnBadge('spooky-season');
+};
+
+// What a page marks: a click on data-found-badge, and the Konami Code where an element
+// carries data-konami (the Main Dashboard's).
+document.addEventListener('click', (e) => {
+    const found = e.target.closest && e.target.closest('[data-found-badge]');
+    if (found) window.earnBadge(found.dataset.foundBadge);
+});
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiTyped = [];
+document.addEventListener('keydown', (e) => {
+    if (!document.querySelector('[data-konami]')) return;
+    konamiTyped = [...konamiTyped, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-KONAMI.length);
+    if (konamiTyped.join() === KONAMI.join()) window.earnBadge('konami-code');
+});
+
 window.checkActiveSession = async () => {
     if (!window.supabaseClient) return;
 
@@ -346,6 +445,7 @@ window.checkActiveSession = async () => {
     if (session) {
         window.currentGlobalUsername = window.getDisplayName(session);
         checkMyBadges(session.user.id);
+        claimWaiting(session.user.id);
     } else {
         window.currentGlobalUsername = "Anonymous";
     }
@@ -356,7 +456,11 @@ window.checkActiveSession = async () => {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-    await window.checkActiveSession(); 
+    await window.checkActiveSession();
+    window.noteLook();
+    if (window.PAGE_ROUTE && window.PAGE_ROUTE.pageId) {
+        noteVisit(window.PAGE_ROUTE.pageId).catch(e => console.warn('[Badges] Could not count this visit:', e));
+    }
 });
 
 /**
