@@ -52,9 +52,14 @@
             if (step && input[1] - step[0][1] < TOGETHER && input[1] < step[0][2]) step.push(input);
             else steps.push([input]);
         });
+        const caps = [];
         const buttons = steps.map((step) => {
             const button = make('button', { type: 'button', class: 'clip-step' });
-            step.forEach((input, i) => button.append(...(i ? ['+'] : []), window.clipKeycap(input[0])));
+            step.forEach((input, i) => {
+                const cap = window.clipKeycap(input[0]);
+                caps.push([cap, input]);
+                button.append(...(i ? ['+'] : []), cap);
+            });
             const held = Math.max(...step.map(i => i[2] - i[1]));
             if (held >= HELD) button.append(make('small', {}, `held ${held}f`));
             button.addEventListener('click', () => window.showClipFrame(video, step[0][1]));
@@ -63,6 +68,9 @@
         const route = make('div', { class: 'clip-route', role: 'group', 'aria-label': 'Inputs, in order' }, ...buttons);
         let shown = null;
         const paint = (frame) => {
+            // Filled on the frames its key is down, as on the video and in History; the
+            // step on screen is outlined until the next one starts.
+            caps.forEach(([cap, [, start, end]]) => cap.classList.toggle('is-down', start <= frame && frame < end));
             const now = steps.findLastIndex(step => step[0][1] <= frame);
             if (now === shown) return;
             shown = now;
