@@ -13,7 +13,9 @@ const espree = require('espree');
 const ROOT = path.join(__dirname, '..');
 
 // Every script and stylesheet in js/ and style/. The vendor library is left
-// out: its licence header is not ours to change.
+// out: its licence header is not ours to change. So is the starter file a reader
+// downloads from Site Settings (style/own/starter.css): its comments are written for
+// them, not for whoever edits the site.
 function filesIn(dir) {
     return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(entry => {
         const file = `${dir}/${entry.name}`;
@@ -21,7 +23,7 @@ function filesIn(dir) {
     });
 }
 const FILES = [...filesIn('js'), ...filesIn('style')]
-    .filter(file => /\.(js|css)$/.test(file) && !file.startsWith('js/vendor/'))
+    .filter(file => /\.(js|css)$/.test(file) && !file.startsWith('js/vendor/') && file !== 'style/own/starter.css')
     .sort();
 
 // What a comment never holds. A PR number is #NNN on its own, never a colour,
@@ -51,6 +53,7 @@ test('the list is every script and stylesheet, the vendor library left out', () 
     expect(FILES).toContain('js/utility/site_utils.js');
     expect(FILES).toContain('style/Layout.css');
     expect(FILES.filter(file => file.startsWith('js/vendor/'))).toEqual([]);
+    expect(FILES).not.toContain('style/own/starter.css');
 });
 
 test('every file opens with a block that says when it came in', () => {
