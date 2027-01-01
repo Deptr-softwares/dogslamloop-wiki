@@ -121,11 +121,20 @@ test('states that cannot be loaded say so, and pressing again asks again', async
 
 // --- THE STATES' ICONS ---
 
+// A state's number is its place in the character's own list, the Base Kit being 1,
+// so a character's one awakened state is <Name>Icon2.webp (the owner's
+// HonoredOneIcon2.webp for Six Eyes showed the base icon while states counted from 1).
 test('a state shows its own icon, then its character\'s, then the plain card', async ({ page }) => {
   const icon = fs.readFileSync(path.join(__dirname, '..', 'medias', 'images', 'DogslamloopIcon.webp'));
-  const there = ['TwoStateIcon.webp', 'TwoStateIcon2.webp'];
-  await page.route('**/medias/images/*StateIcon*.webp', route => there.includes(route.request().url().split('/').pop())
-    ? route.fulfill({ contentType: 'image/webp', body: icon }) : route.fulfill({ status: 404, body: 'missing' }));
+  // OneStateIcon1.webp is there to be passed over: Temper is its character's second.
+  const there = ['TwoStateIcon.webp', 'TwoStateIcon3.webp', 'OneStateIcon1.webp'];
+  const asked = [];
+  await page.route('**/medias/images/*StateIcon*.webp', (route) => {
+    const file = route.request().url().split('/').pop();
+    asked.push(file);
+    return there.includes(file)
+      ? route.fulfill({ contentType: 'image/webp', body: icon }) : route.fulfill({ status: 404, body: 'missing' });
+  });
   await openRoster(page);
   await toggle(page).click();
   await expect(names(page)).toHaveText(AWAKENED);
@@ -135,11 +144,13 @@ test('a state shows its own icon, then its character\'s, then the plain card', a
     return [c.classList.contains('has-icon'), img && img.naturalWidth > 0 ? img.src.split('/').pop() : null];
   }));
   await expect.poll(shown).toEqual([
-    [true, 'TwoStateIcon.webp'],    // no TwoStateIcon1.webp: the character's
-    [true, 'TwoStateIcon2.webp'],
-    [false, null],                  // neither OneStateIcon1.webp nor OneStateIcon.webp
-    [false, null],
+    [true, 'TwoStateIcon.webp'],    // no TwoStateIcon2.webp: the character's
+    [true, 'TwoStateIcon3.webp'],   // the third in its list
+    [false, null],                  // neither OneStateIcon2.webp nor OneStateIcon.webp
+    [false, null],                  // No State's base card: no NoStateIcon.webp
   ]);
+  expect(asked).toContain('OneStateIcon2.webp');
+  expect(asked).not.toContain('OneStateIcon1.webp');
 });
 
 // --- THE HOVER POPUP ---

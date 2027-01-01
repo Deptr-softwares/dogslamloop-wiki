@@ -74,7 +74,8 @@
 
     function holdersText(count) {
         if (!count) return 'Nobody has it yet';
-        return `Held by ${number(count)}`;
+        if (count === 1) return '1 person already has this';
+        return `${number(count)} people already have this`;
     }
 
     function card(kind, { holders, own }) {

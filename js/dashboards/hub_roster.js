@@ -2,7 +2,7 @@
  * The hub pages' directories: the character roster with its filters, icons and
  * hover banners, the dashboard's category columns, and the systems directory.
  * The home page, the Characters hub and the Systems hub load it; no other page does.
- * @since v0.4, as part of pagebuilder.js, changed v1.4
+ * @since v0.4, as part of pagebuilder.js, changed v1.5
  * @touches data/navigation.json, data/banners.json, page_data.frame_data.modes (the
  *   Awakening toggle), #roster-filter-bar, #roster-grid, #roster-banner,
  *   rosterIconPath (site_lookups.js), getCharacterModes (site_data.js),
@@ -18,7 +18,7 @@ let currentFilters = { archetype: 'All', eaOnly: false, baseOnly: false, showHid
 
 // The Awakening roster: one card for each of a character's states, opening the page in
 // it. Read from the pages themselves when first asked for, so a state is here as soon
-// as it is approved. page id -> [{ id, label }]
+// as it is approved. page id -> [{ id, label, number }]
 let awakeningStates = null;
 let awakeningFailed = false;
 
@@ -26,7 +26,11 @@ async function loadAwakeningStates() {
     const { data, error } = await window.supabaseClient.from('page_data')
         .select('page_id, modes:frame_data->modes').not('frame_data->modes', 'is', null);
     if (error) throw new Error(error.message);
-    return new Map(data.map(row => [row.page_id, window.getCharacterModes(row).filter(m => !window.isBaseMode(m.id))]));
+    // A state's number names its icon, <Name>Icon<number>.webp: its place in the
+    // character's own list, the Base Kit being 1, so the first awakened state is 2.
+    return new Map(data.map(row => [row.page_id, window.getCharacterModes(row)
+        .map((mode, i) => ({ ...mode, number: i + 1 }))
+        .filter(m => !window.isBaseMode(m.id))]));
 }
 
 async function toggleAwakening(button) {
@@ -390,7 +394,7 @@ window.renderFilteredRoster = function() {
     // A card per character, or per state. One with no state keeps its base card.
     const cards = filteredChars.flatMap(char => {
         const states = (currentFilters.awakening && awakeningStates.get((char.cms_config || {}).pageId)) || [];
-        return states.length ? states.map((state, i) => ({ char, state, number: i + 1 })) : [{ char }];
+        return states.length ? states.map(state => ({ char, state, number: state.number })) : [{ char }];
     });
 
     let html = '';

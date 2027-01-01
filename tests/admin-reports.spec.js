@@ -177,7 +177,8 @@ test('acting on a report moderates the post and closes the report', async ({ pag
         (await page.evaluate(() => window.__rpcCalls.map(c => c.name)))
     ).toContain('resolve_content_report');
 
-    const calls = await page.evaluate(() => window.__rpcCalls.filter(c => c.name !== 'list_content_reports'));
+    // The list's own reads, and the signed-in account's daily badge check, are not the report's.
+    const calls = await page.evaluate(() => window.__rpcCalls.filter(c => c.name !== 'list_content_reports' && c.name !== 'check_my_badges'));
     expect(calls[0]).toEqual({
         name: 'moderate_discussion_post',
         params: { p_post_id: 'post-1', p_action: 'remove', p_reason: 'Targeted harassment' },

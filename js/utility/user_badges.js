@@ -18,14 +18,17 @@
     const PENCIL = 'medias/images/badge-pencil.png';
     const rank = (key, name, edits, color, picture = { mask: PENCIL }) => ({
         name, key, edits, color, ...picture, group: 'ranks', counts: 'approved', goal: edits,
-        how: edits === 1 ? 'First edit approved' : `${edits.toLocaleString('en-US')} edits approved`,
+        how: `Get at least ${edits.toLocaleString('en-US')} ${edits === 1 ? 'edit' : 'edits'} to be approved.`,
     });
 
     /** The badges page's headings, in its order. Every badge names one as its `group`. */
     window.BADGE_GROUPS = {
-        voted: 'Voted in',
-        ranks: 'Edit ranks',
+        voted: 'Staff given',
+        ranks: 'Editor ranks',
         editing: 'Editing',
+        posting: 'Posting',
+        community: 'Community',
+        time: 'Time',
         events: 'Events',
     };
 
@@ -54,8 +57,24 @@
 
         specialist: { name: 'Specialist', how: '40 edits approved on one character', color: '#22d3ee', image: 'medias/images/badge-specialist.png', group: 'editing', counts: 'one_character', goal: 40 },
         'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', image: 'medias/images/badge-jack-of-all.png', group: 'editing', counts: 'characters', goal: 12 },
-        'master-of-all': { name: 'Master of all', how: 'Edits approved on every character, hidden ones included', color: '#facc15', image: 'medias/images/badge-master-of-all.png', group: 'editing', counts: 'characters', of: 'all_characters' },
+        'master-of-all': { name: 'Master of all', how: 'Get at least 1 edit to be approved on every character page.', color: '#facc15', image: 'medias/images/badge-master-of-all.png', group: 'editing', counts: 'characters', of: 'all_characters' },
         'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', image: 'medias/images/badge-first-responder.png', group: 'editing' },
+        'frame-data': { name: "Frame Data'er", how: 'Get at least 10 edits that edit frame data to be approved.', color: '#60a5fa', image: 'medias/images/badge-frame-data.png', group: 'editing', counts: 'frame_data_edits', goal: 10 },
+        'combo-page': { name: 'Combo Page (Funny since 2026)', how: 'Get at least 10 edits that edit the Combos tab to be approved.', color: '#f472b6', image: 'medias/images/badge-combo-page.png', group: 'editing', counts: 'combo_edits', goal: 10 },
+        historian: { name: 'Historian', how: 'Get at least 10 edits that edit the Changelog tab to be approved.', color: '#c084fc', image: 'medias/images/badge-historian.png', group: 'editing', counts: 'changelog_edits', goal: 10 },
+
+        'hello-world': { name: 'Hello World!', how: 'Post your first post, comment, etc.', color: '#fde68a', image: 'medias/images/badge-hello-world.png', group: 'posting', counts: 'posts', goal: 1 },
+        regular: { name: 'Regular', how: 'Post at least 10 posts, comments, etc.', color: '#facc15', image: 'medias/images/badge-regular.png', group: 'posting', counts: 'posts', goal: 10 },
+        chatterbox: { name: 'Chatterbox', how: 'Post at least 100 posts, comments, etc.', color: '#f59e0b', image: 'medias/images/badge-chatterbox.png', group: 'posting', counts: 'posts', goal: 100 },
+        yapper: { name: 'Yapper', how: 'Start a thread in the Forum of Dogslamloop.', color: '#fb923c', image: 'medias/images/badge-yapper.png', group: 'posting', counts: 'threads', goal: 1 },
+
+        stylist: { name: 'Stylist', how: 'Upload a style that you created to the Style Shop.', color: '#22d3ee', image: 'medias/images/badge-stylish.png', group: 'community' },
+        supplier: { name: 'Supplier', how: 'Have a file you uploaded be used on a page.', color: '#fdba74', image: 'medias/images/badge-supplier.png', group: 'community' },
+        'page-expert': { name: 'Page Expert', how: 'Get the expert title of a character page.', color: '#eab308', image: 'medias/images/badge-expert.png', group: 'community' },
+
+        'one-year-in': { name: 'One Year In', how: 'Your Dogslamloop account finally reaches 1 year, yay.', color: '#e5e7eb', mark: 'Ⅰ', group: 'time', counts: 'days_on_site', goal: 365 },
+        dedicated: { name: 'Dedicated', how: 'Have a bunch of edits be approved on 7 different days.', color: '#f97316', mark: '🔥', group: 'time', counts: 'edit_days', goal: 7 },
+        devoted: { name: 'Devoted', how: 'Have a bunch of edits be approved on 30 different days.', color: '#f43f5e', mark: '❤️', group: 'time', counts: 'edit_days', goal: 30 },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },
