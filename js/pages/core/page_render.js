@@ -651,6 +651,7 @@ window.BLOCK_RENDERERS = Object.freeze({
     },
     colorswatches: (block) => colorSwatchesHTML(block.set),
     collaborator: (block) => (collaboratorKind(block) === 'line' ? collaboratorLineHTML(block) : collaboratorCardHTML(block)),
+    profile: profileBlockHTML,
 });
 
 /**
@@ -744,6 +745,44 @@ function audioBlockHTML(block) {
     const bData = block.data || block;
     return mediaFrameHTML(bData, window.wikiAudioPlayerHTML(bData.src, bData.peaks, bData.duration) || audioPlaceholderHTML());
 }
+
+/**
+ * The Profile Block's rows, in order: each one's key in the Block, a tick that is on
+ * until it is unticked, and its name on screen. The editor's ticks read this list too.
+ * @since v1.5
+ */
+window.PROFILE_BLOCK_ROWS = Object.freeze([['role', 'Role'], ['rank', 'Rank'], ['badges', 'Badges'], ['expert', 'Expert of'], ['joined', 'Joined'], ['edits', 'Edits']]);
+
+// A Profile Block holds no words of its own: which rows it keeps, filled with its
+// person's standing once it is on the page (fillProfileBlocks).
+function profileBlockHTML(block) {
+    const bData = block.data || block;
+    const rows = window.PROFILE_BLOCK_ROWS.filter(([key]) => bData[key] !== false).map(([key]) => key);
+    return `<div class="profile-block" data-profile-block data-rows="${rows.join(' ')}"><p class="loading-msg loading-msg-busy">Loading...</p></div>`;
+}
+
+/**
+ * Fills the Profile Blocks under root with their person's standing: the person of the
+ * User page on screen, window.userPagePerson (profile-page.js, editor-user-page.js).
+ * The parts come with the profile box's file, loaded the first time one is drawn.
+ * @since v1.5
+ * @watch the editor draws a Block again on every change: account_boxes.js asks for a
+ *   person once a visit
+ */
+window.fillProfileBlocks = async function (root) {
+    const boxes = Array.from((root || document).querySelectorAll('[data-profile-block]:not([data-filled])'));
+    if (!boxes.length) return;
+    boxes.forEach(box => box.setAttribute('data-filled', 'pending'));
+    const say = (words) => boxes.forEach(box => box.replaceChildren(Object.assign(document.createElement('p'), { className: 'loading-msg', textContent: words })));
+    if (!window.userPagePerson) return say('Shown on a User page.');
+    try {
+        await Promise.all(['js/utility/account_boxes.js', 'js/utility/user_badges.js'].map(window.loadSiteFile));
+    } catch (err) {
+        console.error('[Profile Block] Its parts did not load:', err);
+        return say('Could not load this profile. Try refreshing.');
+    }
+    boxes.forEach(box => window.fillProfileBlock(box, window.userPagePerson));
+};
 
 // An Audio Block with no file yet: its own player, greyed, with flat bars and nothing to
 // play. data-wiki-audio loads the player's sheet; with no <audio>, no controls are built.
@@ -1721,7 +1760,8 @@ window.consolidateTabContributors = function(root) {
 };
 
 /**
- * What drawn Blocks need on the page: callout tooltips, lazy media, swatches.
+ * What drawn Blocks need on the page: callout tooltips, lazy media, swatches, a
+ * Profile Block's person.
  * @since v1.3
  */
 window.bindDrawnBlocks = function (root) {
@@ -1730,6 +1770,7 @@ window.bindDrawnBlocks = function (root) {
     });
     if (typeof window.initLazyMedia === 'function') window.initLazyMedia(root);
     if (typeof window.fillColorSwatches === 'function') window.fillColorSwatches(root);
+    window.fillProfileBlocks(root);
 };
 
 /**

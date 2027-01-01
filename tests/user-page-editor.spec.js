@@ -15,8 +15,8 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 const userPage = (blocks) => ({ tabs: [{ tabId: 'user-page', tabLabel: 'User page', sections: [{ sectionTitle: 'About me', layout: 'full', blocks }] }] });
 
-async function openUserPage(page, { address = PAGE, signedIn = true, live = userPage([para('Hello from Mango')]), canUpload = false, saveError = null, legacy = false, ownFiles = [] } = {}) {
-    await page.addInitScript(({ me, signedIn, live, canUpload, saveError, legacy, ownFiles }) => {
+async function openUserPage(page, { address = PAGE, signedIn = true, live = userPage([para('Hello from Mango')]), canUpload = false, saveError = null, legacy = false, ownFiles = [], answers = {} } = {}) {
+    await page.addInitScript(({ me, signedIn, live, canUpload, saveError, legacy, ownFiles, answers }) => {
         if (legacy) localStorage.setItem('dsl_legacy_editor', '1');
         else localStorage.removeItem('dsl_legacy_editor');
         window.__rpc = [];
@@ -48,6 +48,7 @@ async function openUserPage(page, { address = PAGE, signedIn = true, live = user
                         await new Promise(resolve => setTimeout(resolve, 5));
                         if (name === 'can_upload_media') return { data: canUpload, error: null };
                         if (name === 'save_my_user_page') return saveError ? { data: null, error: saveError } : { data: '2026-12-31T01:00:00+00:00', error: null };
+                        if (Object.prototype.hasOwnProperty.call(answers, name)) return { data: answers[name], error: null };
                         return { data: null, error: null };
                     };
                     client.from = (table) => {
@@ -77,7 +78,7 @@ async function openUserPage(page, { address = PAGE, signedIn = true, live = user
                 lib.__patched = true;
             },
         });
-    }, { me: ME, signedIn, live, canUpload, saveError, legacy, ownFiles });
+    }, { me: ME, signedIn, live, canUpload, saveError, legacy, ownFiles, answers });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`/edit.html?type=user&page=${encodeURIComponent(address)}`, { waitUntil: 'domcontentloaded' });
@@ -231,5 +232,48 @@ test('a User page reopened from Drafts is still a User page, whatever kind the d
     expect(await rpcs(page, 'save_my_user_page')).toHaveLength(1);
     await expect(page.locator('#dynamic-qa-modal-overlay[open]'), 'no submission box').toHaveCount(0);
     expect(await page.evaluate(() => window.__inserted), 'nothing goes to the review queue').toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+// The Profile Block: offered on a User page alone, drawn from the account, a tick a row.
+const MANGO_PROFILE = {
+    get_public_profiles: [{ user_id: ME, display_name: 'Mango', handle: 'mango_kun', standing: 'reviewer', joined_at: '2026-08-01T00:00:00Z', badges: ['goat', 'rank-novice'], shown_badges: null, is_private: false, bio: null, flair: null }],
+    get_user_expert_pages: [{ page_id: 'vessel', page_name: 'Vessel' }],
+    user_page_edit_count: 7,
+};
+const drawnRows = (page) => page.locator('.live-preview-pane .nb-cell:not(.nb-open) .profile-block .profile-stat-label');
+
+test('the Profile Block draws your own standing on your User page, and a row you untick leaves it', async ({ page }) => {
+    const errors = await openUserPage(page, { answers: MANGO_PROFILE });
+    await ready(page);
+    await page.locator('.nb-cell[data-nb-section]').first().click();
+    await page.locator('.nb-open .nb-add-row [data-nb-add]').click();
+    await page.locator('.nb-add-menu [data-nb-add-type="profile"]').click();
+    const cell = page.locator('.nb-cell.nb-open');
+    await expect(cell.locator('input[type="checkbox"]')).toHaveCount(6);
+    await cell.locator('[data-nb-tool="done"]').click();
+    await expect(drawnRows(page)).toHaveText(['Role', 'Rank', 'Badges', 'Expert of', 'Joined', 'Edits']);
+    await expect(page.locator('.live-preview-pane .profile-block [data-part="edits"] .profile-stat-val')).toHaveText('7 approved');
+
+    await page.locator('.live-preview-pane .nb-cell:has(.profile-block)').click();
+    await page.locator('.nb-cell.nb-open input[data-field="edits"]').uncheck();
+    await page.locator('.nb-cell.nb-open [data-nb-tool="done"]').click();
+    await expect(drawnRows(page)).toHaveText(['Role', 'Rank', 'Badges', 'Expert of', 'Joined']);
+
+    await saveButton(page).click();
+    await expect(saveButton(page)).toHaveText('PUBLISHED!');
+    const blocks = (await rpcs(page, 'save_my_user_page'))[0].params.p_desc.tabs[0].sections[0].blocks;
+    expect(blocks.find(b => b.type === 'profile')).toMatchObject({ role: true, rank: true, badges: true, expert: true, joined: true, edits: false });
+    expect(errors).toEqual([]);
+});
+
+test('the Profile Block is not offered on a character page', async ({ page }) => {
+    const { openEditor } = require('./helpers/frozen-page');
+    const errors = await openEditor(page, { notebook: true, desc: { profile: { stats: [], image: '' }, overview: [para('Words.')], strategy: [], extras: [], matchups: [], counterplay: [] } });
+    await page.locator('#tab-overview .nb-cell').first().click();
+    await page.locator('.nb-open .nb-add-row [data-nb-add]').click();
+    const menu = page.locator('.nb-add-menu');
+    await expect(menu.locator('[data-nb-add-type="paragraph"]')).toBeVisible();
+    await expect(menu.locator('[data-nb-add-type="profile"]')).toHaveCount(0);
     expect(errors).toEqual([]);
 });

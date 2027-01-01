@@ -5,7 +5,8 @@
  * permission, its pictures go into one's own folder of discussion-media. Loaded by the
  * editor's boot (editor-core.js) for that address alone.
  * @since v1.5
- * @touches save_my_user_page, window.editorUserPage (read by editor-core.js,
+ * @touches save_my_user_page, window.userPagePerson (a Profile Block's person,
+ *   page_render.js), window.editorUserPage (read by editor-core.js,
  *   editor-drafts.js, editor-media.js and notebook-nav.js), window.userPageMedia (the
  *   Media Library's own folder, editor-media.js), one's own folder of discussion-media
  *   and own_pictures.js, the Submit button,
@@ -42,6 +43,8 @@
         }
         if (String(pageIdRaw).toLowerCase() !== `user:${userId}`) return refuse('This is not your User page.');
         window.editorUserPage = { userId };
+        // Whose standing a Profile Block in the preview draws (page_render.js).
+        window.userPagePerson = userId;
         return true;
     };
 

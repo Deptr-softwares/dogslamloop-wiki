@@ -246,6 +246,8 @@
         // Not marked: a person's name is also their picture's alt text, and a marker
         // in an attribute would become a tag inside it.
         collaborator: null,
+        // Its ticks are its only fields, and a User page is never reviewed.
+        profile: null,
     });
 
     const diffBlock = (b, oldB, newB) => {

@@ -11,7 +11,8 @@
  *   fillPerson (account_boxes.js), fetchPublicProfiles, drawStyleCards (style-shop.js),
  *   loadPresets, drawSystemTab (page_render.js), setupTabs and followTabStrip
  *   (page_shell.js), style/forum.css (the rows of the list and this page's own parts),
- *   openAuthModal and the profile box it opens, edit.html's User page (?type=user)
+ *   openAuthModal and the profile box it opens, edit.html's User page (?type=user),
+ *   window.userPagePerson (whose standing a Profile Block draws)
  * @watch everything shown is somebody's own words, set as text, and a User page is drawn
  *   by the reader's own Block renderer, which escapes it. The address names the person,
  *   so the visit counter is told /u/ only (analytics.js)
@@ -243,6 +244,8 @@
             if (!sections.length) actions.appendChild(editUserPage(userId));
             watchOwnBox();
         }
+        // Whose standing a Profile Block on the page draws (page_render.js).
+        window.userPagePerson = userId;
         if (sections.length) drawTabs(main, activity, { profile, page, sections, own, userId });
 
         if (profile.is_private) {

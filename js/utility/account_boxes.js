@@ -3,13 +3,15 @@
  * signing out), another reader's public profile, and the inbox. Loaded the first time
  * one opens, by openAuthModal, openPublicProfile and openNotificationModal in
  * site_account.js, which stay on every page. A person is drawn by personCard and
- * fillPerson, which the profile page (profile-page.js) draws them with too.
+ * fillPerson, which the profile page (profile-page.js) draws them with too, and a
+ * Profile Block on a User page by fillProfileBlock (page_render.js loads this for it).
  * @since v0.4, as part of site_utils.js, changed v1.4
  * @touches Supabase Auth (the name, the password, signing out), user_profiles (bio,
  *   flair, badges), my_handle and set_my_handle (the handle), user_roles,
  *   user_notifications, pending_revisions (how many of theirs are approved),
- *   get_public_profiles, get_user_expert_pages, the badges (user_badges.js), role
- *   badges (site_account.js), and badges.html, which the badges link to
+ *   get_public_profiles, get_user_expert_pages, user_page_edit_count, the badges
+ *   (user_badges.js), role badges (site_account.js), and badges.html, which the badges
+ *   link to
  * @watch a public profile shows another person's words: every field goes in as text
  * @see docs/shared-code.md
  */
@@ -639,6 +641,105 @@ async function fillExpertise(get, userId, current) {
         // Hidden, as for somebody who is an expert of nothing.
     }
 }
+
+// A person's standing, asked for once a visit: the editor draws a Profile Block again on
+// every change. A failed profile is forgotten, so the next drawing asks again; the pages
+// and the count are only rows, so either failing leaves its row out (the count's
+// function is not on a database until its migration is).
+const profileFacts = new Map();
+function factsAbout(userId) {
+    if (!profileFacts.has(userId)) {
+        const row = (name, params) => window.supabaseClient.rpc(name, params).then(({ data, error }) => {
+            if (error) throw new Error(error.message);
+            return data;
+        }).catch((err) => {
+            console.error(`[Profile Block] ${name} failed, so its row is left out:`, err);
+            return null;
+        });
+        const asked = Promise.all([
+            window.fetchPublicProfiles([userId]).then(found => found.get(userId) || null),
+            row('get_user_expert_pages', { target_user_id: userId }),
+            row('user_page_edit_count', { p_user_id: userId }),
+        ]);
+        asked.catch(() => profileFacts.delete(userId));
+        profileFacts.set(userId, asked);
+    }
+    return profileFacts.get(userId);
+}
+
+/**
+ * Fills a Profile Block (page_render.js) with its person's standing, in the rows its
+ * ticks keep: their role, their highest editor rank, their other badges, the pages they
+ * are Page Expert of, the month they joined and their approved edits. A row with nothing
+ * in it is left out, and no rank badge is among the other badges.
+ * @since v1.5
+ * @param {HTMLElement} box the Block's [data-profile-block]
+ * @param {string} userId the User page's person
+ * @watch a badge they hid never reaches the page (get_public_profiles leaves it out), and
+ *   the count is NULL unless they show it (user_page_edit_count)
+ */
+window.fillProfileBlock = async function (box, userId) {
+    const keep = (box.dataset.rows || '').split(' ').filter(Boolean);
+    let facts;
+    try {
+        facts = await factsAbout(userId);
+    } catch (err) {
+        console.error('[Profile Block] Could not load the profile:', err);
+        box.replaceChildren(Object.assign(document.createElement('p'), { className: 'loading-msg loading-msg-error', textContent: 'Could not load this profile. Try refreshing.' }));
+        box.setAttribute('data-filled', 'true');
+        return;
+    }
+    const [p, expertOf, approved] = facts;
+    if (!p) {
+        box.replaceChildren(Object.assign(document.createElement('p'), { className: 'loading-msg', textContent: 'This account no longer exists.' }));
+        box.setAttribute('data-filled', 'true');
+        return;
+    }
+
+    const held = window.knownBadges(p.badges);
+    const rankOf = id => (window.SITE_BADGES[id].group === 'ranks' ? window.SITE_BADGES[id].edits : -1);
+    const rank = held.filter(id => rankOf(id) >= 0).sort((a, b) => rankOf(b) - rankOf(a))[0];
+    const standing = p.standing || 'member';
+    const joined = new Date(p.joined_at);
+
+    const value = {
+        role: () => {
+            const badge = window.roleBadge(standing);
+            const icon = document.createElement('span');
+            icon.className = `profile-standing-icon profile-standing-${badge.color}`;
+            const glyph = window.uiIcon(badge.icon, { className: 'profile-role-icon' });
+            if (glyph) icon.appendChild(glyph);
+            return [icon, badge.label];
+        },
+        rank: () => (rank ? [window.badgeSlot(rank, { size: 'small' }), window.SITE_BADGES[rank].name] : null),
+        // Every rank but the Rank row's is a step on the way to it, so none of them here.
+        badges: () => {
+            const others = held.filter(id => rankOf(id) < 0);
+            return others.length ? others.map(id => window.badgeSlot(id, { size: 'small', named: true })) : null;
+        },
+        expert: () => (Array.isArray(expertOf) && expertOf.length ? [expertOf.map(r => r.page_name || r.page_id).join(' · ')] : null),
+        joined: () => (isNaN(joined.getTime()) ? null : [joined.toLocaleDateString(undefined, { year: 'numeric', month: 'long' })]),
+        edits: () => (approved === null || approved === undefined ? null : [`${Number(approved).toLocaleString('en-US')} approved`]),
+    };
+
+    const rows = window.PROFILE_BLOCK_ROWS.filter(([key]) => keep.includes(key)).map(([key, label]) => {
+        const parts = value[key]();
+        if (!parts) return null;
+        const row = document.createElement('div');
+        row.className = 'profile-stat-row';
+        row.dataset.part = key;
+        const name = document.createElement('span');
+        name.className = 'profile-stat-label';
+        name.textContent = label;
+        const val = document.createElement('span');
+        val.className = 'profile-stat-val';
+        val.append(...parts);
+        row.append(name, val);
+        return row;
+    }).filter(Boolean);
+    box.replaceChildren(...rows);
+    box.setAttribute('data-filled', 'true');
+};
 
 /** Another reader's public profile, opened on the click and filled when it arrives. */
 window.showPublicProfile = async function (userId) {

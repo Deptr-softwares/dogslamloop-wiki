@@ -142,10 +142,11 @@ function collaboratorLinkNote(links) {
     const bad = (Array.isArray(links) ? links : []).filter(l => !isLink(l.url)).map(l => l.url);
     return bad.length ? `Not shown, as only an http or https address links: ${bad.join(', ')}` : '';
 }
-// Offered on its own page only, when it has one. The type dropdown asks the same question.
+// Offered on its own page only, when it has one, or on any User page for 'user'. The type
+// dropdown asks the same question.
 window.blockOfferedHere = function (type) {
     const only = (window.BLOCK_TYPES[type] || {}).onlyOn;
-    return !only || only === window.currentEditorCharId;
+    return !only || only === window.currentEditorCharId || (only === 'user' && !!window.editorUserPage);
 };
 
 /**

@@ -459,4 +459,16 @@ window.BLOCK_FORMS = Object.freeze({
             `;
         },
     },
+    // A tick for each row; a row nobody unticked is shown (PROFILE_BLOCK_ROWS, page_render.js).
+    profile: {
+        summary: (block) => window.PROFILE_BLOCK_ROWS.filter(([key]) => block[key] !== false).map(([, label]) => label).join(', '),
+        form(block) {
+            return `
+                <p class="block-field-label-sm">Drawn from your account. Untick a row to leave it out.</p>
+                <div class="block-profile-ticks">
+                    ${window.PROFILE_BLOCK_ROWS.map(([key, label]) => `<label class="block-video-controls-label"><input type="checkbox" data-field="${key}" ${block[key] !== false ? 'checked' : ''}> ${label}</label>`).join('')}
+                </div>
+            `;
+        },
+    },
 });
