@@ -153,11 +153,14 @@ async function openThread(page, profiles, rows = [post()]) {
 // --- THE MIGRATION ---
 
 test('the badges the database names are exactly the ones the site draws, with the same names and numbers', async ({ page }) => {
-  const named = Object.fromEntries([...latest('badge_name').matchAll(/WHEN '([a-z-]+)' THEN '([^']+)'/g)].map(m => [m[1], m[2]]));
+  // A name in SQL doubles its apostrophe: 'Frame Data''er'.
+  const named = Object.fromEntries([...latest('badge_name').matchAll(/WHEN '([a-z-]+)' THEN '((?:[^']|'')+)'/g)].map(m => [m[1], m[2].replace(/''/g, "'")]));
   const numbers = Object.fromEntries([...latest('edit_rank').matchAll(/WHEN "approved" >= (\d+) THEN '([a-z-]+)'/g)].map(m => [m[2], Number(m[1])]));
   const goesWith = Object.fromEntries([...latest('propose_badge').matchAll(/WHEN '([a-z-]+)' THEN '(boomcat|incredible|certified)'/g)].map(m => [m[1], m[2]]));
   const award = latest('award_edit_badges');
-  const progress = latest('my_badge_progress');
+  const progress = latest('badge_counts');
+  // award_edit_badges()'s list: each counted badge, the count it reads, the number that gives it.
+  const thresholds = Object.fromEntries([...award.matchAll(/\(\d+, '([a-z-]+)', '([a-z_]+)', (\d+)\)/g)].map(m => [m[1], { counts: m[2], goal: Number(m[3]) }]));
 
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   const site = await page.evaluate(async () => {
@@ -174,10 +177,13 @@ test('the badges the database names are exactly the ones the site draws, with th
   // What the badges page counts toward each: a number my_badge_progress() gives, and the
   // goal the database gives it at.
   expect(site.badges.specialist).toMatchObject({ counts: 'one_character', goal: Number(award.match(/c\."edits" >= (\d+)/)[1]) });
-  expect(site.badges['jack-of-all-trades']).toMatchObject({ counts: 'characters', goal: Number(award.match(/FROM "on_characters"\) >= (\d+)/)[1]) });
+  // Every other badge with a fixed goal is on the list, with the same count and number.
+  expect(Object.keys(thresholds).length, 'the list was read').toBeGreaterThan(5);
+  const fixed = ids.filter(id => site.badges[id].counts && site.badges[id].goal && !site.badges[id].edits && id !== 'specialist');
+  expect(Object.fromEntries(fixed.map(id => [id, { counts: site.badges[id].counts, goal: site.badges[id].goal }]))).toEqual(thresholds);
   // Master of all: every character page there is, so its goal is the database's count.
   expect(site.badges['master-of-all']).toMatchObject({ counts: 'characters', of: 'all_characters' });
-  expect(award).toMatch(/>= \(SELECT "all" FROM "characters"\)\s+THEN ARRAY\['master-of-all'\]/);
+  expect(award).toMatch(/>= \("counts"->>'all_characters'\)::bigint\s+THEN ARRAY\['master-of-all'\]/);
   for (const [id, b] of Object.entries(site.badges)) {
     expect(Object.keys(site.groups), `${id}'s group`).toContain(b.group);
     if (b.counts) expect(progress, `${id} counts '${b.counts}'`).toContain(`'${b.counts}'`);

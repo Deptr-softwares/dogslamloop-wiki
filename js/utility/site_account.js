@@ -5,8 +5,9 @@
  * after site_utils.js's.
  * @since v0.3, as part of site_utils.js
  * @touches Supabase Auth (sign-in, registering, the session's display name),
- *   get_public_profiles, js/utility/account_boxes.js and js/utility/user_badges.js
- *   (loaded by loadSiteFile)
+ *   get_public_profiles, check_my_badges (once a day, localStorage
+ *   dsl_badges_checked_<account id>), js/utility/account_boxes.js and
+ *   js/utility/user_badges.js (loaded by loadSiteFile)
  * @see docs/shared-code.md
  */
 
@@ -317,6 +318,26 @@ window.triggerOAuth = async function(providerName) {
     if (error) { console.error("OAuth Error:", error.message); window.showSystemAlert("Failed to connect to " + providerName); }
 };
 
+// Once a day for whoever is signed in, the database counts their badges again: a year
+// on the site is earned at no moment, and this catches any a moment missed. Not
+// awaited, and a failure only says so in the console: the page never waits on it.
+function checkMyBadges(userId) {
+    const key = `dsl_badges_checked_${userId}`;
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+        if (localStorage.getItem(key) === today) return;
+    } catch (e) {
+        return; // storage blocked: asking on every page would be a request each time
+    }
+    window.supabaseClient.rpc('check_my_badges').then(({ error }) => {
+        if (error) {
+            console.warn('[Badges] Could not count your badges:', error.message);
+            return;
+        }
+        try { localStorage.setItem(key, today); } catch (e) { /* blocked: asked again next page */ }
+    });
+}
+
 window.checkActiveSession = async () => {
     if (!window.supabaseClient) return;
 
@@ -324,6 +345,7 @@ window.checkActiveSession = async () => {
     
     if (session) {
         window.currentGlobalUsername = window.getDisplayName(session);
+        checkMyBadges(session.user.id);
     } else {
         window.currentGlobalUsername = "Anonymous";
     }

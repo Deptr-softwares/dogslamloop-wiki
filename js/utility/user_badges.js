@@ -26,6 +26,9 @@
         voted: 'Voted in',
         ranks: 'Edit ranks',
         editing: 'Editing',
+        posting: 'Posting',
+        community: 'Community',
+        time: 'Time',
         events: 'Events',
     };
 
@@ -56,6 +59,22 @@
         'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', image: 'medias/images/badge-jack-of-all.png', group: 'editing', counts: 'characters', goal: 12 },
         'master-of-all': { name: 'Master of all', how: 'Edits approved on every character, hidden ones included', color: '#facc15', image: 'medias/images/badge-master-of-all.png', group: 'editing', counts: 'characters', of: 'all_characters' },
         'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', image: 'medias/images/badge-first-responder.png', group: 'editing' },
+        'frame-data': { name: "Frame Data'er", how: '10 frame data edits approved', color: '#60a5fa', image: 'medias/images/badge-frame-data.png', group: 'editing', counts: 'frame_data_edits', goal: 10 },
+        'combo-page': { name: 'Combo Page (Funny since 2026)', how: '10 combo edits approved', color: '#f472b6', image: 'medias/images/badge-combo-page.png', group: 'editing', counts: 'combo_edits', goal: 10 },
+        historian: { name: 'Historian', how: '10 changelog edits approved', color: '#c084fc', image: 'medias/images/badge-historian.png', group: 'editing', counts: 'changelog_edits', goal: 10 },
+
+        'hello-world': { name: 'Hello World!', how: 'Your first post', color: '#fde68a', image: 'medias/images/badge-hello-world.png', group: 'posting', counts: 'posts', goal: 1 },
+        regular: { name: 'Regular', how: '10 posts', color: '#facc15', image: 'medias/images/badge-regular.png', group: 'posting', counts: 'posts', goal: 10 },
+        chatterbox: { name: 'Chatterbox', how: '100 posts', color: '#f59e0b', image: 'medias/images/badge-chatterbox.png', group: 'posting', counts: 'posts', goal: 100 },
+        yapper: { name: 'Yapper', how: 'Started a thread in the Forum', color: '#fb923c', image: 'medias/images/badge-yapper.png', group: 'posting', counts: 'threads', goal: 1 },
+
+        stylist: { name: 'Stylist', how: 'A style of yours is in the Style Shop', color: '#22d3ee', image: 'medias/images/badge-stylish.png', group: 'community' },
+        supplier: { name: 'Supplier', how: 'A file you uploaded is on a page', color: '#fdba74', image: 'medias/images/badge-supplier.png', group: 'community' },
+        'page-expert': { name: 'Page Expert', how: 'Made an expert of a page', color: '#eab308', image: 'medias/images/badge-expert.png', group: 'community' },
+
+        'one-year-in': { name: 'One Year In', how: 'A year since you joined', color: '#e5e7eb', mark: 'Ⅰ', group: 'time', counts: 'days_on_site', goal: 365 },
+        dedicated: { name: 'Dedicated', how: 'Edits approved on 7 different days', color: '#f97316', mark: '🔥', group: 'time', counts: 'edit_days', goal: 7 },
+        devoted: { name: 'Devoted', how: 'Edits approved on 30 different days', color: '#f43f5e', mark: '❤️', group: 'time', counts: 'edit_days', goal: 30 },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },

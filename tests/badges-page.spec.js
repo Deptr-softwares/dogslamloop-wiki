@@ -128,7 +128,7 @@ test('signed in: their badges are marked, a rank below theirs counts as had, and
     const asked = await serve(page, {
         holders: [{ badge: 'rank-journeyman', holders: 20 }],
         held: ['halloween-2026', 'rank-journeyman', 'specialist:salaryman'],
-        progress: { approved: 17, one_character: 41, characters: 5, all_characters: 26 },
+        progress: { approved: 17, one_character: 41, characters: 5, all_characters: 26, posts: 3, edit_days: 4, days_on_site: 200 },
     });
     const errors = await open(page);
     const { order, badges } = await catalog(page);
@@ -151,6 +151,11 @@ test('signed in: their badges are marked, a rank below theirs counts as had, and
     await expect(cardOf(page, 'jack-of-all-trades').locator('.badges-card-count')).toHaveText(`5 of ${badges['jack-of-all-trades'].goal}`);
     // Out of every character there is, which the database counts.
     await expect(cardOf(page, 'master-of-all').locator('.badges-card-count')).toHaveText('5 of 26');
+    await expect(cardOf(page, 'regular').locator('.badges-card-count')).toHaveText('3 of 10');
+    await expect(cardOf(page, 'dedicated').locator('.badges-card-count')).toHaveText('4 of 7');
+    await expect(cardOf(page, 'one-year-in').locator('.badges-card-count')).toHaveText('200 of 365');
+    // A count the database has no number for yet (an older database) shows no bar.
+    await expect(cardOf(page, 'historian').locator('.badges-card-count')).toHaveCount(0);
     const filled = await cardOf(page, 'rank-adept').locator('.profile-badges-bar').evaluate(bar => bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width);
     expect(filled).toBeCloseTo(17 / 25, 1);
     // In the badge's own color, the one its slot is framed in.
@@ -223,4 +228,50 @@ test('when the badges themselves cannot be loaded, it says so and draws none', a
     await expect(page.locator('.badges-note')).toHaveText('Could not load the badges. Try refreshing.');
     await expect(page.locator('.badges-card')).toHaveCount(0);
     expect(errors).toEqual([]);
+});
+
+// check_my_badges(), which site_account.js asks on every page for whoever is signed in.
+async function countChecks(page, { fail = false } = {}) {
+    const asked = [];
+    await page.route('**/rest/v1/rpc/check_my_badges*', (route) => {
+        asked.push(route.request().method());
+        return fail ? json(route, { code: 'PGRST202', message: 'Could not find the function' }, 404) : route.fulfill({ status: 204, body: '' });
+    });
+    return asked;
+}
+
+test('signed in, the database counts their badges once a day, and again after a failure', async ({ page }) => {
+    await signIn(page);
+    await serve(page, { held: [] });
+    const asked = await countChecks(page);
+    await open(page);
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toBe('POST');
+    expect(await page.evaluate(() => localStorage.getItem('dsl_badges_checked_u-me'))).toBe(new Date().toISOString().slice(0, 10));
+    await page.goto('/forum.html', { waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(asked).toHaveLength(1);
+
+    // Yesterday's check, or one that failed, is asked again.
+    await page.evaluate(() => localStorage.setItem('dsl_badges_checked_u-me', '2000-01-01'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => asked.length).toBe(2);
+});
+
+test('a check that fails is not stored, so the next page asks again; signed out, never', async ({ page, context }) => {
+    await signIn(page);
+    await serve(page, { held: [] });
+    const asked = await countChecks(page, { fail: true });
+    await open(page);
+    await expect.poll(() => asked.length).toBe(1);
+    expect(await page.evaluate(() => localStorage.getItem('dsl_badges_checked_u-me'))).toBeNull();
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => asked.length).toBe(2);
+
+    const signedOut = await context.newPage();
+    await serve(signedOut, { holders: [] });
+    const none = await countChecks(signedOut);
+    await signedOut.goto('/badges.html', { waitUntil: 'networkidle' });
+    await expect(signedOut.locator('.badges-card').first()).toBeVisible();
+    expect(none).toEqual([]);
 });
