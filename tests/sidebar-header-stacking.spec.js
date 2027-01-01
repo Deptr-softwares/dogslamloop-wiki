@@ -94,3 +94,37 @@ for (const dir of CHARACTER_PAGES) {
     expect(result.btnGroupTop).toBeGreaterThanOrEqual(result.titleBottom);
   });
 }
+
+// HISTORY and EDIT TAB filled the right sidebar's row to the pixel at 1600px, so a style
+// that made buttons any wider scrolled the sidebar sideways. They go onto a second line
+// instead, and without such a style they stay side by side.
+const rowOf = (page) => page.evaluate(() => {
+  const row = document.getElementById('sidebar-btn-group');
+  const side = row.closest('.local-sidebar-right');
+  const [history, edit] = [...row.children].map(b => b.getBoundingClientRect());
+  return { rowFits: row.scrollWidth <= row.clientWidth, sideFits: side.scrollWidth <= side.clientWidth, sameLine: history.top === edit.top, editRight: edit.right, sideRight: side.getBoundingClientRect().right };
+});
+
+test('a style that widens buttons puts EDIT TAB under HISTORY, never off the side', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/characters/Boomcat/index.html', { waitUntil: 'networkidle' });
+  await expect(page.locator('#btn-history-current-tab')).toBeVisible({ timeout: 20000 });
+  const alone = await rowOf(page);
+  expect(alone).toMatchObject({ rowFits: true, sideFits: true, sameLine: true });
+
+  await page.addStyleTag({ content: '.btn-sys { letter-spacing: 0.2em; padding-left: 1rem; padding-right: 1rem; }' });
+  const widened = await rowOf(page);
+  expect(widened).toMatchObject({ rowFits: true, sideFits: true, sameLine: false });
+  expect(widened.editRight).toBeLessThanOrEqual(widened.sideRight);
+});
+
+// Measured at 1400px: a system page's EDIT PAGE ran 2px past the row, 10px in Classic,
+// with no style at all. The owner's pick: "Stack only when they don't fit".
+test('at 1400px a system page\'s HISTORY and EDIT PAGE stay inside the row', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/systems/hud/index.html', { waitUntil: 'networkidle' });
+  await expect(page.locator('#btn-history-current-tab')).toBeVisible({ timeout: 20000 });
+  const row = await rowOf(page);
+  expect(row).toMatchObject({ rowFits: true, sideFits: true });
+  expect(row.editRight).toBeLessThanOrEqual(row.sideRight);
+});

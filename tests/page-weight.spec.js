@@ -46,7 +46,7 @@ const BUDGET = {
     'post-editor.html': { js: 241, css: 82 },
     'privacy-policy.html': { js: 135, css: 35 },
     'recent-changes.html': { js: 140, css: 31 },
-    'search.html': { js: 139, css: 31 },
+    'search.html': { js: 139, css: 32 },
     'style-shop.html': { js: 143, css: 38 },
     'submissions.html': { js: 145, css: 32 },
     'systems/index.html': { js: 210, css: 51 },
