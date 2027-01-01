@@ -44,8 +44,9 @@
     "difficulty": "Moderate",
     "modes": {
       "ultimate": {
-        "archetype": "Puppet In n' Out",
-        "difficulty": "Easy"
+        "overview": "Being able to copy, unleash beams, perform domain expansion, and have a helper by his side, Cursed Partners is a high-risk, high-value character that has the...",
+        "archetype": "Balance (Probably? Idk, lets wait until the awakening archetypes are revealed)",
+        "difficulty": "Moderate"
       }
     }
   },
