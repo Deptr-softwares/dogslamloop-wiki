@@ -163,21 +163,25 @@ test('an account that cannot earn badges is answered once and not asked again', 
 const pageIds = list => (list || []).map(e => e && e.cms_config && e.cms_config.pageId).filter(Boolean);
 const urlOf = id => Object.values(NAV).flat().find(e => e.cms_config && e.cms_config.pageId === id).url;
 
-test('opening the last character page not yet opened finds Full Roster; the last page of all, Tourist', async ({ page }) => {
+test('opening the last character page finds Full Roster alone; the last page of all, Tourist', async ({ page }) => {
     await signIn(page);
     const claims = await serve(page);
     const characters = pageIds(NAV.Characters);
     const everything = pageIds(Object.values(NAV).flat());
-    const last = characters[characters.length - 1];
-    await page.addInitScript(({ seen }) => {
-        if (!sessionStorage.getItem('seeded')) {
-            localStorage.setItem('dsl_pages_visited', JSON.stringify(seen));
-            sessionStorage.setItem('seeded', '1');
-        }
-    }, { seen: everything.filter(id => id !== last) });
-    await page.goto(`/${urlOf(last)}`, { waitUntil: 'networkidle' });
-    await expect.poll(() => claims.sort()).toEqual(['full-roster', 'tourist']);
-    expect(await stored(page, 'dsl_pages_visited')).toContain(last);
+    const others = everything.filter(id => !characters.includes(id));
+    const seed = (seen) => page.evaluate(list => localStorage.setItem('dsl_pages_visited', JSON.stringify(list)), seen);
+
+    // Every character but one, and no other page: the last character is Full Roster only.
+    await page.goto('/forum.html', { waitUntil: 'networkidle' });
+    await seed(characters.slice(0, -1));
+    await page.goto(`/${urlOf(characters[characters.length - 1])}`, { waitUntil: 'networkidle' });
+    await expect.poll(() => claims).toEqual(['full-roster']);
+    expect(await stored(page, 'dsl_pages_visited')).toContain(characters[characters.length - 1]);
+
+    // Every page but one that is not a character: that one is Tourist.
+    await seed(everything.filter(id => id !== others[0]));
+    await page.goto(`/${urlOf(others[0])}`, { waitUntil: 'networkidle' });
+    await expect.poll(() => claims).toEqual(['full-roster', 'tourist']);
 });
 
 test('the pages opened never leave the browser: no request carries them', async ({ page }) => {
