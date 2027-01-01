@@ -52,6 +52,8 @@
     color: var(--white);
     text-shadow: 0 2px 8px var(--black);
 }
+/* White over the darkened picture in any theme, like the name. */
+.games-hero-welcome { margin: 0; max-width: 40rem; font-size: 1.05rem; line-height: 1.5; color: var(--white); text-shadow: 0 1px 6px var(--black); }
 .games-hero-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
 .games-hero-links .btn-sys { min-width: 10rem; font-size: 0.9rem; padding: 0.6rem 1.25rem; }
 

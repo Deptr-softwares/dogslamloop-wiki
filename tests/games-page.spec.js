@@ -125,6 +125,9 @@ test('the banner wears its picture, white words on it in any theme, and leads to
     await expect.poll(() => asked).toContain(200);
     expect(await page.evaluate(() => document.documentElement.classList.contains('theme-light')), 'a light theme is on').toBe(true);
     expect(await hero.locator('h1').evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+    const welcome = hero.locator('.games-hero-welcome');
+    expect(await welcome.evaluate(el => el.innerText.split('\n'))).toEqual(['Welcome to Dogslamloop Wiki', 'A "competitive" community-built place of information for Roblox\'s best fighting games.']);
+    expect(await welcome.evaluate(el => getComputedStyle(el).color), 'white in a light theme').toBe('rgb(255, 255, 255)');
     const links = page.locator('.games-hero-links a');
     await expect(links).toHaveText(['FORUM', 'DISCORD', 'KO-FI']);
     expect(await links.evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target]))).toEqual([
