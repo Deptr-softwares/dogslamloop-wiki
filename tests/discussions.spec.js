@@ -169,7 +169,8 @@ const SESSION = { user: { id: 'u-me', email: 'reader@site.test' }, access_token:
 // second !== comparison. __rpcCalls still records everything the page really called -
 // hiding a request from it would be a lie - so the filter lives at the assertion
 // instead.
-const BACKGROUND_RPCS = ['get_discussion_thread', 'get_public_profiles', 'latest_game_version'];
+// check_my_badges(): once a day for whoever is signed in (site_account.js).
+const BACKGROUND_RPCS = ['get_discussion_thread', 'get_public_profiles', 'latest_game_version', 'check_my_badges'];
 const actionCalls = (page) => page.evaluate((skip) =>
     window.__rpcCalls.filter(c => !skip.includes(c.name)), BACKGROUND_RPCS);
 
