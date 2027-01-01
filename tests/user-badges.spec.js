@@ -175,9 +175,13 @@ test('the badges the database names are exactly the ones the site draws, with th
   // goal the database gives it at.
   expect(site.badges.specialist).toMatchObject({ counts: 'one_character', goal: Number(award.match(/c\."edits" >= (\d+)/)[1]) });
   expect(site.badges['jack-of-all-trades']).toMatchObject({ counts: 'characters', goal: Number(award.match(/FROM "on_characters"\) >= (\d+)/)[1]) });
+  // Master of all: every character page there is, so its goal is the database's count.
+  expect(site.badges['master-of-all']).toMatchObject({ counts: 'characters', of: 'all_characters' });
+  expect(award).toMatch(/>= \(SELECT "all" FROM "characters"\)\s+THEN ARRAY\['master-of-all'\]/);
   for (const [id, b] of Object.entries(site.badges)) {
     expect(Object.keys(site.groups), `${id}'s group`).toContain(b.group);
     if (b.counts) expect(progress, `${id} counts '${b.counts}'`).toContain(`'${b.counts}'`);
+    if (b.of) expect(progress, `${id} is out of '${b.of}'`).toContain(`'${b.of}'`);
   }
   // The page badge an editor badge goes with, and that it is one a page can have.
   expect(goesWith).toEqual(Object.fromEntries(ids.filter(id => typeof site.badges[id].vote === 'string').map(id => [id, site.badges[id].vote])));

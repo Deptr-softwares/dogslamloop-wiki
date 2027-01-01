@@ -128,7 +128,7 @@ test('signed in: their badges are marked, a rank below theirs counts as had, and
     const asked = await serve(page, {
         holders: [{ badge: 'rank-journeyman', holders: 20 }],
         held: ['halloween-2026', 'rank-journeyman', 'specialist:salaryman'],
-        progress: { approved: 17, one_character: 41, characters: 5 },
+        progress: { approved: 17, one_character: 41, characters: 5, all_characters: 26 },
     });
     const errors = await open(page);
     const { order, badges } = await catalog(page);
@@ -149,6 +149,8 @@ test('signed in: their badges are marked, a rank below theirs counts as had, and
     await expect(cardOf(page, 'rank-adept').locator('.badges-card-count')).toHaveText('17 of 25');
     await expect(cardOf(page, 'rank-virtuoso').locator('.badges-card-count')).toHaveText('17 of 1,000');
     await expect(cardOf(page, 'jack-of-all-trades').locator('.badges-card-count')).toHaveText(`5 of ${badges['jack-of-all-trades'].goal}`);
+    // Out of every character there is, which the database counts.
+    await expect(cardOf(page, 'master-of-all').locator('.badges-card-count')).toHaveText('5 of 26');
     const filled = await cardOf(page, 'rank-adept').locator('.profile-badges-bar').evaluate(bar => bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width);
     expect(filled).toBeCloseTo(17 / 25, 1);
     // In the badge's own color, the one its slot is framed in.

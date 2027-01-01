@@ -96,8 +96,10 @@
         } else {
             item.classList.add('is-locked');
             const count = own.progress && badge.counts ? Number(own.progress[badge.counts]) : NaN;
-            if (Number.isFinite(count)) {
-                side.append(el('span', 'badges-card-count', `${number(Math.min(count, badge.goal))} of ${number(badge.goal)}`), bar(count / badge.goal));
+            // A goal the database counts, like every character there is, or a fixed one.
+            const goal = own.progress && badge.of ? Number(own.progress[badge.of]) : badge.goal;
+            if (Number.isFinite(count) && goal > 0) {
+                side.append(el('span', 'badges-card-count', `${number(Math.min(count, goal))} of ${number(goal)}`), bar(count / goal));
             }
         }
         return item;

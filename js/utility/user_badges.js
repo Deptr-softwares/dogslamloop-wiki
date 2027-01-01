@@ -33,14 +33,14 @@
      * Every badge, in the order they show: voted ones, then the edit rank, then the rest.
      * A picture is an `image`, a one-color `mask` drawn in the badge's color, or a `mark`.
      * `vote` is the page badge an editor badge goes with, or true for one with no page.
-     * `counts` names the number in my_badge_progress() that earns it at `goal`, and
-     * `ended` marks one that can no longer be earned.
+     * `counts` names the number in my_badge_progress() that earns it at `goal`, or at
+     * the number `of` names there, and `ended` marks one that can no longer be earned.
      */
     window.SITE_BADGES = {
         goat: { name: 'GOAT', how: 'Voted in by the review team', color: '#f2c94c', mark: '🐐', vote: true, group: 'voted' },
         'boomcat-editor': { name: 'Boomcat Editor', how: 'Main editor of a Boomcat Featured page', color: '#e8b90a', image: 'medias/images/BoomcatIcon.webp', vote: 'boomcat', group: 'voted' },
-        'star-editor': { name: 'Star Editor', how: 'Main editor of an Incredible Page', color: '#a78bfa', mark: '★', vote: 'incredible', group: 'voted' },
-        'certified-editor': { name: 'Certified Editor', how: 'Main editor of a Certified Page', color: '#60a5fa', mark: '✓', vote: 'certified', group: 'voted' },
+        'star-editor': { name: 'Star Editor', how: 'Main editor of an Incredible Page', color: '#a78bfa', image: 'medias/images/badge-star-editor.png', vote: 'incredible', group: 'voted' },
+        'certified-editor': { name: 'Certified Editor', how: 'Main editor of a Certified Page', color: '#60a5fa', image: 'medias/images/badge-certified-editor.png', vote: 'certified', group: 'voted' },
 
         'rank-virtuoso': rank('9', 'Virtuoso', 1000, '#f2c94c', { image: 'medias/images/badge-virtuoso.png' }),
         'rank-grandmaster': rank('8', 'Grandmaster Editor', 500, '#f87171'),
@@ -52,9 +52,10 @@
         'rank-apprentice': rank('2', 'Apprentice Editor', 5, '#d9f99d'),
         'rank-novice': rank('1', 'Novice Editor', 1, '#9ca3af'),
 
-        specialist: { name: 'Specialist', how: '40 edits approved on one character', color: '#22d3ee', mask: 'medias/icons/search.png', group: 'editing', counts: 'one_character', goal: 40 },
-        'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', mask: 'medias/icons/dock-submissions.png', group: 'editing', counts: 'characters', goal: 12 },
-        'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', mask: 'medias/icons/history.png', group: 'editing' },
+        specialist: { name: 'Specialist', how: '40 edits approved on one character', color: '#22d3ee', image: 'medias/images/badge-specialist.png', group: 'editing', counts: 'one_character', goal: 40 },
+        'jack-of-all-trades': { name: 'Jack of all Trades', how: 'Edits approved on 12 characters', color: '#4ade80', image: 'medias/images/badge-jack-of-all.png', group: 'editing', counts: 'characters', goal: 12 },
+        'master-of-all': { name: 'Master of all', how: 'Edits approved on every character, hidden ones included', color: '#facc15', image: 'medias/images/badge-master-of-all.png', group: 'editing', counts: 'characters', of: 'all_characters' },
+        'first-responder': { name: 'First Responder', how: 'An edit uploaded within 24 hours of a major game update', color: '#f87171', image: 'medias/images/badge-first-responder.png', group: 'editing' },
 
         // The pumpkins are Icons8's: the Terms credit them for as long as a badge draws one.
         'halloween-2026-gold': { name: 'DSL Halloween 2026 - Gold Ver', how: 'Hit the final Black Flash on the first try', key: '3', color: '#f2c94c', image: 'medias/images/GoldenPumpkin2026.png', group: 'events', ended: true },
