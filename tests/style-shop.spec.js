@@ -185,6 +185,39 @@ test('a stylesheet that breaks a rule is refused, and one with another website\'
     expect((await kept(page)).css).toBe(pictures);
 });
 
+// A picture a website refuses to every other website's page (Cross-Origin-Resource-Policy,
+// as wiki.gg does) shows to nobody, and a style with some was once approved unnoticed.
+// Chromium does not hold a routed answer to that header, so the refusal is the network
+// error the browser reports for it (ERR_BLOCKED_BY_RESPONSE).
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+const OUTSIDE = 'body { background: url(https://fine.example/a.png); } h1 { background: url("https://refusing.example/b.png"); }';
+const outsideAnswers = page => page.route(/\.example\//, r => (r.request().url().includes('refusing')
+    ? r.abort('blockedbyresponse') : r.fulfill({ status: 200, contentType: 'image/png', body: PNG })));
+
+test('the Overseer says which of a waiting style\'s outside pictures do not load, and APPROVE still works', async ({ page }) => {
+    await outsideAnswers(page);
+    const errors = await open(page, '/overseer.html', { styles: [style({ css: OUTSIDE, css_size: OUTSIDE.length, status: 'waiting' })], session: SESSION, role: 'reviewer', answers: { review_style: { data: 'Style approved.', error: null } } });
+    await page.locator('[data-queue-tab="styles"]').click();
+    const card = page.locator('#style-queue-container .report-card');
+    await expect(card.locator('.admin-error-text')).toHaveText('1 of its 2 pictures did not load in this browser:', { timeout: 15000 });
+    await expect(card).toContainText('https://refusing.example/b.png');
+    await expect(card).not.toContainText('https://fine.example/a.png');
+    await card.getByRole('button', { name: 'APPROVE' }).click();
+    await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.name === 'review_style').map(c => c.params.p_approve))).toEqual([true]);
+    expect(errors).toEqual([]);
+});
+
+test('TRY IT puts a style with a refused picture on, then says how many did not load and from where', async ({ page }) => {
+    await outsideAnswers(page);
+    await open(page, '/style-shop.html', { styles: [style({ css: OUTSIDE, css_size: OUTSIDE.length })] });
+    await cardOf(page, 'Night Shift').getByRole('button', { name: 'Try Night Shift' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'TRY IT' }).click();
+    await expect(bar(page)).toBeVisible();
+    expect((await kept(page)).css).toBe(OUTSIDE);
+    await expect(cardOf(page, 'Night Shift').locator('.style-card-note'))
+        .toHaveText('On, but 1 of its 2 pictures did not load, from refusing.example. Keep it or go back with the bar below.', { timeout: 15000 });
+});
+
 test('a style with a font from Google Fonts asks first and names the service, and nothing is fetched before TRY IT', async ({ page }) => {
     const css = "@import url('https://fonts.googleapis.com/css2?family=Probe');\nbody { font-family: Probe, monospace; }";
     const asked = [];

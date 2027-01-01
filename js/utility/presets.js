@@ -37,9 +37,9 @@
     /**
      * A preset from anywhere, made safe: values the store does not know are left out.
      * @param {{ settings?: object, css?: string }} from
-     * @returns {{ preset: { settings: object, css: string }, problems: string[], websites: string[], fonts: string[] }}
-     *   problems is empty when it can be used; websites is where its pictures come from, and
-     *   fonts the font services it loads from
+     * @returns {{ preset: { settings: object, css: string }, problems: string[], websites: string[], pictures: string[], fonts: string[] }}
+     *   problems is empty when it can be used; websites is where its pictures come from,
+     *   pictures their addresses, and fonts the font services it loads from
      */
     window.readPreset = function (from) {
         const { valid } = store();
@@ -54,9 +54,9 @@
         // It can ask for stillness, and never start movement for somebody who turned it off.
         if (settings.motionOff !== true) delete settings.motionOff;
         const css = isPlain(from) && typeof from.css === 'string' ? from.css.trim() : '';
-        const { problems, websites, fonts } = css ? window.checkOwnCss(css) : { problems: [], websites: [], fonts: [] };
+        const { problems, websites, pictures, fonts } = css ? window.checkOwnCss(css) : { problems: [], websites: [], pictures: [], fonts: [] };
         if (!css && !Object.keys(settings).length) problems.push('There is no style in it.');
-        return { preset: { settings, css }, problems, websites, fonts };
+        return { preset: { settings, css }, problems, websites, pictures, fonts };
     };
 
     // Puts a look on: its own values, and the site's defaults for the rest. False when the

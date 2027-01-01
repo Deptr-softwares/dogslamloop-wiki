@@ -93,7 +93,15 @@
         const loads = window.ownCssLoads(read);
         if (loads && !(await window.siteConfirm(`This style loads ${loads}. That website sees your IP address while you use it.`, { title: 'TRY IT ON?', confirmText: 'TRY IT' }))) return say('');
         const done = window.tryPreset(read.preset, about);
-        say(done ? 'On. Keep it or go back with the bar below.' : 'This browser could not keep it: its storage is full or blocked.');
+        if (!done) return say('This browser could not keep it: its storage is full or blocked.');
+        say('On. Keep it or go back with the bar below.');
+        // On first, then what of it this browser cannot show, once its pictures have answered.
+        const failed = read.pictures.length ? await window.picturesThatDoNotLoad(read.pictures) : [];
+        if (failed.length) {
+            const from = [...new Set(failed.map(address => new URL(address).host))].join(', ');
+            const which = read.pictures.length === 1 ? 'its picture' : `${failed.length} of its ${read.pictures.length} pictures`;
+            say(`On, but ${which} did not load, from ${from}. Keep it or go back with the bar below.`);
+        }
     }
 
     async function tryOn(style, say) {
