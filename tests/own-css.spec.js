@@ -533,3 +533,12 @@ test('Fan Folks passes the gate, names parts the site has, and its text reads at
         ['--text-primary', '--text-white', '--text-muted', '--accent-text', '--red-text', '--green-text', '--yellow-text', '--purple-text', '--ff-muted', '--ff-char-text'],
         ['--bg-main', '--ff-card', '--ff-raised', '--ff-navy', '--ff-navy-raised', '--ff-navy-head'])).toEqual([]);
 });
+
+// The starter file is for the reader who downloads it. It said "See: docs/looks.md" and
+// "Since v1.4", which name the site's own files and history.
+test('the starter file speaks to its reader: no file of the site\'s code and no version stamp', () => {
+    const starter = fs.readFileSync(path.join(ROOT, 'style', 'own', 'starter.css'), 'utf8');
+    const comments = [...starter.matchAll(/\/\*[\s\S]*?\*\//g)].map(m => m[0]).join('\n');
+    expect(comments.length).toBeGreaterThan(500);
+    expect(comments.match(/\bdocs\/|\.md\b|\.js\b|\bSince v\d|@since|@see|\bTouches:|\bWatch:/g)).toBeNull();
+});

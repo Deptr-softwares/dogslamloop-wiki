@@ -36,9 +36,9 @@ const STYLE = {
     updated_at: '2026-12-29T00:00:00Z', held: null,
 };
 
-async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null, userPage = null, userPageError = null, waitUntil = 'load' } = {}) {
+async function servePage(page, address, { profile = MANGO, handles = { mango_kun: 'u-mango' }, posts = POSTS, styles = [], session = null, userPage = null, userPageError = null, editCount = null, waitUntil = 'load' } = {}) {
     await page.route('**/u/**', route => route.fulfill({ status: 404, path: NOT_FOUND }));
-    await page.addInitScript(({ profile, handles, posts, styles, session, userPage, userPageError }) => {
+    await page.addInitScript(({ profile, handles, posts, styles, session, userPage, userPageError, editCount }) => {
         window.__calls = [];
         Object.defineProperty(window, 'supabase', {
             configurable: true,
@@ -68,6 +68,7 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                         if (name === 'list_user_posts') return { data: posts.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
                         if (name === 'list_styles') return { data: styles.slice(params.p_offset, params.p_offset + params.p_limit), error: null };
                         if (name === 'user_page') return { data: userPageError ? null : userPage, error: userPageError };
+                        if (name === 'user_page_edit_count') return { data: editCount, error: null };
                         return { data: null, error: null };
                     };
                     const chain = () => {
@@ -82,7 +83,7 @@ async function servePage(page, address, { profile = MANGO, handles = { mango_kun
                 };
             },
         });
-    }, { profile, handles, posts, styles, session, userPage, userPageError });
+    }, { profile, handles, posts, styles, session, userPage, userPageError, editCount });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const answer = await page.goto(address, { waitUntil });
@@ -373,5 +374,42 @@ test('every Block type on a User page shows markup typed into it as text', async
     expect(out.shownAsText, 'the markup reached the page, as text').toBeGreaterThanOrEqual(types.length);
     expect(await page.evaluate(() => window.__PWN || 0), 'no markup may run').toBe(0);
     expect(out.injected, 'no markup may become an element').toBe(0);
+    expect(errors).toEqual([]);
+});
+
+// The Profile Block: the person's own standing, from their account, never typed in.
+const profileBlock = (off = {}) => ({ type: 'profile', role: true, rank: true, badges: true, expert: true, joined: true, edits: true, ...off });
+const blockRows = (box) => box.locator('.profile-stat-row').evaluateAll(rows => rows.map(row => [
+    row.querySelector('.profile-stat-label').textContent,
+    [...row.querySelector('.profile-stat-val').childNodes].map(n => (n.nodeType === 3 ? n.textContent : n.getAttribute('aria-label') || n.textContent)).join('|').trim(),
+]));
+
+test('a Profile Block draws its person\'s role, rank, badges, Expert of, joined and edits, in the rows left ticked', async ({ page }) => {
+    const userPage = userPageOf([profileBlock(), profileBlock({ badges: false, edits: false })]);
+    const profile = { ...MANGO, badges: ['rank-apprentice', 'goat', 'rank-journeyman', 'rank-novice'] };
+    const { errors } = await servePage(page, '/u/mango_kun', { userPage, profile, editCount: 1234 });
+    const boxes = page.locator('#profile-pane-user .profile-block');
+    await expect(boxes).toHaveCount(2);
+    await expect(boxes.first()).toHaveAttribute('data-filled', 'true');
+    // The highest rank is the Rank row, and no rank is among the badges.
+    expect(await blockRows(boxes.first())).toEqual([
+        ['Role', '|Reviewer'], ['Rank', '|Journeyman Editor'], ['Badges', 'GOAT'], ['Expert of', 'Vessel'], ['Joined', 'August 2026'], ['Edits', '1,234 approved'],
+    ]);
+    expect(await blockRows(boxes.nth(1))).toEqual([['Role', '|Reviewer'], ['Rank', '|Journeyman Editor'], ['Expert of', 'Vessel'], ['Joined', 'August 2026']]);
+    // One ask each for the two Blocks.
+    expect((await calls(page, 'user_page_edit_count')).map(c => c.params)).toEqual([{ p_user_id: 'u-mango' }]);
+    expect(errors).toEqual([]);
+});
+
+test('a Profile Block leaves out a row with nothing in it: no count from the database, no rank, no badges', async ({ page }) => {
+    const userPage = userPageOf([profileBlock()]);
+    const { errors } = await servePage(page, '/u/mango_kun', { userPage, profile: { ...MANGO, badges: [] }, editCount: null });
+    const box = page.locator('#profile-pane-user .profile-block');
+    await expect(box).toHaveAttribute('data-filled', 'true');
+    const rows = (await blockRows(box)).map(([label]) => label);
+    expect(rows).toEqual(expect.arrayContaining(['Role', 'Joined']));
+    expect(rows).not.toContain('Edits');
+    expect(rows).not.toContain('Rank');
+    expect(rows).not.toContain('Badges');
     expect(errors).toEqual([]);
 });

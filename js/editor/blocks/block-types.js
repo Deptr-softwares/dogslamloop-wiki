@@ -1,7 +1,8 @@
 /**
  * Every Block type, in the Add Block menu's order: its name on screen, its menu
- * group, what a new one holds, and the one page it is kept to, if any. The Add
- * Block menu, each Block's type dropdown and its delete question read this list.
+ * group, what a new one holds, and the one page it is kept to, if any ('user': every
+ * User page). The Add Block menu, each Block's type dropdown and its delete question
+ * read this list.
  * How a type is drawn is BLOCK_RENDERERS (page_render.js) and how a change in it
  * is marked is BLOCK_DIFFS (diff-markers.js): tests/block-types.spec.js fails
  * when either lacks a type named here.
@@ -40,4 +41,7 @@ window.BLOCK_TYPES = Object.freeze({
     // One person on the Collaborators page, a Card or a Thanks line. The home page's
     // Credits list is built from these.
     collaborator: { label: 'Collaborator', group: 'Components', onlyOn: 'collaborators', template: { kind: 'card', name: 'New Collaborator', role: '', badge: 'badge-general', avatar: '', description: '', links: [] } },
+    // Its person's own standing, drawn from their account: each row shown while its tick
+    // is on. Only on a User page ('user'), where the page names the person.
+    profile: { label: 'Profile', group: 'Components', onlyOn: 'user', template: { role: true, rank: true, badges: true, expert: true, joined: true, edits: true } },
 });

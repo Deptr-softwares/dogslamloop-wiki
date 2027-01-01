@@ -351,18 +351,19 @@ test('play, sound and the bar sit on one row', async ({ page }) => {
   expect(out.track.right - out.track.left).toBeGreaterThan(out.play.right - out.play.left);
 });
 
-test('the player paints itself in the character accent, not a fixed blue', async ({ page }) => {
+test('the player paints itself in the character accent\'s text shade, not a fixed blue', async ({ page }) => {
   await boot(page);
   await render(page, [{ type: 'video', src: '/medias/a.webm', controls: true }]);
 
-  // js/utility/site_lookups.js sets --accent-blue on :root per character page. Read the
-  // resolved colour and compare against the token rather than a literal hex,
-  // so the test follows the palette instead of pinning it.
+  // js/utility/site_lookups.js sets --accent-blue on :root per character page, and the
+  // themes make --accent-text from it, the shade that stands out on the ground (a dark
+  // character colour vanished: player-marks-contrast.spec.js). Read the resolved colour
+  // and compare against the token rather than a literal hex.
   const out = await page.evaluate(() => {
     const glyph = document.querySelector('#render-host .wiki-player-glyph');
     const fill = document.querySelector('#render-host .wiki-player-fill');
     const probe = document.createElement('span');
-    probe.style.color = 'var(--accent-blue)';
+    probe.style.color = 'var(--accent-text)';
     document.body.appendChild(probe);
     const accent = getComputedStyle(probe).color;
     probe.remove();

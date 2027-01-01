@@ -77,8 +77,8 @@
     padding: 0.5rem 0.4rem;
     margin: 0;
     background: var(--bg-main);
-    border: 2px solid var(--accent-blue);
-    accent-color: var(--accent-blue);
+    border: 2px solid var(--accent-text);
+    accent-color: var(--accent-text);
 }
 .wiki-audio-sound:hover .wiki-audio-volume,
 .wiki-audio-sound:focus-within .wiki-audio-volume { display: block; }

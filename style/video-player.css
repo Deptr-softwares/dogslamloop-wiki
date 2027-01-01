@@ -5,6 +5,9 @@
    See: docs/character-page.md */
 
 @layer site {
+/* Every mark that means something (a glyph, a button's edge, the bar) is the accent's
+   text shade, not the accent: on a character page the accent is the character's colour,
+   and a dark one vanished on the ground. */
 .wiki-player-stage { position: relative; }
 /* Glyphs drawn with clip-path, not characters, so they are the same shape at every
    size and need no font. */
@@ -15,7 +18,7 @@
     flex: 0 0 auto;
     padding: 0;
     background: transparent;
-    border: 2px solid var(--accent-blue);
+    border: 2px solid var(--accent-text);
     box-shadow: 3px 3px 0px var(--manga-shadow);
     cursor: pointer;
     display: inline-flex;
@@ -32,7 +35,7 @@
     display: block;
     width: 0.9rem;
     height: 0.9rem;
-    background: var(--accent-blue);
+    background: var(--accent-text);
     clip-path: polygon(0 33%, 28% 33%, 60% 4%, 60% 96%, 28% 67%, 0 67%);
 }
 /* Muted: the speaker dims, with a diagonal drawn on the button, since the glyph's
@@ -47,7 +50,7 @@
     right: 12%;
     top: 50%;
     height: 2px;
-    background: var(--accent-blue);
+    background: var(--accent-text);
     transform: rotate(-45deg);
 }
 
@@ -55,7 +58,7 @@
     display: block;
     width: 0.85rem;
     height: 0.85rem;
-    background: var(--accent-blue);
+    background: var(--accent-text);
     /* Play: a hard triangle. */
     clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
@@ -66,9 +69,9 @@
     clip-path: none;
     background: linear-gradient(
         to right,
-        var(--accent-blue) 0 34%,
+        var(--accent-text) 0 34%,
         transparent 34% 66%,
-        var(--accent-blue) 66% 100%
+        var(--accent-text) 66% 100%
     );
 }
 
@@ -80,7 +83,7 @@
     flex: 1 1 8rem;
     min-width: 0;
     background: var(--tint-8);
-    border: 1px solid var(--accent-blue);
+    border: 1px solid var(--accent-text);
     cursor: pointer;
     overflow: hidden;
 }
@@ -91,14 +94,14 @@
     left: 0;
     bottom: 0;
     width: 0;
-    background: var(--accent-blue);
+    background: var(--accent-text);
 }
 .wiki-player-btn[hidden] { display: none; }
 /* One frame forward: the play triangle against a bar. Back is the same, turned round. */
 .wiki-player-step-glyph {
     width: 0.85rem;
     height: 0.75rem;
-    background: var(--accent-blue);
+    background: var(--accent-text);
     clip-path: polygon(0 0, 68% 50%, 68% 0, 100% 0, 100% 100%, 68% 100%, 68% 50%, 0 100%);
 }
 [data-player-step="-1"] > .wiki-player-step-glyph { transform: scaleX(-1); }

@@ -143,6 +143,7 @@ const ANON_BY_DESIGN = {
     get_user_expert_pages: 'public expertise list on a profile',
     user_by_handle: 'the profile page at /u/<username>, which signed-out readers open; it returns the account id behind a username and nothing else',
     user_page: 'the User page on a profile page, which signed-out readers open; privacy and held pictures are applied to the content, not the caller',
+    user_page_edit_count: 'the Profile Block\'s Edits row on a User page, which signed-out readers open; it answers only for a person whose page shows the row and whose profile is not private, and NULL otherwise',
     list_game_updates: 'the games page\'s News, which signed-out readers open; the version and the day only, never who added it',
     get_page_after_revision: 'history.html is public; it returns page content that was live, only for an approved revision, and NULL otherwise',
     get_page_as_of: 'the editor restores a draft before sign-in; it returns page content that was live at that time, by the rule get_page_after_revision uses',

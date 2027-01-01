@@ -21,6 +21,10 @@
 .profile-stat-row { display: flex; border-bottom: 1px solid var(--border-color); }
 .profile-stat-label { font-size: 0.9rem; }
 .profile-stat-val { font-size: 0.9rem; }
+/* A Profile Block on a User page (fillProfileBlock, account_boxes.js): the infobox's rows
+   in a box of its own, narrow enough to sit beside other Blocks. A value of badges wraps. */
+.profile-block { max-width: 24rem; padding: 0.25rem 1rem; border: 2px solid var(--border-color); background: var(--bg-secondary); }
+.profile-block .profile-stat-val { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 
 /* A page's badges, beside its name or a character page's discussion (pageBadgesEl,
    page_banners.js): the quality badge's picture in a frame, its name, and under it five
