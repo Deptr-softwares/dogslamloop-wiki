@@ -44,8 +44,9 @@
     "difficulty": "Moderate",
     "modes": {
       "ultimate": {
-        "archetype": "Puppet In n' Out",
-        "difficulty": "Easy"
+        "overview": "Being able to copy, unleash beams, perform domain expansion, and have a helper by his side, Cursed Partners is a high-risk, high-value character that has the...",
+        "archetype": "Balance (Probably? Idk, lets wait until the awakening archetypes are revealed)",
+        "difficulty": "Moderate"
       }
     }
   },
@@ -98,7 +99,7 @@
   },
   "locust_guy": {
     "image": "medias/banners/locust_guy.webp",
-    "overview": "Locust Guy, the antithesis of a balanced design, is the simplest M1 Merchant that JJS has to offer in terms of everything: combo game, neutral engagement...",
+    "overview": "Locust Guy - the antithesis of a balanced design - is the simplest M1 Merchant that JJS has to offer in terms of everything: combo game, neutral engagement...",
     "archetype": "M1 Merchant",
     "difficulty": "Very Easy"
   },
@@ -129,6 +130,7 @@
     "difficulty": "Moderate"
   },
   "register": {
+    "image": "medias/banners/register.webp",
     "overview": "Register is a pocket Mahoraga, with his kit offering him options for any encounter. His gimmick Contractual Re-Creation allows him to freestyle eight moves to...",
     "archetype": "Balance",
     "difficulty": "Hard"
@@ -148,13 +150,14 @@
   },
   "salaryman": {
     "image": "medias/banners/salaryman.webp",
-    "still": "medias/banners/salaryman.still.webp",
-    "etag": "\"6adf6022472ff75c2496908e8d6c1b0f\"",
     "overview": "Salaryman, is an intricate and technical grappler, specializing in burst damage and interrupting the opponent's attacks with timing. Performed accurately...",
     "archetype": "Reversal",
     "difficulty": "Hard",
     "modes": {
       "ultimate": {
+        "image": "medias/banners/salaryman--ultimate.webp",
+        "still": "medias/banners/salaryman--ultimate.still.webp",
+        "etag": "\"6adf6022472ff75c2496908e8d6c1b0f\"",
         "overview": "Salaryman self-imposed a binding vow to himself, limiting his cursed energy to about 90% of its maximum capacity in exchange for increasing the limit to about..."
       }
     }
