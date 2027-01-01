@@ -8,7 +8,6 @@
 // database. Every request is answered at the network, so these see what is sent.
 const { test, expect } = require('@playwright/test');
 const { CLIP, serveClips } = require('./helpers/clip');
-const NAV = require('../data/navigation.json');
 
 function signIn(page, id = 'u-me') {
     return page.addInitScript((userId) => {
@@ -158,21 +157,27 @@ test('an account that cannot earn badges is answered once and not asked again', 
     expect(claims).toEqual(['lost']);
 });
 
-// The sidebar's pages, from the same list the site reads, so a page the owner adds is
-// not a test to edit.
-const pageIds = list => (list || []).map(e => e && e.cms_config && e.cms_config.pageId).filter(Boolean);
-const urlOf = id => Object.values(NAV).flat().find(e => e.cms_config && e.cms_config.pageId === id).url;
+// The sidebar's pages, read in the page from the same list the site reads, so a page the
+// owner adds is not a test to edit.
+async function sidebar(page) {
+    await page.goto('/forum.html', { waitUntil: 'networkidle' });
+    return page.evaluate(async () => {
+        const nav = await window.fetchNavigationData();
+        const ids = list => (list || []).map(e => e && e.cms_config && e.cms_config.pageId).filter(Boolean);
+        const urls = Object.fromEntries(Object.values(nav).flat().filter(e => e.cms_config).map(e => [e.cms_config.pageId, e.url]));
+        return { characters: ids(nav.Characters), everything: ids(Object.values(nav).flat()), urls };
+    });
+}
 
 test('opening the last character page finds Full Roster alone; the last page of all, Tourist', async ({ page }) => {
     await signIn(page);
     const claims = await serve(page);
-    const characters = pageIds(NAV.Characters);
-    const everything = pageIds(Object.values(NAV).flat());
+    const { characters, everything, urls } = await sidebar(page);
+    const urlOf = id => urls[id];
     const others = everything.filter(id => !characters.includes(id));
     const seed = (seen) => page.evaluate(list => localStorage.setItem('dsl_pages_visited', JSON.stringify(list)), seen);
 
     // Every character but one, and no other page: the last character is Full Roster only.
-    await page.goto('/forum.html', { waitUntil: 'networkidle' });
     await seed(characters.slice(0, -1));
     await page.goto(`/${urlOf(characters[characters.length - 1])}`, { waitUntil: 'networkidle' });
     await expect.poll(() => claims).toEqual(['full-roster']);
@@ -189,9 +194,9 @@ test('the pages opened never leave the browser: no request carries them', async 
     const sent = [];
     page.on('request', r => { if (/supabase\.co/.test(r.url())) sent.push(`${r.url()} ${r.postData() || ''}`); });
     await serve(page);
-    const [a, b] = pageIds(NAV.Characters);
-    await page.goto(`/${urlOf(a)}`, { waitUntil: 'networkidle' });
-    await page.goto(`/${urlOf(b)}`, { waitUntil: 'networkidle' });
+    const { characters: [a, b], urls } = await sidebar(page);
+    await page.goto(`/${urls[a]}`, { waitUntil: 'networkidle' });
+    await page.goto(`/${urls[b]}`, { waitUntil: 'networkidle' });
     expect(await stored(page, 'dsl_pages_visited')).toEqual(expect.arrayContaining([a, b]));
     // No request carries the list: none names both pages, and none claims a badge.
     expect(sent.filter(s => (s.includes(a) && s.includes(b)) || /claim_badge/.test(s))).toEqual([]);
@@ -202,8 +207,8 @@ test('the badges page shows a hidden badge as ??? until it is theirs, and the vi
     await serve(page);
     await page.route('**/rest/v1/rpc/my_badge_progress*', route => json(route, { approved: 0, characters: 0, all_characters: 26 }));
     await page.route('**/rest/v1/user_profiles*', route => json(route, { badges: ['lost'] }));
-    const characters = pageIds(NAV.Characters);
-    await page.addInitScript((seen) => localStorage.setItem('dsl_pages_visited', JSON.stringify(seen)), characters.slice(0, 3));
+    const { characters } = await sidebar(page);
+    await page.evaluate((seen) => localStorage.setItem('dsl_pages_visited', JSON.stringify(seen)), characters.slice(0, 3));
     await page.goto('/badges.html', { waitUntil: 'networkidle' });
     const card = id => page.locator(`.badges-card[data-badge="${id}"]`);
     await expect(card('boom').locator('.badge-words strong')).toHaveText('???');
