@@ -161,6 +161,12 @@
     "h": 1080,
     "etag": "\"666b63cc45a8d5dbce68c22a9a3c1886\""
   },
+  "46676fc0-0550-4a3a-9902-202df28cc8c5-render.webm": {
+    "still": "medias/stills/aa869876b32b370d.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"f7d90880cb4e37e603b7af35f336b8c6\""
+  },
   "4734f2ef-555f-44b0-a549-437166a6b73c-render.webm": {
     "still": "medias/stills/942d08fc65b33518.webp",
     "w": 1920,
@@ -3148,6 +3154,12 @@
     "w": 1920,
     "h": 1080,
     "etag": "\"59995154d4fde54bf15a5b8eebece834\""
+  },
+  "b252a89b-5f47-45b8-a914-40cfa449c8b0-render.webm": {
+    "still": "medias/stills/d00d1989b6cf2d2f.webp",
+    "w": 1920,
+    "h": 1080,
+    "etag": "\"ea2ba10aac3b300d76fd942081dfc346\""
   },
   "barrage stack 1.webm": {
     "still": "medias/stills/44c13c7d14f82a85.webp",
